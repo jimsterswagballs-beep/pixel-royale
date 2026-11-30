@@ -33,6 +33,7 @@ export class HUD{
   <div id="carhud"></div><div id="rbwait"></div><div id="chaoslbl"></div><div id="prompt"><span class="k"></span><span class="t"></span></div>
   <div id="usebar"><div><i></i></div><span></span></div>
   <div id="busHint"></div>
+  <div id="specBar"><div class="sb-card"><button class="sb-nav" id="sbPrev" title="Previous player">&#9664;</button><div class="sb-mid"><div class="sb-tag" id="sbTag"></div><div class="sb-name" id="sbName"></div><div class="sb-hp" id="sbHp"><i></i></div><div class="sb-keys" id="sbKeys"></div></div><button class="sb-nav" id="sbNext" title="Next player">&#9654;</button></div><div class="sb-btns"><button id="sbZ">My zombie</button><button id="sbRes">Results</button><button id="sbAgain">Play Again</button><button id="sbLobby">Lobby</button></div></div>
   <div id="bottom">
    <div id="bl"><div id="mats"></div><div id="buffs"></div><div id="abil"></div></div>
    <div id="bc"><div id="barwrap"><div id="shbar"><i></i><b></b></div><div id="hpbar"><i></i><b></b></div></div><div id="slots"></div></div>
@@ -41,6 +42,11 @@ export class HUD{
   <div id="board"></div>
   <div id="dmgnums"></div><div id="stealth"></div>`;
   this.q=s=>this.root.querySelector(s);
+  // the spectate bar (shown once you are out): previous / next player, your zombie, the results card, Play Again and Lobby
+  const sb=(id,fn)=>{const b=this.q(id);b.onclick=e=>{e.stopPropagation();fn()}};
+  sb('#sbPrev',()=>this.app.game.cycleSpectate(-1));sb('#sbNext',()=>this.app.game.cycleSpectate(1));
+  sb('#sbZ',()=>{this.app.game.zSpec=false});sb('#sbRes',()=>this.openResults(this.app.game));
+  sb('#sbAgain',()=>this.app.playAgain());sb('#sbLobby',()=>this.app.leaveMatch());
   this.mm=$('mm');this.mx=this.mm.getContext('2d');
   this.abilEls=[];this.slotEls=[];
  }
@@ -102,10 +108,14 @@ export class HUD{
 
  fmtTime(sec){sec=Math.max(0,Math.floor(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
  statTiles(rows){return rows.map(([k,v])=>`<div class="es-st"><small>${k}</small><b>${v}</b></div>`).join('')}
- showElim(place,by,kills,g){this.pendingElim={place,by,kills,g,at:performance.now()}}
+ showElim(place,by,kills,g,how){this.pendingElim={place,by,kills,g,how:how||'',at:performance.now()}}
  // the elimination card (Play Again, Spectate, Lobby)
  elimCard(p){const g=p.g;if(g.over)return;const e=$('elim');e.style.display='flex';const r=this.app.lastReward||{total:0,why:''};
-   $('elimPlace').textContent='#'+p.place;$('elimOf').textContent='of '+g.list.length+' players';$('elimBy').textContent=p.by?'Eliminated by '+p.by:'Eliminated';
+   const top10=p.place>0&&p.place<=10;e.classList.toggle('top',top10);
+   $('elimKick').textContent=g.zProxy?'The fungus took you':top10?'Top '+(p.place<=3?3:p.place<=5?5:10):'Eliminated';
+   $('elimPlace').textContent='#'+p.place;$('elimOf').textContent='of '+g.list.length+' players';
+   $('elimBy').textContent=p.by?'Eliminated by '+p.by:'Eliminated';$('elimHow').textContent=p.by&&p.how?'with '+p.how:'';
+   $('btnSpec').textContent=g.aliveCount()>0?'Keep spectating':'Close';
    $('elimStats').innerHTML=this.statTiles([['Eliminations',p.kills],['Survived',this.fmtTime(g.deathT||g.t)],['Players left',g.aliveCount()]]);
    $('elimTok').textContent=this.rewardText(r);this.app.showCursor(true)}
  rewardText(r){const a=r.total?`+${r.total} Swag Tokens · ${r.why}`:'',b=r.xp?`+${r.xp} Battle Pass XP`:'';return [a,b].filter(Boolean).join('   |   ')}
@@ -120,7 +130,7 @@ export class HUD{
   if(won)this.confetti();setTimeout(()=>this.app.showCursor(true),800)}
  confetti(){const c=$('confetti');c.innerHTML='';for(let i=0;i<90;i++){const p=el('i');p.style.left=Math.random()*100+'%';p.style.background=`hsl(${Math.random()*360},90%,60%)`;p.style.animationDelay=Math.random()*2+'s';p.style.animationDuration=2.5+Math.random()*2.5+'s';c.appendChild(p)}}
  update(g,dt){
-  const me=g.me,tgt=g.zProxy?g.me:g.viewEnt(),I=this.app.input,B=I.binds;
+  const me=g.me,tgt=(g.zProxy&&!g.zSpec)?g.me:g.viewEnt(),I=this.app.input,B=I.binds;
   // bars
   const hp=tgt.hp,sh=tgt.sh+(tgt.ts||0);
   this.q('#hpbar i').style.width=clamp(hp/tgt.maxHp*100,0,100)+'%';this.q('#hpbar b').textContent=Math.ceil(hp)+' / '+tgt.maxHp;
@@ -173,7 +183,7 @@ export class HUD{
   this.chaosHud(g);
   // bus hint
   const bh=this.q('#busHint');const alt=g.dropAlt|0,J=keyLabel(B.jump),C=keyLabel(B.crouch);if(me.drop==='bus'&&me.alive){bh.style.display='block';bh.innerHTML=`Press <b>${J}</b> to jump from the Battle Bus · the gold ring is where you land`}else if(me.drop==='free'||me.drop==='glide'){bh.style.display='block';bh.innerHTML=me.drop==='free'?`Altitude <b>${alt} m</b> · <b>${J}</b> opens your glider early · it opens by itself below 95 m`:me.dive?`Diving <b>${alt} m</b> · press <b>${J}</b> to redeploy the glider`:`Gliding <b>${alt} m</b> · <b>${C}</b> to dive · <b>${J}</b> to redeploy after a dive`;if(me.drop==='free'&&performance.now()%1e9<1e12)bh.innerHTML+=` · <b>${keyLabel(B.jump)}</b> deploys early`}else bh.style.display='none';
-  if(!me.alive&&!g.over){bh.style.display='block';bh.innerHTML=`Spectating <b>${tgt.name}</b> · <b>${keyLabel(B.spec)}</b> next player`}
+  this.updateSpecBar(g,me);
   // damage numbers
   const cam=g.camera;for(const d of this.dmgNums){d.t+=dt;const v=d.p.clone().project(cam);if(v.z>1){d.n.style.display='none';continue}d.n.style.display='block';const S=this.scale;d.n.style.left=((v.x*.5+.5)*innerWidth+d.dx*d.t)/S+'px';d.n.style.top=((-v.y*.5+.5)*innerHeight-d.t*60)/S+'px';d.n.style.opacity=Math.max(0,1-d.t/.9)}
   // fps
@@ -302,6 +312,41 @@ export class HUD{
   this.setRb(box,html);
  }
  hideElim(){$('elim').style.display='none'}
+ // Enter while you are out: bring the results card back (or put it away again and go on spectating)
+ openResults(g){
+  const me=g.me;if(!me||me.alive||g.over)return;
+  if($('elim').style.display==='flex'){this.closeResults();return}
+  const p=this.pendingElim||{place:me.place||0,by:null,how:'',kills:me.kills||0,g,at:-1e9};
+  this.elimShown=true;this.elimCard(p)}
+ closeResults(){$('elim').style.display='none';this.app.endCursor=false;this.app.lock()}
+ // leaving the match: nothing of this match's death screens stays behind
+ leaveReset(){
+  this.pendingElim=null;this.elimShown=false;this.finished=false;
+  for(const id of ['elim','victory'])$(id).style.display='none';
+  const sb=this.q('#specBar');if(sb){sb.style.display='none';sb.dataset.k=''}
+  const rb=this.q('#rbwait');if(rb){rb.style.display='none';rb.dataset.k=''}
+  const kn=this.q('#knock');if(kn){kn.style.display='none';kn.dataset.k='';kn.innerHTML=''}
+  const vg=this.q('#vig');if(vg)vg.className='';
+  const bh=this.q('#busHint');if(bh)bh.style.display='none';
+  this.hide()}
+ // the spectate bar: who you watch, how to switch, and the way out
+ updateSpecBar(g,me){
+  const bar=this.q('#specBar');
+  const out=!me.alive&&!g.over&&!g.replay;
+  const show=out&&$('elim').style.display!=='flex'&&(this.elimShown||!!g.zProxy||this.rbWaiting(g,me));
+  if(!show){if(bar.style.display!=='none')bar.style.display='none';return}
+  bar.style.display='flex';
+  const I=g.specInfo(),B=this.app.input.binds,mob=this.app.mobile;bar.classList.toggle('zb',!!I.zomb);
+  const tag=I.zomb?'You are a '+I.zname:(g.zProxy?'Watching · your zombie keeps hunting':'Spectating');
+  const name=I.zomb?'The fungus controls you':(I.name||'Nobody left to watch');
+  const keys=mob?(I.canCycle?'Tap the arrows to switch':''):I.canCycle?`<b>${keyLabel(B.spec)}</b> next · <b>RMB</b> previous · <b>Enter</b> results`:`<b>Enter</b> results`;
+  const hp=I.zomb||!I.name?0:Math.max(0,Math.min(100,I.hp/Math.max(1,I.maxHp)*100));
+  const k=[tag,name,keys,I.canCycle,g.zProxy&&g.zSpec,I.i,I.n].join('|');
+  if(bar.dataset.k!==k){bar.dataset.k=k;
+   this.q('#sbTag').textContent=tag;this.q('#sbName').textContent=name;this.q('#sbKeys').innerHTML=keys;
+   this.q('#sbPrev').disabled=this.q('#sbNext').disabled=!I.canCycle;
+   this.q('#sbZ').style.display=g.zProxy&&g.zSpec?'inline-block':'none'}
+  const hb=this.q('#sbHp');hb.style.display=hp>0||(!I.zomb&&I.name)?'block':'none';hb.firstChild.style.width=hp+'%'}
  // the reboot waypoint: a teammate's card on the ground, then a reboot van once you carry the card
  waypointTarget(g,me){
   if(!me||!me.alive||me.knocked)return null;

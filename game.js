@@ -18,6 +18,7 @@ import {stormFxMethods} from './stormfx.js';
 import {twisterMethods} from './twister.js';
 import {creepMethods} from './creep.js';
 import {zombieMethods,fungalCause} from './zombie.js';
+import {deathMethods} from './deathscreen.js';
 import {weatherMethods,makeWeatherSky} from './weather.js';
 import {finaleMethods} from './finale.js';
 import {buildScenery} from './scenery.js';
@@ -85,7 +86,7 @@ export class Game{
   this.ents.clear();this.list=[];this.loot.clear();this.traps.clear();this.strikes=[];this.projs=[];this.pvis.clear();this.outEvents=[];
  }
  start(cfg){
-  this.cleanup();this.role=cfg.role;this.net=cfg.net;this.myId=cfg.myId;this.seed=cfg.seed;this.diff=cfg.diff||'Normal';
+  this.leaveReset();this.role=cfg.role;this.net=cfg.net;this.myId=cfg.myId;this.seed=cfg.seed;this.diff=cfg.diff||'Normal';
   this.botDmg={Easy:.7,Normal:1,Hard:1.12}[this.diff]||1;
   this.ensureWorld();this.camera.fov=this.settings.fov;
   const rng=mulberry32(this.seed);this.rng=rng;
@@ -218,8 +219,8 @@ export class Game{
   s.shadow.visible=(e.grounded||!!e.drop===false)&&!(s.cloakK>.5);
   s.shadow.position.y=W.H(P.x,P.z)-P.y+.06;
  }
- viewEnt(){const me=this.me;if(me&&me.alive)return me;if(this.zProxy)return this.zProxy;let t=this.ents.get(this.spectateId);if(!t||!t.alive){t=this.list.find(e=>e.alive&&e!==me);if(t)this.spectateId=t.id}return t||me}
- cycleSpectate(){const alive=this.list.filter(e=>e.alive&&e!==this.me);if(!alive.length)return;const i=alive.findIndex(e=>e.id===this.spectateId);this.spectateId=alive[(i+1)%alive.length].id}
+ // what the camera follows: you, your zombie (until you pick a player to watch), or the player you are spectating
+ viewEnt(){const me=this.me;if(me&&me.alive)return me;if(this.zProxy&&!this.zSpec)return this.zProxy;let t=this.ents.get(this.spectateId);if(!t||!t.alive||t===me){t=this.list.find(e=>e.alive&&e!==me);if(t)this.spectateId=t.id;else if(this.zProxy){this.zSpec=false;return this.zProxy}}return t||me}
  get fpv(){const me=this.me;return me&&me.alive}
  aliveCount(){let n=0;for(const e of this.list)if(e.alive)n++;return n}
  // ---------- events
@@ -299,11 +300,11 @@ export class Game{
  onMeRebooted(ev){
   const me=this.me;me.alive=true;me.knocked=false;me.deadT=0;
   if(this.role==='client'){me.pos.set(ev.x,ev.y,ev.z);me.rpos.copy(me.pos);me.vel.set(0,0,0)}
-  this.endReplay();this.spectateId=-1;this.hud.hideElim();this.app.showCursor(false);this.app.lock();
+  this.endReplay();this.spectateId=-1;this.zSpec=false;this.hud.hideElim();this.hud.elimShown=false;this.app.showCursor(false);this.app.lock();
  }
  onMeDead(ev){
-  const me=this.me;me.alive=false;const killer=this.ents.get(ev.by);this.spectateId=killer&&killer.alive?killer.id:-1;this.audio.play('lose');
-  const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this);this.deathT=this.t;this.awardTokens(false);
+  const me=this.me;me.alive=false;const killer=this.ents.get(ev.by);this.spectateId=killer&&killer.alive?killer.id:-1;this.zSpec=false;this.specYaw=0;this.specPitch=.35;this.specIdle=0;this.audio.play('lose');
+  const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this,this.killHow(ev,killer));this.deathT=this.t;this.awardTokens(false);
   if(fungalCause(ev.w,this.gm)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
   else this.startReplay(killer,me)}
  onEnd(ev){
@@ -324,7 +325,8 @@ export class Game{
   if(this.hud.pendingElim)this.hud.pendingElim.at=performance.now()+REPLAY_REAL*1000-1500;   // the elimination card waits for the replay
   this.replayBars(true);
  }
- endReplay(){if(!this.replay)return;this.replay=null;this.replayBars(false)}
+ endReplay(){if(!this.replay)return;this.replay=null;this.replayBars(false);
+  const pe=this.hud&&this.hud.pendingElim;if(pe&&!this.zWait&&this.me&&!this.me.alive)pe.at=Math.min(pe.at,performance.now()-1500)}   // skipping the replay shows the card at once
  // letterbox bars with a REPLAY label, slid in and out
  replayBars(on){
   if(!this.barsEl){
@@ -398,14 +400,6 @@ export class Game{
   e.yaw=lerpAng(e.yaw,e.tgt.yaw,k);e.pitch=lerp(e.pitch,e.tgt.pitch,k);e.rpos.copy(e.pos);
   if(e.drop==='bus')e.pos.copy(this.bus.pos);
  }
- updateSpectate(dt){
-  const inp=this.input;if(inp.pressed('spec')&&!this.over&&!this.zProxy)this.cycleSpectate();
-  const{dx,dy}=inp.takeLook();
-  if(this.zProxy){let d=this.zProxy.yaw-(this.specYaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));this.specYaw=(this.specYaw||0)+d*Math.min(1,dt*4);this.specPitch=.32}   // a zombie cannot be steered: the camera just follows it
-  else{this.specYaw=(this.specYaw||0)-dx*.0025;this.specPitch=clamp((this.specPitch||.3)+dy*.0025,-.2,1.2)}
-  const me=this.me;// keep dead body in place
-  me.vel.set(0,0,0);
- }
  // ---------- camera & render
  tpPose(me,pos,quat){
   const pitch=me.pitch,yaw=me.yaw,cp=Math.cos(pitch);
@@ -462,4 +456,4 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,creepMethods,zombieMethods,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,trapMethods,ambienceMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,deathMethods,creepMethods,zombieMethods,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,trapMethods,ambienceMethods,cosGameMethods,dropMethods);

@@ -80,6 +80,8 @@ class App{
  onKey(e){
   if(e.code==='Escape'){if(this.playing&&this.paused){this.setPause(false)}return}
   if(!this.playing)return;
+  // Enter while you are out: the results card comes back (or goes away again) without leaving the spectator view
+  if(e.code==='Enter'&&!this.paused&&this.game.running&&this.game.me&&!this.game.me.alive&&!this.game.over){e.preventDefault();this.hud.openResults(this.game);return}
   if(e.code==='F3'){this.settings.fps=!this.settings.fps;this.applySettings();return}
   if(this.input.pressed('map')){const m=$('bigmap');const on=m.style.display!=='flex';m.style.display=on?'flex':'none';if(on)this.hud.drawMinimap(this.game,this.game.viewEnt(),$('bm'))}
  }
@@ -93,7 +95,7 @@ class App{
  buildScreens(){
   $('loading').classList.remove('show');
   this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildCredits();this.buildUpdateLog();this.initBanner();
-  $('btnSpec').onclick=()=>{$('elim').style.display='none';this.endCursor=false;this.lock()};
+  $('btnSpec').onclick=()=>this.hud.closeResults();
   $('btnElimMenu').onclick=()=>this.leaveMatch();$('btnAgain').onclick=()=>this.leaveMatch();$('btnPlayAgain').onclick=$('btnPlayAgainV').onclick=()=>this.playAgain();
   document.addEventListener('pointerdown',()=>{this.audio.init();this.audio.resume()},{once:false});
   this.canvas.addEventListener('click',()=>{if(this.inter){this.lock();return}if(this.playing&&!this.paused&&!this.input.locked&&!this.endCursor)this.lock();else if(this.playing&&this.endCursor&&this.game.over===false&&!$('elim').style.display!=='none'){}});
@@ -446,7 +448,7 @@ buildTitle(){
   if(this.lobby&&this.net){this.leaveMatch();return}   // party: back to the lobby to board again
   this.audio.init();this.audio.resume();
   this.playing=false;this.paused=false;this.endCursor=false;if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;
-  this.game.running=false;this.hud.hide();for(const id of ['elim','victory'])$(id).style.display='none';$('pause').classList.remove('show');$('bigmap').style.display='none';
+  this.game.running=false;this.game.leaveReset();this.hud.hide();for(const id of ['elim','victory'])$(id).style.display='none';$('pause').classList.remove('show');$('bigmap').style.display='none';
   this.hud.finished=false;
   this.startOffline();
  }
@@ -454,7 +456,7 @@ buildTitle(){
   const inParty=!!(this.lobby&&this.net&&this.net.peer);
   if(inParty&&!this.net.isHost&&this.playing&&!this.hud.finished)this.net.toHost({t:'quit'}); // mid-match quit: host hands our character to a bot
   this.playing=false;this.paused=false;this.endCursor=false;if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;
-  this.game.running=false;this.game.finaleReset();this.hud.hide();for(const id of ['elim','victory'])$(id).style.display='none';$('pause').classList.remove('show');$('bigmap').style.display='none';
+  this.game.running=false;this.game.leaveReset();this.hud.hide();for(const id of ['elim','victory'])$(id).style.display='none';$('pause').classList.remove('show');$('bigmap').style.display='none';
   if(inParty){
    if(this.net.isHost)this.net.broadcast({t:'toLobby'});
    if(this.lobbyOnMsg)this.net.onMsg=this.lobbyOnMsg;

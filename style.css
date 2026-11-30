@@ -1033,3 +1033,34 @@ body.mobile.tp #touchUI{display:block}
 
 /* ===== v40: forecast line (weather) ===== */
 #wxTag{position:fixed;left:50%;top:auto;bottom:14px;transform:translateX(-50%);z-index:20;pointer-events:none;display:none;padding:6px 14px;border-radius:999px;background:rgba(6,10,30,.72);border:1px solid rgba(160,200,255,.35);color:#e6f0ff;font:800 13px/1.2 system-ui,Arial,sans-serif;letter-spacing:.3px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+
+/* ===================== v52: death screen polish and the spectate bar =====================
+   The card fades in and is a bit warmer for a top-10 finish. The spectate bar sits above the hotbar once you are out:
+   who you are watching, their health, how to switch, and the way back to the results, Play Again and the lobby. */
+#elim,#victory{animation:elimIn .45s ease-out}
+@keyframes elimIn{from{opacity:0}to{opacity:1}}
+#elim.top .es-place b{color:#ffd21f;text-shadow:0 4px 0 rgba(120,80,0,.5)}
+#elim.top .es-kick{color:#ffe08a}
+.es-how{color:#ffd0d0;font-weight:700;font-size:14px;margin:-10px 0 14px}
+.es-how:empty{display:none}
+.es-tip{margin-top:12px;font-size:12px;font-weight:700;color:#8fa6f0}
+#specBar{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:6;animation:sbIn .35s ease-out}
+@keyframes sbIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.sb-card{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;min-width:360px;background:rgba(6,14,40,.84);border:1px solid rgba(140,200,255,.38);box-shadow:0 10px 30px rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+#specBar.zb .sb-card{background:rgba(14,36,10,.86);border-color:rgba(155,255,106,.55);box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 22px rgba(95,224,58,.28)}
+#specBar.zb .sb-tag{color:#b6ff8a}
+.sb-nav{pointer-events:auto;width:40px;height:40px;border-radius:10px;border:1px solid rgba(140,200,255,.4);background:rgba(40,80,170,.55);color:#fff;font-size:15px;cursor:pointer}
+.sb-nav:hover:not(:disabled){background:rgba(70,120,220,.75)}
+.sb-nav:disabled{opacity:.3;cursor:default}
+.sb-mid{flex:1;text-align:center;min-width:0}
+.sb-tag{font:800 11px 'Segoe UI',Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:#9fd9ff}
+.sb-name{font:900 22px 'Segoe UI',Arial,sans-serif;color:#fff;text-shadow:0 2px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;margin:0 auto}
+.sb-hp{display:none;height:6px;border-radius:4px;background:rgba(0,0,0,.5);overflow:hidden;margin:5px auto 0;width:190px}
+.sb-hp i{display:block;height:100%;width:0;background:#4cd964;transition:width .2s}
+.sb-keys{margin-top:6px;font:700 12px 'Segoe UI',Arial,sans-serif;color:#c6d2ff}
+.sb-keys b{background:rgba(255,255,255,.16);padding:1px 7px;border-radius:5px;color:#fff}
+.sb-btns{display:flex;gap:8px}
+.sb-btns button{pointer-events:auto;padding:7px 16px;border-radius:9px;border:1px solid rgba(140,200,255,.38);background:rgba(10,24,70,.8);color:#e6efff;font:800 13px 'Segoe UI',Arial,sans-serif;cursor:pointer}
+.sb-btns button:hover{background:rgba(40,80,170,.85)}
+#sbZ{display:none;border-color:rgba(155,255,106,.6);color:#c9ffa5}
+body.mobile #specBar{bottom:96px}

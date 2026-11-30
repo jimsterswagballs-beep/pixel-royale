@@ -103,6 +103,13 @@ export class FX{
   this.dust(x,y+.15,z,16,r*1.4)}
  ring(p,r,color='#6ec6ff',t=.5){const m=new THREE.Mesh(new THREE.RingGeometry(.85,1,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,side:THREE.DoubleSide,fog:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.copy(p);m.position.y+=.1;this.scene.add(m);this.rings.push({m,t,l:t,r});
   if(r>=4)this.dust(p.x,p.y+.15,p.z,Math.min(18,Math.round(r*1.6)),r*.9)} // big shockwaves kick up dust
+ // v52: drop every particle, tracer, flash and ring (leaving a match: they would hang frozen behind the menus)
+ clear(){
+  for(const p of [this.add,this.smoke]){p.n=0;p.pts.geometry.setDrawRange(0,0)}
+  for(const t of this.tr){this.scene.remove(t.m);t.m.material.dispose()}this.tr.length=0;
+  for(const b of this.blasts){this.scene.remove(b.m);b.m.geometry.dispose();b.m.material.dispose()}this.blasts.length=0;
+  for(const b of this.rings){this.scene.remove(b.m);b.m.geometry.dispose();b.m.material.dispose()}this.rings.length=0;
+  this.stormy=false;this.stormK=0}
  update(dt){
   this.t+=dt;this.add.update(dt);this.smoke.update(dt);this.updateAmbient(dt);
   for(let i=this.tr.length-1;i>=0;i--){const t=this.tr[i];t.t-=dt;t.m.material.opacity=Math.max(0,t.t/t.l);if(t.t<=0){this.scene.remove(t.m);t.m.material.dispose();this.tr.splice(i,1)}}

@@ -110,7 +110,8 @@ export const zombieMethods={
   if(this.zSpits)for(const s of this.zSpits)if(s.mesh)this.dynamic.remove(s.mesh);
   const bb=document.getElementById('bossBar');if(bb)bb.style.display='none';
   this.titanState=0;this.titanDone=false;this.growX=0;this.zombies=new Map();this.zSpits=[];this.zProxy=null;this.zWait=false;this.nextZid=1;this.zSnapT=0;this.zThink=0;
-  const t=document.getElementById('zTag');if(t)t.style.display='none';
+  this.zSpec=false;
+  for(const id of ['zTag','zVig','bossBar']){const t=document.getElementById(id);if(t)t.style.display='none'}
  },
  // ---- host: someone died of fungus
  zombify(v,wid){
@@ -367,7 +368,7 @@ export const zombieMethods={
     if(z&&z.ty==='titan'){this.titanState=2;this.hud.announce('THE TITAN HAS FALLEN - the fungus recedes','#9bff6a');this.audio.play('win');fx.ring(new THREE.Vector3(ev.x,ev.y+.2,ev.z),14,'#ffd060',1);fx.burst(ev.x,ev.y+3,ev.z,150,16,'#9bff6a',1.4,5)}
     if(z){this.dynamic.remove(z.P.root);this.zombies.delete(z.id)}
     if(ev.by===this.myId){this.hud.hitmarker(true,false);this.audio.play('kill');this.hud.toast('Zombie down','#9bff6a')}
-    if(this.zProxy&&this.zProxy.zid===ev.i){this.zProxy=null;this.revealElim();const t=document.getElementById('zTag'),v=document.getElementById('zVig');if(t)t.style.display='none';if(v)v.style.display='none'}
+    if(this.zProxy&&this.zProxy.zid===ev.i){this.zProxy=null;this.zSpec=false;this.revealElim();const t=document.getElementById('zTag'),v=document.getElementById('zVig');if(t)t.style.display='none';if(v)v.style.display='none'}
     break}
   }
  },
@@ -380,7 +381,7 @@ export const zombieMethods={
    b.innerHTML='<div>MYCELIUM TITAN</div><div style="margin-top:4px;height:14px;background:rgba(0,0,0,.65);border:2px solid #ff5ad8;border-radius:8px;overflow:hidden"><div id="bossFill" style="height:100%;width:100%;background:linear-gradient(90deg,#ff5ad8,#9bff6a);transition:width .2s"></div></div>';document.body.appendChild(b)}
   b.style.display='block';document.getElementById('bossFill').style.width=Math.max(0,tz.hp/tz.maxHp*100)+'%';
  },
- revealElim(){this.zWait=false;if(this.hud.pendingElim)this.hud.pendingElim.at=performance.now()-2000},
+ revealElim(){this.zWait=false;this.hud.elimShown=false;if(this.hud.pendingElim)this.hud.pendingElim.at=performance.now()-2000},
  applyZombieSnap(m){
   for(const a of m.z){const z=this.zombies.get(a[0]);if(!z)continue;
    z.tx=a[1];z.ty_=a[2];z.tz=a[3];z.yawT=a[4];z.hp=a[5];const st=ST[a[6]];if(st!==z.st){z.st=st;z.stT=0}}

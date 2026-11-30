@@ -92,6 +92,20 @@ export const weatherMethods={
   // v49: the tornadoes and hurricane of this match, planned from the same seed and weather periods
   this.twisters=twisterPlan(this.seed||0,sch.segs);this.twisterReset();this.creepReset();this.zombieReset();
  },
+ // v52: leaving a match. The storm look, lightning, rain and the forecast line go, and the clear sky comes back for the menu backdrop.
+ weatherMenuReset(){
+  const p=profileOf('clear');
+  this.weather='clear';this.wx=p;this.wxFrom=p;this.wxTo=p;this.wxK=1;this.wxFlash=0;this.wxIdx=-1;this.inStormTint=false;this.windV={x:0,z:0};this.wxSpd=0;this.chaosFogT=0;
+  if(this.wxBolts){for(const b of this.wxBolts){this.dynamic.remove(b.line);b.line.geometry.dispose();b.line.material.dispose()}this.wxBolts=[]}
+  if(this.wxTagEl)this.wxTagEl.style.display='none';
+  if(this.sky){const u=this.sky.material.uniforms;
+   u.uTop.value.set(...p.top);u.uMid.value.set(...p.mid);u.uHz.value.set(...p.hz);u.uBot.value.set(...p.bot);u.uCloudCol.value.set(...p.cloudCol);
+   u.uSun.value=p.sun;u.uCloud.value=p.cloud;u.uStars.value=0;u.uSand.value=0;u.uFlash.value=0;u.uWind.value=p.wind}
+  if(this.sun)this.sun.intensity=p.sun;if(this.hemi)this.hemi.intensity=p.hemi;
+  // the fog goes back to what the quality and view distance settings say (the same numbers applySettings uses)
+  const s=(this.app&&this.app.settings)||{},q={Low:350,Medium:550,High:800}[s.quality]||800,f=({Near:.55,Medium:.8,Far:1}[s.dist]||1);
+  this.fogFar=q*f;this.scene.fog.far=this.fogFar;this.scene.fog.near=this.fogFar*.1;this.scene.fog.color.set('#b9dcf5');
+ },
  wxSegAt(t){for(let i=0;i<this.wxSegs.length;i++)if(t<this.wxSegs[i].t1)return i;return this.wxSegs.length-1},
  // every frame, everyone: move to the scheduled period, blend the look, drop particles and bolts
  updateWeatherVis(dt){

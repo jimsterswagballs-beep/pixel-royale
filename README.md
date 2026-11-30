@@ -1,3 +1,13 @@
+# Pixel Royale: v52 death screen, zombie spectating, clean exit to the lobby
+
+- **Leaving a match** (deathscreen.js `leaveReset`): runs on Lobby, Play Again and at every match start. It hides the zombie vignette, tag and Titan bar, the spore overlay, replay bars, emote video and the weather tag; resets sky, sun, fog, lightning, finale, twisters, creep, particles (`FX.clear`), cars, the drop ring and the players left in the world. Each step is guarded.
+- **Spectating as a zombie**: your zombie is one stop in the spectate ring. LMB/D/Right = next, RMB/A/Left = previous, "My zombie" button returns. If the zombie dies the results card shows.
+- **Spectate camera**: swings in behind the watched player when the mouse is idle.
+- **Death card**: shows the weapon, a Top 10 style, fades in. "Keep spectating" no longer loses the card: Enter toggles it. A spectate bar offers prev/next, Results, Play Again, Lobby. Skipping the replay shows the card at once.
+- Fixed: the old hint said "Spectating <your name>" while a zombie.
+
+Known limits: checked with Node and jsdom tests only (spectate logic, HUD card and bar, reset), not in a browser.
+
 # Pixel Royale: v38 spore traps, ambience, 3 new sites, Battle Pass cosmetics
 
 - **Spore traps** (traps.js): 63 traps, 10 per heavy site, 5 per medium, 2 per light. Host-run. Trigger within 4 m, 6 m cloud for 5 s, one infection stack per player per burst, re-arm 20 s after the burst. Only caught players get the screen overlay (6 s fade). Killfeed name: Spore Trap.
