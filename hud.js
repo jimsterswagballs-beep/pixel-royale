@@ -139,9 +139,9 @@ export class HUD{
   this.updateTeam(g,me);this.updateKnock(g,me);
   // storm
   const s=g.storm;let lbl='Storm approaching',tm=s.t;
-  if(s.state==='idle'){lbl='Storm forming';tm=Math.max(0,10-g.t)+0}else if(s.state==='wait')lbl='Storm shrinks in';else if(s.state==='shrink')lbl='Storm closing';else lbl='Final circle';
+  if(g.over){lbl='Match over';tm=0}else if(s.state==='idle'){lbl='Storm forming';tm=Math.max(0,10-g.t)+0}else if(s.state==='wait')lbl='Storm shrinks in';else if(s.state==='shrink')lbl='Storm closing';else lbl='Final circle';
   if(s.state==='idle')tm=Math.max(0,10-g.t);
-  this.q('#stormlbl').textContent=lbl+(s.phase>=0?'  •  '+(s.phase+1):'');this.q('#stormtime').textContent=s.state==='done'?'--':Math.floor(Math.max(0,tm)/60)+':'+String(Math.floor(Math.max(0,tm)%60)).padStart(2,'0');
+  this.q('#stormlbl').textContent=lbl+(s.phase>=0?'  •  '+(s.phase+1):'');this.q('#stormtime').textContent=(s.state==='done'||g.over)?'--':Math.floor(Math.max(0,tm)/60)+':'+String(Math.floor(Math.max(0,tm)%60)).padStart(2,'0');
   const poi=W.poiAt(tgt.pos.x,tgt.pos.z);this.q('#locname').textContent=poi?poi.n:'';
   // loadout: six slots. Weapons show their rarity and icon; items show their stack count.
   const key=me.inv.map(s=>s?(s.k==='w'?s.w+'.'+s.r:s.id+s.n):'-').join(',')+me.cur;
@@ -178,7 +178,7 @@ export class HUD{
   const gap=this.xg;c.style.setProperty('--g',gap+'px');c.classList.toggle('ads',g.view.adsK>.5&&!!wd);c.style.opacity=(me.alive&&me.drop===null&&!(wd&&wd.zoom>=3&&g.view.adsK>.3)&&cur&&!(cur.k==='i'))?'1':(cur&&cur.k==='i'&&me.drop===null?'.8':'0');
   this.q('#scope').style.display=this.scope?'block':'none';
   // vignette storm
-  const inS=g.insideStorm(tgt.pos.x,tgt.pos.z);this.q('#vig').classList.toggle('storm',!inS);
+  const inS=g.insideStorm(tgt.pos.x,tgt.pos.z);this.q('#vig').classList.toggle('storm',!inS&&!g.over);
   this.carHud(g,me,B);
   this.chaosHud(g);
   // bus hint
@@ -394,7 +394,7 @@ export class HUD{
  // minimap: rotating circle centred on the player; teammates, waypoint, supplies, storm and next zone
  drawMinimap(g,tgt,big){
   const cv=big||this.mm,x=cv.getContext('2d'),S=cv.width;x.clearRect(0,0,S,S);if(!this.mapImg)return;
-  const st=g.storm,z=g.nextZone(),wp=this.waypointTarget(g,g.me);
+  const st=g.storm,z=g.over?null:g.nextZone(),wp=this.waypointTarget(g,g.me);
   const teammates=g.teamMode?g.list.filter(o=>o!==g.me&&o.alive&&o.team===g.me.team):[];
   if(!big){
    const view=230,k=S/view;const rot=g.settings.mapRotate;
@@ -407,8 +407,8 @@ export class HUD{
    x.setTransform(1,0,0,1,0,0);
    // storm: the outside of the circle is shaded
    x.save();x.translate(S/2,S/2);if(rot)x.rotate(tgt.yaw);x.scale(k,k);x.translate(-tgt.pos.x,-tgt.pos.z);
-   x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(tgt.pos.x-400,tgt.pos.z-400,800,800);x.arc(st.cx,st.cz,st.r,0,6.283,true);x.fill('evenodd');
-   x.strokeStyle='#d7a6ff';x.lineWidth=2/k;x.beginPath();x.arc(st.cx,st.cz,st.r,0,6.283);x.stroke();
+   if(!g.over){x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(tgt.pos.x-400,tgt.pos.z-400,800,800);x.arc(st.cx,st.cz,st.r,0,6.283,true);x.fill('evenodd');
+   x.strokeStyle='#d7a6ff';x.lineWidth=2/k;x.beginPath();x.arc(st.cx,st.cz,st.r,0,6.283);x.stroke()}
    if(z){x.setLineDash([6/k,5/k]);x.strokeStyle='#ffffff';x.beginPath();x.arc(z.x,z.z,z.r,0,6.283);x.stroke();x.setLineDash([])}
    // v51: the spreading fungus (purple), the vents, and the dead that walk
    for(const s of W.SITES){const R=s.r*s.T.reach+W.GROW.g*s.T.power;x.fillStyle='rgba(176,90,255,.28)';x.strokeStyle='rgba(215,150,255,.7)';x.lineWidth=1.5/k;x.beginPath();x.arc(s.x,s.z,R,0,6.283);x.fill();x.stroke()}
@@ -439,8 +439,8 @@ export class HUD{
   // world map
   const k=S/(W.HALF*2),P=(px,pz)=>[(px+W.HALF)*k,(pz+W.HALF)*k];
   x.drawImage(this.mapImg,0,0,S,S);
-  const[c0,c1]=P(st.cx,st.cz);x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(0,0,S,S);x.arc(c0,c1,st.r*k,0,6.283,true);x.fill('evenodd');
-  x.strokeStyle='#d7a6ff';x.lineWidth=3;x.beginPath();x.arc(c0,c1,st.r*k,0,6.283);x.stroke();
+  const[c0,c1]=P(st.cx,st.cz);if(!g.over){x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(0,0,S,S);x.arc(c0,c1,st.r*k,0,6.283,true);x.fill('evenodd');
+  x.strokeStyle='#d7a6ff';x.lineWidth=3;x.beginPath();x.arc(c0,c1,st.r*k,0,6.283);x.stroke()}
   if(z){const[a,b]=P(z.x,z.z);x.setLineDash([12,9]);x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();x.arc(a,b,z.r*k,0,6.283);x.stroke();x.setLineDash([])}
   for(const s of W.SITES){const[a,c]=P(s.x,s.z),R=(s.r*s.T.reach+W.GROW.g*s.T.power)*k;x.fillStyle='rgba(176,90,255,.28)';x.strokeStyle='rgba(215,150,255,.8)';x.lineWidth=2;x.beginPath();x.arc(a,c,R,0,6.283);x.fill();x.stroke()}
   if(g.zombies)for(const z of g.zombies.values()){const[a,c]=P(z.x,z.z);x.fillStyle=z.ty==='titan'?'#ff2ad0':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=2;x.beginPath();x.arc(a,c,z.ty==='titan'?12:5,0,6.283);x.fill();x.stroke()}

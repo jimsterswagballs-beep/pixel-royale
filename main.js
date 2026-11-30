@@ -222,6 +222,13 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="panel"><div class="head"><h2>Update Log</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.5</div><h3>Quality of Life: Storm &amp; Fungus</h3><ul>
+     <li><b>Storm cleans up</b>: the white next-zone ring no longer stays in the lobby after a match, and they no longer pile up from match to match.</li>
+     <li><b>Storm stops when the match is over</b>: no more shrinking, damage, purple vignette or storm timer once someone wins. The wall fades out and the minimap clears.</li>
+     <li><b>Fewer surprise infections</b>: spore vents only erupt where the fungus has actually reached them, so they never go off without a warning.</li>
+     <li><b>Easier to spot creeping fungus</b>: the part that actually slows and infects you is now brighter and ends in a pulsing green ring, and a banner shows while you stand on it.</li>
+     <li><b>You are told why</b>: when you get infected by a spore trap, a vent, creeping fungus or someone nearby, a message says which.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.4</div><h3>Season 2 Part 4: The Titan</h3><ul>
      <li><b>The Mycelium Titan</b>: five minutes in, a giant fungus boss wakes up in the most infected place. It stomps, spits spore volleys and calls up crawlers when it is hurt. While it lives the fungus spreads faster; kill it and the fungus falls back, and it drops three fungal weapons, medkits and shields.</li>
      <li><b>Outbreak</b>: a new game mode. Every elimination, from any cause, rises as a zombie. A horde wakes at 40 seconds, more rise every so often, the fungus spreads much faster and the Titan comes at three minutes.</li>

@@ -17,7 +17,7 @@ export const INF={
 
 export const infectMethods={
  // host: put up to `n` stacks on `t` from `by` (null for traps). Returns how many went on.
- infect(t,by,n,wi){
+ infect(t,by,n,wi,why){
   if(this.role==='client'||!t.alive||t.drop||t.knocked)return 0;
   if(by&&(by===t||this.isAlly(by,t)))return 0;
   if(t.sporeT>0)return 0;   // v51: a Spore Cloak makes you immune
@@ -28,7 +28,7 @@ export const infectMethods={
   const k=Math.min(n,allowed,INF.max-st.n);
   b.b-=Math.max(1,k);                                             // a hit on a full infection still costs budget and refreshes it
   st.t=INF.dur;st.by=key;if(wi!==undefined)st.wi=wi;
-  if(k>0){st.n+=k;this.emit({k:'inf',i:t.id,n:st.n})}
+  if(k>0){const first=st.n===0;st.n+=k;this.emit(first&&(why||(wi<0))?{k:'inf',i:t.id,n:st.n,w:wi,y:why||''}:{k:'inf',i:t.id,n:st.n})}
   return k;
  },
  // host: a lingering cloud of spores. Everyone inside gets a stack every `every` seconds until it thins out.

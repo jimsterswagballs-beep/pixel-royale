@@ -36,6 +36,7 @@ export const stormFxMethods={
  },
  // every frame: the wall's clock, lightning light, how near the camera is to it, and wisps along its edge
  updateStormWall(dt){
+  if(!this.stormWallU)return;
   const s=this.storm,U=this.stormWallU,cam=this.camera.position;
   U.uT.value=this.t;U.uCam.value.copy(cam);U.uFlash.value=this.wxFlash||0;
   const dWall=Math.abs(Math.hypot(cam.x-s.cx,cam.z-s.cz)-s.r);

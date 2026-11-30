@@ -11,7 +11,7 @@ import {SPREAD,TIERS} from './season2.js';
 const VENT_WID=-32,MINE_WID=-33,CREEP_WID=-34;
 const CV=`attribute float aD;attribute float aOK;varying float vD;varying float vOK;varying vec2 vP;
 void main(){vD=aD;vOK=aOK;vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const CF=`uniform float uR,uR0,uT;uniform vec3 uG,uGl;varying float vD;varying float vOK;varying vec2 vP;
+const CF=`uniform float uR,uR0,uT,uHarm;uniform vec3 uG,uGl;varying float vD;varying float vOK;varying vec2 vP;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){
@@ -22,7 +22,12 @@ void main(){
  float band=smoothstep(uR0*.4,uR0*1.05,vD);
  a*=(.45+.55*band)*vOK;
  vec3 c=mix(uG*.9,uGl*.75,.1+vein*.5)*(.9+.15*sin(uT*1.6+vD*.2));
- gl_FragColor=vec4(c,clamp(a*(.5+.2*vein),0.,.62));
+ float inH=uHarm>0.?(1.-smoothstep(uHarm-1.2,uHarm,vD))*vOK:0.;
+ float ring=uHarm>0.?exp(-pow((vD-uHarm)/1.1,2.))*(.65+.35*sin(uT*4.))*vOK:0.;
+ c=mix(c,vec3(.7,1.,.3),inH*.3)+vec3(.8,1.,.4)*ring*.9;
+ float al=clamp(a*(.5+.2*vein),0.,.62);
+ al=max(al,inH*.5)+ring*.35;
+ gl_FragColor=vec4(c,clamp(al,0.,.9));
 }`;
 
 export const creepMethods={
@@ -31,7 +36,7 @@ export const creepMethods={
   if(this.crSprout){for(const m of this.crSprout.meshes){this.dynamic.remove(m)}}
   if(this.ventVis){for(const v of this.ventVis)this.dynamic.remove(v.g)}
   if(this.mineVis){for(const m of this.mineVis.values())this.dynamic.remove(m)}
-  this.creepM=null;this.crSprout=null;this.vents=null;this.ventVis=null;this.fgMines=[];this.mineVis=new Map();this.crSay=0;W.GROW.g=0;this.crT=0;
+  if(this.creepWarnEl)this.creepWarnEl.style.display='none';this.creepM=null;this.crSprout=null;this.vents=null;this.ventVis=null;this.fgMines=[];this.mineVis=new Map();this.crSay=0;W.GROW.g=0;this.crT=0;
  },
  // the fungus grows with the match; faster in Outbreak, faster while the Titan lives, and it falls back when the Titan dies
  growNow(){const ob=this.gm==='outbreak';return Math.min(SPREAD.max+30,Math.max(-30,Math.max(0,(this.t-(ob?5:SPREAD.start))*SPREAD.rate*(ob?1.8:1))+(this.growX||0)))},
@@ -42,11 +47,25 @@ export const creepMethods={
   W.GROW.g=Math.max(0,this.growNow());
   if(!this.creepM)this.buildCreep();
   const g=W.GROW.g;
-  for(const m of this.creepM){const s=m.userData.site;m.material.uniforms.uR.value=s.r*s.T.reach+g*s.T.power;m.material.uniforms.uT.value=this.t;m.visible=g>.5}
+  for(const m of this.creepM){const s=m.userData.site;const R=s.r*s.T.reach+g*s.T.power;m.material.uniforms.uR.value=R;m.material.uniforms.uT.value=this.t;m.visible=g>.5;
+   // v54: the harmful part (fungusAt above creepK) ends before the visible edge: mark where it starts
+   const sv=SPREAD.creepK/s.T.power;m.material.uniforms.uHarm.value=sv>=1?-1:R*(1-.65*(.5-Math.sin(Math.asin(1-2*sv)/3)))}
+  this.updateCreepWarn();
   this.crAcc=(this.crAcc||0)+dt;if(this.crAcc>.4){this.crAcc=0;this.updateSprouts(g)}
   this.updateVentVis(dt);this.updateMineVis(dt);
   const say=[[40,'The fungus is spreading...'],[100,'Spore vents are erupting!'],[180,'The fungus has taken more of the island!'],[300,'The fungus is everywhere!']];
   while(this.crSay<say.length&&this.t>=say[this.crSay][0]){this.hud.announce(say[this.crSay][1],'#c58bff');this.audio.play('storm');this.crSay++}
+ },
+// v54: a banner while the fungus under your feet is slowing and infecting you (the same test the host uses)
+ updateCreepWarn(){
+  let el=this.creepWarnEl;
+  if(!el){el=this.creepWarnEl=document.createElement('div');el.id='creepWarn';
+   el.style.cssText='position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:13;padding:7px 16px;border-radius:10px;background:rgba(30,12,50,.82);border:2px solid #b6ff6a;color:#e4ffb8;font:700 14px Arial,sans-serif;letter-spacing:1px;text-align:center;pointer-events:none;box-shadow:0 0 22px #9bff6a88;display:none';
+   el.innerHTML='ON CREEPING FUNGUS<br><span style="font-weight:400;font-size:12px;opacity:.9">It slows you and builds infection. Step off the glowing ring.</span>';document.body.appendChild(el)}
+  const me=this.me;let on=false;
+  if(this.running&&!this.over&&me&&me.alive&&me.drop===null&&me.car<0&&this.t>=SPREAD.start){
+   on=me.pos.y-W.H(me.pos.x,me.pos.z)<.7&&W.fungusAt(me.pos.x,me.pos.z)>SPREAD.creepK}
+  const d=on?'block':'none';if(el.style.display!==d)el.style.display=d;
  },
  buildCreep(){
   this.creepM=[];const r=mulberry32((this.seed|0)+777);
@@ -60,7 +79,7 @@ export const creepMethods={
    for(let j=0;j<NR;j++)for(let i=0;i<NA;i++){const a=j*NA+i,b=j*NA+(i+1)%NA,c=(j+1)*NA+i,d2=(j+1)*NA+(i+1)%NA;idx.push(a,c,b,b,c,d2)}
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('aD',new THREE.Float32BufferAttribute(aD,1));geo.setAttribute('aOK',new THREE.Float32BufferAttribute(aOK,1));geo.setIndex(idx);
    const th=s.theme,col=new THREE.Color(th.ground).multiplyScalar(.75),gl=new THREE.Color(th.glow[0]);
-   const mat=new THREE.ShaderMaterial({uniforms:{uR:{value:R0},uR0:{value:R0},uT:{value:0},uG:{value:new THREE.Vector3(col.r,col.g,col.b)},uGl:{value:new THREE.Vector3(gl.r,gl.g,gl.b)}},vertexShader:CV,fragmentShader:CF,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+   const mat=new THREE.ShaderMaterial({uniforms:{uR:{value:R0},uR0:{value:R0},uT:{value:0},uHarm:{value:-1},uG:{value:new THREE.Vector3(col.r,col.g,col.b)},uGl:{value:new THREE.Vector3(gl.r,gl.g,gl.b)}},vertexShader:CV,fragmentShader:CF,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
    const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=2;m.visible=false;m.userData.site=s;this.dynamic.add(m);this.creepM.push(m);
    // sprouts at the growing edge
    const n=Math.round(26+60*s.T.power);
@@ -127,6 +146,7 @@ export const creepMethods={
    for(let i=0;i<14;i++)this.fx.puff(v.x+(Math.random()-.5)*2,v.y+.4,v.z+(Math.random()-.5)*2,(Math.random()-.5)*3,7+Math.random()*7,(Math.random()-.5)*3,i%2?v.theme.glow[0]:v.theme.glow[1],1.4,1.8,1.4,.6,-3,.5);
    this.audio.play('pod',p,1);this.view.shake=Math.min(1,this.view.shake+Math.max(0,.5-Math.hypot(v.x-cam.x,v.z-cam.z)/60))}
   if(this.role==='client')return;
+  if(W.fungusAt(v.x,v.z)<=.1)return;   // v53: a vent that is not drawn yet (fungus has not reached it) stays quiet, so nothing erupts without a warning
   for(const e of this.chaosTargets()){
    const dx=e.pos.x-v.x,dz=e.pos.z-v.z;if(dx*dx+dz*dz>V.r*V.r||Math.abs(e.pos.y-v.y)>4)continue;
    this.damage(e,V.dmg,null,VENT_WID);this.emit({k:'st',i:e.id,s:'kb',vx:dx*.8,vy:11,vz:dz*.8},e.id);this.infect(e,null,1,VENT_WID)}
@@ -144,7 +164,7 @@ export const creepMethods={
    const k=ground?W.fungusAt(e.pos.x,e.pos.z):0;
    if(k>SPREAD.creepK){
     this.emit({k:'st',i:e.id,s:'slow',t:.8,f:SPREAD.creepSlow*Math.min(1,k*1.3)},e.id);
-    e.crT=(e.crT||0)+.5;if(e.crT>=SPREAD.creepTick){e.crT=0;this.infect(e,null,1,CREEP_WID)}
+    e.crT=(e.crT||0)+.5;if(e.crT>=SPREAD.creepTick){e.crT=0;this.infect(e,null,1,CREEP_WID,'You stood on creeping fungus')}
    }else e.crT=Math.max(0,(e.crT||0)-.25);
    // an infected player slows down a little more with every stack
    const n=e.inf?e.inf.n:0;if(n>=2)this.emit({k:'st',i:e.id,s:'slow',t:.8,f:.05*n},e.id);
@@ -153,7 +173,7 @@ export const creepMethods={
   for(const a of T){if(!a.inf||a.inf.n<2)continue;
    for(const b of T){if(a===b||(b.inf&&b.inf.n>=a.inf.n))continue;
     const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;if(dx*dx+dz*dz>SPREAD.contagion*SPREAD.contagion||Math.abs(a.pos.y-b.pos.y)>2.5)continue;
-    if(this.t-(b.cgT||-9)<2)continue;b.cgT=this.t;this.infect(b,null,1,CREEP_WID);
+    if(this.t-(b.cgT||-9)<2)continue;b.cgT=this.t;this.infect(b,null,1,CREEP_WID,'Caught from someone nearby');
     this.emit({k:'vfx',t:'sporehit',x:b.pos.x,y:b.pos.y+1.2,z:b.pos.z,c:'#9bff6a'})}}
  },
  // ---- mines (Mycelium Mine Launcher)

@@ -494,7 +494,15 @@ export const combatMethods={
   if(this.role!=='client'){for(const q of this.projs){const p=this.pvis.get(q.id);if(p){p.x=q.x;p.y=q.y;p.z=q.z;p.vx=q.vx;p.vy=q.vy;p.vz=q.vz}}}
  },
  // ================= storm
+ // v53: take the storm wall and the next-zone ring out of the world (leaving a match, or before a new one is built)
+ stormClear(){
+  for(const k of ['stormMesh','zoneRing']){const m=this[k];if(!m)continue;
+   if(m.parent)m.parent.remove(m);else if(this.dynamic)this.dynamic.remove(m);
+   if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose();this[k]=null}
+  this.stormWallU=null;this.feelK=0;this.wispT=0;
+ },
  updateStorm(dt){
+  if(this.over)return;   // v53: the match is decided, the storm stops
   const s=this.storm;
   if(s.state==='idle'||s.state==='wait'){
    s.t-=dt;if(s.state==='idle'&&this.t<10)return;
@@ -514,12 +522,17 @@ export const combatMethods={
  // next safe zone (target)
  nextZone(){const s=this.storm;if(s.state==='shrink')return{x:s.tcx,z:s.tcz,r:s.tr};return null},
  initStormMesh(){
+  this.stormClear();   // v53: drop the last match's wall and ring first
   this.initStormWall(); // v48: animated shader wall (stormfx.js)
   const g2=new THREE.RingGeometry(.995,1,64);const m2=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false,fog:false});this.zoneRing=new THREE.Mesh(g2,m2);this.zoneRing.rotation.x=-Math.PI/2;this.zoneRing.position.y=1;this.dynamic.add(this.zoneRing);this.zoneRing.visible=false},
  updateStormVis(dt){
-  const s=this.storm;this.stormMesh.visible=s.r<440;this.stormMesh.scale.set(s.r,1,s.r);this.stormMesh.position.x=s.cx;this.stormMesh.position.z=s.cz;
+  const s=this.storm;if(!this.stormMesh||!this.zoneRing)return;
+  // v53: once the match is over the wall fades out over about a second and the next-zone ring goes
+  const fade=this.over?Math.max(0,1-(this.t-(this.overT||this.t))/1.2):1;
+  if(this.stormWallU)this.stormWallU.uAlpha.value=fade;
+  this.stormMesh.visible=fade>0&&s.r<440;this.stormMesh.scale.set(s.r,1,s.r);this.stormMesh.position.x=s.cx;this.stormMesh.position.z=s.cz;
   this.updateStormWall(dt);this.updateStormFeel(dt);
-  const z=this.nextZone();if(z){this.zoneRing.visible=true;this.zoneRing.scale.set(z.r,z.r,1);this.zoneRing.position.set(z.x,60,z.z);this.zoneRing.geometry.dispose&&0}else this.zoneRing.visible=false;
+  const z=this.over?null:this.nextZone();if(z){this.zoneRing.visible=true;this.zoneRing.scale.set(z.r,z.r,1);this.zoneRing.position.set(z.x,60,z.z);this.zoneRing.geometry.dispose&&0}else this.zoneRing.visible=false;
   const wg=this.world&&this.world.water;if(wg){wg.position.y=Math.sin(this.t*.8)*.08}
  },
  // ================= supply drops

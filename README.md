@@ -1,3 +1,14 @@
+# Pixel Royale: v53 quality of life (storm clean-up, fewer surprise infections)
+
+- **Storm left behind after a match** (combat.js `stormClear`): the white next-zone ring was never removed when you left a match, so it stayed over the lobby backdrop and one more piled up every match. `cleanup()` now calls `stormClear()`, which removes and disposes the wall and the ring, and `initStormMesh()` calls it first too.
+- **Storm kept running after the match was decided**: `updateStorm` now stops when `over` is set (no shrinking, banners or storm damage to the winner). The wall fades out over 1.2 s, the ring hides, and the storm timer, purple vignette, tint and both minimaps drop the storm (hud.js, game.js `render`).
+- **Spore vents erupting with no warning** (creep.js `ventErupt`): the host hurt and infected players at every vent on the timetable, even ones the fungus had not reached yet, which are not drawn and show no warning. The host now skips a vent while `W.fungusAt(vent) <= .1`, the same test the drawing uses.
+- **Why am I infected?** (infect.js, game.js): the `inf` event now carries the cause on the first stack. You get a toast such as "Infected: Spore Trap", "Infected: Spore Vent", "You stood on creeping fungus" or "Caught from someone nearby". Player weapon hits stay quiet, and later stacks never repeat it.
+
+- **Seeing the creep** (creep.js): the visible creep reaches past the part that slows and infects (`fungusAt` above `creepK`). The shader now brightens that harmful part and draws a pulsing ring at its edge (`uHarm`, solved per site from `creepK` and the tier's power; the tier with power 0.4 never infects, so it gets no ring). `updateCreepWarn` shows an "ON CREEPING FUNGUS" banner using the same test the host uses.
+
+Known limits: checked with Node tests against a stand-in for three.js (storm ring and wall clean-up, storm stopping, vent gating, infection event contents), not in a browser or with real multiplayer. Spore traps, creep and contagion rules are unchanged.
+
 # Pixel Royale: v52 death screen, zombie spectating, clean exit to the lobby
 
 - **Leaving a match** (deathscreen.js `leaveReset`): runs on Lobby, Play Again and at every match start. It hides the zombie vignette, tag and Titan bar, the spore overlay, replay bars, emote video and the weather tag; resets sky, sun, fog, lightning, finale, twisters, creep, particles (`FX.clear`), cars, the drop ring and the players left in the world. Each step is guarded.

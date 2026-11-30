@@ -80,7 +80,7 @@ export class Game{
   this.clearStructures();this.structBar=null;
   this.finaleReset();
   if(this.busMesh){this.dynamic.remove(this.busMesh);this.busMesh=null}
-  if(this.stormMesh){this.dynamic.remove(this.stormMesh);this.stormMesh=null}
+  this.stormClear();
   if(this.vmModel){this.vmScene.remove(this.vmModel);this.vmModel=null}
   this.vfxCleanup();
   this.ents.clear();this.list=[];this.loot.clear();this.traps.clear();this.strikes=[];this.projs=[];this.pvis.clear();this.outEvents=[];
@@ -260,7 +260,9 @@ export class Game{
    case'lt-':this.removeLoot(ev.id);break;
    case'strap':this.onTrapBurst(ev);break;
    case'strapfx':if(me)me.sporeT=TRAP.overlay;break;
-   case'inf':{const e=this.ents.get(ev.i);if(e)e.infN=ev.n;break}
+   case'inf':{const e=this.ents.get(ev.i);if(e){const prev=e.infN|0;e.infN=ev.n;
+    // v53: tell the player what infected them, so it never feels random
+    if(e.local&&prev===0&&ev.n>0&&e.alive&&(ev.y||(ev.w<0&&KILL_NAMES[ev.w])))this.hud.toast(ev.y||('Infected: '+KILL_NAMES[ev.w]),'#9bff6a')}break}
    case'cho':{const l=this.loot.get(ev.id);if(l){l.opened=true;if(l.mesh){this.dynamic.remove(l.mesh);l.mesh=null}if(l.pod){au.play('pod',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,34,5,'#9bff78',.9,2);fx.burst(l.x,l.y+.6,l.z,20,4,'#c58bff',.8,2);for(let i=0;i<6;i++)fx.puff(l.x,l.y+.5,l.z,(Math.random()-.5)*2,.6+Math.random(),(Math.random()-.5)*2,Math.random()<.5?'#a8ff7a':'#c9a8ff',1.2,1,1.6,.5,-.1,1)}else{au.play('chest',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,30,5,'#ffd23d',.8,6)}}this.loot.delete(ev.id);break}
    case'strk':{const r=new THREE.Mesh(new THREE.RingGeometry(4.6,5.3,40),new THREE.MeshBasicMaterial({color:'#ff4d3d',transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(ev.x,W.H(ev.x,ev.z)+.15,ev.z);this.dynamic.add(r);au.play('click',new THREE.Vector3(ev.x,W.H(ev.x,ev.z),ev.z));setTimeout(()=>this.dynamic.remove(r),(ev.t||2.5)*1000);break}
    case'pjv':{const p=this.pvis.get(ev.id);if(p){p.x=ev.x;p.y=ev.y;p.z=ev.z;p.vx=ev.vx;p.vy=ev.vy;p.vz=ev.vz}break}
@@ -434,7 +436,7 @@ export class Game{
   this.sky.position.copy(cam.position);updateSun(this,cam);
   this.audio.listener={x:cam.position.x,y:cam.position.y,z:cam.position.z,yaw:fpv?this.me.yaw:(this.specYaw||0)};
   for(const e of this.list)this.updateSprite(e,dt,cam.position);
-  const st=this.storm;const inStorm=this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
+  const st=this.storm;const inStorm=!this.over&&this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
   this.renderWorld(cam);
   if(fpv&&this.me.drop===null&&(this.tpK||0)<.02){this.updateViewmodel(dt);this.renderer.autoClear=false;this.renderer.clearDepth();this.renderer.render(this.vmScene,this.vmCam);this.renderer.autoClear=true}
  }
