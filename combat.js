@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,CHARS,AMMO,BAL,clamp,lerp} from './data.js';
+import {fungalCause} from './zombie.js';
 import {makeFoodMesh} from './abilities.js';
 import * as W from './world.js';
 import {R,HSTAND,HCROUCH,EYE,wstat} from './shared.js';
@@ -97,9 +98,11 @@ export const combatMethods={
    for(const t of this.list){if(t===sh||!t.alive||t.drop==='bus'||this.isAlly(sh,t))continue;const h=this.hbH(t);
     const tt=rayCyl(ox,oy,oz,dx,dy,dz,t.pos.x,t.pos.y,t.pos.z,.46,h,bestT);if(tt<bestT){bestT=tt;bestE=t;const hy=oy+dy*tt;head=hy>t.pos.y+h-.5}}
    {const ct=this.carShot(ox,oy,oz,dx,dy,dz,bestT,wd);if(ct<bestT){bestT=ct;bestE=null}}
-   if(!bestE&&wh)this.onWorldHit(sh,wh,wd,ox+dx*bestT,oy+dy*bestT,oz+dz*bestT);
+   let zHit=null;{const zr=this.zombieRay(ox,oy,oz,dx,dy,dz,bestT);if(zr&&zr.t<bestT){bestT=zr.t;bestE=null;zHit=zr}}
+   if(!bestE&&!zHit&&wh)this.onWorldHit(sh,wh,wd,ox+dx*bestT,oy+dy*bestT,oz+dz*bestT);
    const ex=ox+dx*bestT,ey=oy+dy*bestT,ez=oz+dz*bestT;if(p<8)ends.push([ex,ey,ez]);
-   if(bestE){
+   if(zHit){const fl=wd.pellets>1||wd.t==='smg'?clamp(1.25-bestT/wd.range,.35,1):1;this.zombieDamage(zHit.z,wd.dmg*fl*(zHit.head?1.8:1)*this.dmgMulOf(sh),sh,wi,zHit.head)}
+   else if(bestE){
     let dmg=wd.dmg*(wd.pellets>1?1:1);const fall=wd.pellets>1||wd.t==='smg'?clamp(1.25-bestT/wd.range,.35,1):1;dmg*=fall;if(head)dmg*=wd.head;
     const acc=didHit.has(bestE)?didHit.get?0:0:0;
     this.damage(bestE,dmg*this.dmgMulOf(sh),sh,wi,head,[ex,ey,ez],wd.pellets>1);
@@ -114,13 +117,14 @@ export const combatMethods={
   const slot=e.inv[e.cur];if(e.local)this.view.kick=.6,this.view.recoilKick=1.2;e.shootT=.15;this.revealEnt(e);
   if(this.role==='client'&&e.local){this.net.toHost({t:'melee',w:e.wi,y:e.yaw,p:e.pitch,o:[e.pos.x,this.eyeOf(e),e.pos.z]});this.audio.play('melee');return}
   this.hostMelee(e,wd,e.yaw,e.pitch,e.pos.x,this.eyeOf(e),e.pos.z,e.wi)},
- hostMelee(e,wd,yaw,pitch,x,y,z,wi){
+ hostMelee(e,wd,yaw,pitch,x,y,z_,wi){
   const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let hit=false;
-  for(const t of this.list){if(t===e||!t.alive||t.drop==='bus'||this.isAlly(e,t))continue;const dx=t.pos.x-x,dz=t.pos.z-z,d=Math.hypot(dx,dz);if(d>wd.range+.5)continue;if(d>.6&&(dx*fx+dz*fz)/d<.45)continue;if(Math.abs(t.pos.y+.9-y)>2)continue;
-   this.damage(t,wd.dmg*this.dmgMulOf(e),e,wi,false,[t.pos.x,t.pos.y+1.2,t.pos.z]);hit=true;
+  for(const t of this.list){if(t===e||!t.alive||t.drop==='bus'||this.isAlly(e,t))continue;const dx=t.pos.x-x,dz=t.pos.z-z_,d=Math.hypot(dx,dz);if(d>wd.range+.5)continue;if(d>.6&&(dx*fx+dz*fz)/d<.45)continue;if(Math.abs(t.pos.y+.9-y)>2)continue;
+   this.damage(t,wd.dmg*this.dmgMulOf(e),e,wi,false,[t.pos.x,t.pos.y+1.2,t.pos.z]);hit=true;if(wd.fgm){this.infect(t,e,2,wi);this.emit({k:'vfx',t:'sporehit',x:t.pos.x,y:t.pos.y+1.2,z:t.pos.z,c:'#9bd04a'})}
    this.emit({k:'st',i:t.id,s:'kb',vx:fx*wd.kb,vy:2,vz:fz*wd.kb},t.id);}
-  if(!hit&&wd.n==='Pickaxe'&&!e.bot)this.harvestSwing(e,wd,yaw,pitch,x,y,z);
-  this.emit({k:'snd',n:'melee',p:[x,y,z]})},
+  if(this.zombies)for(const z of [...this.zombies.values()]){const dx=z.x-x,dz=z.z-z_,d=Math.hypot(dx,dz);if(d>wd.range+.7)continue;if(d>.6&&(dx*fx+dz*fz)/d<.4)continue;if(Math.abs(z.y+.9-y)>2.2)continue;hit=true;this.zombieDamage(z,wd.dmg*this.dmgMulOf(e),e,wi,false);if(wd.fgm)this.emit({k:'vfx',t:'sporehit',x:z.x,y:z.y+1.2,z:z.z,c:'#9bff6a'})}
+  if(!hit&&wd.n==='Pickaxe'&&!e.bot)this.harvestSwing(e,wd,yaw,pitch,x,y,z_);
+  this.emit({k:'snd',n:'melee',p:[x,y,z_]})},
  // ================= items
  startUseItem(e,slot){
   const it=ITEMS[slot.id];if(!it)return;
@@ -169,7 +173,8 @@ export const combatMethods={
   if(e.local){this.audio.play('pick');this.hud.toast('+'+Math.round(hp+sh)+(it.kind==='heal'?' HP':it.kind==='shield'?' Shield':' HP & Shield'),'#8cff9a')}
   this.fx.burst(e.pos.x,e.pos.y+1,e.pos.z,18,3,it.kind==='shield'?'#4db8ff':'#6cff8a',.8,-3)},
  healEnt(e,hp,sh){
-  if(this.role==='client'&&e.local){this.net.toHost({t:'heal',hp,sh});e.hp=Math.min(e.maxHp,e.hp+hp);e.sh=Math.min(100,e.sh+sh);return}
+  if(this.role==='client'&&e.local){this.net.toHost({t:'heal',hp,sh});if(e.infN>0)hp*=.5;e.hp=Math.min(e.maxHp,e.hp+hp);e.sh=Math.min(100,e.sh+sh);return}
+  if((e.inf&&e.inf.n>0)||e.infN>0)hp*=.5;   // v50: fungus halves the healing you get
   e.hp=Math.min(e.maxHp,e.hp+hp);e.sh=Math.min(100,e.sh+sh)},
  firstWeaponSlot(e){for(let i=1;i<6;i++)if(e.inv[i]&&e.inv[i].k==='w')return i;return 0},
  swapTo(e,i){if(i===e.cur||e.drop==='bus')return;e.cur=i;e.equipT=.35;e.reload=0;e.use=null;e.aiming=false;if(e.local){this.view.equipK=0;this.audio.play('click')}},
@@ -197,7 +202,8 @@ export const combatMethods={
   for(let i=0;i<6;i++){const s=t.inv[i];if(!s)continue;if(s.k==='w'&&s.w===0)continue;
    const a=Math.random()*6.283;this.spawnLoot(s.k==='w'?{k:'w',w:s.w,r:s.r,mag:s.mag,d:1}:{k:'i',id:s.id,n:s.n},t.pos.x+Math.cos(a)*1.2,t.pos.z+Math.sin(a)*1.2,t.pos.y+.1);t.inv[i]=null}
   for(const k in t.ammo)if(t.ammo[k]>0){const a=Math.random()*6.283;this.spawnLoot({k:'a',t:k,n:t.ammo[k]},t.pos.x+Math.cos(a)*1.5,t.pos.z+Math.sin(a)*1.5,t.pos.y+.1);t.ammo[k]=0}
-  this.dropCard(t);this.checkWin()},
+  this.dropCard(t);this.checkWin();
+  if(fungalCause(wid))this.zombify(t,wid)},
  checkWin(){
   if(this.over||this.role==='client'||this.t<8)return;
   // free roam (one team only, e.g. a party with no opponents) never ends by itself
@@ -307,7 +313,8 @@ export const combatMethods={
  spawnProj(owner,x,y,z,vx,vy,vz,wd,wi){
   const id=this.nextProjId++;
   const p={id,owner:owner.id,x,y,z,vx,vy,vz,dmg:wd.dmg,splash:wd.splash||0,grav:wd.grav||0,bounce:wd.bounce||0,fuse:wd.fuse||0,kb:wd.kb||0,sp2:wd.sp2||'',wi,life:wd.life||6,shard:!!wd.shard,
-   direct:!wd.fuse||wd.sp2==='ball',stick:wd.n==='Sticky Bomb Launcher'?1:0,age:0,kind:wd.kind||'',col:wd.col,stuck:null,sx:0,sy:0,sz:0,ex:wd.n&&wd.n.includes('Rocket'),food:wd.food||'',team:owner.team,homing:wd.homing?1:0,tgt:null,retarget:0,syncT:0,fg:!!wd.fungal,stk:wd.stk||1,cloud:wd.cloud||0};
+   direct:!wd.fuse||wd.sp2==='ball',stick:wd.n==='Sticky Bomb Launcher'?1:0,age:0,kind:wd.kind||'',col:wd.col,stuck:null,sx:0,sy:0,sz:0,ex:wd.n&&wd.n.includes('Rocket'),food:wd.food||'',team:owner.team,homing:wd.homing?1:0,tgt:null,retarget:0,syncT:0,fg:!!wd.fungal,stk:wd.stk||1,cloud:wd.cloud||0,mine:wd.mine||0};
+  if(wd.mine)p.direct=false;
   if(wd.n==='Grenade Launcher'||wd.n==='Sticky Bomb Launcher')p.direct=false;
   if(wd.n==='Potato Cannon'){p.splash=0}
   this.projs.push(p);
@@ -327,7 +334,9 @@ export const combatMethods={
      let bestT=wh?wh.t:Infinity,bestE=null;
      for(const t of this.list){if(!t.alive||t.drop==='bus')continue;if(!p.food&&this.isAlly(this.ents.get(p.owner),t))continue;if(p.food&&(t.id===p.owner||(p.food!=='burger'&&t.team===p.team)))continue;if(t.id===p.owner&&p.age<.25)continue;if(t.id===p.owner&&!p.shard&&p.direct&&p.age<.5)continue;if(p.shard&&t.id===p.owner)continue;
       const tt=rayCyl(p.x,p.y,p.z,ux,uy,uz,t.pos.x,t.pos.y,t.pos.z,.55,this.hbH(t)+.1,Math.min(dl,bestT));if(tt<bestT){bestT=tt;bestE=t}}
-     if(bestE&&(p.direct||p.stick||p.shard)){
+     let zh=null;if(this.zombies&&this.zombies.size&&!p.mine){const zr=this.zombieRay(p.x,p.y,p.z,ux,uy,uz,Math.min(dl,bestT));if(zr&&zr.t<bestT){zh=zr;bestT=zr.t;bestE=null}}
+     if(zh){p.x+=ux*bestT;p.y+=uy*bestT;p.z+=uz*bestT;if(p.splash>0||p.fuse>0)this.projBoom(p,null);else this.zombieDamage(zh.z,p.dmg,this.ents.get(p.owner),p.wi,zh.head);dead=true}
+     else if(bestE&&(p.direct||p.stick||p.shard)){
       const hx=p.x+ux*bestT,hy=p.y+uy*bestT,hz=p.z+uz*bestT;p.x=hx;p.y=hy;p.z=hz;
       if(p.stick){p.stuck=bestE.id;p.sx=hx-bestE.pos.x;p.sy=hy-bestE.pos.y;p.sz=hz-bestE.pos.z;p.vx=p.vy=p.vz=0;p.grav=0}
       else{this.projHitEnt(p,bestE,ux,uz);dead=true}
@@ -365,6 +374,7 @@ export const combatMethods={
   if(p.kind==='flare'){this.spawnFlare(p.x,p.y,p.z);return}
   const owner=this.ents.get(p.owner);
   if(p.splash<=0){return}
+  if(this.zombieHurtAt)this.zombieHurtAt(p.x,p.z,p.splash+.5,p.dmg,owner,p.wi);
   const col=p.sp2==='banana'?'#ffe14a':p.sp2==='ball'?'#3cd0ff':p.sp2==='chicken'?'#fff08a':p.kind==='boogie'?'#ff55ff':p.kind==='frost'?'#8fe9ff':'#ff9a3c';
   this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:col});
   this.structBlast(p.x,p.y,p.z,p.splash,p.dmg*1.5);this.carBlast(p.x,p.y,p.z,p.splash,p.dmg*1.5);

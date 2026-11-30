@@ -6,7 +6,7 @@ import {SporeOverlay,LEVELS} from './overlay.js';
 import {TRAP} from './season2.js';
 
 export const INF={
- perStack:1.5,    // HP per second for each stack
+ perStack:2,    // HP per second for each stack
  max:4,           // most stacks on one player
  dur:5,           // seconds a fresh hit keeps the infection going
  linger:2,        // each stack that is left after that fades out one at a time, this many seconds apart
@@ -70,6 +70,7 @@ export const infectMethods={
  // host: a fungal projectile hit the ground or a wall (or ran out of range)
  fungalBoom(p){
   const owner=this.ents.get(p.owner);
+  if(p.mine){this.addMine(p.x,p.y,p.z,owner,p.wi);return}
   if(p.cloud){this.addZone(p.x,p.y+.3,p.z,p.splash,p.cloud,owner,.6,p.wi);this.emit({k:'snd',n:'infect',p:[p.x,p.y,p.z],g:.8})}
   this.emit({k:'vfx',t:'sporehit',x:p.x,y:p.y,z:p.z,c:p.col});
  },

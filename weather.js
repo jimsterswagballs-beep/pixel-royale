@@ -90,7 +90,7 @@ export const weatherMethods={
   this.wxIdx=-1;this.weather='clear';this.wx=profileOf('clear');this.wxFrom=this.wx;this.wxTo=this.wx;this.wxK=1;
   this.wxFlash=0;this.wxBolts=[];this.wxStrikeT=STRIKE_MIN;this.inStormTint=false;this.fogFar=800;
   // v49: the tornadoes and hurricane of this match, planned from the same seed and weather periods
-  this.twisters=twisterPlan(this.seed||0,sch.segs);this.twisterReset();
+  this.twisters=twisterPlan(this.seed||0,sch.segs);this.twisterReset();this.creepReset();this.zombieReset();
  },
  wxSegAt(t){for(let i=0;i<this.wxSegs.length;i++)if(t<this.wxSegs[i].t1)return i;return this.wxSegs.length-1},
  // every frame, everyone: move to the scheduled period, blend the look, drop particles and bolts

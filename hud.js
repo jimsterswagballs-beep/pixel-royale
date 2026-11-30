@@ -120,7 +120,7 @@ export class HUD{
   if(won)this.confetti();setTimeout(()=>this.app.showCursor(true),800)}
  confetti(){const c=$('confetti');c.innerHTML='';for(let i=0;i<90;i++){const p=el('i');p.style.left=Math.random()*100+'%';p.style.background=`hsl(${Math.random()*360},90%,60%)`;p.style.animationDelay=Math.random()*2+'s';p.style.animationDuration=2.5+Math.random()*2.5+'s';c.appendChild(p)}}
  update(g,dt){
-  const me=g.me,tgt=g.viewEnt(),I=this.app.input,B=I.binds;
+  const me=g.me,tgt=g.zProxy?g.me:g.viewEnt(),I=this.app.input,B=I.binds;
   // bars
   const hp=tgt.hp,sh=tgt.sh+(tgt.ts||0);
   this.q('#hpbar i').style.width=clamp(hp/tgt.maxHp*100,0,100)+'%';this.q('#hpbar b').textContent=Math.ceil(hp)+' / '+tgt.maxHp;

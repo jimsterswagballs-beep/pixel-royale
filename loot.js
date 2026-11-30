@@ -5,7 +5,7 @@ import {bakeGroup} from './bake.js';
 import {wstat,makeWeaponModel,mat} from './shared.js';
 import {MATS,rollMatItem} from './materials.js';
 const NW=WEAPONS.length;
-const WEAPON_W=WEAPONS.map((w,i)=>i===0||w.fungal?0:(w.t==='ar'?10:w.t==='smg'?8:w.t==='sg'?8:w.t==='sn'?4:w.t==='pi'?7:w.t==='ex'?3.5:w.t==='melee'?1.5:5));
+const WEAPON_W=WEAPONS.map((w,i)=>i===0||w.fungal||w.fgm?0:(w.t==='ar'?10:w.t==='smg'?8:w.t==='sg'?8:w.t==='sn'?4:w.t==='pi'?7:w.t==='ex'?3.5:w.t==='melee'?1.5:5));
 function pick(rng,ws){let t=0;for(const w of ws)t+=w;let r=rng()*t;for(let i=0;i<ws.length;i++){r-=ws[i];if(r<=0)return i}return ws.length-1}
 export function rollRarity(rng,boost=1,min=0){const ws=RARITY.map((r,i)=>i<min?0:r.w*(i>=2?boost:1));return pick(rng,ws)}
 export function rollItem(rng,q=1,min=0){
@@ -224,7 +224,7 @@ export const lootMethods={
  openChest(l){ // host
   this.emit({k:'cho',id:l.id,pod:l.pod?1:0});const rng=Math.random;const items=[];
   if(l.pod){ // Spore Pod: a fungal weapon, a heal and a little extra
-   const fw=[];WEAPONS.forEach((w,i)=>{if(w.fungal)fw.push(i)});
+   const fw=[];WEAPONS.forEach((w,i)=>{if(w.fungal||w.fgm)fw.push(i)});
    const w=fw[Math.floor(rng()*fw.length)],r=rollRarity(rng,1.6,2);items.push({k:'w',w,r,mag:wstat(w,r).mag,d:1});
    items.push({k:'i',id:rng()<.5?'bandage':'minishield',n:rng()<.5?3:2});if(rng()<.5)items.push(rollItem(rng,1.2));if(rng()<.7)items.push(rollMatItem(rng,1));
    items.forEach((it,i)=>{const a=i/items.length*6.283+rng(),x=l.x+Math.cos(a)*1.6,z=l.z+Math.sin(a)*1.6;this.spawnLoot(it,W.blocked(x,l.y+.1,z,.3,1,.05)?l.x:x,W.blocked(x,l.y+.1,z,.3,1,.05)?l.z:z,W.groundAt(x,z,l.y+.5,.3,.6)+.1)});

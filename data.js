@@ -42,6 +42,11 @@ export const WEAPONS=[
   w({n:'Spore Launcher',t:'fg',fungal:1,ammo:'light',dmg:8,splash:4,speed:34,grav:14,rps:.9,mag:6,rc:1.2,life:3,cloud:4,sp2:'sporeball',col:'#c58bff',auto:false,lw:0}),
   w({n:'Cap Shotgun',t:'fg',fungal:1,ammo:'light',dmg:6,pellets:6,speed:60,rps:1.1,mag:4,sp:.075,rc:2.6,life:.5,stk:1,sp2:'cap',col:'#ff7ab8',auto:false,lw:0}),
   w({n:'Homing Missile Launcher',t:'ex',ammo:'rockets',dmg:62,splash:4.5,speed:30,grav:0,homing:1,rps:1.1,mag:4,reload:3,rc:1.2,auto:false,col:'#5a7a4a',lw:5}),
+  // v50 (Season 2 part 3): more fungal weapons. All four come out of Spore Pods like the first ones.
+  w({n:'Spore Sprayer',t:'fg',fungal:1,ammo:'light',dmg:3,speed:40,rps:13,mag:80,sp:.085,rc:.18,life:.55,stk:1,sp2:'mist',col:'#b6ff6a',lw:0}),
+  w({n:'Bloom Rifle',t:'fg',fungal:1,ammo:'light',dmg:40,speed:175,rps:.8,mag:5,sp:0,rc:2.4,life:2.5,stk:2,sp2:'bloom',col:'#ff7ad8',auto:false,lw:0}),
+  w({n:'Mycelium Mine Launcher',t:'fg',fungal:1,ammo:'light',dmg:4,splash:3,speed:26,grav:16,rps:.7,mag:4,rc:1.6,life:3,mine:1,sp2:'mine',col:'#7a5ad8',auto:false,lw:0}),
+  w({n:'Rot Maul',t:'melee',melee:true,fgm:1,dmg:46,rps:1.1,range:3.2,kb:9,col:'#9bd04a',lw:8,auto:true}),
 ];
 export const ITEMS={
  bandage:{n:'Bandage',kind:'heal',time:2,hp:15,cap:75,col:'#f2f2f2',stack:15,give:5,lw:14,ic:'🩹'},
@@ -122,7 +127,7 @@ export const CHARS=[
       {n:'Stomp Shock',cd:10,d:'Stomp the ground. Enemies within 5 m take 16 damage and are knocked back.'},
       {n:'Rage',cd:16,d:'Roar for 5 seconds: your attacks deal 50% more damage.'}]},
 ];
-export const KILL_NAMES={'-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};
+export const KILL_NAMES={'-37':'Zombie Blast','-36':'Zombie Spit','-35':'Zombie Bite','-34':'Fungal Creep','-33':'Mycelium Mine','-32':'Spore Vent','-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};
 export const ACTIONS=[
  ['fwd','Move Forward','KeyW'],['back','Move Back','KeyS'],['left','Move Left','KeyA'],['right','Move Right','KeyD'],
  ['jump','Jump / Leave Bus','Space'],['sprint','Sprint','ShiftLeft'],['crouch','Crouch / Slide','KeyC'],

@@ -16,6 +16,8 @@ import {carMethods} from './cars.js';
 import {chaosMethods} from './chaos.js';
 import {stormFxMethods} from './stormfx.js';
 import {twisterMethods} from './twister.js';
+import {creepMethods} from './creep.js';
+import {zombieMethods,fungalCause} from './zombie.js';
 import {weatherMethods,makeWeatherSky} from './weather.js';
 import {finaleMethods} from './finale.js';
 import {buildScenery} from './scenery.js';
@@ -216,7 +218,7 @@ export class Game{
   s.shadow.visible=(e.grounded||!!e.drop===false)&&!(s.cloakK>.5);
   s.shadow.position.y=W.H(P.x,P.z)-P.y+.06;
  }
- viewEnt(){const me=this.me;if(me&&me.alive)return me;let t=this.ents.get(this.spectateId);if(!t||!t.alive){t=this.list.find(e=>e.alive&&e!==me);if(t)this.spectateId=t.id}return t||me}
+ viewEnt(){const me=this.me;if(me&&me.alive)return me;if(this.zProxy)return this.zProxy;let t=this.ents.get(this.spectateId);if(!t||!t.alive){t=this.list.find(e=>e.alive&&e!==me);if(t)this.spectateId=t.id}return t||me}
  cycleSpectate(){const alive=this.list.filter(e=>e.alive&&e!==this.me);if(!alive.length)return;const i=alive.findIndex(e=>e.id===this.spectateId);this.spectateId=alive[(i+1)%alive.length].id}
  get fpv(){const me=this.me;return me&&me.alive}
  aliveCount(){let n=0;for(const e of this.list)if(e.alive)n++;return n}
@@ -289,6 +291,9 @@ export class Game{
    case'pn~':this.turnPanVis(ev);break;
    case'pn-':this.removePanVis(ev);break;
    case'heal':this.healFx(ev);break;
+   case'zsp':case'zb':case'zbh':case'za':case'zs+':case'zh':case'zd':this.onZombieEvent(ev);break;
+   case'mn+':this.addMineVis(ev);break;
+   case'mn-':this.removeMineVis(ev);break;
   }
  }
  onMeRebooted(ev){
@@ -298,7 +303,9 @@ export class Game{
  }
  onMeDead(ev){
   const me=this.me;me.alive=false;const killer=this.ents.get(ev.by);this.spectateId=killer&&killer.alive?killer.id:-1;this.audio.play('lose');
-  const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this);this.deathT=this.t;this.awardTokens(false);this.startReplay(killer,me)}
+  const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this);this.deathT=this.t;this.awardTokens(false);
+  if(fungalCause(ev.w)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
+  else this.startReplay(killer,me)}
  onEnd(ev){
   if(this.over)return;this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;
   this.awardTokens(this.me.team===ev.tm);if(this.me.team===ev.tm){this.audio.play('win');this.hud.showVictory(this)}
@@ -356,10 +363,10 @@ export class Game{
   this.updateBus(dt);this.updateDropPreview(dt);if(this.decor)this.decor.update(this.t);if(this.scenery)this.scenery.update(dt,this.t);if(this.fungus)this.fungus.update(dt,this.t,this.camera.position,this.fx);
   if(me.alive)this.updateLocal(dt);else this.updateSpectate(dt);
   if(this.role!=='client'){
-   this.updateCars(dt);this.updateChaos(dt);this.updateTwisters(dt);this.updateBots(dt);this.updateProjs(dt);this.updateInfection(dt);this.updateSporeTraps(dt);this.updateHero(dt);this.updateTraps(dt);this.updateStorm(dt);this.updateSupplies(dt);this.updateEntTimers(dt);this.tickKnock(dt);this.updateEmotes();this.checkWin()}
+   this.updateCars(dt);this.updateChaos(dt);this.updateTwisters(dt);this.updateZombies(dt);this.updateCreepHost(dt);this.updateMines(dt);this.updateBots(dt);this.updateProjs(dt);this.updateInfection(dt);this.updateSporeTraps(dt);this.updateHero(dt);this.updateTraps(dt);this.updateStorm(dt);this.updateSupplies(dt);this.updateEntTimers(dt);this.tickKnock(dt);this.updateEmotes();this.checkWin()}
   else{this.updateClientSim(dt);this.updateSporeTraps(dt)}
   for(const e of this.list){if(e===me)continue;this.updateRemoteMotion(e,dt)}
-  this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateChaosVis(dt);
+  this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateChaosVis(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
   this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.updateHeroVis(dt);
   this.fx.update(dt);
   this.finaleUpdate(dt);
@@ -392,8 +399,10 @@ export class Game{
   if(e.drop==='bus')e.pos.copy(this.bus.pos);
  }
  updateSpectate(dt){
-  const inp=this.input;if(inp.pressed('spec')&&!this.over)this.cycleSpectate();
-  const{dx,dy}=inp.takeLook();this.specYaw=(this.specYaw||0)-dx*.0025;this.specPitch=clamp((this.specPitch||.3)+dy*.0025,-.2,1.2);
+  const inp=this.input;if(inp.pressed('spec')&&!this.over&&!this.zProxy)this.cycleSpectate();
+  const{dx,dy}=inp.takeLook();
+  if(this.zProxy){let d=this.zProxy.yaw-(this.specYaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));this.specYaw=(this.specYaw||0)+d*Math.min(1,dt*4);this.specPitch=.32}   // a zombie cannot be steered: the camera just follows it
+  else{this.specYaw=(this.specYaw||0)-dx*.0025;this.specPitch=clamp((this.specPitch||.3)+dy*.0025,-.2,1.2)}
   const me=this.me;// keep dead body in place
   me.vel.set(0,0,0);
  }
@@ -453,4 +462,4 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,trapMethods,ambienceMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,creepMethods,zombieMethods,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,trapMethods,ambienceMethods,cosGameMethods,dropMethods);

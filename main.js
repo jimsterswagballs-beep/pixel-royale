@@ -220,6 +220,12 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="panel"><div class="head"><h2>Update Log</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">NOVEMBER 30, 2026 · VERSION 2.3</div><h3>Season 2 Part 3: The Fungus Spreads</h3><ul>
+     <li><b>Fungus zombies</b>: if you are eliminated by a fungal weapon, a spore trap, a vent, a mine, creeping fungus or another zombie, you rise as a zombie after a short conversion. You cannot steer it: the camera follows it while it hunts the living, your old team first. Three kinds: <b>Biters</b> run at you and bite (25 damage and infection), <b>Spitters</b> keep their distance and spit spore globs, and <b>Bloaters</b> swell up and burst. Zombies lurch with their own walk, drift toward the safe zone with the storm, and have fungus growing out of them. Shoot them to drop them; a zombie that kills you makes another one.</li>
+     <li><b>The fungus spreads</b>: nine more places are infected (21 of 28 now), every infected place is bigger, and during the match the fungus keeps growing. Mycelium creeps over the ground and mushrooms sprout at its edge. Creep slows you and slowly infects you.</li>
+     <li><b>Bigger impact</b>: infection now does more damage per stack, halves your healing, slows you down and spreads to anyone who stands next to you. Spore vents erupt on a timetable with a warning, throwing you up and infecting you.</li>
+     <li><b>New fungal weapons</b>: Spore Sprayer (a fast spray), Bloom Rifle (a long-range two-stack shot), Mycelium Mine Launcher (plants mines that burst when an enemy steps close) and the Rot Maul (a melee weapon that infects). They come out of Spore Pods with infinite ammo.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">NOVEMBER 23, 2026 · VERSION 2.0</div><h3>Season 2: The Fungus</h3><ul>
      <li><b>Battle Pass</b>: a free 20-level pass in its own lobby tab. You earn Battle Pass XP from the same things that earn Swag Tokens: playing a match, eliminations, time survived, the top 10 and wins.</li>
      <li><b>Fungus skins</b>: Fungus Jay at level 10 and Mycelium Zach at level 20. Skins change how a character looks, never their abilities or stats. Equip them in the Locker.</li>

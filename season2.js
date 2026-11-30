@@ -89,9 +89,9 @@ export const TYPE_LABEL={skin:'Character skin',trail:'Sprint trail',frame:'Namep
 
 // ---- map corruption: which named locations the fungus has taken, and how far it has gone
 export const TIERS={
- heavy:{reach:1.7,power:1,giants:9,mush:80,small:50,roots:46,glow:26,shelf:6,rubble:30,motes:260,roof:6},
- medium:{reach:1.4,power:.7,giants:3,mush:34,small:26,roots:18,glow:12,shelf:3,rubble:8,motes:110,roof:3},
- light:{reach:1.2,power:.4,giants:0,mush:12,small:12,roots:6,glow:5,shelf:1,rubble:0,motes:36,roof:1}
+ heavy:{reach:2.1,power:1,giants:9,mush:80,small:50,roots:46,glow:26,shelf:6,rubble:30,motes:260,roof:6},
+ medium:{reach:1.75,power:.7,giants:3,mush:34,small:26,roots:18,glow:12,shelf:3,rubble:8,motes:110,roof:3},
+ light:{reach:1.5,power:.4,giants:0,mush:12,small:12,roots:6,glow:5,shelf:1,rubble:0,motes:36,roof:1}
 };
 // themes give each place its own colours and habits (taller caps, more shelf fungi, more rubble, more roots)
 export const THEMES={
@@ -120,8 +120,21 @@ export const CORRUPT={
  "Mc Dongal's":{tier:'light',theme:'bloom',hue:.07},
  "Farmer's Folly":{tier:'light',theme:'moss',hue:-.06},
  'Radar Ridge':{tier:'light',theme:'ruin',hue:-.08},
- 'Fuel Stop 9':{tier:'light',theme:'rot',hue:.06}
+ 'Fuel Stop 9':{tier:'light',theme:'rot',hue:.06},
+ // v50 (part 3): the fungus has spread to nine more places
+ 'Thunder Dome':{tier:'heavy',theme:'moss',hue:.1},
+ 'Downtown Dunk':{tier:'medium',theme:'ruin',hue:.12},
+ 'Frosty Fort':{tier:'medium',theme:'frost',hue:-.1},
+ 'Sunset Cabins':{tier:'medium',theme:'forest',hue:-.1},
+ 'Brick Row':{tier:'medium',theme:'ember',hue:.08},
+ 'Lakeside Docks':{tier:'medium',theme:'tide',hue:.1},
+ 'Pleasant Pickle':{tier:'light',theme:'bloom',hue:-.07},
+ 'Dusty Depot':{tier:'light',theme:'rot',hue:-.05},
+ 'Gas and Go':{tier:'light',theme:'ember',hue:.1}
 };
+// v50: the fungus keeps spreading during the match. After `start` seconds every place grows by `rate` metres a second (up to `max`),
+// scaled by how infected it is. Creep (the ground it has taken) slows you and slowly infects you. Vents erupt on a fixed timetable.
+export const SPREAD={start:20,rate:.42,max:60,creepK:.45,creepSlow:.18,creepTick:3,contagion:3,vent:{every:16,warn:2.6,r:3.4,dmg:12,count:{heavy:5,medium:3,light:1}}};
 // Spore traps (v38). The host runs them; every machine builds the same traps from the map (traps.js).
 export const TRAP={trigger:4,radius:6,life:5,rearm:20,count:{heavy:10,medium:5,light:2},gap:9,overlay:6,stacks:1};
 // Fungal ambience (v38): inside a corrupted place the fog turns purple and thick, the sky and light go cold and violet, and a low hum rises.
@@ -132,8 +145,8 @@ export const AMBIENCE={fogNear:.55,fogFar:.62,sky:.55,light:.4,hum:.5,rate:1.6};
 export const SLIDES=[
  {id:'pass',live:true,icon:'\u{1F344}',title:'Season 2 Battle Pass',text:'20 free levels. Earn XP from the same things that earn Swag Tokens.',go:'pass'},
  {id:'skins',live:true,icon:'\u{1F9EA}',title:'Fungus Skins',text:'Fungus Jay at level 10 and Mycelium Zach at level 20.',go:'pass'},
- {id:'weapons',live:true,icon:'\u{1F52B}',title:'Fungal Weapons',text:'Four spore weapons with infinite ammo. Stack infections for damage over time. Open Spore Pods in corrupted places to find them.'},
- {id:'corrupt',live:true,icon:'\u{1F9A0}',title:'Map Corruption',text:'The fungus has overgrown twelve places, from the ruins at Old Keep to the pits at Quarry Rock. Purple fog hangs over them and Spore Pods grow in the worst of it.'},
+ {id:'weapons',live:true,icon:'\u{1F52B}',title:'Fungal Weapons',text:'Eight fungal weapons with infinite ammo, including the Spore Sprayer, Bloom Rifle, Mycelium Mine Launcher and Rot Maul. Stack infections for damage over time. Open Spore Pods in corrupted places to find them.'},
+ {id:'corrupt',live:true,icon:'\u{1F9A0}',title:'Map Corruption',text:'The fungus has overgrown twenty-one places, and it keeps spreading during the match, from the ruins at Old Keep to the pits at Quarry Rock. Purple fog hangs over them and Spore Pods grow in the worst of it.'},
  {id:'traps',live:true,icon:'\u{1F4A8}',title:'Spore Traps',text:'Hidden pods in corrupted places burst into a spore cloud when you get close. One infection stack for anyone inside, then they re-arm.'},
  {id:'gliders',live:true,icon:'\u{1FA82}',title:'Fungal Gliders and Cosmetics',text:'Three Battle Pass gliders, plus a hat, backpacks, landing and elimination effects, weapon finishes, emotes and a nameplate.',go:'pass'}
 ];

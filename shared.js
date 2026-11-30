@@ -28,7 +28,8 @@ function B(g,c,x,y,z,sx,sy,sz,rx=0,emi){const m=new THREE.Mesh(g,mat(c,emi));m.p
 export function makeWeaponModel(w,r){
  const d=WEAPONS[w],g=new THREE.Group(),col=d.col,rc=RARITY[r].c,dark='#202228';
  const t=d.t;
- if(d.n==='Frying Pan'){g.add(B(cy,'#2b2b2b',0,0,-.4,.34,.04,.34,Math.PI/2));g.add(B(bx,'#8a5a2a',0,0,-.05,.06,.05,.5));}
+ if(d.n==='Rot Maul'){g.add(B(bx,'#6a4a2a',0,0,-.3,.06,.06,.75));g.add(B(sp,'#9bd04a',0,0,-.72,.3,.26,.3,0,'#4a8a2a'));g.add(B(sp,'#ff7ab8',.1,.1,-.72,.12,.12,.12,0,'#ff7ab8'));g.add(B(sp,'#c58bff',-.1,-.08,-.8,.1,.1,.1,0,'#c58bff'))}
+ else if(d.n==='Frying Pan'){g.add(B(cy,'#2b2b2b',0,0,-.4,.34,.04,.34,Math.PI/2));g.add(B(bx,'#8a5a2a',0,0,-.05,.06,.05,.5));}
  else if(d.n==='Fish Slapper'){g.add(B(bx,'#5ab0d0',0,0,-.35,.12,.2,.6));g.add(B(bx,'#3a80a0',0,0,-.7,.04,.3,.2));g.add(B(sp,'#fff',.07,.06,-.15,.06,.06,.06))}
  else if(d.n==='Pickaxe'){g.add(B(bx,'#8a6b3b',0,0,-.25,.05,.05,.7));g.add(B(bx,'#9aa0a6',0,0,-.6,.04,.04,.38));g.add(B(bx,'#9aa0a6',0,.02,-.6,.04,.28,.04))}
  else if(d.n==='Banana Blaster'){g.add(B(bx,'#ffe14a',0,0,-.25,.1,.12,.55));g.add(B(bx,'#ffe14a',0,.08,-.55,.1,.1,.3,-.4));g.add(B(bx,'#6a4a1a',0,-.1,-.05,.06,.18,.08))}

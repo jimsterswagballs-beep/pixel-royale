@@ -22,6 +22,7 @@ export const netMethods={
  onNetMessage(from,m){
   if(this.role==='client'){
    if(m.t==='s'){this.applySnapshot(m);if(m.ev)for(const ev of m.ev)this.handleEvent(ev)}
+   else if(m.t==='zs'){if(this.zombies)this.applyZombieSnap(m)}
    else if(m.t==='ev'){for(const ev of m.e)this.handleEvent(ev)}
    return}
   // host
@@ -40,7 +41,7 @@ export const netMethods={
    case'build':{this.structHostBuild(e,m);break}
    case'pick':{const l=this.loot.get(m.id);if(l)this.hostPick(e,l);break}
    case'drop':{if(m.item&&Math.hypot(m.x-e.pos.x,m.z-e.pos.z)<5)this.spawnLoot(m.item,m.x,m.z,m.y);break}
-   case'heal':{e.hp=Math.min(e.maxHp,e.hp+clamp(m.hp||0,0,100));e.sh=Math.min(100,e.sh+clamp(m.sh||0,0,100));break}
+   case'heal':{e.hp=Math.min(e.maxHp,e.hp+clamp(m.hp||0,0,100)*(e.inf&&e.inf.n>0?.5:1));e.sh=Math.min(100,e.sh+clamp(m.sh||0,0,100));break}
    case'ab':{ // hero abilities are cooldown-checked on the host (15% latency slack) so a modified client cannot spam them
     if(e.cdef.hero){const ab=e.cdef.ab[m.i];if(!ab||this.t<(e.abNext[m.i]||0))return;e.abNext[m.i]=this.t+ab.cd*.85}
     this.abilityEffect(e,m.i,e.pos.x,e.pos.y,e.pos.z,m.yaw,m);break}
