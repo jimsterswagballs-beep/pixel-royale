@@ -20,6 +20,7 @@ export const infectMethods={
  infect(t,by,n,wi){
   if(this.role==='client'||!t.alive||t.drop||t.knocked)return 0;
   if(by&&(by===t||this.isAlly(by,t)))return 0;
+  if(t.sporeT>0)return 0;   // v51: a Spore Cloak makes you immune
   const st=t.inf||(t.inf={n:0,t:0,tick:0,bk:{},by:-1,wi:-1});
   const key=by?by.id:-1;let b=st.bk[key];if(!b)b=st.bk[key]={b:INF.budget,t:this.t};
   b.b=Math.min(INF.budget,b.b+(this.t-b.t)/INF.refill);b.t=this.t;

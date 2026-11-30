@@ -365,7 +365,11 @@ export class HUD{
    x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(tgt.pos.x-400,tgt.pos.z-400,800,800);x.arc(st.cx,st.cz,st.r,0,6.283,true);x.fill('evenodd');
    x.strokeStyle='#d7a6ff';x.lineWidth=2/k;x.beginPath();x.arc(st.cx,st.cz,st.r,0,6.283);x.stroke();
    if(z){x.setLineDash([6/k,5/k]);x.strokeStyle='#ffffff';x.beginPath();x.arc(z.x,z.z,z.r,0,6.283);x.stroke();x.setLineDash([])}
+   // v51: the spreading fungus (purple), the vents, and the dead that walk
+   for(const s of W.SITES){const R=s.r*s.T.reach+W.GROW.g*s.T.power;x.fillStyle='rgba(176,90,255,.28)';x.strokeStyle='rgba(215,150,255,.7)';x.lineWidth=1.5/k;x.beginPath();x.arc(s.x,s.z,R,0,6.283);x.fill();x.stroke()}
+   if(g.vents&&g.t>25)for(const v of g.vents){x.fillStyle='#ffe14a';x.beginPath();x.arc(v.x,v.z,2.2/k,0,6.283);x.fill()}
    for(const s of g.supplies)if(!s.landed||g.loot.has(s.id)){x.fillStyle='#ff5a5a';x.fillRect(s.x-6/k,s.z-6/k,12/k,12/k)}
+   if(g.zombies)for(const z of g.zombies.values()){x.fillStyle=z.ty==='titan'?'#ff2ad0':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=1.2/k;x.beginPath();x.arc(z.x,z.z,(z.ty==='titan'?9:3.6)/k,0,6.283);x.fill();x.stroke()}
    if(g.busMesh&&g.busMesh.visible){x.fillStyle='#ffd23d';x.beginPath();x.arc(g.bus.pos.x,g.bus.pos.z,7/k,0,6.283);x.fill()}
    x.restore();
    // teammates and the waypoint (clamped to the rim when they are off the minimap)
@@ -393,6 +397,8 @@ export class HUD{
   const[c0,c1]=P(st.cx,st.cz);x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(0,0,S,S);x.arc(c0,c1,st.r*k,0,6.283,true);x.fill('evenodd');
   x.strokeStyle='#d7a6ff';x.lineWidth=3;x.beginPath();x.arc(c0,c1,st.r*k,0,6.283);x.stroke();
   if(z){const[a,b]=P(z.x,z.z);x.setLineDash([12,9]);x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();x.arc(a,b,z.r*k,0,6.283);x.stroke();x.setLineDash([])}
+  for(const s of W.SITES){const[a,c]=P(s.x,s.z),R=(s.r*s.T.reach+W.GROW.g*s.T.power)*k;x.fillStyle='rgba(176,90,255,.28)';x.strokeStyle='rgba(215,150,255,.8)';x.lineWidth=2;x.beginPath();x.arc(a,c,R,0,6.283);x.fill();x.stroke()}
+  if(g.zombies)for(const z of g.zombies.values()){const[a,c]=P(z.x,z.z);x.fillStyle=z.ty==='titan'?'#ff2ad0':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=2;x.beginPath();x.arc(a,c,z.ty==='titan'?12:5,0,6.283);x.fill();x.stroke()}
   x.font='700 17px Segoe UI,Arial,sans-serif';x.textAlign='center';x.lineWidth=5;x.strokeStyle='rgba(0,0,0,.75)';x.fillStyle='#ffffff';
   for(const p of W.POIS){const[a,b]=P(p.x,p.z);x.strokeText(p.n,a,b);x.fillText(p.n,a,b)}
   const b=g.bus;const[s0,s1]=P(b.sx,b.sz),[e0,e1]=P(b.sx+b.dx*b.len,b.sz+b.dz*b.len);

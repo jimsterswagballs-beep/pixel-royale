@@ -380,6 +380,10 @@ export const botMethods={
    if(d<=vis){const dot=d<.01?1:(dx*fx+dz*fz)/d;if((d<10||dot>half||t-(o.lastShotAt||-99)<1.2)&&d<bd&&W.losClear(P.x,eye,P.z,o.pos.x,o.pos.y+1.2,o.pos.z)){bd=d;best=o;seen=true}}
    if(!seen){const loud=(t-(o.lastShotAt||-99)<2.5)?55:(o.sprinting?1:o.crouch?.2:.5)*cfg.hear;const hr=loud*pe.hear;
     if(d<hr&&d<hd){hd=d;heard={x:o.pos.x+rr(-3,3),z:o.pos.z+rr(-3,3),d,t,src:o.id}}}}
+  // v51: zombies count as enemies. A zombie within 10 m (or the only enemy in sight) becomes the target; bots shoot it with the normal aim code.
+  if(this.zombies&&this.zombies.size){let zb=null,zd=1e9;
+   for(const z of this.zombies.values()){if(z.st==='rise')continue;const d=Math.hypot(z.x-P.x,z.z-P.z);if(d<Math.min(cfg.vis,45)&&d<zd&&W.losClear(P.x,eye,P.z,z.x,z.y+1.2,z.z)){zd=d;zb=z}}
+   if(zb&&(!best||zd<10&&zd<bd*.6)){best=this.zombieProxy(zb);bd=zd}}
   return{best,bd,heard}},
  // ------------------------------------------------------------------ decision making
  // ---------------------------------------------------------------- team play

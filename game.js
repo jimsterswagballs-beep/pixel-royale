@@ -291,7 +291,7 @@ export class Game{
    case'pn~':this.turnPanVis(ev);break;
    case'pn-':this.removePanVis(ev);break;
    case'heal':this.healFx(ev);break;
-   case'zsp':case'zb':case'zbh':case'za':case'zs+':case'zh':case'zd':this.onZombieEvent(ev);break;
+   case'zsp':case'zb':case'zbh':case'za':case'zfx':case'zs+':case'zh':case'zd':this.onZombieEvent(ev);break;
    case'mn+':this.addMineVis(ev);break;
    case'mn-':this.removeMineVis(ev);break;
   }
@@ -304,7 +304,7 @@ export class Game{
  onMeDead(ev){
   const me=this.me;me.alive=false;const killer=this.ents.get(ev.by);this.spectateId=killer&&killer.alive?killer.id:-1;this.audio.play('lose');
   const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this);this.deathT=this.t;this.awardTokens(false);
-  if(fungalCause(ev.w)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
+  if(fungalCause(ev.w,this.gm)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
   else this.startReplay(killer,me)}
  onEnd(ev){
   if(this.over)return;this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;

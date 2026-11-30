@@ -75,7 +75,7 @@ export const movementMethods={
  move(e,inp,dt){
   if(e.car>=0||e.carAnim)return;   // in a car, or climbing in or out: the car or the animation moves the body, not the legs
   if(!e.alive||e.drop==='bus')return;
-  for(const k of ['stun','slip','dance','dazed','eatT','buffT','auraT','cloakT','coldT','slowT','cookT','energyT','spicyT'])if(e[k]>0)e[k]=Math.max(0,e[k]-dt);
+  for(const k of ['stun','slip','dance','dazed','eatT','buffT','auraT','cloakT','coldT','slowT','cookT','energyT','spicyT','sporeT'])if(e[k]>0)e[k]=Math.max(0,e[k]-dt);
   for(let i=0;i<3;i++)if(e.cd[i]>0)e.cd[i]-=dt;
   if(e.drop){this.moveDrop(e,inp,dt);return}
   const P=e.pos,V=e.vel;

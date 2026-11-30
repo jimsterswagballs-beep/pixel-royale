@@ -220,6 +220,13 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="panel"><div class="head"><h2>Update Log</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.4</div><h3>Season 2 Part 4: The Titan</h3><ul>
+     <li><b>The Mycelium Titan</b>: five minutes in, a giant fungus boss wakes up in the most infected place. It stomps, spits spore volleys and calls up crawlers when it is hurt. While it lives the fungus spreads faster; kill it and the fungus falls back, and it drops three fungal weapons, medkits and shields.</li>
+     <li><b>Outbreak</b>: a new game mode. Every elimination, from any cause, rises as a zombie. A horde wakes at 40 seconds, more rise every so often, the fungus spreads much faster and the Titan comes at three minutes.</li>
+     <li><b>New zombies</b>: the <b>Brute</b> (tough, and charges you down), the <b>Crawler</b> (small, very fast) and the <b>Spore Mother</b> (heals zombies near her and summons crawlers).</li>
+     <li><b>Fungus gear</b>: <b>Bounce Shroom</b> (a mushroom that launches you), <b>Spore Grenade</b> (a cloud that infects everyone inside) and <b>Spore Cloak</b> (cures infection, makes you immune for 12 seconds, adds shield and makes zombies ignore you).</li>
+     <li><b>Polish</b>: the minimap and big map show the spreading fungus and zombies; bots now fight zombies; new zombie sounds; a Titan health bar.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">NOVEMBER 30, 2026 · VERSION 2.3</div><h3>Season 2 Part 3: The Fungus Spreads</h3><ul>
      <li><b>Fungus zombies</b>: if you are eliminated by a fungal weapon, a spore trap, a vent, a mine, creeping fungus or another zombie, you rise as a zombie after a short conversion. You cannot steer it: the camera follows it while it hunts the living, your old team first. Three kinds: <b>Biters</b> run at you and bite (25 damage and infection), <b>Spitters</b> keep their distance and spit spore globs, and <b>Bloaters</b> swell up and burst. Zombies lurch with their own walk, drift toward the safe zone with the storm, and have fungus growing out of them. Shoot them to drop them; a zombie that kills you makes another one.</li>
      <li><b>The fungus spreads</b>: nine more places are infected (21 of 28 now), every infected place is bigger, and during the match the fungus keeps growing. Mycelium creeps over the ground and mushrooms sprout at its edge. Creep slows you and slowly infects you.</li>

@@ -33,11 +33,13 @@ export const creepMethods={
   if(this.mineVis){for(const m of this.mineVis.values())this.dynamic.remove(m)}
   this.creepM=null;this.crSprout=null;this.vents=null;this.ventVis=null;this.fgMines=[];this.mineVis=new Map();this.crSay=0;W.GROW.g=0;this.crT=0;
  },
- growNow(){return Math.min(SPREAD.max,Math.max(0,(this.t-SPREAD.start)*SPREAD.rate))},
+ // the fungus grows with the match; faster in Outbreak, faster while the Titan lives, and it falls back when the Titan dies
+ growNow(){const ob=this.gm==='outbreak';return Math.min(SPREAD.max+30,Math.max(-30,Math.max(0,(this.t-(ob?5:SPREAD.start))*SPREAD.rate*(ob?1.8:1))+(this.growX||0)))},
  // ---- everyone: the growth, its meshes, announcements
  updateCreepVis(dt){
   if(!this.dynamic||this.state==='bus'&&this.t<1)return;
-  W.GROW.g=this.growNow();
+  if(this.titanState===1)this.growX=(this.growX||0)+dt*SPREAD.rate*.6;else if(this.titanState===2)this.growX=Math.max(-30,(this.growX||0)-dt*8);
+  W.GROW.g=Math.max(0,this.growNow());
   if(!this.creepM)this.buildCreep();
   const g=W.GROW.g;
   for(const m of this.creepM){const s=m.userData.site;m.material.uniforms.uR.value=s.r*s.T.reach+g*s.T.power;m.material.uniforms.uT.value=this.t;m.visible=g>.5}

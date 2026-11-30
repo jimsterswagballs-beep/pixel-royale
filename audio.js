@@ -82,6 +82,9 @@ export class Audio{
    case'jump':this.noise(.12,800,2000,.12,'bandpass',dest);break;
    case'slide':this.noise(.5,2500,500,.25,'bandpass',dest);break;
    case'step':this.noise(.06,600,200,.12,'lowpass',dest);break;
+   case'zgroan':this.tone(95,.7,.5,'sawtooth',dest,55);this.tone(140,.6,.25,'square',dest,70,.05);this.noise(.5,700,200,.2,'bandpass',dest);break;
+   case'zfuse':[0,.18,.34,.46,.56,.65,.73,.8].forEach((d,i)=>this.tone(700+i*140,.08,.35,'square',dest,null,d));break;
+   case'titan':this.tone(48,1.3,.8,'sawtooth',dest,28);this.noise(1.1,500,60,.7,'lowpass',dest);this.tone(90,.9,.4,'square',dest,40,.1);break;
    case'click':this.tone(700,.04,.3,'square',dest);break;
    case'ui':this.tone(500,.06,.3,'triangle',dest,800);break;
    case'thunder':this.noise(1.8,400,60,.9,'lowpass',dest);this.tone(70,1.4,.35,'sine',dest,35);break;

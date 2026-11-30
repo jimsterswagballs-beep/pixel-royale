@@ -203,7 +203,7 @@ export const combatMethods={
    const a=Math.random()*6.283;this.spawnLoot(s.k==='w'?{k:'w',w:s.w,r:s.r,mag:s.mag,d:1}:{k:'i',id:s.id,n:s.n},t.pos.x+Math.cos(a)*1.2,t.pos.z+Math.sin(a)*1.2,t.pos.y+.1);t.inv[i]=null}
   for(const k in t.ammo)if(t.ammo[k]>0){const a=Math.random()*6.283;this.spawnLoot({k:'a',t:k,n:t.ammo[k]},t.pos.x+Math.cos(a)*1.5,t.pos.z+Math.sin(a)*1.5,t.pos.y+.1);t.ammo[k]=0}
   this.dropCard(t);this.checkWin();
-  if(fungalCause(wid))this.zombify(t,wid)},
+  if(fungalCause(wid,this.gm))this.zombify(t,wid)},
  checkWin(){
   if(this.over||this.role==='client'||this.t<8)return;
   // free roam (one team only, e.g. a party with no opponents) never ends by itself
@@ -374,6 +374,10 @@ export const combatMethods={
   if(p.kind==='flare'){this.spawnFlare(p.x,p.y,p.z);return}
   const owner=this.ents.get(p.owner);
   if(p.splash<=0){return}
+  if(p.kind==='sporenade'){ // v51 Spore Grenade: no blast, a thick cloud of spores that infects everyone inside
+   this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:'#9bff6a'});this.addZone(p.x,p.y+.6,p.z,5.5,9,owner,.5,-38);
+   for(const t of this.list){if(!t.alive||t.drop==='bus')continue;const d=Math.hypot(t.pos.x-p.x,t.pos.z-p.z);if(d<5)this.infect(t,owner,2,-38)}
+   return}
   if(this.zombieHurtAt)this.zombieHurtAt(p.x,p.z,p.splash+.5,p.dmg,owner,p.wi);
   const col=p.sp2==='banana'?'#ffe14a':p.sp2==='ball'?'#3cd0ff':p.sp2==='chicken'?'#fff08a':p.kind==='boogie'?'#ff55ff':p.kind==='frost'?'#8fe9ff':'#ff9a3c';
   this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:col});
@@ -389,15 +393,16 @@ export const combatMethods={
   if(p.kind==='boogie')return;
  },
  throwItem(e,id,o,d){
-  const wd=id==='flare'?{dmg:0,splash:0,fuse:1.6,grav:14,bounce:.3,n:'Flare',col:'#ff6a3d',life:4,kind:'flare'}:id==='frost'?{dmg:30,splash:5,fuse:1.8,grav:16,bounce:.4,n:'Frost',col:'#8fe9ff',life:3,kind:'frost'}:id==='frag'?{dmg:90,splash:5.5,fuse:2.2,grav:16,bounce:.45,n:'Frag',col:'#6b8f3a',life:3}:{dmg:0,splash:6,fuse:1.8,grav:16,bounce:.5,n:'Boogie',col:'#ff55ff',life:3,kind:'boogie'};
-  const s=24;this.spawnProj(e,o[0]+d[0]*.5,o[1]+d[1]*.5-.2,o[2]+d[2]*.5,d[0]*s+e.vel.x*.3,d[1]*s+e.vel.y*.2+3,d[2]*s+e.vel.z*.3,Object.assign(wd,{kind:['boogie','frost','flare'].includes(id)?id:''}),id==='frost'?-16:id==='boogie'?-17:-5);
-  const p=this.projs[this.projs.length-1];p.direct=false;if(id==='boogie'||id==='frost'||id==='flare')p.kind=id},
+  const wd=id==='flare'?{dmg:0,splash:0,fuse:1.6,grav:14,bounce:.3,n:'Flare',col:'#ff6a3d',life:4,kind:'flare'}:id==='frost'?{dmg:30,splash:5,fuse:1.8,grav:16,bounce:.4,n:'Frost',col:'#8fe9ff',life:3,kind:'frost'}:id==='frag'?{dmg:90,splash:5.5,fuse:2.2,grav:16,bounce:.45,n:'Frag',col:'#6b8f3a',life:3}:id==='sporenade'?{dmg:0,splash:5,fuse:1.7,grav:16,bounce:.4,n:'Spore Grenade',col:'#9bff6a',life:3,kind:'sporenade'}:{dmg:0,splash:6,fuse:1.8,grav:16,bounce:.5,n:'Boogie',col:'#ff55ff',life:3,kind:'boogie'};
+  const s=24;this.spawnProj(e,o[0]+d[0]*.5,o[1]+d[1]*.5-.2,o[2]+d[2]*.5,d[0]*s+e.vel.x*.3,d[1]*s+e.vel.y*.2+3,d[2]*s+e.vel.z*.3,Object.assign(wd,{kind:['boogie','frost','flare','sporenade'].includes(id)?id:''}),id==='frost'?-16:id==='boogie'?-17:id==='sporenade'?-38:-5);
+  const p=this.projs[this.projs.length-1];p.direct=false;if(id==='boogie'||id==='frost'||id==='flare'||id==='sporenade')p.kind=id},
  // ================= items: buffs, air strike, homing, drone and shock trap (host decides, clients predict their own buffs)
  applyBuff(e,it){
   const k=it.buff;
   if(k==='energy'){e.energyT=8;if(it.hp)this.healEnt(e,Math.min(it.hp,e.maxHp-e.hp),0);if(e.local){this.audio.play('buff');this.hud.toast('Energy Drink: +25% speed','#c6ff3d')}}
   else if(k==='spicy'){e.spicyT=8;if(e.local){this.audio.play('spicy');this.hud.toast('Spicy! +30% weapon damage','#ff7a4a')}}
   else if(k==='cloak'){e.cloakT=8;if(e.local){this.audio.play('cloak');this.hud.toast('Invisible for 8 s. Attacking reveals you','#9be0ff')}}
+  else if(k==='sporecloak'){e.sporeT=12;e.ts=(e.ts||0)+30;if(this.role!=='client'&&e.inf&&e.inf.n>0){e.inf=null;this.emit({k:'inf',i:e.id,n:0})}if(e.local){this.audio.play('cloak');this.hud.toast('Spore Cloak: immune to infection, +30 shield, zombies ignore you (12 s)','#7dffb0')}}
   else if(k==='jet'){e.jetFuel=6;if(e.local){this.audio.play('jet');this.hud.toast('Jetpack: hold Space in the air (6 s)','#9be0ff')}}
   this.fx.burst(e.pos.x,e.pos.y+1,e.pos.z,18,3,it.col,.8,-3)},
  callStrike(e,x,z){
@@ -451,16 +456,17 @@ export const combatMethods={
  // ================= traps
  placeTrap(e,id,x,y,z){const tid=this.nextTrapId++;const ev={k:'tp+',id:tid,t:id,x,y,z,o:e.id};this.traps.set(tid,{id:tid,t:id,x,y,z,o:e.id,age:0,cd:0});this.emit(ev)},
  addTrapVis(ev){if(!this.traps.has(ev.id))this.traps.set(ev.id,{id:ev.id,t:ev.t,x:ev.x,y:ev.y,z:ev.z,o:ev.o,age:0,cd:0});const t=this.traps.get(ev.id);
-  const g=new THREE.Group();if(ev.t==='drone'){g.add(makeDroneMesh())}else if(ev.t==='shock'){g.add(makeShockMesh())}else if(ev.t==='pad'){const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.3,.2,16),new THREE.MeshLambertMaterial({color:'#2dff8f',emissive:'#10aa60'}));g.add(b);const a=new THREE.Mesh(new THREE.ConeGeometry(.6,.9,4),new THREE.MeshBasicMaterial({color:'#fff'}));a.position.y=.7;a.name='arr';g.add(a)}
+  const g=new THREE.Group();if(ev.t==='drone'){g.add(makeDroneMesh())}else if(ev.t==='shock'){g.add(makeShockMesh())}else if(ev.t==='shroompad'){const st=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,.8,8),new THREE.MeshLambertMaterial({color:'#efe3c8'}));st.position.y=.4;g.add(st);const cp=new THREE.Mesh(new THREE.SphereGeometry(1.5,16,8,0,6.2832,0,1.6),new THREE.MeshLambertMaterial({color:'#b86bff',emissive:'#6a2fb0',emissiveIntensity:.6}));cp.position.y=.7;cp.scale.y=.6;cp.name='cap';g.add(cp);for(let i=0;i<5;i++){const a=i*1.26,d=new THREE.Mesh(new THREE.SphereGeometry(.14,6,5),new THREE.MeshBasicMaterial({color:'#fff6a8'}));d.position.set(Math.cos(a)*.8,1.4,Math.sin(a)*.8);g.add(d)}}else if(ev.t==='pad'){const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.3,.2,16),new THREE.MeshLambertMaterial({color:'#2dff8f',emissive:'#10aa60'}));g.add(b);const a=new THREE.Mesh(new THREE.ConeGeometry(.6,.9,4),new THREE.MeshBasicMaterial({color:'#fff'}));a.position.y=.7;a.name='arr';g.add(a)}
   else{const b=new THREE.Mesh(new THREE.TorusGeometry(.35,.12,6,10,4.2),new THREE.MeshLambertMaterial({color:'#ffe14a'}));b.rotation.x=-Math.PI/2;b.position.y=.15;g.add(b);const b2=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshLambertMaterial({color:'#ffd000'}));b2.position.y=.2;g.add(b2)}
   g.position.set(ev.x,ev.y+.1,ev.z);t.mesh=g;this.dynamic.add(g);this.audio.play('click',new THREE.Vector3(ev.x,ev.y,ev.z))},
  updateTraps(dt){this.updateStrikes(dt);this.updateGadgets(dt);
   for(const t of this.traps.values()){t.age+=dt;t.cd=Math.max(0,t.cd-dt);
    for(const e of this.list){if(!e.alive||e.drop)continue;const dx=e.pos.x-t.x,dz=e.pos.z-t.z;
     if(t.t==='pad'&&t.cd<=0&&dx*dx+dz*dz<2.2&&Math.abs(e.pos.y-t.y)<1.2){t.cd=.5;const fx=-Math.sin(e.yaw),fz=-Math.cos(e.yaw);const hs=Math.hypot(e.vel.x,e.vel.z);this.emit({k:'st',i:e.id,s:'launch',vx:e.vel.x*.6+fx*8,vy:27,vz:e.vel.z*.6+fz*8},e.id);this.emit({k:'snd',n:'pad',p:[t.x,t.y,t.z]})}
+    if(t.t==='shroompad'&&t.cd<=0&&dx*dx+dz*dz<3.2&&Math.abs(e.pos.y-t.y)<1.4){t.cd=.6;const fx=-Math.sin(e.yaw),fz=-Math.cos(e.yaw);this.emit({k:'st',i:e.id,s:'launch',vx:e.vel.x*.5+fx*6,vy:34,vz:e.vel.z*.5+fz*6},e.id);this.emit({k:'snd',n:'pad',p:[t.x,t.y,t.z]});this.emit({k:'vfx',t:'sporehit',x:t.x,y:t.y+1,z:t.z,c:'#d78bff'})}
     if(t.t==='banana'&&t.age>.5&&dx*dx+dz*dz<1.2&&Math.abs(e.pos.y-t.y)<1.2){this.emit({k:'st',i:e.id,s:'slip',t:1.8},e.id);this.emit({k:'tp-',id:t.id});this.emit({k:'snd',n:'slip',p:[t.x,t.y,t.z]});this.traps.delete(t.id);break}}}
  },
- updateTrapVis(dt){for(const t of this.traps.values()){if(t.mesh&&t.t==='drone'){t.mesh.children.forEach(c=>{if(c.name==='rotor')c.rotation.y+=dt*30})}}for(const t of this.traps.values()){if(t.mesh&&t.t==='pad'){const a=t.mesh.getObjectByName('arr');if(a){a.position.y=.7+Math.sin(this.t*6)*.12;a.rotation.y+=dt*3}}}},
+ updateTrapVis(dt){for(const t of this.traps.values()){if(t.mesh&&t.t==='drone'){t.mesh.children.forEach(c=>{if(c.name==='rotor')c.rotation.y+=dt*30})}}for(const t of this.traps.values()){if(t.mesh&&t.t==='shroompad'){const c=t.mesh.getObjectByName('cap');if(c){const k=1+Math.sin(this.t*3+t.x)*.05;c.scale.set(k,.6/k,k)}}if(t.mesh&&t.t==='pad'){const a=t.mesh.getObjectByName('arr');if(a){a.position.y=.7+Math.sin(this.t*6)*.12;a.rotation.y+=dt*3}}}},
  // ================= projectile visuals
  addProjVis(ev){
   const col=ev.c||'#fff';let m;

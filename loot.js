@@ -12,14 +12,14 @@ export function rollItem(rng,q=1,min=0){
  const k=rng();
  if(k<.22||min>0&&k<.8){const w=pick(rng,WEAPON_W);const r=rollRarity(rng,q,min);return{k:'w',w,r,mag:wstat(w,r).mag}}
  if(k<.42){const types=Object.keys(AMMO);const t=types[pick(rng,[10,8,6,3,1.5])];return{k:'a',t,n:AMMO[t].box}}
- const its=['bandage','minishield','medkit','bigshield','chug','grapple','pad','frag','boogie','banana','jet','energy','pepper','cloak','drone','strike','frost','shock'];const ws=[9,8,3.5,2.5,.7,2.2,2,2.8,1.4,1.6,1.2,2.4,2,1,1.4,.9,2,1.6];const id=its[pick(rng,ws)];return{k:'i',id,n:ITEMS[id].give}}
+ const its=['bandage','minishield','medkit','bigshield','chug','grapple','pad','frag','boogie','banana','jet','energy','pepper','cloak','drone','strike','frost','shock','shroompad','sporenade','sporecloak'];const ws=[9,8,3.5,2.5,.7,2.2,2,2.8,1.4,1.6,1.2,2.4,2,1,1.4,.9,2,1.6,1.2,1.4,.9];const id=its[pick(rng,ws)];return{k:'i',id,n:ITEMS[id].give}}
 // Floor loot (not chests): mostly healing/utility, with the odd weapon or ammo stack.
 // Floor weapons skew low rarity (never above Epic) so chests stay the place to find the good stuff.
 export function rollFloorItem(rng,q=1){
  const k=rng();
  if(k<.16){const w=pick(rng,WEAPON_W);const r=Math.min(3,rollRarity(rng,Math.min(q,1)*.6));return{k:'w',w,r,mag:wstat(w,r).mag}}
  if(k<.42){const types=Object.keys(AMMO);const t=types[pick(rng,[10,8,6,3,1.5])];return{k:'a',t,n:Math.ceil(AMMO[t].box*.7)}}
- const its=['bandage','minishield','medkit','bigshield','chug','grapple','pad','frag','boogie','banana','jet','energy','pepper','cloak','drone','strike','frost','shock'];const ws=[9,8,3,1.5,.4,2.2,2,2.8,1.4,1.6,.8,2.6,2.2,.7,1,.6,1.8,1.4];const id=its[pick(rng,ws)];return{k:'i',id,n:ITEMS[id].give}}
+ const its=['bandage','minishield','medkit','bigshield','chug','grapple','pad','frag','boogie','banana','jet','energy','pepper','cloak','drone','strike','frost','shock','shroompad','sporenade','sporecloak'];const ws=[9,8,3,1.5,.4,2.2,2,2.8,1.4,1.6,.8,2.6,2.2,.7,1,.6,1.8,1.4,1,1.2,.7];const id=its[pick(rng,ws)];return{k:'i',id,n:ITEMS[id].give}}
 export function rollWeapon(rng,q=1,min=0){const w=pick(rng,WEAPON_W);const r=rollRarity(rng,q,min);return{k:'w',w,r,mag:wstat(w,r).mag}}
 export function itemName(it){if(it.k==='m')return MATS[it.t].n+' x'+it.n;if(it.k==='w')return RARITY[it.r].n+' '+WEAPONS[it.w].n;if(it.k==='i')return ITEMS[it.id].n+(it.n>1?' x'+it.n:'');return AMMO[it.t].n+' Ammo x'+it.n}
 export function itemColor(it){if(it.k==='m')return MATS[it.t].c;if(it.k==='w')return RARITY[it.r].c;if(it.k==='i')return ITEMS[it.id].col;return AMMO[it.t].c}
@@ -152,6 +152,18 @@ export function makeFloorItem(it){
     part(g,new THREE.CylinderGeometry(.42,.46,.12,20),'#3a3f4d',0,.1,0);
     part(g,new THREE.TorusGeometry(.3,.035,6,22),'#ffe14a',0,.2,0,1,1,1,Math.PI/2);
     part(g,new THREE.ConeGeometry(.1,.3,4),'#fff3a0',0,.3,0);break;
+   case 'shroompad':
+    part(g,new THREE.CylinderGeometry(.1,.14,.3,8),'#efe3c8',0,.2,0);
+    part(g,new THREE.SphereGeometry(.46,14,8,0,6.2832,0,1.6),'#b86bff',0,.34,0,1,.7,1,0,0,0,.35);
+    for(const[x,z]of[[.2,.1],[-.15,.22],[.05,-.26]])part(g,new THREE.SphereGeometry(.07,6,5),'#fff6a8',x,.62,z);break;
+   case 'sporenade':
+    part(g,new THREE.SphereGeometry(.27,12,10),'#4f9a3a',0,.32,0,1,1,1,0,0,0,.35);
+    part(g,new THREE.CylinderGeometry(.09,.09,.13,8),'#b4b8a2',0,.6,0);
+    for(let i=0;i<5;i++){const a=i*1.26;part(g,new THREE.SphereGeometry(.08,6,5),i%2?'#d8ff6a':'#c58bff',Math.cos(a)*.22,.32+Math.sin(a*2)*.14,Math.sin(a)*.22,1,1,1,0,0,0,.9)}break;
+   case 'sporecloak':
+    part(g,new THREE.SphereGeometry(.3,12,10),'#2f7a55',0,.34,0,1,1.1,1,0,0,0,.4);
+    part(g,new THREE.TorusGeometry(.32,.04,6,20),'#9bffc8',0,.34,0,1,1,1,Math.PI/2);
+    part(g,new THREE.ConeGeometry(.1,.2,6),'#d9ffe8',0,.68,0);break;
    default: part(g,new THREE.DodecahedronGeometry(.28,0),c,0,.3,0);
   }
  }
