@@ -260,7 +260,8 @@ export class Game{
    case'lt-':this.removeLoot(ev.id);break;
    case'strap':this.onTrapBurst(ev);break;
    case'strapfx':if(me)me.sporeT=TRAP.overlay;break;
-   case'inf':{const e=this.ents.get(ev.i);if(e){const prev=e.infN|0;e.infN=ev.n;
+   case'infT':{const e=this.ents.get(ev.i);if(e)e.infEnd=this.t+ev.t;break}
+   case'inf':{const e=this.ents.get(ev.i);if(e){const prev=e.infN|0;e.infN=ev.n;if(ev.n===0)e.infEnd=0;
     // v53: tell the player what infected them, so it never feels random
     if(e.local&&prev===0&&ev.n>0&&e.alive&&(ev.y||(ev.w<0&&KILL_NAMES[ev.w])))this.hud.toast(ev.y||('Infected: '+KILL_NAMES[ev.w]),'#9bff6a')}break}
    case'cho':{const l=this.loot.get(ev.id);if(l){l.opened=true;if(l.mesh){this.dynamic.remove(l.mesh);l.mesh=null}if(l.pod){au.play('pod',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,34,5,'#9bff78',.9,2);fx.burst(l.x,l.y+.6,l.z,20,4,'#c58bff',.8,2);for(let i=0;i<6;i++)fx.puff(l.x,l.y+.5,l.z,(Math.random()-.5)*2,.6+Math.random(),(Math.random()-.5)*2,Math.random()<.5?'#a8ff7a':'#c9a8ff',1.2,1,1.6,.5,-.1,1)}else{au.play('chest',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,30,5,'#ffd23d',.8,6)}}this.loot.delete(ev.id);break}

@@ -75,11 +75,11 @@ export const deathMethods={
   // zombies: the bodies, the tag, the green vignette and the boss bar
   safe(()=>this.zombieReset());
   // infection and spore clouds, and the fungal screen glow
-  safe(()=>{for(const e of this.list){if(e.inf){e.inf.n=0;e.inf.t=0}e.infN=0;e.sporeT=0}
+  safe(()=>{for(const e of this.list){if(e.inf){e.inf.n=0;e.inf.t=0}e.infN=0;e.infEnd=0;e.sporeT=0}
    if(this.spZones)this.spZones.length=0;if(this.cloudVis)this.cloudVis.length=0;
    if(this.sporeFx){this.sporeFx.cur=0;this.sporeFx.update(0,0)}});
   safe(()=>{this.fungusReset();this.fungusMenu()});
-  // the finale (red tint, song, fires), twisters, creeping fungus, chaos warnings, weather and the storm look
+  // the finale (red tint, song, fires), twisters, vents and mines, chaos warnings, weather and the storm look
   safe(()=>this.finaleReset());
   safe(()=>this.twisterReset());
   safe(()=>this.creepReset());

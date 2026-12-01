@@ -132,9 +132,15 @@ export const CORRUPT={
  'Dusty Depot':{tier:'light',theme:'rot',hue:-.05},
  'Gas and Go':{tier:'light',theme:'ember',hue:.1}
 };
-// v50: the fungus keeps spreading during the match. After `start` seconds every place grows by `rate` metres a second (up to `max`),
-// scaled by how infected it is. Creep (the ground it has taken) slows you and slowly infects you. Vents erupt on a fixed timetable.
-export const SPREAD={start:20,rate:.42,max:60,creepK:.45,creepSlow:.18,creepTick:3,contagion:3,vent:{every:16,warn:2.6,r:3.4,dmg:12,count:{heavy:5,medium:3,light:1}}};
+// Spore vents erupt on a fixed timetable once `start` seconds have passed; infected players pass infection on within `contagion` metres.
+// (v54: the creeping ground fungus that used to spread during the match is gone.)
+export const SPREAD={start:20,contagion:3,vent:{every:16,warn:2.6,r:3.4,dmg:12,count:{heavy:5,medium:3,light:1}}};
+// Zombie Hives (v54): every heavy place gets one, plus `medium` of the medium ones. A woken hive (a player within `wake` m, or it was shot)
+// sends out a Crawler every `every` s, up to `brood` alive at once (more when it is below half health). Destroy it for loot.
+export const HIVE={medium:2,every:7,brood:3,wake:55};
+// Fungus spread (v54, visual only). The fungus grows out of every infected place from `start` s at `rate` m/s (up to `max` m of growth, scaled by the place's
+// power) and takes over the places it reaches. New ground gets extra spore traps and pods (counts per kind of place, `colony` = a newly taken place).
+export const GROWTH={start:25,rate:.45,max:100,traps:{heavy:5,medium:2,light:1,colony:2},pods:{heavy:3,medium:1,light:0,colony:1}};
 // Spore traps (v38). The host runs them; every machine builds the same traps from the map (traps.js).
 export const TRAP={trigger:4,radius:6,life:5,rearm:20,count:{heavy:10,medium:5,light:2},gap:9,overlay:6,stacks:1};
 // Fungal ambience (v38): inside a corrupted place the fog turns purple and thick, the sky and light go cold and violet, and a low hum rises.
@@ -146,7 +152,7 @@ export const SLIDES=[
  {id:'pass',live:true,icon:'\u{1F344}',title:'Season 2 Battle Pass',text:'20 free levels. Earn XP from the same things that earn Swag Tokens.',go:'pass'},
  {id:'skins',live:true,icon:'\u{1F9EA}',title:'Fungus Skins',text:'Fungus Jay at level 10 and Mycelium Zach at level 20.',go:'pass'},
  {id:'weapons',live:true,icon:'\u{1F52B}',title:'Fungal Weapons',text:'Eight fungal weapons with infinite ammo, including the Spore Sprayer, Bloom Rifle, Mycelium Mine Launcher and Rot Maul. Stack infections for damage over time. Open Spore Pods in corrupted places to find them.'},
- {id:'corrupt',live:true,icon:'\u{1F9A0}',title:'Map Corruption',text:'The fungus has overgrown twenty-one places, and it keeps spreading during the match, from the ruins at Old Keep to the pits at Quarry Rock. Purple fog hangs over them and Spore Pods grow in the worst of it.'},
+ {id:'corrupt',live:true,icon:'\u{1F9A0}',title:'Map Corruption',text:'The fungus has overgrown twenty-one places, from the ruins at Old Keep to the pits at Quarry Rock. Purple fog hangs over them and Spore Pods grow in the worst of it.'},
  {id:'traps',live:true,icon:'\u{1F4A8}',title:'Spore Traps',text:'Hidden pods in corrupted places burst into a spore cloud when you get close. One infection stack for anyone inside, then they re-arm.'},
  {id:'gliders',live:true,icon:'\u{1FA82}',title:'Fungal Gliders and Cosmetics',text:'Three Battle Pass gliders, plus a hat, backpacks, landing and elimination effects, weapon finishes, emotes and a nameplate.',go:'pass'}
 ];

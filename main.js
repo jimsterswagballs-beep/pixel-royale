@@ -222,6 +222,15 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="panel"><div class="head"><h2>Update Log</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.6</div><h3>Spreading Fungus, Zombie Hives, Smarter Zombies</h3><ul>
+     <li><b>The fungus spreads</b>: from about 25 seconds in, the fungus creeps out of every infected place as a glowing mycelium with mushrooms sprouting at its edge, and it takes over the places it reaches, which then spread on their own. It is only for looks: it never slows or infects you. Spore pods and spore traps grow in the new ground once the fungus gets there, and the maps show how far it has spread.</li>
+     <li><b>Zombie Hives</b>: big pulsing fungus mounds grow in every heavily infected place and a couple of medium ones (they show as orange dots on the maps). Get within about 55 metres, or shoot one, and it starts growing Crawlers, and it works faster once it drops below half health. Destroy it to get a fungal weapon, a medkit and a big shield, but it bursts into a short cloud of spores when it dies.</li>
+     <li><b>Infection timer</b>: the status effects in the bottom-left corner now show "Infected" with your stacks and how many seconds are left until it wears off.</li>
+     <li><b>Creeping fungus is harmless now</b>: standing on the spreading fungus no longer slows or infects you, and the warning banner is gone. Spore vents, spore traps, mines and the Titan still work.</li>
+     <li><b>Zombies find their way</b>: they plan a route around buildings, walls and rocks instead of running into them, and step aside when they get wedged.</li>
+     <li><b>Better hunting</b>: they stick to one target, notice sprinting or shooting from further away, are less sure about crouching players, run to where they last saw you, and shamble towards the nearest living player when nobody is in view.</li>
+     <li><b>Pack tactics</b>: Biters and Bloaters fan out and flank, Crawlers weave, Biters and Crawlers lunge when close, and they no longer stack into one blob. Spitters keep their distance, strafe while they shoot and look for a clear line of sight. Brutes only charge along a clear path.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.5</div><h3>Quality of Life: Storm &amp; Fungus</h3><ul>
      <li><b>Storm cleans up</b>: the white next-zone ring no longer stays in the lobby after a match, and they no longer pile up from match to match.</li>
      <li><b>Storm stops when the match is over</b>: no more shrinking, damage, purple vignette or storm timer once someone wins. The wall fades out and the minimap clears.</li>

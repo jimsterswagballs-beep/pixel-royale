@@ -1,12 +1,14 @@
-// Fungus zombies (v50, Season 2 part 3). Die from a fungal weapon, a spore trap, a vent, a mine, creeping fungus or another
+// Fungus zombies (v50, Season 2 part 3). Die from a fungal weapon, a spore trap, a vent, a mine, infected company or another
 // zombie and you rise again as a zombie that runs at the living (your old team first) and cannot be steered.
 // Three kinds: melee (bites, 25 damage + infection), ranged (spits spore globs) and kamikaze (swells up and bursts).
 // Zombies are NOT players: they live in this.zombies (a Map) so the win check, places, the minimap and the bots never count them.
 // The host does all the thinking. Everyone gets spawn / hurt / die events and a position snapshot about 12 times a second.
 import * as THREE from 'three';
 import * as W from './world.js';
-import {WEAPONS,clamp,lerp} from './data.js';
+import {WEAPONS,clamp,lerp,mulberry32} from './data.js';
+import {HIVE} from './season2.js';
 import {mat} from './shared.js';
+import * as NAV from './botnav.js';
 
 // w: how often it spawns; r/h: hit cylinder (metres); sc: model scale. v51 adds the Brute, Crawler, Spore Mother and the Titan boss.
 export const ZT={
@@ -16,7 +18,8 @@ export const ZT={
  brute:{name:'Brute',hp:230,spd:3.5,run:5.0,aggro:60,w:.1,r:.95,h:3.0,sc:1.5},
  crawler:{name:'Crawler',hp:32,spd:7.0,run:9.2,aggro:55,w:.14,r:.62,h:1.1,sc:.85},
  mother:{name:'Spore Mother',hp:160,spd:2.4,run:2.4,aggro:55,w:.08,r:.85,h:2.6,sc:1.25},
- titan:{name:'Mycelium Titan',hp:1800,spd:3.2,run:3.8,aggro:150,w:0,r:2.4,h:7.6,sc:3.4}
+ titan:{name:'Mycelium Titan',hp:1800,spd:3.2,run:3.8,aggro:150,w:0,r:2.4,h:7.6,sc:3.4},
+ hive:{name:'Zombie Hive',hp:520,spd:0,run:0,aggro:0,w:0,r:2.0,h:3.4,sc:1}   // v54: never moves, grows crawlers; lives in this.zombies so every weapon already hurts it
 };
 const RISE=3.4,BITE_DMG=25,SPIT_DMG=12,BLAST_DMG=40,MAXZ=18,BOSS_T=300;
 const BITE={melee:[25,2],crawler:[15,1],brute:[35,2]};   // damage, infection stacks
@@ -48,7 +51,23 @@ function shroom(parent,x,y,z,s,col,tilt){
  parent.add(g);return g;
 }
 
+// the Zombie Hive: a big pulsing mound of fungus with a glowing core, spore sacs and mushrooms on top
+function makeHiveMesh(){
+ const root=new THREE.Group(),P={};
+ const skin=new THREE.MeshLambertMaterial({color:'#5a3a78',emissive:'#5a2a8a',emissiveIntensity:.35});P.skin=skin;
+ P.mound=M(_sph,skin,0,.6,0,4.6,2.6,4.6);root.add(P.mound);
+ P.core=M(_sph,new THREE.MeshBasicMaterial({color:'#d8ff4a'}),0,2.1,0,1,1,1);root.add(P.core);
+ for(let i=0;i<9;i++){const a=i/9*6.2832,r=1.7+((i*5)%3)*.2;root.add(M(_sph,new THREE.MeshBasicMaterial({color:i%2?'#ffd060':'#ff5a3a'}),Math.cos(a)*r,.8+((i*7)%4)*.2,Math.sin(a)*r,.45,.45,.45))}
+ const gr=[];for(let i=0;i<6;i++){const a=i/6*6.2832+.3,r=1.2+(i%2)*.5;gr.push(shroom(root,Math.cos(a)*r,1.3,Math.sin(a)*r,3+(i%3)*.8,CAPS[i%CAPS.length],Math.cos(a)*.35))}
+ P.shrooms=gr;
+ const bar=new THREE.Group();bar.position.y=4.6;bar.scale.setScalar(3);
+ bar.add(M(_box,new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.6,depthTest:false}),0,0,0,1.1,.12,.01));
+ const fill=M(_box,new THREE.MeshBasicMaterial({color:'#ffb02a',depthTest:false}),0,0,.01,1,.08,.01);bar.add(fill);bar.visible=false;bar.renderOrder=9;
+ root.add(bar);P.bar=bar;P.fill=fill;P.root=root;return P;
+}
+
 export function makeZombieMesh(ty,shirt){
+ if(ty==='hive')return makeHiveMesh();
  const root=new THREE.Group(),P={};
  const skin={melee:'#7fae6a',ranged:'#8f7cc4',kami:'#d28a46',brute:'#6a8f4a',crawler:'#a09a58',mother:'#b0689a',titan:'#5f8a58'}[ty];
  const sm=new THREE.MeshLambertMaterial({color:skin,emissive:skin,emissiveIntensity:.12});P.skin=sm;
@@ -109,13 +128,13 @@ export const zombieMethods={
   if(this.zombies)for(const z of this.zombies.values())this.dynamic.remove(z.P.root);
   if(this.zSpits)for(const s of this.zSpits)if(s.mesh)this.dynamic.remove(s.mesh);
   const bb=document.getElementById('bossBar');if(bb)bb.style.display='none';
-  this.titanState=0;this.titanDone=false;this.growX=0;this.zombies=new Map();this.zSpits=[];this.zProxy=null;this.zWait=false;this.nextZid=1;this.zSnapT=0;this.zThink=0;
+  this.titanState=0;this.titanDone=false;this.hivesDone=false;this.zombies=new Map();this.zSpits=[];this.zProxy=null;this.zWait=false;this.nextZid=1;this.zSnapT=0;this.zThink=0;
   this.zSpec=false;
   for(const id of ['zTag','zVig','bossBar']){const t=document.getElementById(id);if(t)t.style.display='none'}
  },
  // ---- host: someone died of fungus
  zombify(v,wid){
-  if(this.role==='client'||this.over||!this.zombies||this.zombies.size>=this.maxZ())return;
+  if(this.role==='client'||this.over||!this.zombies||this.zLive()>=this.maxZ())return;
   if(v.pos.y<W.H(v.pos.x,v.pos.z)-2)return;
   let ty=this.zombiePick();
   const id=this.nextZid++;
@@ -127,6 +146,8 @@ export const zombieMethods={
   p.pos.set(z.x,z.y,z.z);p.alive=this.zombies.has(z.id);p.hp=z.hp;return p;
  },
  maxZ(){return this.gm==='outbreak'?40:MAXZ},
+ // zombies that count against the cap (hives do not)
+ zLive(){let n=0;for(const z of this.zombies.values())if(z.ty!=='hive')n++;return n},
  // which kind rises next: the tougher ones only turn up later in the match, and there is only ever one Spore Mother
  zombiePick(){
   const mother=[...this.zombies.values()].some(z=>z.ty==='mother');
@@ -138,8 +159,10 @@ export const zombieMethods={
   if(this.zombies.has(ev.id))return;
   const D=ZT[ev.ty],P=makeZombieMesh(ev.ty,ev.c);this.dynamic.add(P.root);if(ev.ty==='titan'){this.titanState=1;this.hud.announce('THE MYCELIUM TITAN HAS AWAKENED','#ff5ad8');this.audio.play('titan');this.view.shake=Math.min(1.5,this.view.shake+1)}
   const z={id:ev.id,ty:ev.ty,x:ev.x,y:ev.y,z:ev.z,tx:ev.x,tz:ev.z,yaw:Math.random()*6.28,hp:D.hp,maxHp:D.hp,owner:ev.o,team:ev.tm,name:ev.n,st:'rise',stT:0,ph:Math.random()*9,P,
-   cd:1,spitCd:2,chCd:3,stompCd:2,castCd:7,sumN:0,cdir:null,chHit:false,tgt:-1,thinkT:0,hitT:0,spd:0,px:ev.x,pz:ev.z,biteDone:false,blown:false,fxT:0,seed:Math.random()};
+   cd:1,spitCd:2,chCd:3,stompCd:2,castCd:7,sumN:0,cdir:null,chHit:false,tgt:-1,thinkT:0,hitT:0,spd:0,px:ev.x,pz:ev.z,biteDone:false,blown:false,fxT:0,seed:Math.random(),
+   hv:ev.hv||0,hvCd:2,pulseT:0,path:null,pi:0,pathT:0,pg:null,direct:false,lineT:0,sideT:0,sideDir:1,stkT:0,stx:ev.x,stz:ev.z,stuck:0,flank:Math.random()<.5?-1:1,strafe:1,strafeT:0,losT:0,los:true,mx:0,mz:0,mT:-99,lungeT:2+Math.random()*3,lunge:0,skipT:0};
   this.zombies.set(ev.id,z);P.root.position.set(z.x,z.y-2,z.z);
+  if(ev.ty==='hive'){z.st='walk';return}   // hives are already standing: no conversion
   const cam=this.camera.position;
   // the conversion: the ground cracks, spores burst, mushrooms push up, and then it claws its way out
   this.fx.ring(new THREE.Vector3(z.x,z.y+.1,z.z),3.5,'#9bff6a',.9);this.fx.burst(z.x,z.y+.6,z.z,50,5,'#b6ff6a',1,-1);
@@ -160,6 +183,7 @@ export const zombieMethods={
  // host: things that spawn zombies without a death - the Titan, and the Outbreak horde
  zombieDirector(dt){
   if(this.role==='client'||this.over||!this.zombies||this.state==='bus'&&this.t<5)return;
+  if(!this.hivesDone&&this.t>=8)this.spawnHives();
   if(!this.titanDone&&this.t>=(this.gm==='outbreak'?180:BOSS_T))this.spawnTitan();
   if(this.gm==='outbreak'){
    if(!this.horde&&this.t>=40){this.horde=1;this.emit({k:'storm',m:'OUTBREAK! The fungus is waking the dead.'});this.zombieHorde(6)}
@@ -168,49 +192,73 @@ export const zombieMethods={
  },
  zombieHorde(n){
   const sites=W.SITES.filter(s=>s.tier!=='light');const pool=sites.length?sites:W.SITES;
-  for(let i=0;i<n&&this.zombies.size<this.maxZ();i++){const s=pool[Math.floor(Math.random()*pool.length)],a=Math.random()*6.283,d=Math.random()*s.r*.7,x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d;
+  for(let i=0;i<n&&this.zLive()<this.maxZ();i++){const s=pool[Math.floor(Math.random()*pool.length)],a=Math.random()*6.283,d=Math.random()*s.r*.7,x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d;
    this.emit({k:'zsp',id:this.nextZid++,ty:this.zombiePick(),x,y:W.H(x,z),z,o:-1,tm:-5,c:'#6a8a4a',n:'',q:1})}
  },
  updateZombies(dt){
   this.zombieDirector(dt);
   if(!this.zombies||!this.zombies.size||this.role==='client'||this.over)return;
   const targets=this.list.filter(e=>e.alive&&e.drop!=='bus'&&!(e.car>=0)&&!(e.sporeT>0));
+  NAV.navTime(this.t);this.zNav=2;   // path searches allowed this frame (they are the expensive part)
   const wind=this.windV||{x:0,z:0},s=this.storm;
   for(const z of this.zombies.values()){
    const D=ZT[z.ty];z.stT+=dt;z.cd-=dt;z.spitCd-=dt;z.hitT-=dt;z.chCd-=dt;z.stompCd-=dt;z.castCd-=dt;
    if(z.st==='rise'){if(z.stT>=RISE){z.st='walk';z.stT=0}continue}
-   // pick a target about 4 times a second: the nearest living player (the old team counts as closer)
+   if(z.ty==='hive'){this.hiveThink(z,dt,targets);continue}
+   // pick a target about 4 times a second. The nearest living player wins, but: the old team counts as closer, the current
+   // target is hard to shake (no flip-flopping between two players), loud players (sprinting, just fired) are noticed from
+   // further away, sneaking (crouching) shortens it, and a weakened or infected player looks like an easy meal.
    z.thinkT-=dt;
-   if(z.thinkT<=0){z.thinkT=.25;let best=null,bd=1e9;
-    for(const e of targets){const d=Math.hypot(e.pos.x-z.x,e.pos.z-z.z);const sc=e.team===z.team?d*.6:d;if(d<D.aggro*(e.team===z.team?1.4:1)&&sc<bd&&Math.abs(e.pos.y-z.y)<30){bd=sc;best=e}}
+   if(z.thinkT<=0){z.thinkT=.2+Math.random()*.1;let best=null,bd=1e9;
+    for(const e of targets){const d=Math.hypot(e.pos.x-z.x,e.pos.z-z.z);
+     let rng=D.aggro*(e.team===z.team?1.4:1)*(e.sprinting?1.25:1)*(e.crouch?.7:1)*((this.t-(e.lastShotAt||-99))<3?1.6:1);
+     if(d>=rng||Math.abs(e.pos.y-z.y)>=30)continue;
+     let sc=d*(e.team===z.team?.6:1)*(e.id===z.tgt?.7:1)*(e.hp<40?.85:1)*(e.inf&&e.inf.n>0?.9:1);
+     if(sc<bd){bd=sc;best=e}}
     z.tgt=best?best.id:-1}
    const tg=z.tgt>=0?this.ents.get(z.tgt):null;const t=tg&&tg.alive?tg:null;
    const dx=t?t.pos.x-z.x:0,dz=t?t.pos.z-z.z:0,d=Math.hypot(dx,dz)||1e-3;
-   if(z.ty==='mother'&&z.st!=='cast'){for(const o of this.zombies.values()){if(o!==z&&o.hp<o.maxHp&&o.ty!=='titan'&&Math.hypot(o.x-z.x,o.z-z.z)<9)o.hp=Math.min(o.maxHp,o.hp+4*dt)}}
+   if(z.ty==='mother'&&z.st!=='cast'){for(const o of this.zombies.values()){if(o!==z&&o.hp<o.maxHp&&o.ty!=='titan'&&o.ty!=='hive'&&Math.hypot(o.x-z.x,o.z-z.z)<9)o.hp=Math.min(o.maxHp,o.hp+4*dt)}}
    if(z.ty==='titan'&&z.sumN<2&&z.hp<z.maxHp*(z.sumN?.34:.67)&&z.st==='walk'){z.sumN++;z.st='cast';z.stT=0;z.biteDone=false;this.emit({k:'za',i:z.id,a:'cast'})}
+   if(z.st!=='walk'){z.stkT=0;z.stx=z.x;z.stz=z.z;z.stuck=0}
    if(z.st==='walk'){
     if(t){
+     z.mx=t.pos.x;z.mz=t.pos.z;z.mT=this.t;
      let sp=d<14?D.run:D.spd;
-     if(z.ty==='ranged'){sp=d<9?-D.spd:d>20?D.spd:.5*D.spd*Math.sin(this.t*.8+z.seed*6)}
-     if(z.ty==='mother'){sp=d<12?-D.spd:d>26?D.spd:0}
-     if(z.ty==='titan')sp=d<7?0:D.spd;
-     this.zMove(z,dx/d,dz/d,sp,dt,true);
-     z.yaw=Math.atan2(-dx,-dz);
+     // a short lunge now and then once it is close: a burst of speed that is hard to backpedal away from
+     z.lungeT-=dt;if(z.lungeT<=0&&d<9&&d>3&&(z.ty==='melee'||z.ty==='crawler')){z.lunge=.5;z.lungeT=4+Math.random()*3}
+     if(z.lunge>0){z.lunge-=dt;sp*=1.4}
+     if(z.ty==='ranged')this.zKite(z,t,dx,dz,d,dt);
+     else if(z.ty==='mother'){sp=d<12?-D.spd:d>26?D.spd:0;this.zMove(z,dx/d,dz/d,sp,dt,true);z.yaw=Math.atan2(-dx,-dz)}
+     else{if(z.ty==='titan')sp=d<7?0:D.spd;if(sp!==0)this.zApproach(z,t.pos.x,t.pos.z,d,sp,dt);else z.yaw=Math.atan2(-dx,-dz)}
      const ty=z.ty;
      if((ty==='melee'||ty==='crawler'||ty==='brute')&&d<(ty==='brute'?2.7:1.9)&&z.cd<=0){z.st='bite';z.stT=0;z.biteDone=false;this.emit({k:'zb',i:z.id,t:t.id})}
-     else if(ty==='brute'&&z.chCd<=0&&d>5&&d<17){z.st='charge';z.stT=0;z.chHit=false;z.cdir=[dx/d,dz/d];z.chCd=7+Math.random()*2;this.emit({k:'za',i:z.id,a:'charge'})}
+     else if(ty==='brute'&&z.chCd<=0&&d>5&&d<17&&z.direct&&!W.rayWorld(z.x,z.y+1.2,z.z,dx/d,0,dz/d,Math.min(d,12))){z.st='charge';z.stT=0;z.chHit=false;z.cdir=[dx/d,dz/d];z.chCd=7+Math.random()*2;this.emit({k:'za',i:z.id,a:'charge'})}
      else if(ty==='ranged'&&z.spitCd<=0&&d>5&&d<30&&!W.rayWorld(z.x,z.y+1.5,z.z,dx/d,(t.pos.y+1.2-z.y-1.5)/d,dz/d,d-1)){z.st='spit';z.stT=0;z.biteDone=false;this.emit({k:'za',i:z.id,a:'spit'})}
      else if(ty==='kami'&&d<3.2){z.st='fuse';z.stT=0;this.emit({k:'za',i:z.id,a:'fuse'})}
-     else if(ty==='mother'&&z.castCd<=0&&d<45&&this.zombies.size<this.maxZ()+4){z.st='cast';z.stT=0;z.biteDone=false;z.castCd=13;this.emit({k:'za',i:z.id,a:'cast'})}
+     else if(ty==='mother'&&z.castCd<=0&&d<45&&this.zLive()<this.maxZ()+4){z.st='cast';z.stT=0;z.biteDone=false;z.castCd=13;this.emit({k:'za',i:z.id,a:'cast'})}
      else if(ty==='titan'&&z.stompCd<=0&&d<10){z.st='stomp';z.stT=0;z.biteDone=false;z.stompCd=5;this.emit({k:'za',i:z.id,a:'stomp'})}
      else if(ty==='titan'&&z.spitCd<=0&&d>9&&d<55){z.st='volley';z.stT=0;z.biteDone=false;z.spitCd=6;this.emit({k:'za',i:z.id,a:'volley'})}
-    }else{ // nobody around: drift with the storm. Zombies follow the safe zone as it moves and shrinks, and the wind pushes them.
+    }else if(this.t-z.mT<5&&z.mT>0&&Math.hypot(z.mx-z.x,z.mz-z.z)>3){ // lost sight of everyone: run to where they were last seen
+     this.zApproach(z,z.mx,z.mz,Math.hypot(z.mx-z.x,z.mz-z.z),D.run*.9,dt);
+    }else{ // nobody around: outside the safe zone they run for it, inside they shamble towards the nearest living player they can smell
      let gx=s.cx-z.x,gz=s.cz-z.z;const gd=Math.hypot(gx,gz)||1;
      const out=gd>s.r*.8;
-     const wob=Math.sin(this.t*.4+z.seed*20);
-     this.zMove(z,gx/gd+Math.cos(z.seed*50)*.5*wob,gz/gd+Math.sin(z.seed*50)*.5*wob,(z.ty==='titan'?.5:1)*(out?2.6:.9),dt,false);
-     z.yaw=lerp(z.yaw,Math.atan2(-gx,-gz),.03);
+     let sniff=null,sd=170;
+     if(!out){for(const e of targets){const dd=Math.hypot(e.pos.x-z.x,e.pos.z-z.z);if(dd<sd){sd=dd;sniff=e}}}
+     if(sniff){this.zApproach(z,sniff.pos.x,sniff.pos.z,sd,(z.ty==='titan'?.6:1)*D.spd*.6,dt)}
+     else{
+      const wob=Math.sin(this.t*.4+z.seed*20);
+      this.zMove(z,gx/gd+Math.cos(z.seed*50)*.5*wob,gz/gd+Math.sin(z.seed*50)*.5*wob,(z.ty==='titan'?.5:1)*(out?2.6:.9),dt,false);
+      z.yaw=lerp(z.yaw,Math.atan2(-gx,-gz),.03)}
     }
+    // stuck check: if it should have covered ground but did not, it is wedged against something. Re-plan and step sideways.
+    z.stkT+=dt;if(z.stkT>=.6){const mv=Math.hypot(z.x-z.stx,z.z-z.stz);const want=(z.lastSp||0)*z.stkT;
+     if(want>1.2&&mv<want*.25&&(!t||d>3.5)){z.stuck++;z.path=null;z.pathT=0;z.sideT=.6+Math.random()*.4;z.sideDir=Math.random()<.5?-1:1;
+      NAV.markBad(z.x-Math.sin(z.yaw)*1.2,z.z-Math.cos(z.yaw)*1.2,8);
+      if(z.stuck>=4){z.stuck=0;const np=NAV.nearestWalkable(z.x,z.z,6);if(np&&W.blocked(z.x,z.y,z.z,.4,1.7,.7)){z.x=np[0];z.z=np[1]}}}
+     else z.stuck=0;
+     z.stkT=0;z.stx=z.x;z.stz=z.z;z.lastSp=0}
     z.x+=wind.x*.35*dt;z.z+=wind.z*.35*dt;
    }else if(z.st==='bite'){
     if(t)z.yaw=Math.atan2(-dx,-dz);
@@ -249,15 +297,92 @@ export const zombieMethods={
   if(this.zSnapT<=0&&this.net.peers&&this.net.peers.size>0){this.zSnapT=1/12;
    this.net.broadcast({t:'zs',z:[...this.zombies.values()].map(z=>[z.id,Math.round(z.x*100)/100,Math.round(z.y*100)/100,Math.round(z.z*100)/100,Math.round(z.yaw*100)/100,Math.round(z.hp),ST.indexOf(z.st)])})}
  },
+ // ---- movement helpers (host)
+ // turn smoothly towards a direction
+ zFace(z,fx,fz,dt){const fy=Math.atan2(-fx,-fz);let dy=fy-z.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));z.yaw+=dy*Math.min(1,dt*11)},
+ // get to (gx,gz): straight when there is a clear line (with a little flanking or weaving so a pack spreads out instead of
+ // queueing in a line), around walls and buildings along a planned path when there is not, and out of a jam by stepping aside.
+ zApproach(z,gx,gz,d,sp,dt){
+  const dx=gx-z.x,dz=gz-z.z,n=Math.hypot(dx,dz)||1,ux=dx/n,uz=dz/n;
+  z.lastSp=Math.max(z.lastSp||0,Math.abs(sp));
+  if(z.sideT>0){z.sideT-=dt;const mx=-uz*z.sideDir+ux*.25,mz=ux*z.sideDir+uz*.25;this.zMove(z,mx,mz,sp,dt,true);this.zFace(z,mx,mz,dt);return}
+  z.lineT-=dt;if(z.lineT<=0){z.lineT=.3+Math.random()*.1;z.direct=n<30&&NAV.lineClear(z.x,z.z,gx,gz,.4)}
+  if(z.direct||n<2.5){
+   z.path=null;let mx=ux,mz=uz;
+   if(n>7&&(z.ty==='melee'||z.ty==='kami')){const off=Math.min(.55,n*.02)*z.flank;mx+=-uz*off;mz+=ux*off}   // flank: bend the approach so a pack fans out
+   if(z.ty==='crawler'&&n>3&&n<16){const w=Math.sin(this.t*5+z.seed*9)*.6;mx+=-uz*w;mz+=ux*w}               // weave: harder to hit
+   this.zSeparate(z,mx,mz);const v=this.zSep;
+   this.zMove(z,v[0],v[1],sp,dt,true);this.zFace(z,ux,uz,dt);return}
+  // planned route
+  z.pathT-=dt;
+  const moved=z.pg&&Math.hypot(gx-z.pg[0],gz-z.pg[1])>5;
+  if((!z.path||z.pathT<=0||moved)&&this.zNav>0){
+   this.zNav--;const pts=NAV.findPath(z.x,z.z,gx,gz,3000);z.pathT=1+Math.random()*.6;z.pg=[gx,gz];
+   if(pts&&pts.length){z.path=pts;z.pi=0}else z.path=null}
+  if(z.path){
+   z.skipT-=dt;if(z.skipT<=0){z.skipT=.25;for(let k=Math.min(z.pi+6,z.path.length-1);k>z.pi;k--){if(NAV.lineClear(z.x,z.z,z.path[k][0],z.path[k][1],.4)){z.pi=k;break}}}
+   let wp=z.path[z.pi];while(wp&&Math.hypot(wp[0]-z.x,wp[1]-z.z)<.9){z.pi++;wp=z.path[z.pi]}
+   if(!wp){z.path=null;z.pathT=0}
+   else{const wx=wp[0]-z.x,wz=wp[1]-z.z,wl=Math.hypot(wx,wz)||1;this.zSeparate(z,wx/wl,wz/wl);const v=this.zSep;this.zMove(z,v[0],v[1],sp,dt,true);this.zFace(z,wx/wl,wz/wl,dt);return}
+  }
+  // no route (or no search budget left): go straight and let the wall-sliding do what it can
+  this.zMove(z,ux,uz,sp,dt,true);this.zFace(z,ux,uz,dt);
+ },
+ // push a heading away from zombies that are crowding this one, so they do not stack into a single blob
+ zSeparate(z,mx,mz){
+  let px=0,pz=0;
+  for(const o of this.zombies.values()){if(o===z||o.st==='rise')continue;const ox=z.x-o.x,oz=z.z-o.z,dd=ox*ox+oz*oz,R=ZT[z.ty].r+ZT[o.ty].r+.5;
+   if(dd<R*R&&dd>1e-4){const l=Math.sqrt(dd),w=(R-l)/R;px+=ox/l*w;pz+=oz/l*w}}
+  const o=this.zSep||(this.zSep=[0,0]);o[0]=mx+px*1.1;o[1]=mz+pz*1.1;
+ },
+ // the Spitter: keeps its distance (about 10-22 m), sidesteps while it shoots, backs off when someone gets close, and works round
+ // to a spot where it can actually see its target
+ zKite(z,t,dx,dz,d,dt){
+  const D=ZT[z.ty];
+  z.losT-=dt;if(z.losT<=0){z.losT=.4;z.los=d<45&&!W.rayWorld(z.x,z.y+1.5,z.z,dx/d,(t.pos.y+1.2-z.y-1.5)/d,dz/d,d-1)}
+  z.strafeT-=dt;if(z.strafeT<=0){z.strafeT=1.4+Math.random()*2;z.strafe=Math.random()<.5?-1:1}
+  z.lastSp=Math.max(z.lastSp||0,D.spd*.7);
+  if(d<10){this.zMove(z,-dx/d-dz/d*z.strafe*.7,-dz/d+dx/d*z.strafe*.7,D.run,dt,false);this.zFace(z,dx/d,dz/d,dt)}
+  else if(d>22||!z.los){this.zApproach(z,t.pos.x,t.pos.z,d,D.spd,dt)}
+  else{this.zMove(z,-dz/d*z.strafe,dx/d*z.strafe,D.spd*.7,dt,false);this.zFace(z,dx/d,dz/d,dt)}
+ },
  zMove(z,dx,dz,sp,dt,chase){
   const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const st=sp*dt;
   const tryM=(mx,mz)=>{const nx=z.x+mx,nz=z.z+mz;if(Math.hypot(nx,nz)>W.ISL*.97)return false;if(W.blocked(nx,z.y,nz,.4,1.7,.7))return false;z.x=nx;z.z=nz;return true};
   if(!tryM(dx*st,dz*st)){if(!tryM(dx*st,0)&&!tryM(0,dz*st)){if(chase)tryM(-dz*st*.8,dx*st*.8)}}
   const gy=W.groundAt(z.x,z.z,z.y+1,.4,.7);z.y=z.y>gy?Math.max(gy,z.y-14*dt):gy;
  },
+ // ---- Zombie Hives (host)
+ // one in every heavy place and a couple of medium ones, found from the match seed
+ spawnHives(){
+  this.hivesDone=true;const r=mulberry32((this.seed|0)+4242);
+  const picks=W.SITES.filter(s=>s.tier==='heavy'),med=W.SITES.filter(s=>s.tier==='medium');
+  for(let i=0;i<HIVE.medium&&med.length;i++)picks.push(med.splice(Math.floor(r()*med.length),1)[0]);
+  let n=0;
+  for(const s of picks){for(let tr=0;tr<24;tr++){
+   const a=r()*6.2832,d=Math.sqrt(r())*s.r*.6,x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,h=W.H(x,z);
+   if(h<1.9||h>30)continue;
+   if(Math.abs(W.H(x+2.5,z)-h)>1||Math.abs(W.H(x-2.5,z)-h)>1||Math.abs(W.H(x,z+2.5)-h)>1||Math.abs(W.H(x,z-2.5)-h)>1)continue;   // flat ground only
+   if(W.blocked(x,h+.1,z,2.2,3.2,.7))continue;
+   this.emit({k:'zsp',id:this.nextZid++,ty:'hive',x,y:h,z,o:-1,tm:-5,c:'#5a3a78',n:'Zombie Hive'});n++;break}}
+  if(n)this.emit({k:'storm',m:'Zombie hives have formed in the infected places...'});
+ },
+ // a hive does nothing until a player comes close (or it is shot); then it grows a Crawler every few seconds, and when it is below half health it
+ // works faster, allows a bigger brood and now and then sends a Biter
+ hiveThink(z,dt,targets){
+  let near=1e9;for(const e of targets){const d=Math.hypot(e.pos.x-z.x,e.pos.z-z.z);if(d<near)near=d}
+  if(near>=HIVE.wake&&z.hp>=z.maxHp){z.hvCd=Math.max(z.hvCd,2);return}
+  z.hvCd-=dt;if(z.hvCd>0)return;
+  const rage=z.hp<z.maxHp*.5;z.hvCd=HIVE.every*(rage?.6:1)*(.85+Math.random()*.3);
+  let brood=0;for(const o of this.zombies.values())if(o.hv===z.id)brood++;
+  if(brood>=HIVE.brood+(rage?2:0)||this.zLive()>=this.maxZ()+4)return;
+  this.emit({k:'zfx',i:z.id,w:'summon'});
+  for(let i=0;i<(rage?2:1);i++){const a=Math.random()*6.283,d=2.8+Math.random()*1.2,x=z.x+Math.cos(a)*d,zz=z.z+Math.sin(a)*d;
+   this.emit({k:'zsp',id:this.nextZid++,ty:rage&&i===0&&Math.random()<.3?'melee':'crawler',x,y:W.H(x,zz),z:zz,o:-1,tm:-5,c:'#8a8a40',n:'',q:1,hv:z.id})}
+ },
  zombieSummon(z){
   const n=z.ty==='titan'?4:2;
-  for(let i=0;i<n;i++){if(this.zombies.size>=this.maxZ()+6)break;const a=Math.random()*6.283,d=(z.ty==='titan'?7:2.6)+Math.random()*2,x=z.x+Math.cos(a)*d,zz=z.z+Math.sin(a)*d;
+  for(let i=0;i<n;i++){if(this.zLive()>=this.maxZ()+6)break;const a=Math.random()*6.283,d=(z.ty==='titan'?7:2.6)+Math.random()*2,x=z.x+Math.cos(a)*d,zz=z.z+Math.sin(a)*d;
    this.emit({k:'zsp',id:this.nextZid++,ty:'crawler',x,y:W.H(x,zz),z:zz,o:-1,tm:-5,c:'#8a8a40',n:'',q:1})}
   this.emit({k:'zfx',i:z.id,w:'summon'});
  },
@@ -337,6 +462,12 @@ export const zombieMethods={
     this.damage(e,BLAST_DMG*(1-d/8),null,BLAST_WID,false,[e.pos.x,e.pos.y+1,e.pos.z]);this.infect(e,fake,3,BLAST_WID);
     this.emit({k:'st',i:e.id,s:'kb',vx:dx/(d||1)*9,vy:8,vz:dz/(d||1)*9},e.id)}
    this.addZone(z.x,z.y+.8,z.z,5,4.2,null,.6,BLAST_WID);
+  }else if(z.ty==='hive'){
+   // the hive bursts: one fungal weapon and some healing, and a short cloud of spores where it stood
+   const fw=WEAPONS.map((w,i)=>(w.fungal||w.fgm)?i:-1).filter(i=>i>0);
+   if(fw.length){const w=fw[Math.floor(Math.random()*fw.length)];this.spawnLoot({k:'w',w,r:4,mag:WEAPONS[w].mag},z.x+2.6,z.z,z.y+.3)}
+   for(const id of ['medkit','bigshield'])this.spawnLoot({k:'i',id,n:1},z.x+(Math.random()-.5)*5,z.z+(Math.random()-.5)*5,z.y+.3);
+   this.addZone(z.x,z.y+.8,z.z,4,2.5,null,.6,BLAST_WID);
   }else if(z.ty==='titan'){
    // the Titan's reward: three fungal weapons, healing and shields
    const fw=WEAPONS.map((w,i)=>(w.fungal||w.fgm)?i:-1).filter(i=>i>0);
@@ -356,7 +487,7 @@ export const zombieMethods={
    case'za':if(z)z.actAnim=this.t;if(z&&ev.a==='cast')this.audio.play('zgroan',new THREE.Vector3(z.x,z.y,z.z),1.2);if(z&&ev.a==='charge')this.audio.play('zgroan',new THREE.Vector3(z.x,z.y,z.z),1.1);if(z&&ev.a==='fuse')this.audio.play('zfuse',new THREE.Vector3(z.x,z.y,z.z),1);break;
    case'zfx':if(z){const p=new THREE.Vector3(z.x,z.y+.2,z.z);
      if(ev.w==='stomp'){fx.ring(p,9,'#9bff6a',.6);fx.ring(p,5,'#ffd060',.4);fx.burst(z.x,z.y+.5,z.z,60,12,'#6a5a4a',.9,10);this.audio.play('titan',p,1.4);const dd=Math.hypot(z.x-this.camera.position.x,z.z-this.camera.position.z);this.view.shake=Math.min(1.6,this.view.shake+Math.max(0,1.4-dd/40))}
-     else{fx.ring(p,6,'#c58bff',.8);for(let i=0;i<20;i++)fx.puff(z.x+(Math.random()-.5)*8,z.y+.4,z.z+(Math.random()-.5)*8,0,3+Math.random()*3,0,i%2?'#c58bff':'#9bff6a',1.5,1,1.2,.5,-.3,.6);this.audio.play('zgroan',p,1.3)}}break;
+     else{z.pulseT=this.t;fx.ring(p,6,'#c58bff',.8);for(let i=0;i<20;i++)fx.puff(z.x+(Math.random()-.5)*8,z.y+.4,z.z+(Math.random()-.5)*8,0,3+Math.random()*3,0,i%2?'#c58bff':'#9bff6a',1.5,1,1.2,.5,-.3,.6);this.audio.play('zgroan',p,1.3)}}break;
    case'zs+':this.addSpit(ev);break;
    case'zh':{if(z)z.hitT=.15;fx.burst(ev.x,ev.y,ev.z,ev.h?16:9,5,ev.h?'#ffd23d':'#9bff6a',.4,8);fx.burst(ev.x,ev.y,ev.z,5,4,'#ffffff',.2,6);
     if(ev.by===this.myId){this.me.dmgDealt=(this.me.dmgDealt||0)+(ev.d||0);this.hud.hitmarker(false,!!ev.h,false);this.audio.play(ev.h?'head':'hit')}break}
@@ -365,9 +496,10 @@ export const zombieMethods={
     fx.burst(p.x,p.y,p.z,50,9,'#9bff6a',.9,6);fx.burst(p.x,p.y,p.z,30,6,'#c58bff',1,4);fx.ring(new THREE.Vector3(ev.x,ev.y+.1,ev.z),ev.b?6:3,ev.b?'#ffd060':'#9bff6a',.5);
     for(let i=0;i<6;i++)fx.puff(ev.x+(Math.random()-.5),ev.y+.8,ev.z+(Math.random()-.5),(Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3,i%2?'#c58bff':'#9bff6a',1.3,1.4,1.2,.5,-.3,.6);
     this.audio.play('hurt',p,1);
-    if(z&&z.ty==='titan'){this.titanState=2;this.hud.announce('THE TITAN HAS FALLEN - the fungus recedes','#9bff6a');this.audio.play('win');fx.ring(new THREE.Vector3(ev.x,ev.y+.2,ev.z),14,'#ffd060',1);fx.burst(ev.x,ev.y+3,ev.z,150,16,'#9bff6a',1.4,5)}
+    if(z&&z.ty==='titan'){this.titanState=2;this.hud.announce('THE MYCELIUM TITAN HAS FALLEN','#9bff6a');this.audio.play('win');fx.ring(new THREE.Vector3(ev.x,ev.y+.2,ev.z),14,'#ffd060',1);fx.burst(ev.x,ev.y+3,ev.z,150,16,'#9bff6a',1.4,5)}
     if(z){this.dynamic.remove(z.P.root);this.zombies.delete(z.id)}
-    if(ev.by===this.myId){this.hud.hitmarker(true,false);this.audio.play('kill');this.hud.toast('Zombie down','#9bff6a')}
+    if(z&&z.ty==='hive'){fx.ring(new THREE.Vector3(ev.x,ev.y+.2,ev.z),10,'#ffb02a',.8);fx.burst(ev.x,ev.y+2,ev.z,110,12,'#ffb02a',1.2,5);this.view.shake=Math.min(1.2,this.view.shake+.6)}
+    if(ev.by===this.myId){this.hud.hitmarker(true,false);this.audio.play('kill');this.hud.toast(z&&z.ty==='hive'?'Hive destroyed':'Zombie down','#9bff6a')}
     if(this.zProxy&&this.zProxy.zid===ev.i){this.zProxy=null;this.zSpec=false;this.revealElim();const t=document.getElementById('zTag'),v=document.getElementById('zVig');if(t)t.style.display='none';if(v)v.style.display='none'}
     break}
   }
@@ -402,6 +534,15 @@ export const zombieMethods={
    z.ph+=dt*(1.5+z.spd*1.35);
    const ph=z.ph,run=clamp(z.spd/5,0,1.4),sw=Math.sin(ph),cw=Math.cos(ph);
    P.root.position.set(z.x,z.y,z.z);P.root.rotation.y=z.yaw;
+   if(z.ty==='hive'){ // the hive: it breathes, bulges when it sends something out, flashes when hit, and drips spores
+    const bump=z.pulseT&&time-z.pulseT<.9?Math.sin((time-z.pulseT)/.9*Math.PI)*.18:0,pl=1+Math.sin(time*1.6+z.seed*6)*.04+bump;
+    P.mound.scale.set(4.6*pl,2.6*(1+(pl-1)*1.5),4.6*pl);P.core.scale.setScalar(1+Math.sin(time*3)*.12+bump*2);
+    P.shrooms.forEach((s,i)=>s.scale.setScalar(1+Math.sin(time*2+i)*.05));
+    if(z.hitT>0)z.hitT-=dt;P.skin.emissiveIntensity=z.hitT>0?1.2:.35+bump*2;
+    const hd=Math.hypot(z.x-cam.x,z.z-cam.z);P.root.visible=hd<260;
+    P.bar.visible=z.hp<z.maxHp;if(P.bar.visible){P.bar.rotation.y=Math.atan2(cam.x-z.x,cam.z-z.z)-z.yaw;P.fill.scale.x=Math.max(.001,z.hp/z.maxHp);P.fill.position.x=-(1-z.hp/z.maxHp)*.5}
+    if(hd<90&&Math.random()<dt*7)this.fx.puff(z.x+(Math.random()-.5)*3,z.y+2.2,z.z+(Math.random()-.5)*3,(Math.random()-.5)*.6,1+Math.random(),(Math.random()-.5)*.6,Math.random()<.5?'#b6ff6a':'#c58bff',.7,.5,1.2,.5,0,.6);
+    continue}
    let by=0,lean=0,hx=0,al=0,ar=0,jaw=.1,sx=1,roll=0,headTilt=0,sunk=0;
    if(z.st==='rise'){
     // conversion: shake in the ground, then claw out arms first, then stand up

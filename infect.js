@@ -28,9 +28,14 @@ export const infectMethods={
   const k=Math.min(n,allowed,INF.max-st.n);
   b.b-=Math.max(1,k);                                             // a hit on a full infection still costs budget and refreshes it
   st.t=INF.dur;st.by=key;if(wi!==undefined)st.wi=wi;
+  this.sendInfLeft(t);
   if(k>0){const first=st.n===0;st.n+=k;this.emit(first&&(why||(wi<0))?{k:'inf',i:t.id,n:st.n,w:wi,y:why||''}:{k:'inf',i:t.id,n:st.n})}
   return k;
  },
+ // seconds until the infection is gone: this stack's timer plus the lingering stacks behind it
+ infLeft(t){const st=t.inf;return st&&st.n>0?Math.max(0,st.t)+(st.n-1)*INF.linger:0},
+ // host: tell a human player how long their infection has left (clients cannot see the host's timers). About once a second.
+ sendInfLeft(t){if(!t.local&&t.peer===undefined)return;this.emit({k:'infT',i:t.id,t:this.infLeft(t)},t.id)},
  // host: a lingering cloud of spores. Everyone inside gets a stack every `every` seconds until it thins out.
  addZone(x,y,z,r,life,owner,every,wi){
   const zs=this.spZones||(this.spZones=[]);if(zs.length>24)zs.shift();
@@ -53,7 +58,8 @@ export const infectMethods={
    if(!t.alive||t.knocked||t.drop){if(st.n){st.n=0;st.t=0;this.emit({k:'inf',i:t.id,n:0})}continue}
    st.tick+=dt;
    while(st.tick>=INF.tick){st.tick-=INF.tick;
-    if(st.n>0){const by=st.by>=0?this.ents.get(st.by):null;this.damage(t,st.n*INF.perStack,by&&by.alive?by:null,st.wi,false,[t.pos.x,t.pos.y+1.1,t.pos.z],true)}}
+    if(st.n>0){const by=st.by>=0?this.ents.get(st.by):null;this.damage(t,st.n*INF.perStack,by&&by.alive?by:null,st.wi,false,[t.pos.x,t.pos.y+1.1,t.pos.z],true)}
+    if(t.alive&&st.n>0)this.sendInfLeft(t)}
    if(!t.alive)continue;
    st.t-=dt;
    if(st.t<=0&&st.n>0){st.n--;st.t=st.n>0?INF.linger:0;this.emit({k:'inf',i:t.id,n:st.n})}

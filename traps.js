@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as W from './world.js';
-import {TRAP} from './season2.js';
+import {TRAP,GROWTH} from './season2.js';
+import {growthPlan,growRing,reachTime} from './spread.js';
 
 const TAU=Math.PI*2;
 const rngOf=seed=>{let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}};
@@ -30,6 +31,19 @@ export function trapSpots(){
     if(W.lootSpots.some(l=>Math.hypot(l.x-x,l.z-z)<2.6))continue;
     mine.push({x,y:h,z,site:s.n,tier:s.tier,theme:s.theme});break}}
   for(const p of mine)out.push(p)});
+ // v54: the fungus spreads, and it brings traps with it. They sit in the ground the fungus takes over and only wake up (`at`, seconds into the match)
+ // once the front has reached them. Same on every machine.
+ growthPlan().nodes.forEach((nd,ni)=>{
+  const r=rngOf(9100+ni*173),want=GROWTH.traps[nd.colony?'colony':nd.tier]||0,[a0,a1]=growRing(nd);
+  const blds=W.buildings.filter(b=>Math.hypot(b.x-nd.x,b.z-nd.z)<a1+10);
+  for(let n=0;n<want;n++){
+   for(let k=0;k<80;k++){
+    const a=r()*TAU,d=a0+Math.sqrt(r())*(a1-a0),x=nd.x+Math.cos(a)*d,z=nd.z+Math.sin(a)*d,h=W.H(x,z);
+    if(h<2.1||h>30||W.roadDist(x,z)<2.4||W.riverDist(x,z)<8||near(x,z,blds,1.4))continue;
+    if(W.LAKES.some(L=>Math.hypot(x-L.x,z-L.z)<L.r+3))continue;
+    if(out.some(p=>Math.hypot(p.x-x,p.z-z)<TRAP.gap))continue;
+    if(W.lootSpots.some(l=>Math.hypot(l.x-x,l.z-z)<2.6))continue;
+    out.push({x,y:h,z,site:nd.n,tier:nd.tier,theme:nd.theme,at:reachTime(nd,d)+4});break}}});
  cache=out;return out;
 }
 
@@ -65,8 +79,10 @@ export function buildSporeTrapVis(scene){
   update(t,traps,cam){
    for(let i=0;i<n;i++){
     const sp=spots[i],tr=traps[i];
+    if(sp.at&&t<sp.at){m4.makeScale(0,0,0);pods.setMatrixAt(i,m4);glow.setMatrixAt(i,m4);continue}   // the fungus has not got here yet
     const far=Math.abs(sp.x-cam.x)+Math.abs(sp.z-cam.z)>170;
     let sc=1,sy=1,k=0,gk=0;
+    const grow=sp.at?Math.min(1,(t-sp.at)/2.5):1;   // a new pod swells up out of the ground
     if(far){m4.makeScale(0,0,0);pods.setMatrixAt(i,m4);glow.setMatrixAt(i,m4);continue}
     if(tr.st===0){k=0;gk=.45+.35*Math.sin(t*2.2+i*1.7);sy=1+.05*Math.sin(t*2.2+i*1.7)}
     else if(tr.st===1){const u=Math.min(1,tr.age/.5);k=1-u*.7;gk=1-u*.6;sc=1.35-.35*u;sy=1.5-.7*u}
@@ -74,7 +90,7 @@ export function buildSporeTrapVis(scene){
     // the cap colour: armed = its theme colour, spent = grey
     if(tr.st===2){C.copy(cols[i].dead).lerp(cols[i].cap,Math.max(0,(tr.age-(TRAP.rearm-2.5))/2.5))}else C.copy(cols[i].cap).lerp(cols[i].glow,tr.st===1?.6:.15+.12*Math.sin(t*2.2+i));
     pods.setColorAt(i,C);
-    e.set(0,yaw[i],0);q.setFromEuler(e);p.set(sp.x,sp.y-.05,sp.z);s.set(sc,sc*sy,sc);m4.compose(p,q,s);pods.setMatrixAt(i,m4);
+    e.set(0,yaw[i],0);q.setFromEuler(e);p.set(sp.x,sp.y-.05,sp.z);s.set(sc*grow,sc*sy*grow,sc*grow);m4.compose(p,q,s);pods.setMatrixAt(i,m4);
     p.set(sp.x,sp.y+.08,sp.z);const gs=gk>0?(1.6+gk*1.1)*(tr.st===1?1.8:1):0;s.set(gs,1,gs);m4.compose(p,q,s);glow.setMatrixAt(i,m4);
     C.copy(cols[i].glow).multiplyScalar(gk);glow.setColorAt(i,C);
    }
@@ -111,6 +127,7 @@ export const trapMethods={
    const tr=trs[i],sp=spots[i];
    if(tr.st===0){
     if(!host)continue;
+    if(sp.at&&this.t<sp.at+2.5)continue;   // not grown yet
     for(const t of this.list){
      if(!t.alive||t.drop)continue;
      const dx=t.pos.x-sp.x,dz=t.pos.z-sp.z;if(dx*dx+dz*dz>r2||Math.abs(t.pos.y-sp.y)>3.2)continue;

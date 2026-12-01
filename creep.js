@@ -1,112 +1,41 @@
-// Fungus spread (v50, Season 2 part 3). During the match the fungus keeps growing out of every infected place:
-//  - the ground it takes turns to a glowing mycelium "creep" with mushrooms sprouting at its edge (the same on every machine, from the match time)
-//  - creep slows you and slowly infects you, infected players pass it on when close, and infected players heal half as much
-//  - spore vents erupt on a fixed timetable (the host does the damage; everyone sees the warning and the eruption)
+// Fungus hazards (v50, Season 2 part 3). v54 removed the creeping ground fungus (the glowing mycelium that spread over the
+// map, slowed you and infected you). What is left in this file:
+//  - spore vents erupt on a fixed timetable in infected places (the host does the damage; everyone sees the warning and the eruption)
+//  - infected players pass the infection on when close, slow down with every stack, and heal half as much
 //  - the Mycelium Mine Launcher plants mines that burst into spores when an enemy walks over them
 import * as THREE from 'three';
 import * as W from './world.js';
 import {mulberry32} from './data.js';
 import {SPREAD,TIERS} from './season2.js';
+import {spreadMethods} from './spread.js';
 
-const VENT_WID=-32,MINE_WID=-33,CREEP_WID=-34;
-const CV=`attribute float aD;attribute float aOK;varying float vD;varying float vOK;varying vec2 vP;
-void main(){vD=aD;vOK=aOK;vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const CF=`uniform float uR,uR0,uT,uHarm;uniform vec3 uG,uGl;varying float vD;varying float vOK;varying vec2 vP;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){
- float nz=n(vP*.35)*.6+n(vP*1.1)*.4;
- float edge=uR*(.78+.3*nz);
- float a=1.-smoothstep(edge-6.,edge,vD);
- float vein=smoothstep(.6,.75,n(vP*.18+vec2(uT*.02,0.)))*.8+smoothstep(.7,.78,n(vP*.7))*.3;
- float band=smoothstep(uR0*.4,uR0*1.05,vD);
- a*=(.45+.55*band)*vOK;
- vec3 c=mix(uG*.9,uGl*.75,.1+vein*.5)*(.9+.15*sin(uT*1.6+vD*.2));
- float inH=uHarm>0.?(1.-smoothstep(uHarm-1.2,uHarm,vD))*vOK:0.;
- float ring=uHarm>0.?exp(-pow((vD-uHarm)/1.1,2.))*(.65+.35*sin(uT*4.))*vOK:0.;
- c=mix(c,vec3(.7,1.,.3),inH*.3)+vec3(.8,1.,.4)*ring*.9;
- float al=clamp(a*(.5+.2*vein),0.,.62);
- al=max(al,inH*.5)+ring*.35;
- gl_FragColor=vec4(c,clamp(al,0.,.9));
-}`;
+const VENT_WID=-32,MINE_WID=-33,CONTAGION_WID=-34;
 
 export const creepMethods={
+ ...spreadMethods,
  creepReset(){
-  if(this.creepM){for(const m of this.creepM){this.dynamic.remove(m);m.geometry.dispose();m.material.dispose()}}
-  if(this.crSprout){for(const m of this.crSprout.meshes){this.dynamic.remove(m)}}
   if(this.ventVis){for(const v of this.ventVis)this.dynamic.remove(v.g)}
   if(this.mineVis){for(const m of this.mineVis.values())this.dynamic.remove(m)}
-  if(this.creepWarnEl)this.creepWarnEl.style.display='none';this.creepM=null;this.crSprout=null;this.vents=null;this.ventVis=null;this.fgMines=[];this.mineVis=new Map();this.crSay=0;W.GROW.g=0;this.crT=0;
+  this.vents=null;this.ventVis=null;this.fgMines=[];this.mineVis=new Map();this.crSay=0;this.crT=0;
+  this.spreadReset();
  },
- // the fungus grows with the match; faster in Outbreak, faster while the Titan lives, and it falls back when the Titan dies
- growNow(){const ob=this.gm==='outbreak';return Math.min(SPREAD.max+30,Math.max(-30,Math.max(0,(this.t-(ob?5:SPREAD.start))*SPREAD.rate*(ob?1.8:1))+(this.growX||0)))},
- // ---- everyone: the growth, its meshes, announcements
+ // ---- everyone: vents, mines, announcements
  updateCreepVis(dt){
   if(!this.dynamic||this.state==='bus'&&this.t<1)return;
-  if(this.titanState===1)this.growX=(this.growX||0)+dt*SPREAD.rate*.6;else if(this.titanState===2)this.growX=Math.max(-30,(this.growX||0)-dt*8);
-  W.GROW.g=Math.max(0,this.growNow());
-  if(!this.creepM)this.buildCreep();
-  const g=W.GROW.g;
-  for(const m of this.creepM){const s=m.userData.site;const R=s.r*s.T.reach+g*s.T.power;m.material.uniforms.uR.value=R;m.material.uniforms.uT.value=this.t;m.visible=g>.5;
-   // v54: the harmful part (fungusAt above creepK) ends before the visible edge: mark where it starts
-   const sv=SPREAD.creepK/s.T.power;m.material.uniforms.uHarm.value=sv>=1?-1:R*(1-.65*(.5-Math.sin(Math.asin(1-2*sv)/3)))}
-  this.updateCreepWarn();
-  this.crAcc=(this.crAcc||0)+dt;if(this.crAcc>.4){this.crAcc=0;this.updateSprouts(g)}
-  this.updateVentVis(dt);this.updateMineVis(dt);
-  const say=[[40,'The fungus is spreading...'],[100,'Spore vents are erupting!'],[180,'The fungus has taken more of the island!'],[300,'The fungus is everywhere!']];
+  if(!this.vents)this.buildVents();
+  this.updateVentVis(dt);this.updateMineVis(dt);this.updateSpreadVis(dt);
+  const say=[[100,'Spore vents are erupting!']];
   while(this.crSay<say.length&&this.t>=say[this.crSay][0]){this.hud.announce(say[this.crSay][1],'#c58bff');this.audio.play('storm');this.crSay++}
  },
-// v54: a banner while the fungus under your feet is slowing and infecting you (the same test the host uses)
- updateCreepWarn(){
-  let el=this.creepWarnEl;
-  if(!el){el=this.creepWarnEl=document.createElement('div');el.id='creepWarn';
-   el.style.cssText='position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:13;padding:7px 16px;border-radius:10px;background:rgba(30,12,50,.82);border:2px solid #b6ff6a;color:#e4ffb8;font:700 14px Arial,sans-serif;letter-spacing:1px;text-align:center;pointer-events:none;box-shadow:0 0 22px #9bff6a88;display:none';
-   el.innerHTML='ON CREEPING FUNGUS<br><span style="font-weight:400;font-size:12px;opacity:.9">It slows you and builds infection. Step off the glowing ring.</span>';document.body.appendChild(el)}
-  const me=this.me;let on=false;
-  if(this.running&&!this.over&&me&&me.alive&&me.drop===null&&me.car<0&&this.t>=SPREAD.start){
-   on=me.pos.y-W.H(me.pos.x,me.pos.z)<.7&&W.fungusAt(me.pos.x,me.pos.z)>SPREAD.creepK}
-  const d=on?'block':'none';if(el.style.display!==d)el.style.display=d;
- },
- buildCreep(){
-  this.creepM=[];const r=mulberry32((this.seed|0)+777);
-  const sprites=[];this.vents=[];
-  SITES_LOOP:for(let si=0;si<W.SITES.length;si++){
-   const s=W.SITES[si];const Rmax=s.r*s.T.reach+SPREAD.max*s.T.power+4,R0=s.r*s.T.reach;
-   const NA=56,NR=30,pos=[],aD=[],aOK=[],idx=[];
-   for(let j=0;j<=NR;j++)for(let i=0;i<NA;i++){
-    const d=Rmax*j/NR,a=i/NA*6.2832,x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,h=W.H(x,z);
-    pos.push(x,h+.35,z);aD.push(d);aOK.push(h>1.9&&h<36?1:0)}
-   for(let j=0;j<NR;j++)for(let i=0;i<NA;i++){const a=j*NA+i,b=j*NA+(i+1)%NA,c=(j+1)*NA+i,d2=(j+1)*NA+(i+1)%NA;idx.push(a,c,b,b,c,d2)}
-   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('aD',new THREE.Float32BufferAttribute(aD,1));geo.setAttribute('aOK',new THREE.Float32BufferAttribute(aOK,1));geo.setIndex(idx);
-   const th=s.theme,col=new THREE.Color(th.ground).multiplyScalar(.75),gl=new THREE.Color(th.glow[0]);
-   const mat=new THREE.ShaderMaterial({uniforms:{uR:{value:R0},uR0:{value:R0},uT:{value:0},uHarm:{value:-1},uG:{value:new THREE.Vector3(col.r,col.g,col.b)},uGl:{value:new THREE.Vector3(gl.r,gl.g,gl.b)}},vertexShader:CV,fragmentShader:CF,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-   const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=2;m.visible=false;m.userData.site=s;this.dynamic.add(m);this.creepM.push(m);
-   // sprouts at the growing edge
-   const n=Math.round(26+60*s.T.power);
-   for(let k=0;k<n;k++){const a=r()*6.2832,d=R0*.55+r()*(Rmax-R0*.55-6),x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,h=W.H(x,z);
-    if(h<1.9||h>36)continue;sprites.push({x,y:h,z,d,s:1.3+r()*1.6,c:th.caps[k%3],site:s})}
-   // vents
+ // the same vents on every machine (from the match seed)
+ buildVents(){
+  const r=mulberry32((this.seed|0)+777);this.vents=[];
+  for(const s of W.SITES){
    const vn=SPREAD.vent.count[s.tier]||0;
    for(let k=0;k<vn;k++){for(let tries=0;tries<12;tries++){const a=r()*6.2832,d=Math.sqrt(r())*s.r*.9,x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,h=W.H(x,z);
-     if(h<1.9||h>30)continue;this.vents.push({x,y:h,z,off:r()*SPREAD.vent.every,site:s,last:-1,theme:th});break}}
+     if(h<1.9||h>30)continue;this.vents.push({x,y:h,z,off:r()*SPREAD.vent.every,site:s,last:-1,theme:s.theme});break}}
   }
-  // sprout meshes (one instanced stem + one instanced cap)
-  const N=sprites.length;
-  const stem=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.13,1,6),new THREE.MeshLambertMaterial({color:'#e9dcc0'}),N);
-  const cap=new THREE.InstancedMesh(new THREE.SphereGeometry(.5,8,5,0,6.2832,0,1.6),new THREE.MeshLambertMaterial({color:'#ffffff',emissive:'#331a55',emissiveIntensity:.6}),N);
-  const c=new THREE.Color();sprites.forEach((p,i)=>{cap.setColorAt(i,c.set(p.c))});
-  stem.frustumCulled=cap.frustumCulled=false;this.dynamic.add(stem);this.dynamic.add(cap);
-  this.crSprout={list:sprites,stem,cap,meshes:[stem,cap],m4:new THREE.Matrix4(),q:new THREE.Quaternion(),ps:new THREE.Vector3(),sc:new THREE.Vector3()};
   this.buildVentVis();
- },
- updateSprouts(g){
-  const S=this.crSprout;if(!S)return;const{m4,q,ps,sc}=S;
-  S.list.forEach((p,i)=>{
-   const R=p.site.r*p.site.T.reach+g*p.site.T.power;const k=Math.max(0,Math.min(1,(R-p.d)/5+.02));
-   const sz=p.s*k*(k>0?1+.08*Math.sin(this.t*2+i):0);
-   sc.set(sz,sz*1.1+.001,sz);ps.set(p.x,p.y+.55*sz,p.z);m4.compose(ps,q,sc);S.stem.setMatrixAt(i,m4);
-   sc.set(sz*1.6,sz*1.1+.001,sz*1.6);ps.set(p.x,p.y+1.1*sz,p.z);m4.compose(ps,q,sc);S.cap.setMatrixAt(i,m4)});
-  S.stem.instanceMatrix.needsUpdate=true;S.cap.instanceMatrix.needsUpdate=true;
  },
  // ---- vents
  buildVentVis(){
@@ -153,27 +82,22 @@ export const creepMethods={
   this.addZone(v.x,v.y+1,v.z,V.r*1.3,3.2,null,.6,VENT_WID);
   if(this.zombieHurtAt)this.zombieHurtAt(v.x,v.z,V.r,0,null,0,true);
  },
- // ---- host: creep underfoot, contagion
+ // ---- host: infection effects, contagion
  updateCreepHost(dt){
   if(this.role==='client'||!this.running||this.over)return;
   this.crT=(this.crT||0)-dt;if(this.crT>0)return;this.crT=.5;
+  this.updateSpreadHost();
   if(this.t<SPREAD.start)return;
   const T=this.chaosTargets();
   for(const e of T){
-   const gy=W.H(e.pos.x,e.pos.z),ground=e.pos.y-gy<.7;
-   const k=ground?W.fungusAt(e.pos.x,e.pos.z):0;
-   if(k>SPREAD.creepK){
-    this.emit({k:'st',i:e.id,s:'slow',t:.8,f:SPREAD.creepSlow*Math.min(1,k*1.3)},e.id);
-    e.crT=(e.crT||0)+.5;if(e.crT>=SPREAD.creepTick){e.crT=0;this.infect(e,null,1,CREEP_WID,'You stood on creeping fungus')}
-   }else e.crT=Math.max(0,(e.crT||0)-.25);
    // an infected player slows down a little more with every stack
    const n=e.inf?e.inf.n:0;if(n>=2)this.emit({k:'st',i:e.id,s:'slow',t:.8,f:.05*n},e.id);
   }
-  // contagion: stand next to someone with two or more stacks and it spreads to you
+ // contagion: stand next to someone with two or more stacks and it spreads to you
   for(const a of T){if(!a.inf||a.inf.n<2)continue;
    for(const b of T){if(a===b||(b.inf&&b.inf.n>=a.inf.n))continue;
     const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;if(dx*dx+dz*dz>SPREAD.contagion*SPREAD.contagion||Math.abs(a.pos.y-b.pos.y)>2.5)continue;
-    if(this.t-(b.cgT||-9)<2)continue;b.cgT=this.t;this.infect(b,null,1,CREEP_WID,'Caught from someone nearby');
+    if(this.t-(b.cgT||-9)<2)continue;b.cgT=this.t;this.infect(b,null,1,CONTAGION_WID,'Caught from someone nearby');
     this.emit({k:'vfx',t:'sporehit',x:b.pos.x,y:b.pos.y+1.2,z:b.pos.z,c:'#9bff6a'})}}
  },
  // ---- mines (Mycelium Mine Launcher)
@@ -193,7 +117,7 @@ export const creepMethods={
    else for(const e of this.list){
     if(!e.alive||e.drop||e.knocked||e.id===m.owner||(m.owner>=0&&e.team===m.team))continue;
     const dx=e.pos.x-m.x,dz=e.pos.z-m.z;if(dx*dx+dz*dz<2.9*2.9&&Math.abs(e.pos.y-m.y)<2.2){hit=e;break}}
-   if(!hit&&this.zombies){for(const z of this.zombies.values()){if(z.state==='rise')continue;const dx=z.x-m.x,dz=z.z-m.z;if(dx*dx+dz*dz<2.9*2.9){hit=z;break}}}
+   if(!hit&&this.zombies){for(const z of this.zombies.values()){if(z.st==='rise'||z.ty==='hive')continue;const dx=z.x-m.x,dz=z.z-m.z;if(dx*dx+dz*dz<2.9*2.9){hit=z;break}}}
    if(!hit)continue;
    this.fgMines.splice(i,1);this.emit({k:'mn-',id:m.id});
    if(hit===-1)continue;

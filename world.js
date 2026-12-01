@@ -44,11 +44,9 @@ export const POIS=[
 export const SITES=POIS.filter(p=>CORRUPT[p.n]).map(p=>Object.assign({},p,CORRUPT[p.n],{theme:THEMES[CORRUPT[p.n].theme],T:TIERS[CORRUPT[p.n].tier]}));
 let lastSite=null;
 export function fungusSite(){return lastSite}
-// v50: extra radius (metres) the fungus has grown during the match; the game sets this each frame (creep.js)
-export const GROW={g:0};
 export function fungusAt(x,z){
  let best=0;lastSite=null;
- for(const s of SITES){const R=s.r*s.T.reach+GROW.g*s.T.power,dx=x-s.x,dz=z-s.z;if(dx>R||dx<-R||dz>R||dz<-R)continue;
+ for(const s of SITES){const R=s.r*s.T.reach,dx=x-s.x,dz=z-s.z;if(dx>R||dx<-R||dz>R||dz<-R)continue;
   const d=Math.hypot(dx,dz);if(d>=R)continue;const t=Math.min(1,Math.max(0,(R-d)/(R*.65))),k=t*t*(3-2*t)*s.T.power;
   if(k>best){best=k;lastSite=s}}
  return best}
