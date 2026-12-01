@@ -162,7 +162,7 @@ export const weatherMethods={
   this.wxTagT-=dt;if(this.wxTagT>0)return;this.wxTagT=.25;
   if(!this.wxTagEl){this.wxTagEl=document.createElement('div');this.wxTagEl.id='wxTag';document.body.appendChild(this.wxTagEl)}
   const el=this.wxTagEl;
-  if(!this.running){el.style.display='none';return}
+  if(!this.running||this.app.settings.wxLabel===false||this.over){el.style.display='none';return}
   el.style.display='block';
   const seg=this.wxSegs[i],nxt=this.wxSegs[i+1];
   const a=Math.atan2(this.windV.z,this.windV.x),arrows=['\u2192','\u2198','\u2193','\u2199','\u2190','\u2196','\u2191','\u2197'];

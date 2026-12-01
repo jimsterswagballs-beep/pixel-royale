@@ -149,6 +149,7 @@ export const AMBIENCE={fogNear:.55,fogFar:.62,sky:.55,light:.4,hum:.5,rate:1.6};
 
 // the lobby banner and the first-join summary. `live` ones work now; the rest are shown as "coming soon" until they ship.
 export const SLIDES=[
+ {id:'s3',live:false,icon:'\u{1F680}',title:'Season 3: Coming Soon',text:'Season 3 is on the way. The fungus is not the end of the story.'},
  {id:'pass',live:true,icon:'\u{1F344}',title:'Season 2 Battle Pass',text:'20 free levels. Earn XP from the same things that earn Swag Tokens.',go:'pass'},
  {id:'skins',live:true,icon:'\u{1F9EA}',title:'Fungus Skins',text:'Fungus Jay at level 10 and Mycelium Zach at level 20.',go:'pass'},
  {id:'weapons',live:true,icon:'\u{1F52B}',title:'Fungal Weapons',text:'Eight fungal weapons with infinite ammo, including the Spore Sprayer, Bloom Rifle, Mycelium Mine Launcher and Rot Maul. Stack infections for damage over time. Open Spore Pods in corrupted places to find them.'},

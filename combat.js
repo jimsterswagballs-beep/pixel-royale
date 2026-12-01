@@ -177,7 +177,7 @@ export const combatMethods={
   if((e.inf&&e.inf.n>0)||e.infN>0)hp*=.5;   // v50: fungus halves the healing you get
   e.hp=Math.min(e.maxHp,e.hp+hp);e.sh=Math.min(100,e.sh+sh)},
  firstWeaponSlot(e){for(let i=1;i<6;i++)if(e.inv[i]&&e.inv[i].k==='w')return i;return 0},
- swapTo(e,i){if(i===e.cur||e.drop==='bus')return;e.cur=i;e.equipT=.35;e.reload=0;e.use=null;e.aiming=false;if(e.local){this.view.equipK=0;this.audio.play('click')}},
+ swapTo(e,i){if(i===e.cur||e.drop==='bus')return;e.lastCur=e.cur;e.cur=i;e.equipT=.35;e.reload=0;e.use=null;e.aiming=false;if(e.local){this.view.equipK=0;this.audio.play('click')}},
  cycleSlot(e,d){let i=e.cur;for(let k=0;k<6;k++){i=(i+d+6)%6;if(e.inv[i]){this.swapTo(e,i);return}}},
  // ================= damage
  damage(t,amount,by,wid,head,pos,quiet){

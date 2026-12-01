@@ -51,6 +51,7 @@ export const movementMethods={
    }
    if(!me.knocked&&I.pressed('ab1'))this.useAbility(me,0);if(!me.knocked&&I.pressed('ab2'))this.useAbility(me,1);if(!me.knocked&&I.pressed('ab3'))this.useAbility(me,2);
    if(!me.knocked&&I.pressed('drop'))this.dropCurrent(me);
+   if(!me.knocked&&!this.building&&I.pressed('lastw')&&me.lastCur!==undefined&&me.inv[me.lastCur]&&me.lastCur!==me.cur)this.swapTo(me,me.lastCur);
    // interact
    this.updateNearLoot(me);
    // interact: loot on the ground first, otherwise get into the nearest car

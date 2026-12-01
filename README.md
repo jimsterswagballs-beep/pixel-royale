@@ -1,3 +1,12 @@
+# Pixel Royale: v55 cleaner HUD and quality of life
+
+- **HUD clean-up** (style.css `#wxTag`, weather.js, hud.js `toast`): the weather line moved from the bottom centre, where it covered hotbar slots 3 to 5, to the top-left; Settings > Gameplay > "Weather label" hides it. Identical consecutive toasts merge into "text xN" and restart their timer.
+- **New settings** (data.js `DEFAULT_SETTINGS`, main.js `renderSettings`/`applySettings`): `sporeFx` (infection screen effect strength, scales the target level in infect.js `updateInfectVis`), `hudScale` (CSS zoom on `#hud`, with width and height set to 100/z so it still fills the screen), `wxLabel`, `lowHpPulse` (hud.js adds `#vig.lowhp` at 30 HP or less, style.css `lowHp`), and a "Reset gameplay settings" button.
+- **Quick swap** (data.js action `lastw`, default H; combat.js `swapTo` stores `lastCur`; movement.js): returns to the previous slot.
+- **Pause menu** (main.js `renderPause`): alive count, eliminations, match time; "Leave Match" needs a second click within 3 s.
+
+Checked in a headless browser (Chromium with software GL): 6 simulated minutes of a 20-player match with no errors, toast merging, HUD scale, low-health class, quick swap, pause leave confirm, screenshots of the HUD. Not tested: touch controls, real multiplayer, real mouse and pointer lock.
+
 # Pixel Royale: v54 visual fungus spread with pods and traps, zombie hives, infection timer, smarter zombies
 
 - **Fungus spread, visual only** (new spread.js, season2.js `GROWTH`, creep.js hooks, traps.js, hud.js): `growthPlan()` makes a node for every infected place (growth starts at `GROWTH.start` 25 s, `rate` .45 m/s, up to `max` 100 m of growth times the place's power) and for every uninfected place a front reaches (Dijkstra over arrival times; a front reaches a place when it gets within 30% of its radius; a new colony then grows on its own at power .8). With the current map that is 7 colonies arriving at about 55, 78, 158, 236, 241, 436 and 627 s (Sandy Cove only shows up in a very long match). Everything comes from the map and `this.t`, so every machine agrees. The mycelium mesh and mushroom sprouts are the old v50 ones without the harmful-ring shader. `fungusAt()`, the ambience fog, the vents and all damage/slow/infection stay as they were, so the spread changes nothing for gameplay except the pods and traps below.

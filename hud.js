@@ -69,7 +69,7 @@ export class HUD{
  hide(){this.root.style.display='none';this.clearStormFx()}
  // drop last match's storm warnings: the purple storm vignette and the centre-screen storm banner
  clearStormFx(){this.q('#vig').classList.remove('storm');const a=this.q('#announce');a.classList.remove('show');a.textContent=''}
- toast(m,c){const t=el('div','toast',m);if(c)t.style.color=c;const box=this.q('#toasts');box.appendChild(t);while(box.children.length>3)box.removeChild(box.firstChild);setTimeout(()=>t.remove(),2200)}
+ toast(m,c){const box0=this.q('#toasts'),lt=box0.lastChild;if(lt&&lt.dataset.m===m&&lt.isConnected){const n=(+lt.dataset.n||1)+1;lt.dataset.n=n;lt.textContent=m+' x'+n;clearTimeout(lt._to);lt.style.animation='none';void lt.offsetWidth;lt.style.animation='';lt._to=setTimeout(()=>lt.remove(),2200);return}const t=el('div','toast',m);t.dataset.m=m;if(c)t.style.color=c;const box=this.q('#toasts');box.appendChild(t);while(box.children.length>3)box.removeChild(box.firstChild);t._to=setTimeout(()=>t.remove(),2200)}
  announce(m,c='#fff'){const a=this.q('#announce');a.textContent=m;a.style.color=c;a.classList.remove('show');void a.offsetWidth;a.classList.add('show')}
  killfeed(k){
   // k: {code, head, mine, died, killer: null | {name,col,me} | {gone:true}, victim: {name,col,me}}
@@ -247,7 +247,7 @@ export class HUD{
  // your own knock (the downed panel), the reboot screen after an elimination, or a card for the revive you are doing
  updateKnock(g,me){
   const box=this.q('#knock');let html='';
-  const vig=this.q('#vig');if(vig)vig.classList.toggle('knocked',!!(me.alive&&me.knocked));
+  const vig=this.q('#vig');if(vig){vig.classList.toggle('knocked',!!(me.alive&&me.knocked));vig.classList.toggle('lowhp',!!(me.alive&&!me.knocked&&me.hp<=30&&g.app.settings.lowHpPulse!==false))}
   const rb=this.q('#rbwait');
   if(me.alive&&me.knocked){this.renderDowned(g,me)}
   else if(this.rbWaiting(g,me)){this.renderReboot(g,me)}

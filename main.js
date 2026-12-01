@@ -50,7 +50,7 @@ class App{
   const s=this.settings;const q={Low:{pr:.6,fx:.4,fog:350},Medium:{pr:.85,fx:.7,fog:550},High:{pr:1,fx:1,fog:800}}[s.quality]||{pr:1,fx:1,fog:800};
   this.q=q;this.audio.setVol(s.master,s.sfx,s.music);if(this.game.fx)this.game.fx.density=q.fx*(s.particles==='Low'?.4:s.particles==='Medium'?.7:1);
   const fogF={Near:.55,Medium:.8,Far:1}[s.dist]||1;this.game.scene.fog.far=q.fog*fogF;this.game.scene.fog.near=this.game.scene.fog.far*.1;this.game.camera.far=1600;
-  this.game.camera.fov=s.fov;document.documentElement.style.setProperty('--xc',s.xcol);document.documentElement.style.setProperty('--xs',s.xsize);this.canvas.style.filter=`saturate(${s.vib/100}) brightness(${(s.bright||108)/100}) contrast(1.05)`;if(this.hud.q&&this.hud.root)this.hud.q('#fps').style.display=s.fps?'block':'none';this.resize()}
+  this.game.camera.fov=s.fov;document.documentElement.style.setProperty('--xc',s.xcol);document.documentElement.style.setProperty('--xs',s.xsize);this.canvas.style.filter=`saturate(${s.vib/100}) brightness(${(s.bright||108)/100}) contrast(1.05)`;if(this.hud.q&&this.hud.root)this.hud.q('#fps').style.display=s.fps?'block':'none';{const hd=document.getElementById('hud');if(hd){const z=(s.hudScale||100)/100;hd.style.zoom=z;hd.style.width=z===1?'':(100/z)+'vw';hd.style.height=z===1?'':(100/z)+'vh'}}this.resize()}
  resize(){
   const s=this.settings;let pr=Math.min(devicePixelRatio||1,2)*this.q.pr*(s.scale/100);
   if(s.res!=='native'){const hgt=parseInt(s.res);pr=Math.min(pr,hgt/innerHeight)}
@@ -222,6 +222,14 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="panel"><div class="head"><h2>Update Log</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.7</div><h3>Cleaner HUD and quality of life</h3><ul>
+     <li><b>Season 3 teaser</b>: a new Coming Soon banner on the lobby carousel.</li>
+     <li><b>Cleaner HUD</b>: the weather and wind label no longer sits on top of the hotbar (it is in the top-left corner now and can be switched off). Repeated pick-up messages stack as "Picked up Medkit x3" instead of filling the screen.</li>
+     <li><b>Infection screen effect</b> slider (Settings &gt; Gameplay): turn the fungus on your screen down, or off, while keeping the infection timer.</li>
+     <li><b>HUD size</b> slider (70 to 130%), a <b>low health warning</b> (red pulse at the screen edge under 30 HP), and a <b>Reset gameplay settings</b> button.</li>
+     <li><b>Quick swap</b> (H by default, rebindable): jump back to the slot you used before this one.</li>
+     <li><b>Pause menu</b> shows players alive, your eliminations and match time, and asks you to click "Leave Match" twice so a stray click does not drop you from a match.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.6</div><h3>Spreading Fungus, Zombie Hives, Smarter Zombies</h3><ul>
      <li><b>The fungus spreads</b>: from about 25 seconds in, the fungus creeps out of every infected place as a glowing mycelium with mushrooms sprouting at its edge, and it takes over the places it reaches, which then spread on their own. It is only for looks: it never slows or infects you. Spore pods and spore traps grow in the new ground once the fungus gets there, and the maps show how far it has spread.</li>
      <li><b>Zombie Hives</b>: big pulsing fungus mounds grow in every heavily infected place and a couple of medium ones (they show as orange dots on the maps). Get within about 55 metres, or shoot one, and it starts growing Crawlers, and it works faster once it drops below half health. Destroy it to get a fungal weapon, a medkit and a big shield, but it bursts into a short cloud of spores when it dies.</li>
@@ -392,7 +400,8 @@ buildTitle(){
   }
   if(this.stTab==='Audio'){slider('Master volume','master',0,100,1,'',v=>v);slider('Sound effects','sfx',0,100,1,'',v=>v);slider('Music','music',0,100,1,'',v=>v)}
   if(this.stTab==='Controls'){slider('Mouse sensitivity','sens',.2,3,.05,'Base look speed',v=>(+v).toFixed(2));slider('Camera sensitivity','camSens',.2,3,.05,'Look speed while not aiming',v=>(+v).toFixed(2));slider('Aim-down-sights sensitivity','adsSens',.2,2,.05,'Multiplier while zoomed',v=>(+v).toFixed(2));tog('Invert Y axis','invertY');tog('Toggle crouch','crouchToggle','Press once to crouch instead of holding');tog('Toggle aim','aimToggle');tog('Auto sprint','autoSprint','Sprint whenever you move forward');slider('Touch look sensitivity','touchSens',.3,3,.05,'Drag speed on the touch screen',v=>(+v).toFixed(2));{const pr=h(`<div class="set"><label>Control layout<span class="d">Keyboard &amp; mouse, or touch screen with a joystick</span></label><div class="row"><button class="btn sm">${this.mobile?'Use PC controls':'Use mobile controls'}</button></div></div>`);pr.querySelector('button').onclick=()=>{this.setPlatform(this.mobile?'pc':'mobile',true);this.sfx('ui');this.renderSettings()};body.appendChild(pr)}}
-  if(this.stTab==='Gameplay'){sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate')}
+  if(this.stTab==='Gameplay'){sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
+   {const rs=h(`<div class="set"><label>Reset gameplay settings<span class="d">Puts every setting on this tab back to its default</span></label><button class="btn sm red">Reset</button></div>`);rs.querySelector('button').onclick=()=>{for(const k of ['xcol','xsize','hitmarkers','dmgNumbers','shake','bob','mapRotate','sporeFx','hudScale','wxLabel','lowHpPulse'])S[k]=DEFAULT_SETTINGS[k];set();this.sfx('ui');this.toast('Gameplay settings reset');this.renderSettings()};body.appendChild(rs)}}
   if(this.stTab==='Key Bindings')this.renderBinds(body);
  }
  renderBinds(body){
@@ -419,7 +428,10 @@ buildTitle(){
  renderPause(view){
   const p=$('pause');
   if(view==='main'){p.innerHTML=`<h2 style="font-size:46px">Paused</h2><button class="btn" id="pResume">Resume</button><button class="btn sec" id="pSet">Settings</button><button class="btn red" id="pLeave">Leave Match</button><div class="tip">Press Esc to resume</div>`;
-   $('pResume').onclick=()=>this.setPause(false);$('pSet').onclick=()=>this.pauseSettings();$('pLeave').onclick=()=>this.leaveMatch()}}
+   const g=this.game,me=g&&g.me,tm=Math.floor(g?g.t:0);
+   p.querySelector('h2').insertAdjacentHTML('afterend',`<div class="tip" style="margin:-6px 0 14px">${me?`${g.aliveCount?g.aliveCount():'?'} alive · ${me.kills||0} eliminations · ${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`:''}</div>`);
+   $('pResume').onclick=()=>this.setPause(false);$('pSet').onclick=()=>this.pauseSettings();
+   $('pLeave').onclick=()=>{const b=$('pLeave');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Really leave? Click again';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Leave Match'}},3000);return}this.leaveMatch()}}}
  pauseSettings(){
   // reuse settings page on top of the pause overlay
   $('pause').classList.remove('show');const s=$('settings');s.classList.add('show');this.renderSettings();

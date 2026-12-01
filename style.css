@@ -86,6 +86,8 @@ select{background:#0a0e24;border:2px solid #34407f;color:#fff;border-radius:8px;
 /* HUD */
 #vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 rgba(255,0,0,0);transition:box-shadow .3s}
 #vig.hurt{animation:hurt .4s}
+#vig.lowhp:not(.storm):not(.hurt){animation:lowHp 1.3s ease-in-out infinite}
+@keyframes lowHp{0%,100%{box-shadow:inset 0 0 40px rgba(255,30,30,.12)}50%{box-shadow:inset 0 0 120px rgba(255,30,30,.42)}}
 /* v48: outside the storm the edges of the screen pulse purple and a slow haze turns over the view */
 #vig.storm{overflow:hidden;animation:stormPulse 1.6s ease-in-out infinite}
 #vig.storm::after{content:"";position:absolute;left:-50%;top:-50%;width:200%;height:200%;mix-blend-mode:screen;opacity:.9;animation:stormSpin 12s linear infinite;
@@ -1032,7 +1034,7 @@ body.mobile.tp #touchUI{display:block}
 .tile.locked .tn{background:rgba(2,6,30,.95)}
 
 /* ===== v40: forecast line (weather) ===== */
-#wxTag{position:fixed;left:50%;top:auto;bottom:14px;transform:translateX(-50%);z-index:20;pointer-events:none;display:none;padding:6px 14px;border-radius:999px;background:rgba(6,10,30,.72);border:1px solid rgba(160,200,255,.35);color:#e6f0ff;font:800 13px/1.2 system-ui,Arial,sans-serif;letter-spacing:.3px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#wxTag{position:fixed;left:14px;top:14px;bottom:auto;z-index:20;pointer-events:none;display:none;padding:6px 14px;border-radius:999px;background:rgba(6,10,30,.72);border:1px solid rgba(160,200,255,.35);color:#e6f0ff;font:800 13px/1.2 system-ui,Arial,sans-serif;letter-spacing:.3px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 
 /* ===================== v52: death screen polish and the spectate bar =====================
    The card fades in and is a bit warmer for a top-10 finish. The spectate bar sits above the hotbar once you are out:

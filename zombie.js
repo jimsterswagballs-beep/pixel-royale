@@ -142,7 +142,7 @@ export const zombieMethods={
  },
  // a stand-in "entity" so the bots' aiming code can treat a zombie as an enemy (its shots are hit-scanned against zombies as usual)
  zombieProxy(z){
-  const p=z.proxy||(z.proxy={id:-5000-z.id,pos:new THREE.Vector3(),vel:new THREE.Vector3(),alive:true,drop:null,knocked:false,crouch:false,sprinting:false,sh:0,ts:0,maxHp:z.maxHp,hp:z.hp,lastHit:-99,lastShotAt:-99,team:-5,isZombie:true,cdef:{id:'zombie'}});
+  const p=z.proxy||(z.proxy={id:-5000-z.id,pos:new THREE.Vector3(),vel:new THREE.Vector3(),alive:true,drop:null,knocked:false,crouch:false,sprinting:false,sh:0,ts:0,maxHp:z.maxHp,hp:z.hp,lastHit:-99,lastShotAt:-99,team:-5,isZombie:true,inv:[null,null,null,null,null,null],cur:0,cdef:{id:'zombie'}});
   p.pos.set(z.x,z.y,z.z);p.alive=this.zombies.has(z.id);p.hp=z.hp;return p;
  },
  maxZ(){return this.gm==='outbreak'?40:MAXZ},
