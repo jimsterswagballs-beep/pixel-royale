@@ -18,6 +18,7 @@ export const INF={
 export const infectMethods={
  // host: put up to `n` stacks on `t` from `by` (null for traps). Returns how many went on.
  infect(t,by,n,wi,why){
+  return 0;   // v60: the fungus is gone, so nothing infects anyone any more (zombie bites just hurt)
   if(this.role==='client'||!t.alive||t.drop||t.knocked)return 0;
   if(by&&(by===t||this.isAlly(by,t)))return 0;
   if(t.sporeT>0)return 0;   // v51: a Spore Cloak makes you immune

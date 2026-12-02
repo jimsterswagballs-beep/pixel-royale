@@ -16,8 +16,11 @@ export const EMOTE_LIST=[
  {id:'dab',name:'Dab',price:300,kind:'dab',dur:4,sfx:'bell',icon:'\u{1F646}',desc:'A quick pose with a chime.'},
  {id:'floss',name:'Floss',price:400,kind:'floss',dur:6,sfx:'fun',icon:'\u{1F483}',desc:'Sway side to side.'},
  // Season 2 Battle Pass emotes (bp: earned in the pass, never sold in the shop)
- {id:'emote_dance',name:'Spore Dance',bp:1,lvl:5,kind:'sdance',dur:12,sfx:'spore',icon:'\u{1F483}',desc:'Dance in a swirl of glowing spores.'},
- {id:'emote_rise',name:'Mycelium Rise',bp:1,lvl:15,kind:'rise',dur:14,sfx:'pod',icon:'\u{1F331}',desc:'Four stages: roots creep in, you rise, mushrooms sprout, then a burst of spores.'}
+ {id:'emote_dance',name:'Spore Dance',bp:1,lvl:5,kind:'sdance',dur:12,sfx:'spore',icon:'\u{1F483}',desc:'Dance in a swirl of glowing spores.',legacy:2},
+ {id:'emote_rise',name:'Mycelium Rise',bp:1,lvl:15,kind:'rise',dur:14,sfx:'pod',icon:'\u{1F331}',desc:'Four stages: roots creep in, you rise, mushrooms sprout, then a burst of spores.',legacy:2},
+ // Season 3 Battle Pass emotes
+ {id:'emote_gong',name:'Gong Strike',bp:1,lvl:5,kind:'gong',dur:9,sfx:'bell',icon:'\u{1F514}',desc:'Wind up and strike a giant gong. A bell tolls and the air ripples.'},
+ {id:'emote_drum',name:'Dynasty Drum',bp:1,lvl:15,kind:'drum',dur:14,sfx:'pick',icon:'\u{1F941}',desc:'Beat a war drum in four stages, ending with a thunderous finish.'}
 ];
 // v39 Item Shop emotes (same motions as the Battle Pass ones, drawn in cosmetics.js)
 EMOTE_LIST.push(
@@ -25,7 +28,7 @@ EMOTE_LIST.push(
  {id:'emote_joy',name:'Happy Jump',price:400,kind:'joy',dur:6,sfx:'bell',icon:'\u{1F389}',desc:'Squash, stretch and jump for joy.'},
  {id:'emote_shake',name:'Shake It',price:500,kind:'shake',dur:5,sfx:'fun',icon:'\u{1F4F3}',desc:'Wobble and shake like a maraca.'}
 );
-export const COS_KINDS=new Set(['sdance','rise','spin','joy','shake']);
+export const COS_KINDS=new Set(['sdance','rise','spin','joy','shake','gong','drum']);
 export const EMOTE_BY=Object.fromEntries(EMOTE_LIST.map(e=>[e.id,e]));
 export const CHAR_PRICES={chillguy:900,jay:900,cal:1200};   // v41: Cal costs 1200 Swag Tokens
 export const TOKENS={kill:15,perMinute:2,top10:25,win:100,played:10};
@@ -103,7 +106,7 @@ export const emoteMethods={
   else if(d.kind==='hop'){R.py=Math.abs(Math.sin(t*5.5))*.9;R.rz=Math.sin(t*5.5)*.08;const ph=t%2.6;if(ph<.7)R.sx=Math.abs(Math.cos(ph/.7*Math.PI))}
   else if(d.kind==='dab'){const k=Math.min(1,t/.25);R.rz=-.5*k;R.px=-.25*k;R.py=.05*k}
   else if(d.kind==='floss'){R.px=Math.sin(t*9)*.3;R.rz=Math.sin(t*9)*.22;R.py=Math.abs(Math.sin(t*9))*.12}
-  else if(COS_KINDS.has(d.kind)){cosEmoteAnim(d,t,R);if(d.kind==='sdance'||d.kind==='rise')this.emoteExtra(e,em,t)}
+  else if(COS_KINDS.has(d.kind)){cosEmoteAnim(d,t,R);if(d.kind==='sdance'||d.kind==='rise'||d.kind==='gong'||d.kind==='drum')this.emoteExtra(e,em,t)}
   s.plane.scale.x=R.asp;
   return R;
  },

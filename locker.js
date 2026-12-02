@@ -2,7 +2,7 @@
 // and an item that is not owned yet shows how to get it (a Battle Pass level or a price) and opens the Item Shop when clicked.
 import {RARITY,keyLabel} from './data.js';
 import {IMG,artKey} from './shared.js';
-import {TRAILS} from './season2.js';
+import {TRAILS,SKINS} from './season2.js';
 import {EMOTE_LIST} from './emote.js';
 import {FX_SLOT,SHOP_ITEMS,REWARD_BY_ID,cosInfo} from './cosmetics.js';
 import {pvSpan,mountPreviews,setPreviewChar} from './previews.js';
@@ -10,13 +10,13 @@ import {pvSpan,mountPreviews,setPreviewChar} from './previews.js';
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 export const LOCKER_TABS=['Outfit','Emotes','Gliders','Wearables','Name','Effects','Weapons'];
 const COLORS_NAMES=['White','Gold','Sky','Pink','Mint','Orange','Violet','Red'];
-const idsOf=slot=>Object.keys(FX_SLOT).filter(id=>FX_SLOT[id]===slot).sort((a,b)=>{const A=cosInfo(a),B=cosInfo(b);return (A.src===B.src?(A.lvl||A.price||0)-(B.lvl||B.price||0):A.src==='bp'?-1:1)});
-const how=i=>i.src==='bp'?`Battle Pass level ${i.lvl}`:`${i.price} tokens`;
-const lockLine=i=>`<small class="tl">&#128274; ${i.src==='bp'?'Lv '+i.lvl:'&#9670; '+i.price}</small>`;
+const IDS=slot=>Object.keys(FX_SLOT).filter(id=>FX_SLOT[id]===slot).sort((a,b)=>{const A=cosInfo(a),B=cosInfo(b);return (A.src===B.src?(A.lvl||A.price||0)-(B.lvl||B.price||0):A.src==='bp'?-1:1)});
+const how=i=>i.src==='bp'?(i.legacy?'Season '+i.legacy+' Battle Pass, no longer available':`Battle Pass level ${i.lvl}`):`${i.price} tokens`;
+const lockLine=i=>`<small class="tl">&#128274; ${i.src==='bp'?(i.legacy?'Season '+i.legacy:'Lv '+i.lvl):'&#9670; '+i.price}</small>`;
 
 export const lockerMethods={
  // ---- ownership and equipping
- cosOwned(id){const r=REWARD_BY_ID[id];if(r)return this.profile.bp.claimed.includes(r.lvl);return !!SHOP_ITEMS[id]&&(this.profile.ownedCos||[]).includes(id)},
+ cosOwned(id){const r=REWARD_BY_ID[id];if(r)return (this.profile.ownedPass||[]).includes(id);return !!SHOP_ITEMS[id]&&(this.profile.ownedCos||[]).includes(id)},
  equipCos(slot,id){
   const P=this.profile;P.eq=P.eq||{};
   if(id&&(FX_SLOT[id]!==slot||!this.cosOwned(id)))return;
@@ -25,6 +25,10 @@ export const lockerMethods={
   const P=this.profile,d=SHOP_ITEMS[id];if(!d||this.cosOwned(id))return;
   if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
   P.tokens-=d.price;(P.ownedCos=P.ownedCos||[]).push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker.');this.enter_shop();this.updateNav(this.screen)},
+ buySkin(id){
+  const P=this.profile,d=SKINS[id];if(!d||!d.price||P.ownedSkins.includes(id))return;
+  if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
+  P.tokens-=d.price;P.ownedSkins.push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker, under Outfit.');this.enter_shop();this.updateNav(this.screen)},
  buyTrail(id){
   const P=this.profile,d=TRAILS[id];if(!d||!d.price||P.ownedTrails.includes(id))return;
   if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
@@ -35,11 +39,12 @@ export const lockerMethods={
  lockedHint(id,kind='cos'){
   const i=kind==='trail'?{src:TRAILS[id].price?'shop':'bp',lvl:TRAILS[id].lvl,price:TRAILS[id].price,name:TRAILS[id].name}:cosInfo(id);this.sfx('empty');
   if(i.src==='shop'){this.shopFocus=(kind==='trail'?'trail:':'cos:')+id;this.toast('Opening the Item Shop: '+i.name+' costs '+i.price+' tokens');this.go('shop')}
-  else this.toast('Unlock '+i.name+' in the Battle Pass (level '+i.lvl+')')},
+  else this.toast(i.legacy?i.name+' was a Season '+i.legacy+' reward and can no longer be earned':'Unlock '+i.name+' in the Battle Pass (level '+i.lvl+')')},
 
  // ---- one titled row of tiles. `slot` picks the equip slot, `ids` the items; a "None" tile takes it off.
  cosSection(title,slot,ids,noneLabel='None'){
   const P=this.profile,wrap=document.createElement('div');
+  if(!ids.length)return wrap;
   const owned=ids.filter(id=>this.cosOwned(id)).length;
   wrap.appendChild(h(`<div class="k lk-sub lk-sec">${title}<span class="cnt">${owned}/${ids.length} owned</span></div>`));
   const box=h(`<div class="tiles"></div>`);
@@ -53,7 +58,7 @@ export const lockerMethods={
    box.appendChild(t)}
   wrap.appendChild(box);return wrap},
  trailSection(){
-  const P=this.profile,wrap=document.createElement('div'),list=Object.values(TRAILS).sort((a,b)=>(a.price?1:0)-(b.price?1:0)||(a.lvl||a.price)-(b.lvl||b.price));
+  const P=this.profile,wrap=document.createElement('div'),list=Object.values(TRAILS).filter(t=>!t.legacy||P.ownedTrails.includes(t.id)).sort((a,b)=>(a.price?1:0)-(b.price?1:0)||(a.lvl||a.price)-(b.lvl||b.price));
   const nfree=Math.max(0,(this.lockerColors||[]).length-1),owned=list.filter(t=>P.ownedTrails.includes(t.id)).length+nfree;
   wrap.appendChild(h(`<div class="k lk-sub lk-sec">Sprint trail<span class="cnt">${owned}/${list.length+nfree} owned</span></div>`));
   const box=h(`<div class="tiles"></div>`);
@@ -68,6 +73,8 @@ export const lockerMethods={
  lockerContent(tab,COLORS){
   const P=this.profile,g=document.createElement('div');this.lockerColors=COLORS;
   const add=e=>g.appendChild(e);
+  // cosmetics from an earlier season's pass are only shown to players who earned them
+  const idsOf=slot=>IDS(slot).filter(id=>!(cosInfo(id).legacy&&!this.cosOwned(id)));
   if(tab==='Outfit'){add(this.charPicker(()=>P.char,id=>{P.char=id;this.saveProfile();this.enter_locker()}));add(this.skinPicker())}
   else if(tab==='Emotes')add(this.emotePicker());
   else if(tab==='Gliders')add(this.cosSection('Glider','gl',idsOf('gl'),'Default'));
@@ -78,7 +85,7 @@ export const lockerMethods={
    add(h(`<div class="k lk-sub lk-sec">Name colour</div>`));add(sw);add(this.cosSection('Nameplate','fr',idsOf('fr')))}
   else if(tab==='Effects'){add(this.trailSection());add(this.cosSection('Landing effect','ld',idsOf('ld')));add(this.cosSection('Elimination effect','el',idsOf('el')))}
   else if(tab==='Weapons'){
-   add(this.cosSection('Finish for every weapon','wa',idsOf('wa')));add(this.cosSection('Fungal Blaster finish','wb',idsOf('wb')));add(this.cosSection('Root Shooter finish','wr',idsOf('wr')))}
+   add(this.cosSection('Finish for every weapon','wa',idsOf('wa')))}
   g.appendChild(h(`<div class="tip" style="margin-top:14px">Everything here changes looks only, never abilities or stats. Hover an item for its description.</div>`));
   return g}
 };
