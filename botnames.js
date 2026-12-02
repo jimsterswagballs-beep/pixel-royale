@@ -39,7 +39,8 @@ const NAME_COLS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c
 import {BOT_FX} from './cosmetics.js';
 import {SKINS} from './season2.js';
 // v40: bots wear the Battle Pass skins too (Fungus Jay, Mycelium Zach) on about 45% of their games
-const skinFor=ch=>{const s=Object.values(SKINS).find(x=>x.char===ch);return s?s.id:''};
+// v64: and the Item Shop skins (Coolgirl, Not So Cool). A bot picks one of the skins that exist for its hero at random.
+const skinFor=(ch,rng)=>{const l=Object.values(SKINS).filter(x=>x.char===ch);return l.length?l[Math.floor(rng()*l.length)].id:''};
 // about a third of bots wear one or two Battle Pass cosmetics (one per slot)
 function botFx(rng){const f={};if(rng()<.35){const n=1+(rng()<.4?1:0);for(let i=0;i<n;i++){const[k,id]=BOT_FX[Math.floor(rng()*BOT_FX.length)];f[k]=id}}return f}
 const TRAILS=['#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -52,7 +53,7 @@ export function makeBotRoster(n,rng=Math.random){
   if(used.has(name.toLowerCase()))name=name.slice(0,12)+' '+(i+2);
   used.add(name.toLowerCase());
   const ch=CHARS[Math.floor(rng()*CHARS.length)].id;
-  out.push({name,persona,char:ch,cos:{nameColor:rng()<.35?'#ffd0d0':pick(rng,NAME_COLS),trail:rng()<.3?pick(rng,TRAILS):'',emote:Math.floor(rng()*3),fx:botFx(rng),skin:skinFor(ch)&&rng()<.45?skinFor(ch):''}});
+  out.push({name,persona,char:ch,cos:{nameColor:rng()<.35?'#ffd0d0':pick(rng,NAME_COLS),trail:rng()<.3?pick(rng,TRAILS):'',emote:Math.floor(rng()*3),fx:botFx(rng),skin:rng()<.45?skinFor(ch,rng):''}});
  }
  return out}
 export const NAME_POOL_SIZE=CURATED.length+ADJ.length*NOUN.length;

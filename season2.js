@@ -172,9 +172,9 @@ export const AMBIENCE={fogNear:.55,fogFar:.62,sky:.55,light:.4,hum:.5,rate:1.6};
 
 // Season 3 Rift Shifts. Every named place is a zone that is either Modern or Dynasty. A shift is announced `warn` s ahead, then each
 // changing zone swaps over inside a `swap` s window. The plan (which zones flip when) comes from the match seed, so every machine agrees.
-export const RIFT={first:120,every:150,warn:8,swap:10,flip:.45,epochs:14,minD:4,maxD:14,reloadMul:1.3,regen:1.5,reach:1.1};
+export const RIFT={first:30,every:30,warn:8,swap:10,flip:.45,epochs:60,minD:4,maxD:14,reloadMul:1.3,regen:1.5,reach:1.1};
 // Dynasty Siege (v59) runs the same Rift Shifts faster and with more Dynasty ground: these values replace the matching ones in RIFT for that mode.
-export const RIFT_SIEGE={first:45,every:75,swap:8,flip:.5,epochs:14,minD:10,maxD:20};
+export const RIFT_SIEGE={first:30,every:30,swap:8,flip:.5,epochs:60,minD:10,maxD:20};
 
 // Dynasty content (v59). Terracotta Soldiers stand as statues in a zone that has turned Dynasty and wake when a player comes near or they are hurt.
 // Rift Wraiths tear out of a zone while it changes era. The Jade Dragon is the boss. Dynasty weapons keep full reload speed and hit

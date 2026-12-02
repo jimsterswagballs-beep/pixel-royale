@@ -1,0 +1,6 @@
+# v64: Season 3 title, a rift shift every 30 seconds, bots wear shop skins
+- template.html: the page title is now "Pixel Royale Season 3: Time Rift" and the loading-screen tag says "Season 3" (both still said Season 2).
+- season2.js: `RIFT` first shift at 30 s and then every 30 s (was 120 s / 150 s); `epochs` 60 (was 14) so shifts keep coming for 30 minutes. The 8 s warning and 10 s swap window fit inside the 30 s gap. `RIFT_SIEGE` (Dynasty Siege) also uses first 30 / every 30 (was 45 / 75), so it stays at least as fast as the normal mode.
+- botnames.js: `skinFor(ch,rng)` picks at random from every skin that exists for the bot's hero, so Coolguy15 bots can wear Coolgirl and Not So Cool (shop skins). Before, it always took the first skin found. A bot still wears a skin in about 45% of its games.
+- Tested in Node: roster of 400 bots (every skin shows up on the right hero, Chill Guy, Doran and Cal have none), rift timing (shift 1 at 30 s, shift 2 at 60 s, index 59 at 1799 s). Not tested: nothing was played in a browser, so the look of 28 zones changing every 30 s and the match performance need a play test.
+- Tuning: RIFT/RIFT_SIEGE in season2.js (`first`, `every`, `flip` = share of zones that flip each shift, `epochs`).
