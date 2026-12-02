@@ -8,7 +8,10 @@ import * as THREE from 'three';
 // one clock for every water material (scenery.update sets it)
 export const TIME={value:0};
 // the sun's direction, the same as the game's directional light (game.js: position 200,300,120)
-const SUN_DIR=new THREE.Vector3(200,300,120).normalize();
+import {SUN_VEC as SUN_DIR} from './sunvec.js';
+// v66: the sea and rivers follow the weather: weather.js sets how bright the day is and tints the sky they reflect
+export const WATER_LIGHT={value:1};
+export const WATER_SKY={top:new THREE.Color('#5a9ad4'),hor:new THREE.Color('#d4ecf9')};   // v66: the shared sun direction, it moves during a match
 
 const SEA_VS=`
 varying vec3 vWorld;
@@ -31,6 +34,7 @@ uniform vec3 uShallow;
 uniform vec3 uSkyTop;
 uniform vec3 uSkyHor;
 uniform vec3 uFoam;
+uniform float uLight;
 varying vec3 vWorld;
 #include <fog_pars_fragment>
 
@@ -82,6 +86,7 @@ void main(){
  float foam=edge*smoothstep(0.35,0.95,0.6*wob+0.4*churn);
  col=mix(col,uFoam,clamp(foam*0.9,0.0,0.9));
 
+ col*=uLight;
  float alpha=mix(0.97,0.7,shallow);
  alpha=max(alpha,foam);
  gl_FragColor=vec4(col,alpha);
@@ -108,6 +113,7 @@ uniform float uTime;
 uniform vec3 uDeep;
 uniform vec3 uShallow;
 uniform vec3 uFoam;
+uniform float uLight;
 varying vec2 vUv;
 varying vec3 vWorld;
 #include <fog_pars_fragment>
@@ -120,6 +126,7 @@ void main(){
  float bank=smoothstep(0.62,0.98,a)*(0.6+0.4*s2);
  col=mix(col,uFoam,clamp(bank,0.0,0.9));
  float alpha=0.92*smoothstep(1.0,0.9,a);
+ col*=uLight;
  gl_FragColor=vec4(col,alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -144,7 +151,7 @@ export function makeSeaMaterial(depthTex,half){
  const uniforms=Object.assign({},THREE.UniformsLib.fog,{
   uSun:{value:SUN_DIR},uDepth:{value:depthTex},uHalf:{value:half},
   uDeep:{value:new THREE.Color('#0b4a72')},uShallow:{value:new THREE.Color('#5fd6c6')},
-  uSkyTop:{value:new THREE.Color('#5a9ad4')},uSkyHor:{value:new THREE.Color('#d4ecf9')},uFoam:{value:new THREE.Color('#f5fbff')}});
+  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uFoam:{value:new THREE.Color('#f5fbff')}});
  uniforms.uTime=TIME;
  return new THREE.ShaderMaterial({uniforms,vertexShader:SEA_VS,fragmentShader:SEA_FS,transparent:true,fog:true,depthWrite:false});
 }
@@ -167,7 +174,7 @@ export function makeRiverMesh(path,ws,halfW){
  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
  geo.setIndex(idx);
  const uniforms=Object.assign({},THREE.UniformsLib.fog,{
-  uDeep:{value:new THREE.Color('#1b6f9c')},uShallow:{value:new THREE.Color('#6fd0e8')},uFoam:{value:new THREE.Color('#eef8fb')}});
+  uDeep:{value:new THREE.Color('#1b6f9c')},uShallow:{value:new THREE.Color('#6fd0e8')},uFoam:{value:new THREE.Color('#eef8fb')},uLight:WATER_LIGHT});
  uniforms.uTime=TIME;
  const mat=new THREE.ShaderMaterial({uniforms,vertexShader:RIV_VS,fragmentShader:RIV_FS,transparent:true,fog:true,depthWrite:false,side:THREE.DoubleSide});
  const m=new THREE.Mesh(geo,mat);m.renderOrder=2;return m;

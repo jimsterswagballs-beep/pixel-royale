@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import {mulberry32,clamp,lerp} from './data.js';
 import {twisterPlan} from './twister.js';
+import {SUN_VEC} from './sunvec.js';
+import {WATER_LIGHT,WATER_SKY} from './water.js';
 
 export const WEATHER_NAMES={clear:'Clear',cloudy:'Overcast',drizzle:'Drizzle',storm:'Thunderstorm',fog:'Coastal fog',night:'Night',sandstorm:'Sandstorm',hurricane:'Hurricane'};
 export const WEATHER_NAME_NOW=k=>WEATHER_NAMES[k]||'';
@@ -22,14 +24,14 @@ const toHex=c=>'#'+c.map(v=>Math.round(clamp(v,0,1)*255).toString(16).padStart(2
 
 // the look of each weather period. Colours are sRGB values, as the sky shader expects.
 const PROFILE={
- clear:{top:'#3377eb',mid:'#99ccf7',hz:'#b9dcf5',bot:'#bfe0f2',fog:'#b9dcf5',cloudCol:'#ffffff',fogFar:800,coast:0,sun:2,hemi:1.3,cloud:.15,stars:0,sand:0,wet:0,rain:0,wind:1,see:1},
- cloudy:{top:'#5d7593',mid:'#9aaebf',hz:'#c3ccd3',bot:'#b5bec6',fog:'#c3ccd3',cloudCol:'#c8d0d8',fogFar:640,coast:0,sun:.9,hemi:1.15,cloud:.85,stars:0,sand:0,wet:0,rain:0,wind:1.6,see:0.9},
- drizzle:{top:'#4f6480',mid:'#8795a6',hz:'#aeb9c4',bot:'#9ea9b3',fog:'#aeb9c4',cloudCol:'#8a96a3',fogFar:560,coast:0,sun:.6,hemi:1,cloud:1,stars:0,sand:0,wet:.45,rain:.45,wind:2.2,see:0.75},
- storm:{top:'#2a3340',mid:'#4a5563',hz:'#6b7785',bot:'#555f6b',fog:'#5d6876',cloudCol:'#4d5763',fogFar:420,coast:0,sun:.35,hemi:.85,cloud:1,stars:0,sand:0,wet:1,rain:1,wind:4.5,see:0.6},
- fog:{top:'#8e9ba6',mid:'#b7c0c8',hz:'#ccd3d9',bot:'#c0c8cf',fog:'#ccd3d9',cloudCol:'#dfe5ea',fogFar:520,coast:1,sun:.7,hemi:1.1,cloud:.4,stars:0,sand:0,wet:.1,rain:0,wind:.8,see:0.42},
- night:{top:'#050a1c',mid:'#0c1530',hz:'#15203f',bot:'#0a0f22',fog:'#101a36',cloudCol:'#1a2442',fogFar:620,coast:0,sun:.3,hemi:.55,cloud:.2,stars:1,sand:0,wet:0,rain:0,wind:.7,see:0.5},
- sandstorm:{top:'#9a7f4c',mid:'#c4a46a',hz:'#d9bd85',bot:'#b8975e',fog:'#d2b57c',cloudCol:'#d9bd85',fogFar:230,coast:0,sun:.55,hemi:1,cloud:.3,stars:0,sand:1,wet:0,rain:0,wind:4,see:0.45},
- hurricane:{top:'#2c3440',mid:'#4a5462',hz:'#6e7887',bot:'#3a4350',fog:'#5a6470',cloudCol:'#3a4350',fogFar:380,coast:0,sun:.25,hemi:.8,cloud:1,stars:0,sand:0,wet:1,rain:1.3,wind:6,see:0.4},
+ clear:{top:'#3377eb',mid:'#99ccf7',hz:'#b9dcf5',bot:'#bfe0f2',fog:'#b9dcf5',cloudCol:'#ffffff',fogFar:800,coast:0,sun:2,hemi:1.3,cloud:.15,stars:0,sand:0,wet:0,rain:0,wind:1,see:1,sunCol:'#ffeac4',hSky:'#dcecff',hGnd:'#76865c',shadow:1},
+ cloudy:{top:'#5d7593',mid:'#9aaebf',hz:'#c3ccd3',bot:'#b5bec6',fog:'#c3ccd3',cloudCol:'#c8d0d8',fogFar:640,coast:0,sun:.9,hemi:1.15,cloud:.85,stars:0,sand:0,wet:0,rain:0,wind:1.6,see:0.9,sunCol:'#e8edf2',hSky:'#cdd8e4',hGnd:'#6d7a60',shadow:.5},
+ drizzle:{top:'#4f6480',mid:'#8795a6',hz:'#aeb9c4',bot:'#9ea9b3',fog:'#aeb9c4',cloudCol:'#8a96a3',fogFar:560,coast:0,sun:.6,hemi:1,cloud:1,stars:0,sand:0,wet:.45,rain:.45,wind:2.2,see:0.75,sunCol:'#d9e1ea',hSky:'#bdc9d6',hGnd:'#65725f',shadow:.3},
+ storm:{top:'#2a3340',mid:'#4a5563',hz:'#6b7785',bot:'#555f6b',fog:'#5d6876',cloudCol:'#4d5763',fogFar:420,coast:0,sun:.35,hemi:.85,cloud:1,stars:0,sand:0,wet:1,rain:1,wind:4.5,see:0.6,sunCol:'#b9c6d8',hSky:'#8d9db3',hGnd:'#4f5a52',shadow:.18},
+ fog:{top:'#8e9ba6',mid:'#b7c0c8',hz:'#ccd3d9',bot:'#c0c8cf',fog:'#ccd3d9',cloudCol:'#dfe5ea',fogFar:520,coast:1,sun:.7,hemi:1.1,cloud:.4,stars:0,sand:0,wet:.1,rain:0,wind:.8,see:0.42,sunCol:'#f0efe8',hSky:'#d6dde3',hGnd:'#7a8570',shadow:.25},
+ night:{top:'#050a1c',mid:'#0c1530',hz:'#15203f',bot:'#0a0f22',fog:'#101a36',cloudCol:'#1a2442',fogFar:620,coast:0,sun:.3,hemi:.55,cloud:.2,stars:1,sand:0,wet:0,rain:0,wind:.7,see:0.5,sunCol:'#8aa4ff',hSky:'#4a63a8',hGnd:'#1c2540',shadow:.7},
+ sandstorm:{top:'#9a7f4c',mid:'#c4a46a',hz:'#d9bd85',bot:'#b8975e',fog:'#d2b57c',cloudCol:'#d9bd85',fogFar:230,coast:0,sun:.55,hemi:1,cloud:.3,stars:0,sand:1,wet:0,rain:0,wind:4,see:0.45,sunCol:'#ffd08a',hSky:'#e3c89a',hGnd:'#8c7448',shadow:.35},
+ hurricane:{top:'#2c3440',mid:'#4a5462',hz:'#6e7887',bot:'#3a4350',fog:'#5a6470',cloudCol:'#3a4350',fogFar:380,coast:0,sun:.25,hemi:.8,cloud:1,stars:0,sand:0,wet:1,rain:1.3,wind:6,see:0.4,sunCol:'#a9b8cc',hSky:'#7f8fa5',hGnd:'#46514f',shadow:.12},
 };
 // the period look as blendable values (colours become [r,g,b] arrays)
 function profileOf(k){const p=PROFILE[k],o={};for(const key in p)o[key]=typeof p[key]==='string'?hex(p[key]):p[key];return o}
@@ -54,8 +56,8 @@ export function weatherSchedule(seed){
 // the sky: gradient, sun glow, procedural drifting clouds, stars at night, sand haze and lightning flash
 const SKY_V=`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const SKY_F=`varying vec3 vP;
-uniform vec3 uTop,uMid,uHz,uBot,uCloudCol;
-uniform float uSun,uCloud,uStars,uSand,uFlash,uTime,uWind;
+uniform vec3 uTop,uMid,uHz,uBot,uCloudCol,uSunDir,uSunCol;
+uniform float uSun,uCloud,uStars,uSand,uFlash,uTime,uWind,uWarm;
 uniform vec2 uWindDir;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
@@ -63,24 +65,51 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*vn(p);p=p*2.03+vec2(
 void main(){
  vec3 d=normalize(vP);float h=d.y;
  vec3 c=h>0.?mix(mix(uHz,uMid,smoothstep(0.,.22,h)),uTop,pow(h,.65)):mix(uHz,uBot,min(1.,-h*3.));
- vec3 sd=normalize(vec3(200.,300.,120.));float s=max(dot(d,sd),0.);
- c+=vec3(1.,.82,.5)*pow(s,8.)*.2*uSun+vec3(1.,.9,.7)*pow(s,64.)*.3*uSun+vec3(1.,.97,.9)*smoothstep(.9985,.9995,s)*uSun;
- if(h>0.){vec2 g=d.xz/(d.y+.2)*160.;c+=vec3(step(.996,hash(floor(g)))*smoothstep(.15,.8,h)*uStars);}
+ vec3 sd=normalize(uSunDir);float s=max(dot(d,sd),0.);
+ // the sun (or the moon at night): a wide glow, a tight glow and the disc. The glow is stronger and warmer when the sun is low.
+ vec3 gc=mix(uSunCol,vec3(1.,.58,.24),uWarm*.7);
+ float sg=pow(s,8.)*.32+pow(s,56.)*.55;
+ c=mix(c,gc,clamp(sg*uSun*.45*(1.+uWarm*.5),0.,.8));
+ c+=gc*smoothstep(.9986,.9996,s)*uSun*.9;
+ // low sun: an orange glow along the horizon on the sun's side
+ float hg=pow(max(dot(normalize(d.xz+vec2(1e-4)),normalize(sd.xz+vec2(1e-4))),0.),3.)*exp(-abs(h)*5.5);
+ c+=vec3(1.,.5,.22)*hg*uWarm*.3*uSun;
+ // stars: different sizes and brightness, twinkling
+ if(h>0.){vec2 g=d.xz/(d.y+.2)*160.;vec2 gi=floor(g);float r1=hash(gi);float tw=.6+.4*sin(uTime*2.5+r1*60.);c+=vec3(step(.9955,r1)*tw*(.45+.55*hash(gi+3.1)))*smoothstep(.15,.8,h)*uStars;}
+ float cov=0.;
  if(h>.01){
   vec2 cp=d.xz/(h+.12)*1.4+uWindDir*uTime*.02*uWind;
   float n=fbm(cp);
-  float cov=smoothstep(1.-uCloud*.8,1.-uCloud*.8+.3,n)*smoothstep(0.,.25,h);
-  c=mix(c,uCloudCol,cov*.92);
+  float th=1.-uCloud*.8;
+  cov=smoothstep(th,th+.3,n)*smoothstep(0.,.25,h);
+  // light the clouds from the sun's side: the edge facing the sun is bright, the underside and thick middle are dark
+  float n2=fbm(cp+sd.xz*.07);
+  float lit=clamp((n-n2)*5.+.55,0.,1.);
+  vec3 cc=mix(uCloudCol*.62,uCloudCol*1.12+uSunCol*uSun*.09,lit);
+  cc=mix(cc,cc*.78,smoothstep(.55,1.,n)*uCloud);
+  cc+=uSunCol*pow(s,10.)*.25*uSun*cov;
+  c=mix(c,cc,cov*.94);
+  // a high layer of thin streaky cloud
+  vec2 cq=d.xz/(h+.25)*vec2(.55,1.9)+uWindDir*uTime*.012*uWind+7.3;
+  float ci=smoothstep(.52,.95,fbm(cq))*smoothstep(.12,.5,h)*(1.-uCloud*.55)*(1.-uStars*.7);
+  c=mix(c,mix(uCloudCol,vec3(1.),.4),ci*.3);
  }
  c=mix(c,uHz,uSand*.45*(1.-smoothstep(0.,.5,h)*.3));
- c+=uFlash*.55;
+ c+=uFlash*(.3+cov*.55)*vec3(.8,.85,1.);
+ c+=(hash(gl_FragCoord.xy)-.5)/255.;
  gl_FragColor=vec4(c,1.);
 }`;
 export function makeWeatherSky(){
  const u={uTop:{value:new THREE.Vector3()},uMid:{value:new THREE.Vector3()},uHz:{value:new THREE.Vector3()},uBot:{value:new THREE.Vector3()},uCloudCol:{value:new THREE.Vector3()},
-  uSun:{value:2},uCloud:{value:.15},uStars:{value:0},uSand:{value:0},uFlash:{value:0},uTime:{value:0},uWind:{value:1},uWindDir:{value:new THREE.Vector2(1,0)}};
+  uSunDir:{value:SUN_VEC},uSunCol:{value:new THREE.Vector3(1,.92,.77)},uWarm:{value:0},uSun:{value:2},uCloud:{value:.15},uStars:{value:0},uSand:{value:0},uFlash:{value:0},uTime:{value:0},uWind:{value:1},uWindDir:{value:new THREE.Vector2(1,0)}};
  return new THREE.Mesh(new THREE.SphereGeometry(1200,20,12),new THREE.ShaderMaterial({uniforms:u,vertexShader:SKY_V,fragmentShader:SKY_F,side:THREE.BackSide,depthWrite:false,fog:false}));
 }
+
+// v66: the sun slowly sinks and swings round during a match (about 8 minutes to the end of the arc): longer shadows, warmer light.
+const SUN_EL0=Math.atan2(300,Math.hypot(200,120)),SUN_AZ0=Math.atan2(120,200);
+export function setSunTime(t){
+ const k=smooth(clamp(t/480,0,1)),el=lerp(SUN_EL0,.5,k),az=lerp(SUN_AZ0,1.15,k);
+ SUN_VEC.set(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));return el}
 
 export const weatherMethods={
  // at match start (everyone): the schedule, the wind and the starting clear sky
@@ -101,7 +130,11 @@ export const weatherMethods={
   if(this.sky){const u=this.sky.material.uniforms;
    u.uTop.value.set(...p.top);u.uMid.value.set(...p.mid);u.uHz.value.set(...p.hz);u.uBot.value.set(...p.bot);u.uCloudCol.value.set(...p.cloudCol);
    u.uSun.value=p.sun;u.uCloud.value=p.cloud;u.uStars.value=0;u.uSand.value=0;u.uFlash.value=0;u.uWind.value=p.wind}
-  if(this.sun)this.sun.intensity=p.sun;if(this.hemi)this.hemi.intensity=p.hemi;
+  WATER_LIGHT.value=1;WATER_SKY.top.set('#5a9ad4');WATER_SKY.hor.set('#d4ecf9');
+  setSunTime(0);if(this.rainFx)this.rainFx.mesh.visible=false;if(this.sandFx)this.sandFx.mesh.visible=false;
+  if(!this.wxSunCol){this.wxSunCol=new THREE.Color();this.wxHemiSky=new THREE.Color()}
+  this.wxSunCol.setRGB(...p.sunCol,THREE.SRGBColorSpace);this.wxHemiSky.setRGB(...p.hSky,THREE.SRGBColorSpace);
+  if(this.sun){this.sun.intensity=p.sun;this.sun.color.copy(this.wxSunCol);this.sun.shadow.intensity=1}if(this.hemi){this.hemi.intensity=p.hemi;this.hemi.color.copy(this.wxHemiSky);this.hemi.groundColor.setRGB(...p.hGnd,THREE.SRGBColorSpace)}
   // the fog goes back to what the quality and view distance settings say (the same numbers applySettings uses)
   const s=(this.app&&this.app.settings)||{},q={Low:350,Medium:550,High:800}[s.quality]||800,f=({Near:.55,Medium:.8,Far:1}[s.dist]||1);
   this.fogFar=q*f;this.scene.fog.far=this.fogFar;this.scene.fog.near=this.fogFar*.1;this.scene.fog.color.set('#b9dcf5');
@@ -126,8 +159,16 @@ export const weatherMethods={
   u.uTime.value=this.t;u.uWind.value=p.wind;u.uWindDir.value.set(this.wxWind[0],this.wxWind[1]);
   // light and fog
   this.scene.background=null;
-  if(this.sun)this.sun.intensity=p.sun;
-  if(this.hemi)this.hemi.intensity=p.hemi+this.wxFlash*1.5;
+  // v66: the sun's height, its colour (warmer when low), the hemisphere light's sky and ground tint, and how dark shadows are in this weather
+  const el=setSunTime(this.t),warm=clamp((.9-el)/.4,0,1)*(1-p.cloud*.6)*(1-p.stars)*clamp(p.sun/1.5,0,1);
+  const sc=[lerp(p.sunCol[0],1,warm*.55),lerp(p.sunCol[1],.69,warm*.55),lerp(p.sunCol[2],.44,warm*.55)];
+  if(!this.wxSunCol){this.wxSunCol=new THREE.Color();this.wxHemiSky=new THREE.Color()}
+  this.wxSunCol.setRGB(sc[0],sc[1],sc[2],THREE.SRGBColorSpace);this.wxHemiSky.setRGB(...p.hSky,THREE.SRGBColorSpace);
+  u.uSunCol.value.set(sc[0],sc[1],sc[2]);u.uWarm.value=warm;
+  if(this.sun){this.sun.intensity=p.sun*Math.min(1.45,Math.pow(Math.sin(SUN_EL0)/Math.sin(el),.7));this.sun.color.copy(this.wxSunCol);this.sun.shadow.intensity=clamp(p.shadow,0,1)}
+  {const x=clamp((p.hemi*.5+p.sun*.25)/1.15,0,1),w=clamp(p.cloud*.8+p.stars+p.sand,0,1);WATER_LIGHT.value=clamp(.12+.88*Math.pow(x,1.4),.18,1);
+   WATER_SKY.top.setRGB(lerp(.353,p.mid[0],w),lerp(.604,p.mid[1],w),lerp(.831,p.mid[2],w),THREE.SRGBColorSpace);WATER_SKY.hor.setRGB(lerp(.831,p.hz[0],w),lerp(.925,p.hz[1],w),lerp(.976,p.hz[2],w),THREE.SRGBColorSpace)}
+  if(this.hemi){this.hemi.intensity=p.hemi+this.wxFlash*1.5;this.hemi.color.copy(this.wxHemiSky);this.hemi.groundColor.setRGB(...p.hGnd,THREE.SRGBColorSpace)}
   const cam=this.camera.position;
   // coastal fog closes in near the water; everything else sees far. Quality and view distance settings still apply.
   let nearWater=false;
@@ -150,10 +191,11 @@ export const weatherMethods={
   this.updateTwisterVis(dt);
   // rain and sand, falling around the camera and driven by the wind
   const wx=this.wxWind[0],wz=this.wxWind[1];
-  if(p.rain>.02){const n=Math.round(p.rain*10);for(let j=0;j<n;j++){const a=Math.random()*6.283,d=Math.random()*26;
-   this.fx.emit(cam.x+Math.cos(a)*d,cam.y+8+Math.random()*10,cam.z+Math.sin(a)*d,wx*p.wind*1.6,-26,wz*p.wind*1.6,'#a9c8ff',.45,0,.12,0,0,.55)}}
-  if(p.sand>.02){const n=Math.round(p.sand*16);for(let j=0;j<n;j++){const a=Math.random()*6.283,d=Math.random()*30;
-   this.fx.emit(cam.x+Math.cos(a)*d,cam.y+Math.random()*7,cam.z+Math.sin(a)*d,wx*16,(Math.random()-.5)*2,wz*16,'#d8b878',.9,0,.16,0,.4,.6)}}
+  if(this.rainFx)this.rainFx.update(cam,dt,p.rain>.02?clamp(p.rain/1.05,0,1):0,wx*p.wind*1.6,-26,wz*p.wind*1.6);
+  if(this.sandFx)this.sandFx.update(cam,dt,p.sand>.02?clamp(p.sand,0,1):0,wx*16,-1.2,wz*16);
+  // splashes where the rain hits the ground around you
+  if(p.rain>.02&&this.state!=='bus'){const n=Math.round(p.rain*5);for(let j=0;j<n;j++){const a=Math.random()*6.283,d=1+Math.random()*14,x=cam.x+Math.cos(a)*d,z=cam.z+Math.sin(a)*d,gy=W.H(x,z);
+   if(gy>-.4)this.fx.emit(x,gy+.06,z,(Math.random()-.5)*1.4,2+Math.random()*2.2,(Math.random()-.5)*1.4,'#e3edff',.3,16,.1,0,0,.7)}}
   // lightning bolts fade out
   for(let j=this.wxBolts.length-1;j>=0;j--){const b=this.wxBolts[j];b.t-=dt;if(b.t<=0){this.dynamic.remove(b.line);b.line.geometry.dispose();b.line.material.dispose();this.wxBolts.splice(j,1)}else b.line.material.opacity=b.t/.35}
  },

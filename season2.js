@@ -196,7 +196,7 @@ export const SLIDES=[
  {id:'skins',live:true,icon:'\u{1F3AD}',title:'Battle Pass Skins',text:'Ancient Zach at level 10, in a straw hat pulled out of Imperial China, and Friday Jay at level 20. Skins change looks only, never stats.',go:'pass'},
  {id:'shopskins',live:true,icon:'\u{1F451}',title:'New in the Skin Shop',text:'Coolgirl and Not So Cool are in the Item Shop for 1,200 Swag Tokens each. Buy once and they are yours, no Battle Pass needed.',go:'shop'},
  {id:'cosmetics',live:true,icon:'\u{1F409}',title:'Time Rift Cosmetics',text:'Lantern and paper dragon gliders, ink and jade finishes, a gong and a war drum emote, and three new trails.',go:'pass'},
- {id:'rift',live:true,icon:'\u{1F300}',title:'Rift Shifts',text:'Every two and a half minutes places on the map flip between today and Imperial China. In a Dynasty place guns age (slower reloads) but healing mist mends you, and the Terracotta Army wakes.'},
+ {id:'rift',live:true,icon:'\u{1F300}',title:'Rift Shifts',text:'Every 30 seconds places on the map flip between today and Imperial China. In a Dynasty place guns age (slower reloads) but healing mist mends you, and the Terracotta Army wakes.'},
  {id:'dynasty',live:true,icon:'\u{1F3FA}',title:'Dynasty weapons and enemies',text:'Flintlocks, crossbows, a bamboo blowgun, a wok, a gong hammer, a dumpling launcher and 20 weapons in all. Terracotta Soldiers wake in Dynasty places, Rift Wraiths tear out of a shifting place, and the Jade Dragon descends late in the match.'},
  {id:'siege',live:true,icon:'\u{1F3EF}',title:'Dynasty Siege',text:'A new mode: Rift Shifts come fast, the Terracotta Army marches on the safe zone in waves, and the Jade Dragon arrives early. Pick it in Gamemodes.'}
 ];

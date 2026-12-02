@@ -25,14 +25,22 @@ export function riftPlan(seed,gm){
   while(d<C.minD){const i=Math.floor(r()*n);if(!cur[i]){cur[i]=1;d++}}
   while(d>C.maxD){const i=Math.floor(r()*n);if(cur[i]){cur[i]=0;d--}}
   ep.push(cur)}
- return{ep,off:ZONES.map(()=>r()),cfg:C}}
+ const off=ZONES.map(()=>r());
+ // v64: each shift starts at one zone and spreads outward, so the change travels across the island as a wave (ofs[j][i] is 0 at the
+ // start zone and 1 at the farthest one). Drawn after everything above, so which zones flip is the same as before for a given seed.
+ const ofs=[null];
+ for(let k=1;k<=C.epochs;k++){
+  const o=ZONES[Math.floor(r()*n)],d=ZONES.map(z=>Math.hypot(z.x-o.x,z.z-o.z)),mx=Math.max(1,...d);
+  ofs.push(d.map(v=>v/mx))}
+ return{ep,off,ofs,cfg:C}}
 export const shiftTime=(j,C=RIFT)=>C.first+(j-1)*C.every;                      // when shift j (1-based) begins
 export const shiftIndex=(t,C=RIFT)=>t<C.first?0:Math.min(C.epochs,Math.floor((t-C.first)/C.every)+1);   // the last shift that has begun
 // 0 (Modern) .. 1 (Dynasty) for zone i at match time t, easing across the swap window
 export function eraU(plan,i,t){
  const C=plan.cfg||RIFT,j=shiftIndex(t,C);if(!j)return 0;
  const a=plan.ep[j-1][i],b=plan.ep[j][i];if(a===b)return b;
- return a+(b-a)*smooth((t-shiftTime(j,C)-plan.off[i]*C.swap*.5)/(C.swap*.5))}
+ const o=plan.ofs&&plan.ofs[j]?plan.ofs[j][i]:plan.off[i];
+ return a+(b-a)*smooth((t-shiftTime(j,C)-o*C.swap*.55)/(C.swap*.45))}
 // the zone a point is inside (the nearest centre within reach), or -1
 export function zoneAt(x,z){let best=-1,bd=1e9;for(let i=0;i<ZONES.length;i++){const p=ZONES[i],d=Math.hypot(x-p.x,z-p.z);if(d<p.r*RIFT.reach&&d<bd){bd=d;best=i}}return best}
 
@@ -178,18 +186,21 @@ export const riftMethods={
   return this.riftDynastyAt(e&&e.pos)?RIFT.reloadMul:1},
  // the warning before a shift: banner, bell tolls, the crack in the sky and the screen ripple
  riftWarn(j){
-  const plan=this.riftPlanV,names=[];
-  for(let i=0;i<ZONES.length;i++)if(plan.ep[j-1][i]!==plan.ep[j][i])names.push(ZONES[i].n);
-  const toD=names.filter((n,k)=>plan.ep[j][ZONES.findIndex(z=>z.n===n)]);
+  const plan=this.riftPlanV,names=[],ch=[];
+  for(let i=0;i<ZONES.length;i++)if(plan.ep[j-1][i]!==plan.ep[j][i]){names.push(ZONES[i].n);ch.push(i)}
   const msg='RIFT SHIFT: '+(names.slice(0,2).join(', '))+(names.length>2?' and '+(names.length-2)+' more':'')+' are changing era';
   this.hud.announce(msg,'#7ff0ff');
-  const au=this.audio;if(au){au.play('bell');setTimeout(()=>{try{au.play('bell')}catch(e){}},900);setTimeout(()=>{try{au.play('bell')}catch(e){}},1800)}
+  // v64: a shift every 30 s must not flash the screen all the time, so the crack and glow only show when a changing place is near
+  const cam=this.camera.position;let near=false;
+  for(const i of ch){const p=ZONES[i];if(Math.hypot(cam.x-p.x,cam.z-p.z)<p.r*RIFT.reach+240){near=true;break}}
+  const au=this.audio;if(au){au.play('bell');if(near){setTimeout(()=>{try{au.play('bell')}catch(e){}},900)}}
+  if(!near)return;
   let f=document.getElementById('riftFx');
   if(!f){f=document.createElement('div');f.id='riftFx';f.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="38,0 44,9 36,17 47,27 40,37 52,46 45,56" /></svg>';document.body.appendChild(f)}
   f.className='';void f.offsetWidth;f.className='warn';
   const C=plan.cfg||RIFT;
   setTimeout(()=>{if(f&&this.riftPlanV)f.className='swap'},C.warn*1000);
-  setTimeout(()=>{if(f)f.className=''},(C.warn+C.swap)*1000+400);
+  setTimeout(()=>{if(f)f.className=''},C.warn*1000+3200);
  },
  updateRift(dt){
   const plan=this.riftPlanV;if(!plan||!this.running)return;
@@ -203,9 +214,15 @@ export const riftMethods={
    const u=eraU(plan,i,t),prev=this.riftU[i];this.riftU[i]=u;
    const p=ZONES[i];let g=this.riftProps.get(i);
    if(u>.001&&!g){try{g=propsFor(i,this.seed)}catch(e){console.error('rift props',e);g=new THREE.Group()}this.riftProps.set(i,g);this.scene.add(g)}
-   if(g){const near=Math.hypot(cam.x-p.x,cam.z-p.z)<520;g.visible=u>.001&&near;g.scale.set(1,Math.max(.001,smooth(u)),1)}
-   if((prev<.5)!==(u<.5)&&prev!==u&&Math.hypot(cam.x-p.x,cam.z-p.z)<260){ // the moment the era turns over: a ring and a burst of ink and sparks
-    const c=new THREE.Vector3(p.x,W.H(p.x,p.z)+.3,p.z);this.fx.ring(c,p.r*.9,u>.5?'#ffd23d':'#7ff0ff',1.1);this.fx.burst(p.x,c.y+2,p.z,26,9,u>.5?'#e0322a':'#7ff0ff',1.2,2)}
+   if(g){const near=Math.hypot(cam.x-p.x,cam.z-p.z)<520;g.visible=u>.001&&near;
+    const su=smooth(u),x=u-1,up=u>=prev,h=up?1+2.70158*x*x*x+1.70158*x*x:su,sx=.5+.5*su;   // easeOutBack going up
+    g.scale.set(sx,Math.max(.001,h),sx)}
+   if((prev<.5)!==(u<.5)&&prev!==u&&Math.hypot(cam.x-p.x,cam.z-p.z)<340){ // the moment the era turns over: rings, a rising column and a burst of ink and sparks
+    const toD=u>.5,c=new THREE.Vector3(p.x,W.H(p.x,p.z)+.3,p.z),c1=toD?'#ffd23d':'#7ff0ff',c2=toD?'#e0322a':'#c58bff';
+    this.fx.ring(c,p.r*.5,'#ffffff',.7);this.fx.ring(c,p.r*.95,c1,1.2);this.fx.ring(c,p.r*1.35,c2,1.7);
+    this.fx.burst(p.x,c.y+2,p.z,34,11,c2,1.3,2);
+    for(let q=0;q<12;q++)this.fx.puff(p.x+(Math.random()-.5)*5,c.y+q*1.8,p.z+(Math.random()-.5)*5,(Math.random()-.5)*.6,2.2+Math.random()*1.8,(Math.random()-.5)*.6,toD?(q%2?'#2a2a32':'#ffd23d'):(q%2?'#bff8ff':'#c58bff'),1.6+Math.random(),2.2,1.5,.5,0,.5);
+    for(let q=0;q<8;q++){const a=q/8*6.283,x=p.x+Math.cos(a)*p.r*.8,z=p.z+Math.sin(a)*p.r*.8;this.fx.burst(x,W.H(x,z)+1,z,7,6,c1,.9,1.5)}}
    if(u>.02)zones.push({x:p.x,z:p.z,R:p.r*RIFT.reach,u})}
   this.riftZones=zones;
   // 3) the air inside a Dynasty zone: warm ink-wash mist and a golden light
@@ -233,7 +250,7 @@ export const riftMethods={
   if(nextJ>C.epochs)txt=inD?'Dynasty':'';
   else{const left=Math.max(0,shiftTime(nextJ,C)-t);const swapping=shiftIndex(t,C)>0&&t-shiftTime(shiftIndex(t,C),C)<C.swap;
    txt=swapping?'Rift shifting...':'Rift Shift in '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')}
-  tag.className=inD?'dyn':'';
+  {const nj=shiftIndex(t,C)+1,lf=nj<=C.epochs?shiftTime(nj,C)-t:99;tag.className=(inD?'dyn':'')+(lf>0&&lf<=C.warn?' soon':'')}
   tag.textContent=(inD?'Dynasty era: guns age, mist heals. ':'')+(this.gm==='siege'?'SIEGE wave '+(this.dynWaveN||0)+'. ':'')+txt;
   tag.style.display=this.running&&txt?'block':'none';
  }

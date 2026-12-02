@@ -31,7 +31,7 @@ export const ambienceMethods={
   const f=this.fgK<.004?0:this.fgK;
   this.fungusUi(f,site,dt);
   if(f<=0){ // nothing to blend: put the base values back (the weather code does not reset the near plane or the light colours)
-   fog.near=this.fgNear0;this.hemi.color.copy(HEMI_SKY);this.sun.color.copy(SUN);
+   fog.near=this.fgNear0;this.hemi.color.copy(this.wxHemiSky||HEMI_SKY);this.sun.color.copy(this.wxSunCol||SUN);
    if(this.audio.setFungusHum)this.audio.setFungusHum(0);
    return}
   if(site)this.fgSite=site;
@@ -45,7 +45,7 @@ export const ambienceMethods={
   // sky and light
   const u=this.sky.material.uniforms,s=f*AMBIENCE.sky;
   u.uTop.value.lerp(new THREE.Vector3(...SKY_TOP),s);u.uMid.value.lerp(new THREE.Vector3(...SKY_MID),s);u.uHz.value.lerp(new THREE.Vector3(...SKY_HZ),s);
-  this.hemi.color.copy(HEMI_SKY).lerp(HEMI_SKY_VIO,f*.8);this.sun.color.copy(SUN).lerp(SUN_VIO,f*.7);
+  this.hemi.color.copy(this.wxHemiSky||HEMI_SKY).lerp(HEMI_SKY_VIO,f*.8);this.sun.color.copy(this.wxSunCol||SUN).lerp(SUN_VIO,f*.7);
   this.sun.intensity*=1-AMBIENCE.light*f;this.hemi.intensity*=1-.15*f;
   // low haze and slow spores hanging around the camera
   this.fgHaze=(this.fgHaze||0)+dt*(6+26*f);
@@ -60,7 +60,7 @@ export const ambienceMethods={
  fungusMenu(){
   this.fgK=0;this.fgIn=null;if(this.fgTint&&this.fgTintV){this.fgTintV=0;this.fgTint.style.opacity='0'}
   if(this.fgNear0!==undefined)this.scene.fog.near=this.fgNear0;
-  this.hemi.color.copy(HEMI_SKY);this.sun.color.copy(SUN);if(this.fungus)this.fungus.boost=0;
+  this.hemi.color.copy(this.wxHemiSky||HEMI_SKY);this.sun.color.copy(this.wxSunCol||SUN);if(this.fungus)this.fungus.boost=0;
   if(this.audio.setFungusHum)this.audio.setFungusHum(0);
  },
  fungusUi(f,site,dt){

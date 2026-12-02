@@ -19,10 +19,16 @@ const vanCol=s=>s===VAN_READY?'#4dfcff':s===VAN_ACTIVE?'#6dff7a':'#7a7f8c';
 export class HUD{
  constructor(app){this.app=app;this.root=$('hud');this.scope=false;this.toastT=0;this.build();this.mapImg=null;this.dmgNums=[];this.lastSlotKey='';this.matLast={};this.matEls=null;
   this.scale=1;this.fit();window.addEventListener('resize',()=>this.fit());}
- // The HUD is laid out for a 1280x720 screen and scaled to fit the actual window.
- // The layer is made 1/scale times bigger in CSS pixels and scaled back down, so it fills the window at any size.
- fit(){const vw=innerWidth,vh=innerHeight;const s=Math.max(.7,Math.min(1.6,Math.min(vw/1280,vh/720)));this.scale=s;
-  for(const el of [this.root,$('ui')]){if(!el)continue;const st=el.style;st.width=(vw/s)+'px';st.height=(vh/s)+'px';st.transform=`scale(${s})`;st.transformOrigin='0 0'}}
+ // The interface is laid out for a 1280x720 screen and scaled to fit the actual window (v64: up to 2.4x, so 1440p and 4K are not tiny).
+ // The layer is made 1/scale times bigger in CSS pixels and scaled back down, so it fills the window at any size. Settings: "Auto interface
+ // scaling" (uiAuto), "Interface size" (uiScale, on top of it) and "HUD size" (hudScale, the in-game HUD only). Each layer also gets its own
+ // --vw/--vh, because the vw/vh units in the CSS are measured on the real window and would otherwise be scaled a second time.
+ fit(){const S=(this.app&&this.app.settings)||{},vw=innerWidth,vh=innerHeight;
+  let a=S.uiAuto===false?1:Math.max(.7,Math.min(2.4,Math.min(vw/1280,vh/720)));
+  const s=Math.max(.5,Math.min(3,a*(S.uiScale||100)/100));this.scale=s;
+  const put=(el,z)=>{if(!el)return;const st=el.style;st.width=(vw/z)+'px';st.height=(vh/z)+'px';st.transform=`scale(${z})`;st.transformOrigin='0 0';
+   st.setProperty('--vw',`calc(1vw / ${z})`);st.setProperty('--vh',`calc(1vh / ${z})`)};
+  put($('ui'),s);put(this.root,s*(S.hudScale||100)/100)}
  build(){
   this.root.innerHTML=`
   <div id="vig"></div><div id="scope"></div><div id="dmgdir"></div>

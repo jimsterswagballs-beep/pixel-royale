@@ -20,6 +20,8 @@ import {creepMethods} from './creep.js';
 import {zombieMethods,fungalCause} from './zombie.js';
 import {deathMethods} from './deathscreen.js';
 import {weatherMethods,makeWeatherSky} from './weather.js';
+import {SUN_VEC} from './sunvec.js';
+import {makePrecip} from './precip.js';
 import {finaleMethods} from './finale.js';
 import {buildScenery} from './scenery.js';
 import {buildFungus} from './fungus.js';
@@ -40,12 +42,14 @@ const REPLAY_KEEP=2.6,REPLAY_S=2,REPLAY_SPEED=.5,REPLAY_REAL=4;
 export const PHASES=[{wait:35,shrink:30,r:235,dmg:1},{wait:28,shrink:26,r:155,dmg:2},{wait:24,shrink:22,r:95,dmg:4},{wait:20,shrink:18,r:52,dmg:6},{wait:15,shrink:15,r:22,dmg:8},{wait:10,shrink:14,r:0,dmg:10}];
 
 // sun shadow: a camera-following ortho shadow map, snapped to whole texels so shadows don't shimmer; resolution follows the quality preset
-const SUN_DIR=new THREE.Vector3(200,300,120).normalize(),SHADOW_R=62,SHADOW_RES={Low:0,Medium:1024,High:2048};
+const SUN_DIR=SUN_VEC,SHADOW_R_Q={Medium:64,High:90},SHADOW_RES={Low:0,Medium:1024,High:2048};   // v66: the shadows reach further (High 90 m, was 62 m) and the sun direction moves
 function updateSun(g,cam){
  const sun=g.sun,ql=(g.app.settings&&g.app.settings.quality)||'High',res=SHADOW_RES[ql]===undefined?2048:SHADOW_RES[ql],on=res>0;
  if(sun.castShadow!==on)sun.castShadow=on;
  if(!on)return;
  if(sun.shadow.mapSize.x!==res){sun.shadow.mapSize.set(res,res);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+ const SHADOW_R=SHADOW_R_Q[ql]||90,sc=sun.shadow.camera;
+ if(sc.right!==SHADOW_R){sc.left=-SHADOW_R;sc.right=SHADOW_R;sc.top=SHADOW_R;sc.bottom=-SHADOW_R;sc.updateProjectionMatrix()}
  const ts=2*SHADOW_R/res,L=SUN_DIR,rl=Math.hypot(L.z,L.x),Rx=L.z/rl,Rz=-L.x/rl,Ux=L.y*Rz,Uy=L.z*Rx-L.x*Rz,Uz=-L.y*Rx;
  let tx=cam.position.x,ty=cam.position.y,tz=cam.position.z;
  const pr=tx*Rx+tz*Rz,pu=tx*Ux+ty*Uy+tz*Uz,dr=Math.round(pr/ts)*ts-pr,du=Math.round(pu/ts)*ts-pu;
@@ -60,9 +64,10 @@ export class Game{
   this.hemi=new THREE.HemisphereLight('#dcecff','#76865c',1.3);this.scene.add(this.hemi);
   const sun=new THREE.DirectionalLight('#ffeac4',2.0);sun.position.set(200,300,120);this.scene.add(sun);this.scene.add(sun.target);this.sun=sun;
   this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;
-  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);{const sc=sun.shadow.camera;sc.left=-SHADOW_R;sc.right=SHADOW_R;sc.top=SHADOW_R;sc.bottom=-SHADOW_R;sc.near=1;sc.far=700;sc.updateProjectionMatrix()}sun.shadow.bias=-.0005;sun.shadow.normalBias=.5;
+  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);{const sc=sun.shadow.camera;sc.left=-90;sc.right=90;sc.top=90;sc.bottom=-90;sc.near=1;sc.far=700;sc.updateProjectionMatrix()}sun.shadow.bias=-.0005;sun.shadow.normalBias=.5;sun.shadow.radius=1.8;
   this.vmScene=new THREE.Scene();this.vmCam=new THREE.PerspectiveCamera(58,1,.02,10);this.vmScene.add(new THREE.HemisphereLight('#fff','#778',1.4));const vs=new THREE.DirectionalLight('#fff',1.2);vs.position.set(1,2,1);this.vmScene.add(vs);
-  this.fx=new FX(this.scene);this.fx.cam=this.camera;this.worldBuilt=false;this.running=false;this.dynamic=new THREE.Group();this.scene.add(this.dynamic);
+  this.fx=new FX(this.scene);this.fx.cam=this.camera;
+  this.rainFx=makePrecip({count:3600,box:[50,32,50],yOff:6,len:1.15,width:.022,col:[.82,.88,1],alpha:.42});this.sandFx=makePrecip({count:1500,box:[44,14,44],yOff:2,len:1.5,width:.032,col:[.89,.77,.54],alpha:.3});this.scene.add(this.rainFx.mesh,this.sandFx.mesh);this.worldBuilt=false;this.running=false;this.dynamic=new THREE.Group();this.scene.add(this.dynamic);
   this.ents=new Map();this.list=[];this.loot=new Map();this.traps=new Map();this.strikes=[];this.projs=[];this.pvis=new Map();this.outEvents=[];this.tmpV=new THREE.Vector3();
   this.view={recoilP:0,recoilY:0,kick:0,shake:0,bobT:0,eye:EYE,roll:0,fov:92,adsK:0,equipK:1,reloadK:0,sway:0,flash:0,hitK:0,burgerT:0};
   this.vfxInit();this.accum={net:0,snap:0,think:0,loot:0,hud:0,ev:0};this.kills=[];this.spectateId=-1;this.winnerId=null;
