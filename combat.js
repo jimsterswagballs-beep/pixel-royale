@@ -1,3 +1,4 @@
+import {meleeStyle} from './melee.js';
 import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,CHARS,AMMO,BAL,clamp,lerp} from './data.js';
 import {fungalCause} from './zombie.js';
@@ -51,12 +52,14 @@ export const combatMethods={
   const wd=wstat(slot.w,slot.r);
   if(wd.fungal)slot.mag=wd.mag;   // fungal weapons never run dry
   e.aiming=c.aim&&!e.sprinting&&!e.sliding&&e.equipT<=.1&&!wd.melee;
-  if(c.reload&&!wd.melee&&slot.mag<wd.mag&&e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload;if(e.local)this.audio.play('reload');else this.audio.play('reload',e.pos,.5);return}
+  if(wd.melee){this.meleeUpdate(e,wd,c,dt);return}   // v63: the melee remake lives in melee.js
+  e.mel=null;e.blocking=false;
+  if(c.reload&&!wd.melee&&slot.mag<wd.mag&&e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e);if(e.local)this.audio.play('reload');else this.audio.play('reload',e.pos,.5);return}
+  if(wd.spin){const sk=e.spinK||0;e.spinK=(c.fire&&slot.mag>0&&e.reload<=0)?Math.min(1,sk+dt/wd.spin):Math.max(0,sk-dt*1.5)}else e.spinK=0;   // v61: Abacus Gatling spin-up
   if(e.equipT>0||e.fireCd>0)return;
   const want=wd.auto?c.fire:c.firePressed;if(!want)return;
-  if(wd.melee){e.fireCd=1/(wd.rps*(e.auraT>0?1.5:1));this.doSwing(e,wd);return}
-  if(slot.mag<=0){if(e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload;if(e.local)this.audio.play('reload')}else if(c.firePressed&&e.local){this.audio.play('empty');this.hud.toast('Out of ammo','#ff7a7a')}return}
-  slot.mag--;e.fireCd=1/(wd.rps*(e.auraT>0?1.5:1));
+  if(slot.mag<=0){if(e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e);if(e.local)this.audio.play('reload')}else if(c.firePressed&&e.local){this.audio.play('empty');this.hud.toast('Out of ammo','#ff7a7a')}return}
+  slot.mag--;e.fireCd=1/(wd.rps*(wd.spin?.2+.8*(e.spinK||0):1)*(e.auraT>0?1.5:1));
   this.fireWeapon(e,slot,wd,c);
  },
  fireWeapon(e,slot,wd,c){
@@ -107,24 +110,15 @@ export const combatMethods={
     const acc=didHit.has(bestE)?didHit.get?0:0:0;
     this.damage(bestE,dmg*this.dmgMulOf(sh),sh,wi,head,[ex,ey,ez],wd.pellets>1);
     if(wd.kb){this.emit({k:'st',i:bestE.id,s:'kb',vx:dx*wd.kb,vy:wd.kb*.3,vz:dz*wd.kb},bestE.id)}
+    if(wd.burn&&bestE.isZombie){const zz=this.zombies.get(-5000-bestE.id);if(zz){zz.burnT=wd.burn;zz.burnBy=sh.id;zz.burnWi=wi;zz.burnDps=wd.dmg*2.5}}
+    if(wd.burn){bestE.burnT=wd.burn;bestE.burnBy=sh.id;bestE.burnWi=wi;bestE.burnDps=wd.dmg*2.5}   // v61: Chili Oil keeps burning
     if(wd.sp2==='confetti'&&Math.random()<.35)this.emit({k:'st',i:bestE.id,s:'dance',t:1.2},bestE.id);
     didHit.add(bestE)}
    else if(wh&&p<8)imps.push([ex,ey,ez,-dx,.4,-dz]);
   }
   this.emit({k:'sh',i:sh.id,w:wi>=0?Math.floor(wi/10):-1,o:[ox,oy-.12,oz],e:ends,im:imps});
  },
- doSwing(e,wd){
-  const slot=e.inv[e.cur];if(e.local)this.view.kick=.6,this.view.recoilKick=1.2;e.shootT=.15;this.revealEnt(e);
-  if(this.role==='client'&&e.local){this.net.toHost({t:'melee',w:e.wi,y:e.yaw,p:e.pitch,o:[e.pos.x,this.eyeOf(e),e.pos.z]});this.audio.play('melee');return}
-  this.hostMelee(e,wd,e.yaw,e.pitch,e.pos.x,this.eyeOf(e),e.pos.z,e.wi)},
- hostMelee(e,wd,yaw,pitch,x,y,z_,wi){
-  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let hit=false;
-  for(const t of this.list){if(t===e||!t.alive||t.drop==='bus'||this.isAlly(e,t))continue;const dx=t.pos.x-x,dz=t.pos.z-z_,d=Math.hypot(dx,dz);if(d>wd.range+.5)continue;if(d>.6&&(dx*fx+dz*fz)/d<.45)continue;if(Math.abs(t.pos.y+.9-y)>2)continue;
-   this.damage(t,wd.dmg*this.dmgMulOf(e),e,wi,false,[t.pos.x,t.pos.y+1.2,t.pos.z]);hit=true;if(wd.fgm){this.infect(t,e,2,wi);this.emit({k:'vfx',t:'sporehit',x:t.pos.x,y:t.pos.y+1.2,z:t.pos.z,c:'#9bd04a'})}
-   this.emit({k:'st',i:t.id,s:'kb',vx:fx*wd.kb,vy:2,vz:fz*wd.kb},t.id);}
-  if(this.zombies)for(const z of [...this.zombies.values()]){const dx=z.x-x,dz=z.z-z_,d=Math.hypot(dx,dz);if(d>wd.range+.7)continue;if(d>.6&&(dx*fx+dz*fz)/d<.4)continue;if(Math.abs(z.y+.9-y)>2.2)continue;hit=true;this.zombieDamage(z,wd.dmg*this.dmgMulOf(e),e,wi,false);if(wd.fgm)this.emit({k:'vfx',t:'sporehit',x:z.x,y:z.y+1.2,z:z.z,c:'#9bff6a'})}
-  if(!hit&&wd.n==='Pickaxe'&&!e.bot)this.harvestSwing(e,wd,yaw,pitch,x,y,z_);
-  this.emit({k:'snd',n:'melee',p:[x,y,z_]})},
+ hostMelee(e,wd,yaw,pitch,x,y,z_,wi,step,heavy){return this.hostMeleeArc(e,wd,yaw,x,y,z_,wi,step||0,!!heavy,meleeStyle(wd))},
  // ================= items
  startUseItem(e,slot){
   const it=ITEMS[slot.id];if(!it)return;
@@ -184,6 +178,7 @@ export const combatMethods={
   if(this.role==='client'||!t.alive||t.drop==='bus')return;
   if(by&&by!==t&&(by.bot)){amount*=this.botDmg}
   if(t.cdef&&t.cdef.id==='cal')amount*=.9;           // Cal's Thick Skin passive: 10% less damage from everything
+  amount=this.meleeGuard(t,by,amount);   // v63: guard and parry
   if(amount<=0)return;
   if(t.emote)this.stopEmote(t);
   let rem=amount,shHit=0;
@@ -313,12 +308,13 @@ export const combatMethods={
  spawnProj(owner,x,y,z,vx,vy,vz,wd,wi){
   const id=this.nextProjId++;
   const p={id,owner:owner.id,x,y,z,vx,vy,vz,dmg:wd.dmg,splash:wd.splash||0,grav:wd.grav||0,bounce:wd.bounce||0,fuse:wd.fuse||0,kb:wd.kb||0,sp2:wd.sp2||'',wi,life:wd.life||6,shard:!!wd.shard,
-   direct:!wd.fuse||wd.sp2==='ball',stick:wd.n==='Sticky Bomb Launcher'?1:0,age:0,kind:wd.kind||'',col:wd.col,stuck:null,sx:0,sy:0,sz:0,ex:wd.n&&wd.n.includes('Rocket'),food:wd.food||'',team:owner.team,homing:wd.homing?1:0,tgt:null,retarget:0,syncT:0,fg:!!wd.fungal,stk:wd.stk||1,cloud:wd.cloud||0,mine:wd.mine||0};
+   direct:!wd.fuse||wd.sp2==='ball',stick:wd.n==='Sticky Bomb Launcher'?1:0,age:0,kind:wd.kind||'',col:wd.col,stuck:null,sx:0,sy:0,sz:0,ex:wd.n&&wd.n.includes('Rocket'),food:wd.food||'',team:owner.team,homing:wd.homing?1:0,tgt:null,retarget:0,syncT:0,fg:!!wd.fungal,stk:wd.stk||1,cloud:wd.cloud||0,mine:wd.mine||0,bn:wd.bn||0,pops:wd.pops||0};
   if(wd.mine)p.direct=false;
   if(wd.n==='Grenade Launcher'||wd.n==='Sticky Bomb Launcher')p.direct=false;
   if(wd.n==='Potato Cannon'){p.splash=0}
+  if(wd.sp2==='dumpling'||wd.sp2==='cracker')p.direct=true;   // v61: they burst on a direct hit too
   this.projs.push(p);
-  this.emit({k:'pj',id,x,y,z,vx,vy,vz,g:p.grav,c:wd.col,s:p.sp2,sh:p.shard?1:0,b:p.bounce,r:(wd.n==='Rocket Launcher'||wd.homing)?1:0});
+  this.emit({k:'pj',id,x,y,z,vx,vy,vz,g:p.grav,c:wd.col,s:p.sp2,sh:p.shard?1:0,b:p.bounce,r:(wd.n==='Rocket Launcher'||(wd.homing&&wd.sp2!=='lantern'))?1:0});
  },
  updateProjs(dt){
   for(let i=this.projs.length-1;i>=0;i--){
@@ -343,7 +339,7 @@ export const combatMethods={
      }else if(wh&&(!bestE||wh.t<=bestT)){
       const hx=p.x+ux*wh.t,hy=p.y+uy*wh.t,hz=p.z+uz*wh.t;
       if(p.shard){dead=true;p.x=hx;p.y=hy;p.z=hz;break}
-      if(p.bounce>0){const n=this.surfaceNormal(wh,hx,hy,hz);const dn=p.vx*n[0]+p.vy*n[1]+p.vz*n[2];p.vx=(p.vx-2*dn*n[0])*p.bounce;p.vy=(p.vy-2*dn*n[1])*p.bounce;p.vz=(p.vz-2*dn*n[2])*p.bounce;p.x=hx+n[0]*.12;p.y=hy+n[1]*.12;p.z=hz+n[2]*.12;if(Math.hypot(p.vx,p.vy,p.vz)>3)this.emit({k:'snd',n:'bounce',p:[hx,hy,hz],g:.5})}
+      if(p.bounce>0){const n=this.surfaceNormal(wh,hx,hy,hz);const dn=p.vx*n[0]+p.vy*n[1]+p.vz*n[2];p.vx=(p.vx-2*dn*n[0])*p.bounce;p.vy=(p.vy-2*dn*n[1])*p.bounce;p.vz=(p.vz-2*dn*n[2])*p.bounce;p.x=hx+n[0]*.12;p.y=hy+n[1]*.12;p.z=hz+n[2]*.12;if(p.bn>0&&--p.bn<=0)p.bounce=0;if(Math.hypot(p.vx,p.vy,p.vz)>3)this.emit({k:'snd',n:'bounce',p:[hx,hy,hz],g:.5})}
       else if(p.stick){p.x=hx;p.y=hy;p.z=hz;p.vx=p.vy=p.vz=0;p.grav=0;p.stuck=-1}
       else{p.x=hx;p.y=hy;p.z=hz;this.projBoom(p,null);dead=true}
      }else{p.x=nx;p.y=ny;p.z=nz}
@@ -367,19 +363,22 @@ export const combatMethods={
   if(p.shard){this.damage(t,p.dmg,owner,p.wi,false,[p.x,p.y,p.z]);this.emit({k:'st',i:t.id,s:'kb',vx:ux*p.kb,vy:3,vz:uz*p.kb},t.id);return}
   if(p.splash>0)this.projBoom(p,t);
   else{this.damage(t,p.dmg,owner,p.wi,false,[p.x,p.y,p.z]);this.emit({k:'st',i:t.id,s:'kb',vx:ux*(p.kb||3),vy:2,vz:uz*(p.kb||3)},t.id)}
+  if(p.sp2==='cookie')this.cookieFortune(p,t,owner);
   if(p.sp2==='potato')this.emit({k:'snd',n:'hit',p:[p.x,p.y,p.z]})},
  projBoom(p,direct){
   if(p.fg){if(!direct)this.fungalBoom(p);return}
   if(p.food){this.foodLand(p,direct);return}
   if(p.kind==='flare'){this.spawnFlare(p.x,p.y,p.z);return}
   const owner=this.ents.get(p.owner);
+  if(p.sp2==='cracker'){this.crackerStart(p);return}   // v61: Firecracker Belt pops over time
   if(p.splash<=0){return}
   if(p.kind==='sporenade'){ // v51 Spore Grenade: no blast, a thick cloud of spores that infects everyone inside
    this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:'#9bff6a'});this.addZone(p.x,p.y+.6,p.z,5.5,9,owner,.5,-38);
    for(const t of this.list){if(!t.alive||t.drop==='bus')continue;const d=Math.hypot(t.pos.x-p.x,t.pos.z-p.z);if(d<5)this.infect(t,owner,2,-38)}
    return}
+  if(p.sp2==='dumpling')this.steamStart(p);   // v61: Hot Dumpling leaves a scalding steam puddle
   if(this.zombieHurtAt)this.zombieHurtAt(p.x,p.z,p.splash+.5,p.dmg,owner,p.wi);
-  const col=p.sp2==='banana'?'#ffe14a':p.sp2==='ball'?'#3cd0ff':p.sp2==='chicken'?'#fff08a':p.kind==='boogie'?'#ff55ff':p.kind==='frost'?'#8fe9ff':'#ff9a3c';
+  const col=p.sp2==='dumpling'?'#f3e6c8':p.sp2==='lantern'?'#ffb02a':p.sp2==='firework'?'#ff4a8a':p.sp2==='banana'?'#ffe14a':p.sp2==='ball'?'#3cd0ff':p.sp2==='chicken'?'#fff08a':p.kind==='boogie'?'#ff55ff':p.kind==='frost'?'#8fe9ff':'#ff9a3c';
   this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:col});
   this.structBlast(p.x,p.y,p.z,p.splash,p.dmg*1.5);this.carBlast(p.x,p.y,p.z,p.splash,p.dmg*1.5);
   for(const t of this.list){if(!t.alive||t.drop==='bus'||(!p.food&&this.isAlly(this.ents.get(p.owner),t)))continue;
@@ -433,6 +432,10 @@ export const combatMethods={
   for(const t of this.list){if(!t.alive||t.drop==='bus'||t.id===p.owner)continue;if(owner&&owner.team!==undefined&&t.team===owner.team)continue;
    const dx=t.pos.x-p.x,dy=t.pos.y+1.1-p.y,dz=t.pos.z-p.z,d=Math.hypot(dx,dy,dz);if(d<1||d>90)continue;
    const c=(dx*fx+dy*fy+dz*fz)/d;if(c<bc)continue;if(!W.losClear(p.x,p.y,p.z,t.pos.x,t.pos.y+1.1,t.pos.z))continue;bc=c;best=t}
+  // v62: zombies and Terracotta soldiers are valid targets for a Sky Lantern too
+  for(const z of this.zombies.values()){if(z.st==='rise'||z.ty==='hive')continue;
+   const dx=z.x-p.x,dy=z.y+1.1-p.y,dz=z.z-p.z,d=Math.hypot(dx,dy,dz);if(d<1||d>90)continue;
+   const c=(dx*fx+dy*fy+dz*fz)/d;if(c<bc)continue;if(!W.losClear(p.x,p.y,p.z,z.x,z.y+1.1,z.z))continue;bc=c;best=this.zombieProxy(z)}
   return best},
  updateGadgets(dt){ // shock traps spring on enemies; recon drones shoot the nearest enemy they can see
   for(const t of Array.from(this.traps.values())){
@@ -472,6 +475,14 @@ export const combatMethods={
   const col=ev.c||'#fff';let m;
   if(ev.sh){m=new THREE.Mesh(new THREE.OctahedronGeometry(.25),new THREE.MeshBasicMaterial({color:'#8fdcff'}))}
   else if(ev.r){m=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.7,8),new THREE.MeshLambertMaterial({color:'#ccc'}));b.rotation.x=Math.PI/2;m.add(b);const c=new THREE.Mesh(new THREE.ConeGeometry(.13,.3,8),new THREE.MeshLambertMaterial({color:'#e33'}));c.rotation.x=-Math.PI/2;c.position.z=-.5;m.add(c)}
+  else if(ev.s==='dart'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.025,.025,.5),new THREE.MeshLambertMaterial({color:'#b8c86a'})));const tp=new THREE.Mesh(new THREE.ConeGeometry(.04,.14,4),new THREE.MeshBasicMaterial({color:'#e8efe0'}));tp.rotation.x=-Math.PI/2;tp.position.z=-.3;m.add(tp);const tf=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.1),new THREE.MeshBasicMaterial({color:'#ff7a5a'}));tf.position.z=.28;m.add(tf)}
+  else if(ev.s==='bolt'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.9),new THREE.MeshLambertMaterial({color:'#8a6a3a'})));const tp=new THREE.Mesh(new THREE.ConeGeometry(.08,.24,5),new THREE.MeshBasicMaterial({color:'#dfe6ea'}));tp.rotation.x=Math.PI/2;tp.position.z=.5;m.add(tp);const fl=new THREE.Mesh(new THREE.BoxGeometry(.2,.02,.2),new THREE.MeshBasicMaterial({color:'#2fb37a'}));fl.position.z=-.4;m.add(fl)}
+  else if(ev.s==='firework'){m=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.7,8),new THREE.MeshLambertMaterial({color:'#ff4a8a'}));b.rotation.x=Math.PI/2;m.add(b);const c=new THREE.Mesh(new THREE.ConeGeometry(.12,.26,8),new THREE.MeshBasicMaterial({color:'#ffd23d'}));c.rotation.x=Math.PI/2;c.position.z=.48;m.add(c)}
+  else if(ev.s==='dumpling'){m=new THREE.Group();const dm=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),new THREE.MeshLambertMaterial({color:'#f3e6c8'}));dm.scale.y=.7;m.add(dm);const pl=new THREE.Mesh(new THREE.BoxGeometry(.5,.06,.08),new THREE.MeshLambertMaterial({color:'#e3d0a4'}));pl.position.y=.12;m.add(pl)}
+  else if(ev.s==='tile'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.1),new THREE.MeshLambertMaterial({color:'#f4efe0'})));const bk=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.04),new THREE.MeshBasicMaterial({color:'#2f7a4a'}));bk.position.z=-.07;m.add(bk);const dt=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.02),new THREE.MeshBasicMaterial({color:'#c8322a'}));dt.position.z=.06;m.add(dt)}
+  else if(ev.s==='lantern'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.4,.5,.4),new THREE.MeshBasicMaterial({color:'#ffb02a'})));const lt=new THREE.Mesh(new THREE.BoxGeometry(.46,.06,.46),new THREE.MeshBasicMaterial({color:'#d8322a'}));lt.position.y=.28;m.add(lt);const lb=lt.clone();lb.position.y=-.28;m.add(lb)}
+  else if(ev.s==='cracker'){m=new THREE.Group();for(const x of[-.08,0,.08]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.5,6),new THREE.MeshLambertMaterial({color:'#d4342a'}));c.rotation.x=Math.PI/2;c.position.x=x;m.add(c)}const sk=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:'#ffd23d'}));sk.position.z=-.3;m.add(sk)}
+  else if(ev.s==='cookie'){m=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshLambertMaterial({color:'#e8b04a'}));m.scale.set(1.4,.6,1)}
   else if(ev.s==='spore'){m=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),new THREE.MeshBasicMaterial({color:'#9bff78'}))}
   else if(ev.s==='sporeball'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),new THREE.MeshBasicMaterial({color:'#b078ff'})));const hl=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),new THREE.MeshBasicMaterial({color:'#e0c0ff',transparent:true,opacity:.3,depthWrite:false}));m.add(hl)}
   else if(ev.s==='root'){m=new THREE.Mesh(new THREE.ConeGeometry(.09,.9,6),new THREE.MeshBasicMaterial({color:'#b6e060'}));m.geometry.rotateX(Math.PI/2)}

@@ -24,9 +24,13 @@ import {finaleMethods} from './finale.js';
 import {buildScenery} from './scenery.js';
 import {buildFungus} from './fungus.js';
 import {infectMethods} from './infect.js';
+import {dynWeaponMethods} from './dynweapons.js';
+import {meleeMethods} from './melee.js';
 import {trapMethods,buildSporeTrapVis} from './traps.js';
 import {TRAP} from './season2.js';
 import {ambienceMethods} from './ambience.js';
+import {riftMethods} from './rift.js';
+import {dynastyMethods} from './dynasty.js';
 import {makeGlider,updateGlider} from './glider.js';
 import {dropMethods} from './drop.js';
 import {cosGameMethods,fungalGlider,finishWeapon,drawNameplate,fxOf} from './cosmetics.js';
@@ -99,7 +103,7 @@ export class Game{
   this.t=0;this.tokensPaid=false;this.deathT=0;this.recBuf=[];this.replay=null;this.state='bus';this.winnerId=null;this.spectateId=-1;this.over=false;this.kills=[];this.nextLootId=1000000;this.nextProjId=1;this.nextTrapId=1;
   this.storm={phase:-1,state:'idle',t:25,cx:0,cz:0,r:480,ocx:0,ocz:0,or:480,tcx:0,tcz:0,tr:480,dmg:0};
   this.supplyT=45;this.supplies=[];
-  this.genLoot(mulberry32(this.seed+99));this.setupFields();this.resetSporeTraps();this.fungusReset&&this.fungusReset();
+  this.genLoot(mulberry32(this.seed+99));this.setupFields();this.resetSporeTraps();this.fungusReset&&this.fungusReset();this.gm=cfg.gm||'br';this.riftReset&&this.riftReset();
   this.initStormMesh();
   // cars: the host places them on the roads, guests wait for the snapshot
   this.clearCars();if(this.role!=='client')this.seedCars(12);
@@ -290,6 +294,7 @@ export class Game{
    case'quip':break;
    case'vfx':this.vfx(ev);break;
    case'zn+':this.addZoneVis(ev);break;
+   case'ftn':this.hud.toast(ev.m,'#ffd23d');break;
    case'zn-':this.removeZoneVis(ev.id);break;
    case'pn+':this.addPanVis(ev);break;
    case'pn~':this.turnPanVis(ev);break;
@@ -368,10 +373,10 @@ export class Game{
   this.updateBus(dt);this.updateDropPreview(dt);if(this.decor)this.decor.update(this.t);if(this.scenery)this.scenery.update(dt,this.t);if(this.fungus)this.fungus.update(dt,this.t,this.camera.position,this.fx);
   if(me.alive)this.updateLocal(dt);else this.updateSpectate(dt);
   if(this.role!=='client'){
-   this.updateCars(dt);this.updateChaos(dt);this.updateTwisters(dt);this.updateZombies(dt);this.updateCreepHost(dt);this.updateMines(dt);this.updateBots(dt);this.updateProjs(dt);this.updateInfection(dt);this.updateSporeTraps(dt);this.updateHero(dt);this.updateTraps(dt);this.updateStorm(dt);this.updateSupplies(dt);this.updateEntTimers(dt);this.tickKnock(dt);this.updateEmotes();this.checkWin()}
+   this.updateCars(dt);this.updateChaos(dt);this.updateTwisters(dt);this.updateZombies(dt);this.updateCreepHost(dt);this.updateMines(dt);this.updateBots(dt);this.updateProjs(dt);this.updateInfection(dt);this.updateDynWeapons(dt);this.updateSporeTraps(dt);this.updateHero(dt);this.updateTraps(dt);this.updateStorm(dt);this.updateSupplies(dt);this.updateEntTimers(dt);this.tickKnock(dt);this.updateEmotes();this.checkWin()}
   else{this.updateClientSim(dt);this.updateSporeTraps(dt)}
   for(const e of this.list){if(e===me)continue;this.updateRemoteMotion(e,dt)}
-  this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateChaosVis(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
+  this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateRift(dt);this.updateChaosVis(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
   this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.updateHeroVis(dt);
   this.fx.update(dt);
   this.finaleUpdate(dt);
@@ -459,4 +464,4 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,deathMethods,creepMethods,zombieMethods,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,trapMethods,ambienceMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,deathMethods,creepMethods,zombieMethods,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,cosGameMethods,dropMethods);

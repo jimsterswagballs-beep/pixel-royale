@@ -88,12 +88,15 @@ const FXP={
  land_ring:{k:'ring',cols:['#b6ff9a','#c9a8ff','#7ff0ff']},land_shock:{k:'ring',cols:['#ffffff','#8fd8ff','#4a9aff'],fat:1},
  land_burst:{k:'sprout',cols:['#c46bff','#3fe0c0','#c8ff5a','#ff7ab8']},land_stars:{k:'burst',cols:['#ffd23d','#ffffff'],star:1,low:1},land_confetti:{k:'confetti',up:1},
  el_burst:{k:'burst',cols:['#b6ff6a','#c58bff','#7ff0ff']},el_bloom:{k:'sprout',cols:['#ff7ab8','#ffb0e0','#d84a8a'],glow:1},
- el_confetti:{k:'confetti'},el_coins:{k:'coins'},el_ghost:{k:'ghost'},el_bolt:{k:'bolt'}};
+ el_confetti:{k:'confetti'},el_coins:{k:'coins'},el_ghost:{k:'ghost'},el_bolt:{k:'bolt'},
+ // Season 3
+ land_rift:{k:'ring',cols:['#7ff0ff','#c58bff','#ffffff']},land_ink:{k:'ink',cols:['#15151c','#4a4a5a','#5ac86a']},
+ el_ink:{k:'ink',cols:['#15151c','#4a4a5a','#0a0a10'],big:1},el_brush:{k:'brush',cols:['#d8322a','#15151c']}};
 function fxCanvas(id,size){
  const W=size,H=size,cv=mkCanvas(W,H),g=cv.getContext('2d'),P=FXP[id]||FXP.land_ring,L=2.8;
  const cx=W/2,gy=H*.82,ch=H*.46;let rnd=rngOf(hashOf(id)),parts=[],spawnU=-1;
  const spawn=()=>{
-  parts=[];const n=P.k==='burst'?34:P.k==='confetti'?42:P.k==='coins'?26:P.k==='ring'?20:0;
+  parts=[];const n=P.k==='burst'?34:P.k==='confetti'?42:P.k==='coins'?26:P.k==='ring'?20:P.k==='ink'?24:0;
   for(let i=0;i<n;i++){const a=rnd()*TAU,s=(P.k==='ring'?.9:.45+rnd()*.7)*W*.3;
    parts.push({a,s,x:cx,y:P.k==='burst'||P.k==='coins'?gy-ch*.5:P.k==='confetti'&&!P.up?gy-ch*.6:gy,vx:Math.cos(a)*s*(P.k==='ring'?1:.7),vy:P.k==='ring'?-Math.abs(Math.sin(a))*s*.15-6:-(rnd()*.7+.3)*W*.45,c:P.cols?P.cols[(rnd()*P.cols.length)|0]:['#ff4a6a','#ffd23d','#4adf7a','#4a9aff','#c05aff'][(rnd()*5)|0],r:rnd()*TAU,w:2+rnd()*3})}}
  const draw=(t)=>{
@@ -116,6 +119,12 @@ function fxCanvas(id,size){
    for(let i=0;i<7;i++){const a=i/7*TAU+.4,x=cx+Math.cos(a)*W*.3,y=gy+Math.sin(a)*W*.06;const q=Math.min(1,Math.max(0,(e-i*.05)/.4)),sh=e>2?Math.max(0,1-(e-2)/.5):1;
     if(q<=0)continue;g.globalAlpha=1;if(P.glow){g.shadowColor=P.cols[i%P.cols.length];g.shadowBlur=8}mush(g,x,y,W*.2*q*sh*(.8+(i%3)*.2),P.cols[i%P.cols.length]);g.shadowBlur=0}
    g.globalAlpha=Math.max(0,1-e*1.2);g.fillStyle=P.cols[0];for(let i=0;i<8;i++){const a=i*.8;g.fillRect(cx+Math.cos(a)*e*W*.3,gy-e*W*.2-Math.sin(a*3)*8,3,3)}}
+  else if(P.k==='ink'){
+   if(e>0&&e<1.8){for(const p of parts){const q=e/1.8,x=p.x+p.vx*e*.9,y=(P.big?gy-ch*.5:gy)+p.vy*e*.7+W*.4*e*e;g.globalAlpha=Math.max(0,1-q);g.fillStyle=p.c;g.beginPath();g.arc(x,y,2+(P.big?4:3)*q*2,0,TAU);g.fill()}
+    g.globalAlpha=Math.max(0,.7-e*.5);g.fillStyle=P.cols[0];g.beginPath();g.ellipse(cx,gy,e*W*.32,e*W*.09,0,0,TAU);g.fill()}}
+  else if(P.k==='brush'){
+   if(e>0&&e<2.2){const q=Math.min(1,e/.9),fade=e>1.6?Math.max(0,1-(e-1.6)/.6):1;g.globalAlpha=fade;g.lineCap='round';g.strokeStyle=P.cols[1];g.lineWidth=5;g.beginPath();g.moveTo(cx-W*.26,gy-ch*.9);g.quadraticCurveTo(cx,gy-ch*1.15,cx-W*.26+q*W*.52,gy-ch*(.9-q*.5));g.stroke();
+    if(e>.8){g.fillStyle=P.cols[0];const k=Math.min(1,(e-.8)/.3);g.fillRect(cx-W*.07*k,gy-ch*.55-W*.07*k,W*.14*k,W*.14*k);g.fillStyle='#fff';g.fillRect(cx-W*.03*k,gy-ch*.55-W*.03*k,W*.06*k,W*.06*k)}}}
   else if(P.k==='ghost'){
    if(e>0&&e<2.2){const q=e/2.2,y=gy-ch*.7-q*H*.35,a=Math.sin(Math.min(1,q)*Math.PI)*.85;g.globalAlpha=a;g.fillStyle='#f4f8ff';g.beginPath();g.arc(cx,y,W*.1,Math.PI,0);g.lineTo(cx+W*.1,y+W*.14);
     for(let k=3;k>=-3;k--)g.lineTo(cx+k*W*.033,y+W*.14+(k%2?W*.03:0));g.closePath();g.fill();g.fillStyle='#1a2040';g.beginPath();g.arc(cx-W*.035,y,W*.014,0,TAU);g.arc(cx+W*.035,y,W*.014,0,TAU);g.fill();g.beginPath();g.ellipse(cx,y+W*.05,W*.015,W*.022,0,0,TAU);g.fill()}}
@@ -140,11 +149,16 @@ function trailCanvas(tr,size){
    else if(kind==='bubble'){base.s=5;base.vy=-W*.16;base.vx*=.3;base.max=1.2}
    else if(kind==='rainbow'){base.c=['#ff4a6a','#ff9a3a','#ffd23d','#4adf7a','#4a9aff','#a05aff'][(t*8|0)%6];base.s=4;base.vy=0}
    else if(kind==='root'){base.vy=-W*.1;base.s=2.5}
+   else if(kind==='spark'){base.vx*=.8;base.vy=(Math.random()-.5)*W*.4;base.s=2;base.max=.5}
+   else if(kind==='lantern'){base.s=5;base.vy=-W*.16*(.5+Math.random());base.vx*=.35;base.max=1.3}
+   else if(kind==='inkt'){base.s=6;base.vy=-W*.02;base.vx*=.4;base.max=1.1}
    ps.push(base)}
   for(let i=ps.length-1;i>=0;i--){const p=ps[i];p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life>p.max){ps.splice(i,1);continue}
    const a=1-p.life/p.max;g.globalAlpha=a*(kind==='cloud'?.5:1);g.fillStyle=p.c;
    if(kind==='star')star(g,p.x,p.y,p.s+1);else if(kind==='bubble'){g.strokeStyle=p.c;g.lineWidth=1.5;g.beginPath();g.arc(p.x,p.y,p.s,0,TAU);g.stroke()}
    else if(kind==='cloud'){g.beginPath();g.arc(p.x,p.y,p.s*(1+p.life),0,TAU);g.fill()}
+   else if(kind==='lantern'){g.fillRect(p.x-p.s*.5,p.y-p.s*.7,p.s,p.s*1.4);g.fillStyle='#ffd23d';g.fillRect(p.x-p.s*.25,p.y-p.s*.9,p.s*.5,p.s*.3)}
+   else if(kind==='inkt'){g.beginPath();g.ellipse(p.x,p.y,p.s*(1+p.life*.8),p.s*.6,0,0,TAU);g.fill()}
    else{g.beginPath();g.arc(p.x,p.y,p.s*(kind==='ember'?a+.3:1),0,TAU);g.fill()}}
   g.globalAlpha=1;
   const bob=Math.abs(Math.sin(t*9))*H*.03,im=charImg();
@@ -153,6 +167,7 @@ function trailCanvas(tr,size){
  draw(0,.016);addLive(cv,draw);return cv}
 const TRAIL_LOOK={
  'bp:spore':{kind:'rise',cols:['#b6ff6a','#5fe0a0']},'bp:root':{kind:'root',cols:['#b07a3c','#5a8a3a']},'bp:cloud':{kind:'cloud',cols:['#e6ffb8','#9be8ff']},
+ 'bp:rift':{kind:'spark',cols:['#7ff0ff','#c58bff']},'bp:lantern':{kind:'lantern',cols:['#ff6a3a','#e0322a']},'bp:ink':{kind:'inkt',cols:['#1a1a22','#55556a']},
  'sh:rainbow':{kind:'rainbow',cols:['#ff4a6a']},'sh:star':{kind:'star',cols:['#ffe27a','#ffffff']},'sh:ember':{kind:'ember',cols:['#ff9a1a','#ff3a00']},'sh:bubble':{kind:'bubble',cols:['#bfeaff','#6ac8ff']}};
 
 // emotes: the character moves the way it does in the game (video emotes loop their clip, Bart shows Bart)
@@ -163,7 +178,7 @@ function emoteEl(id,size){
  const im=document.createElement('img');im.alt='';im.draggable=false;
  if(d.kind==='bart'){im.src=d.img;im.className='pv-bart'}else{im.src=ctx.img;im.className='pv-char'}
  box.appendChild(im);
- const draw=t=>{const R=emoteRig(d,t%(d.kind==='rise'?14:d.kind==='hop'?5.2:6));const k=size*.5;
+ const draw=t=>{const R=emoteRig(d,t%(d.kind==='rise'||d.kind==='drum'?14:d.kind==='gong'?9:d.kind==='hop'?5.2:6));const k=size*.5;
   im.style.transform=`translate(${R.px*k}px,${-R.py*k}px) rotate(${-R.rz}rad) scale(${R.sx},${R.sy})`};
  draw(0);addLive(box,draw);return box}
 

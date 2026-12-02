@@ -217,6 +217,7 @@ export const movementMethods={
   g.position.set(lerp(.2,0,a)+bobx,lerp(-.2,-.085,a)-boby-lowered-v.reloadK*.15,lerp(-.42,-.3,a)+v.kick*.06+v.recoilKick*.08||0);
   g.rotation.set(v.recoilKick*.07+v.reloadK*.7+(me.sprinting?.25:0)+(me.sliding?.15:0),(me.sprinting?.4:0)+v.reloadK*.2,v.reloadK*.3-(me.sliding?.15:0));
   v.recoilKick=(v.recoilKick||0)*Math.exp(-16*dt);
+  {const mw=cur&&cur.k==='w'?WEAPONS[cur.w]:null;if(mw&&mw.melee)this.meleePose(g,dt);else{v.mSwing=null;v.mw=0;v.mwS=0;v.mGuard=0;v.mgK=0}}   // v63: melee swing, charge and guard poses
   if(this.vmFlash){this.vmFlash.visible=v.flash>0;if(v.flash>0){v.flash-=dt;this.vmFlash.rotation.z=Math.random()*6;this.vmFlash.scale.setScalar(.7+Math.random()*.6)}}
   const s=this.vmModel.children[0];
   this.vmCam.fov=60;this.vmCam.updateProjectionMatrix();

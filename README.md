@@ -1,3 +1,25 @@
+# Pixel Royale: v59 WIP (Dynasty weapons, Terracotta Soldiers, Rift Wraiths, Jade Dragon, Dynasty Siege) on top of v58 Rift Shifts
+
+- **Zones and the plan** (new rift.js, season2.js `RIFT`): every named place on the map is a zone, Modern or Dynasty. `riftPlan(seed)` builds the eras for 14 shifts from the match seed alone, so the host, clients and bots agree with nothing sent. The first shift is at 120 s, then every 150 s. About 45% of zones flip each shift, kept between 4 and 14 Dynasty zones out of 28.
+- **A shift**: 8 s of warning (a `RIFT SHIFT: ... are changing era` banner, three bell tolls, a crack across the screen and a pulsing edge glow), then each changing zone swaps inside a 10 s window at its own moment. Props grow out of the ground; a ring and a burst mark the turn. Top-left tag shows the countdown to the next shift.
+- **Dynasty props**: a four-storey pagoda, a torii gate, ten lanterns, nine bamboo thickets and four paper screens per zone, merged into two meshes (two draw calls) and placed on free ground by an exact clearance check against the real map. They are decorative only: nothing solid is added or removed, so nobody can be trapped when a place changes.
+- **Dynasty rules**: guns age (reload x1.3, `riftReloadMul` in combat.js, players and bots alike); healing mist mends 1.5 hp/s (host only, not for knocked players); the air turns to warm ink-wash mist with a golden light. Both minimaps draw Dynasty zones in red and gold.
+- Tuning knobs are all in `RIFT` in season2.js (first, every, warn, swap, flip, minD, maxD, reloadMul, regen).
+
+Not done yet: Dynasty weapons, Terracotta Soldiers, Rift Wraiths, the Jade Dragon boss, Dynasty Siege, a visual flintlock swap for aged guns, and the buildings themselves morphing (the Dynasty props are added next to them). The lobby banner now lists Rift Shifts as live and Dynasty Siege as coming soon.
+Checked: builds with esbuild; Node tests against the real map (buildMap) for the plan (deterministic, bounds, smooth swaps), the warning timing, props in all 28 zones, reload aging, healing and the client rule (26 checks). Not checked: nothing was played in a browser, so the look of the pagoda and props, the fog and sky tint, the screen ripple and the real multiplayer timing need a play test.
+
+# Pixel Royale: v57 Season 3 "Time Rift" part 1 (Battle Pass, skins, season reset)
+
+- **New season** (season2.js `SEASON` id 3, `REWARDS_S3`): a 20-level free Battle Pass built the same way as Season 2 (one reward a level, same type cycle, skins at 10 and 20). **Ancient Zach is level 10 and Friday Jay is level 20.** Rewards: Rift Nameplate, Rift Spark Trail, Scholar's Cap, Rift Ripple, Gong Strike emote, Flintlock Finish, Lantern Kite, Scroll Case, Ink Splash, Lantern Trail, Paper Dragon, Jade Finish, Ink-Wash Landing, Dynasty Drum emote, Rift Pack, Calligraphy Trail, Time-Rift Portal Glider, Calligraphy Brush.
+- **Reset** (pass.js `s2Migrate`): when a profile from an older season loads, its Battle Pass XP and level go back to 0 and its claimed levels are cleared (`bp.season` records the season). What it already earned is kept: claimed Season 2 cosmetics move to a new `ownedPass` list, and owned skins, trails and emotes stay. A profile with no pass data just starts Season 3. Running it again changes nothing.
+- **Shop skins**: a Skins section in the Item Shop (shop.js, `buySkin` in locker.js): Coolgirl and Not So Cool for Coolguy15, 1200 Swag Tokens each. Locked shop skins in the Locker open the Shop. Skins have `price` (shop) or `lvl` (pass); Season 2 skins, trails, emotes and cosmetics carry `legacy` and are hidden from anyone who does not own them.
+- **New cosmetics** (cosmetics.js, glider.js, previews.js, emote.js, style.css): three trails, three gliders, two backpacks, a hat, two landing effects, two elimination effects, two all-weapon finishes (slot `wa`), a nameplate, and two emotes (`gong`, `drum`) with extras, previews and animations.
+- Season summary and lobby banner now describe Season 3. The banner marks **Rift Shifts** and **Dynasty Siege as coming soon**.
+
+Not done yet (planned next): the zone and era system (Rift Shifts), Dynasty buildings, new weapons, Terracotta Soldiers, the Jade Dragon boss and Dynasty Siege. Terracotta Guard and Cyber Emperor skins wait for sprites.
+Checked: builds with esbuild; Node tests for the reset and ownership rules (17 checks) and for every new builder, effect, emote and trail (40 checks). Not checked: nothing was played in a browser, so previews, how the hat, packs and gliders sit on the sprite, and the effect looks need a play test.
+
 # Pixel Royale: v55 cleaner HUD and quality of life
 
 - **HUD clean-up** (style.css `#wxTag`, weather.js, hud.js `toast`): the weather line moved from the bottom centre, where it covered hotbar slots 3 to 5, to the top-left; Settings > Gameplay > "Weather label" hides it. Identical consecutive toasts merge into "text xN" and restart their timer.

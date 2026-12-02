@@ -115,7 +115,7 @@ buildTitle(){
   t.innerHTML=`<div class="lb-bg"></div>
   <div class="sl">
    <div class="sl-left">
-    <span class="lb-chip">Season 2 · Solo · Battle Royale</span>
+    <span class="lb-chip">Season 3 · Solo · Battle Royale</span>
     <h1 class="sl-h">Battle <span>Royale</span></h1>
     <p class="sl-p">Drop from the battle bus, loot chests and outlast the storm. Plays fully offline against bots.</p>
     <div class="glass sl-setup">
@@ -222,6 +222,52 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="panel"><div class="head"><h2>Update Log</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 2, 2026 · VERSION 3.3</div><h3>Melee remake and new Dynasty models</h3><ul>
+     <li><b>Real swings</b>: every melee weapon now has a windup, a strike that sweeps an arc in front of you, and a recovery. Missing costs you a little extra recovery.</li>
+     <li><b>3-hit combo</b>: click again in time to chain a left slash, a right slash and a harder finisher.</li>
+     <li><b>Heavy attack</b>: hold the fire button to pull back, then release for a heavy strike with double damage, a wider arc and more knockback. Heavy hits break through guards.</li>
+     <li><b>Guard and parry</b>: hold aim to raise a guard with any melee weapon. A guard raised just before a hit is a <b>parry</b>: no damage, and the attacker is staggered. The Wok guards best.</li>
+     <li><b>Extras</b>: a small lunge on every strike, a backstab bonus (+25%) from behind, and swings now cleave several enemies in the arc.</li>
+     <li><b>New first-person animations</b> for each swing, the charge and the guard, and new hit sparks.</li>
+     <li><b>New models for every Dynasty weapon</b>: lacquered, gold-banded flintlocks, a jade crossbow with a curved prod, an ornate Guandao, a Jian with a wrapped grip and tassel, a steamer-basket Dumpling Launcher, a Gong Hammer with a real gong, a bead-framed Abacus Gatling and more.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 2, 2026 · VERSION 3.2</div><h3>Dynasty Kitchen: 12 new weapons</h3><ul>
+     <li><b>Hot Dumpling Launcher</b>: bouncing dumplings that burst and leave a scalding, slowing steam puddle for about 4 seconds.</li>
+     <li><b>Chopstick Volley</b>: a quiet SMG that fires two chopsticks per shot.</li>
+     <li><b>Twin Chopsticks</b>: fast dual stabs; every third hit pinches for 80% more.</li>
+     <li><b>Wok</b>: a heavy pan. Hold aim to guard and take 80% less damage from the front.</li>
+     <li><b>Noodle Lasso</b>: a 6 m melee reach that yanks the target toward you.</li>
+     <li><b>Chili Oil Flamethrower</b>: a short stream that leaves the target burning for 3 seconds.</li>
+     <li><b>Abacus Gatling</b>: spins up from 3 to 15 shots a second over one second of firing.</li>
+     <li><b>Mahjong Tile Thrower</b>: tiles that ricochet once off a wall.</li>
+     <li><b>Sky Lantern Launcher</b>: slow, gently homing lanterns that burst in gold.</li>
+     <li><b>Gong Hammer</b>: a huge swing whose shockwave slows everyone within 4 m.</li>
+     <li><b>Firecracker Belt</b>: a lobbed string that pops ten times over a couple of seconds.</li>
+     <li><b>Fortune Cookie Launcher</b>: every hit rolls a fortune: bonus damage, a shield, healing, or a harmless taunt.</li>
+     <li>Like the other Dynasty weapons, these drop from Terracotta Soldiers, Rift relics and the Jade Dragon.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 2, 2026 · VERSION 3.2</div><h3>Dynasty Kitchen: 12 new weapons</h3><ul>
+     <li><b>Hot Dumpling Launcher</b> bounces, bursts and leaves a scalding steam puddle that slows. <b>Chopstick Volley</b> is a quiet two-pellet SMG. <b>Twin Chopsticks</b> hit x1.8 on every third swing.</li>
+     <li><b>Wok</b>: hold aim to block most hits from the front. <b>Noodle Lasso</b> pulls enemies to you. <b>Gong Hammer</b> slows everyone close, even on a miss.</li>
+     <li><b>Chili Oil Flamethrower</b> sets players <i>and zombies</i> on fire. <b>Abacus Gatling</b> spins up to full fire rate. <b>Mahjong Tile Thrower</b> ricochets once.</li>
+     <li><b>Sky Lantern Launcher</b> homes in on players, zombies and Terracotta Soldiers. <b>Firecracker Belt</b> pops ten times in a chain. <b>Fortune Cookie Launcher</b> gives a random fortune on every hit.</li>
+     <li>All of them are Dynasty weapons: they never appear in normal loot, and hit 20% harder in Dynasty zones.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 2, 2026 · VERSION 3.1</div><h3>Ancient China, Bamboo Blowgun and a fungus-free map</h3><ul>
+     <li><b>The fungus is gone</b>: no more corrupted places, spore traps, vents, Spore Pods, Zombie Hives, the Mycelium Titan, infection, or fungal weapons and gear. Zombies no longer grow mushrooms. Outbreak mode stays, and its zombies rise in the named places.</li>
+     <li><b>Bamboo Blowgun</b>: a new silent Dynasty weapon. Fast darts, a big headshot bonus and a 12-dart mag.</li>
+     <li><b>A richer Dynasty map</b>: a five-storey stepped pagoda with swept roofs, gate houses, memorial archways, pavilions, humped bridges, Great Wall watchtowers and walls, stone lions, drums, banners, plum trees, and dense bamboo groves with fences.</li>
+     <li><b>Better models</b>: Terracotta Soldiers have layered armour, tassets, boots and moustaches, Generals have a cape and plume, and the Jade Dragon has a continuous body and clawed legs.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 2, 2026 · VERSION 3.0</div><h3>Season 3: Time Rift</h3><ul>
+     <li><b>Season 3 Battle Pass</b>: 20 free levels, with XP and level starting fresh. Rewards include a nameplate, a hat, three gliders (Lantern Kite, Paper Dragon, Time-Rift Portal), backpacks, landing and elimination effects, weapon finishes, two emotes (Gong Strike, Dynasty Drum) and three sprint trails.</li>
+     <li><b>Battle Pass skins</b>: <b>Ancient Zach</b> at level 10 and <b>Friday Jay</b> at level 20. Skins change looks only, never abilities or stats.</li>
+     <li><b>Skin Shop</b>: <b>Coolgirl</b> and <b>Not So Cool</b> (two Coolguy15 looks) are in the Item Shop for 1,200 Swag Tokens each, no level needed.</li>
+     <li><b>Season 2 skins</b>: Fungus Jay and Mycelium Zach can no longer be earned. If you already own them, they stay in your Locker.</li>
+     <li><b>Rift Shifts</b>: places on the map flip between today and Imperial China. In a Dynasty place guns age (slower reloads) and healing mist mends you.</li>
+     <li><b>Dynasty weapons and enemies</b>: Twin Flintlock, Jade Crossbow, Repeater Crossbow, Fire Lance, Firework Launcher, Guandao and Jian. Terracotta Soldiers, Rift Wraiths and the Jade Dragon.</li>
+     <li><b>Dynasty Siege</b>: a new mode with fast Rift Shifts and Terracotta waves marching on the safe zone. Pick it in Gamemodes.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.7</div><h3>Cleaner HUD and quality of life</h3><ul>
      <li><b>Season 3 teaser</b>: a new Coming Soon banner on the lobby carousel.</li>
      <li><b>Cleaner HUD</b>: the weather and wind label no longer sits on top of the hotbar (it is in the top-left corner now and can be switched off). Repeated pick-up messages stack as "Picked up Medkit x3" instead of filling the screen.</li>

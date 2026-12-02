@@ -37,16 +37,30 @@ export const WEAPONS=[
  w({n:'Potato Cannon',t:'fun',ammo:'light',dmg:32,speed:85,grav:8,rps:3,mag:10,reload:2.2,rc:1.2,auto:false,col:'#b08a55',sp2:'potato',lw:9}),
  w({n:'Fish Slapper',t:'melee',dmg:42,rps:2,range:3,melee:true,kb:8,col:'#5ab0d0',lw:8,auto:true}),
  w({n:'Pirate Blunderbuss',t:'sg',ammo:'shells',dmg:14,pellets:14,rps:.6,mag:1,reload:2.2,sp:.1,rc:4,range:30,kb:10,auto:false,col:'#6a3d1a',lw:5}),
-  w({n:'Fungal Blaster',t:'fg',fungal:1,ammo:'light',dmg:14,speed:70,rps:4.5,mag:30,sp:.014,rc:.8,life:2.2,stk:1,sp2:'spore',col:'#7affb0',lw:0}),
-  w({n:'Root Shooter',t:'fg',fungal:1,ammo:'light',dmg:24,speed:115,rps:2,mag:12,sp:.004,rc:1.4,life:2,stk:1,sp2:'root',col:'#9bd04a',auto:false,lw:0}),
-  w({n:'Spore Launcher',t:'fg',fungal:1,ammo:'light',dmg:8,splash:4,speed:34,grav:14,rps:.9,mag:6,rc:1.2,life:3,cloud:4,sp2:'sporeball',col:'#c58bff',auto:false,lw:0}),
-  w({n:'Cap Shotgun',t:'fg',fungal:1,ammo:'light',dmg:6,pellets:6,speed:60,rps:1.1,mag:4,sp:.075,rc:2.6,life:.5,stk:1,sp2:'cap',col:'#ff7ab8',auto:false,lw:0}),
   w({n:'Homing Missile Launcher',t:'ex',ammo:'rockets',dmg:62,splash:4.5,speed:30,grav:0,homing:1,rps:1.1,mag:4,reload:3,rc:1.2,auto:false,col:'#5a7a4a',lw:5}),
-  // v50 (Season 2 part 3): more fungal weapons. All four come out of Spore Pods like the first ones.
-  w({n:'Spore Sprayer',t:'fg',fungal:1,ammo:'light',dmg:3,speed:40,rps:13,mag:80,sp:.085,rc:.18,life:.55,stk:1,sp2:'mist',col:'#b6ff6a',lw:0}),
-  w({n:'Bloom Rifle',t:'fg',fungal:1,ammo:'light',dmg:40,speed:175,rps:.8,mag:5,sp:0,rc:2.4,life:2.5,stk:2,sp2:'bloom',col:'#ff7ad8',auto:false,lw:0}),
-  w({n:'Mycelium Mine Launcher',t:'fg',fungal:1,ammo:'light',dmg:4,splash:3,speed:26,grav:16,rps:.7,mag:4,rc:1.6,life:3,mine:1,sp2:'mine',col:'#7a5ad8',auto:false,lw:0}),
-  w({n:'Rot Maul',t:'melee',melee:true,fgm:1,dmg:46,rps:1.1,range:3.2,kb:9,col:'#9bd04a',lw:8,auto:true}),
+  // v59 (Season 3 part 3): Dynasty weapons. They never turn up in ordinary loot: Terracotta Soldiers, Rift relics and the Jade Dragon drop them.
+  // `dyn` weapons do not age in a Dynasty zone (full reload speed) and hit 20% harder there (DYN.dmgIn in season2.js).
+  w({n:'Twin Flintlock',t:'pi',dyn:1,ammo:'light',dmg:62,rps:2.4,mag:2,reload:2.6,sp:.008,rc:3,range:120,auto:false,head:2.2,col:'#8a5a2a',lw:8}),
+  w({n:'Jade Crossbow',t:'sn',dyn:1,ammo:'heavy',dmg:88,speed:130,grav:5,rps:1,mag:1,reload:1.9,sp:.002,rc:2.5,life:3,zoom:2.5,auto:false,quiet:1,sp2:'bolt',col:'#2fb37a',lw:5}),
+  w({n:'Repeater Crossbow',t:'smg',dyn:1,ammo:'light',dmg:19,speed:95,grav:3,rps:6,mag:20,reload:2.2,sp:.02,rc:.8,life:2.5,quiet:1,sp2:'bolt',col:'#6a8a3a',lw:10}),
+  w({n:'Fire Lance',t:'sg',dyn:1,ammo:'shells',dmg:7,pellets:7,rps:5,mag:14,reload:2.8,sp:.07,rc:1.4,range:22,col:'#c8322a',lw:8}),
+  w({n:'Firework Launcher',t:'ex',dyn:1,ammo:'rockets',dmg:72,splash:4.8,speed:42,grav:7,rps:1.4,mag:3,reload:3,rc:1.6,auto:false,life:4,sp2:'firework',col:'#ff4a8a',lw:5}),
+  w({n:'Guandao',t:'melee',dyn:1,melee:true,dmg:62,rps:1,range:4.6,kb:13,col:'#9aa0a6',lw:5,auto:false}),
+  w({n:'Jian',t:'melee',dyn:1,melee:true,dmg:30,rps:2.6,range:3.3,kb:4,col:'#c9d2d8',lw:7,auto:true}),
+  w({n:'Bamboo Blowgun',t:'pi',dyn:1,ammo:'light',dmg:30,speed:150,grav:3,rps:2.6,mag:12,reload:1.5,sp:.004,rc:.5,life:2.4,head:2.6,auto:false,quiet:1,sp2:'dart',col:'#7ab843',lw:6}),
+  // v61: Dynasty kitchen and festival weapons (same rules as the other `dyn` weapons: never in ordinary loot, no aging in Dynasty zones, +20% there)
+  w({n:'Hot Dumpling Launcher',t:'ex',dyn:1,ammo:'rockets',dmg:55,splash:4,speed:30,grav:10,bounce:.35,fuse:1.4,rps:1.3,mag:3,reload:3,rc:1.5,auto:false,life:3,sp2:'dumpling',col:'#d9b46a',lw:5}),
+  w({n:'Chopstick Volley',t:'smg',dyn:1,ammo:'light',dmg:11,pellets:2,rps:5,mag:24,reload:2,sp:.012,rc:.6,range:110,quiet:1,col:'#c8322a',lw:9}),
+  w({n:'Twin Chopsticks',t:'melee',dyn:1,melee:true,dmg:24,rps:2.8,range:3,kb:3,combo:1.8,col:'#3a2a1a',lw:6,auto:true}),
+  w({n:'Wok',t:'melee',dyn:1,melee:true,dmg:70,rps:1,range:3.2,kb:14,block:.8,col:'#1f2024',lw:5,auto:false}),
+  w({n:'Noodle Lasso',t:'melee',dyn:1,melee:true,dmg:28,rps:1.4,range:6,kb:-12,col:'#f1d98a',lw:6,auto:false}),
+  w({n:'Chili Oil Flamethrower',t:'fun',dyn:1,ammo:'med',dmg:5,rps:18,mag:40,reload:3,sp:.05,rc:.3,range:20,burn:3,col:'#c8322a',lw:7}),
+  w({n:'Abacus Gatling',t:'ar',dyn:1,ammo:'med',dmg:14,rps:15,spin:1,mag:60,reload:3.4,sp:.03,rc:.5,range:130,col:'#6a4a2a',lw:12}),
+  w({n:'Mahjong Tile Thrower',t:'smg',dyn:1,ammo:'light',dmg:16,speed:70,grav:0,bounce:.7,bn:1,rps:8,mag:24,reload:2,sp:.015,rc:.7,life:1.6,sp2:'tile',col:'#2f7a4a',lw:9}),
+  w({n:'Sky Lantern Launcher',t:'ex',dyn:1,ammo:'rockets',dmg:60,splash:5,speed:16,grav:0,homing:1,rps:1,mag:3,reload:3,rc:1,life:6,auto:false,sp2:'lantern',col:'#ffb02a',lw:5}),
+  w({n:'Gong Hammer',t:'melee',dyn:1,melee:true,dmg:80,rps:.7,range:3.6,kb:10,stun:4,col:'#d8a82a',lw:4,auto:false}),
+  w({n:'Firecracker Belt',t:'ex',dyn:1,ammo:'rockets',dmg:8,splash:3,speed:26,grav:14,bounce:.3,fuse:.8,rps:1,mag:2,reload:2.6,rc:1.2,life:3,auto:false,pops:10,sp2:'cracker',col:'#d4342a',lw:6}),
+  w({n:'Fortune Cookie Launcher',t:'fun',dyn:1,ammo:'shells',dmg:30,speed:40,grav:5,rps:1.4,mag:4,reload:2.6,rc:1.5,life:3,auto:false,sp2:'cookie',col:'#e8b04a',lw:7}),
 ];
 export const ITEMS={
  bandage:{n:'Bandage',kind:'heal',time:2,hp:15,cap:75,col:'#f2f2f2',stack:15,give:5,lw:14,ic:'🩹'},
@@ -68,10 +82,6 @@ export const ITEMS={
  frost:{n:'Frost Grenade',kind:'throw',col:'#8fe9ff',stack:4,give:2,lw:2,ic:'❄️'},
  flare:{n:'Flare Gun',kind:'throw',col:'#ff6a3d',stack:4,give:2,lw:2,ic:'🧨'},
  shock:{n:'Shock Trap',kind:'place',col:'#ffe14a',stack:4,give:2,lw:1.6,ic:'⚡'},
- // v51 fungus gear
- shroompad:{n:'Bounce Shroom',kind:'place',col:'#d78bff',stack:4,give:2,lw:1.8,ic:'🍄'},
- sporenade:{n:'Spore Grenade',kind:'throw',col:'#9bff6a',stack:5,give:2,lw:2.2,ic:'🦠'},
- sporecloak:{n:'Spore Cloak',kind:'buff',buff:'sporecloak',time:1.2,col:'#7dffb0',stack:2,give:1,lw:1.1,ic:'🧫'},
 };
 // ---------------------------------------------------------------------------------------------
 // HERO BALANCE TABLE – every tunable number for Chill Guy and Jay lives here (see ABILITIES.md).
@@ -131,7 +141,7 @@ export const CHARS=[
       {n:'Stomp Shock',cd:10,d:'Stomp the ground. Enemies within 5 m take 16 damage and are knocked back.'},
       {n:'Rage',cd:16,d:'Roar for 5 seconds: your attacks deal 50% more damage.'}]},
 ];
-export const KILL_NAMES={'-38':'Spore Grenade','-37':'Zombie Blast','-36':'Zombie Spit','-35':'Zombie Bite','-34':'Fungal Contagion','-33':'Mycelium Mine','-32':'Spore Vent','-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};
+export const KILL_NAMES={'-44':'Jade Orb','-43':'Dragon Strike','-42':'Dragon Breath','-41':'Wraith Touch','-40':'Terracotta Arrow','-39':'Terracotta Blade','-38':'Spore Grenade','-37':'Zombie Blast','-36':'Zombie Spit','-35':'Zombie Bite','-34':'Fungal Contagion','-33':'Mycelium Mine','-32':'Spore Vent','-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};
 export const ACTIONS=[
  ['fwd','Move Forward','KeyW'],['back','Move Back','KeyS'],['left','Move Left','KeyA'],['right','Move Right','KeyD'],
  ['jump','Jump / Leave Bus','Space'],['sprint','Sprint','ShiftLeft'],['crouch','Crouch / Slide','KeyC'],

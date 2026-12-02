@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {makeGlider} from './glider.js';
 import {WEAPONS} from './data.js';
-import {REWARDS,TYPE_LABEL} from './season2.js';
+import {ALL_REWARDS,SEASON,TYPE_LABEL} from './season2.js';
 import * as W from './world.js';
 
 const TAU=Math.PI*2;
@@ -14,13 +14,15 @@ const $=id=>document.getElementById(id);
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 
 // reward id -> {key in cos.fx, what it is}
-export const FX_SLOT={frame_spore:'fr',hat_puffcap:'ht',land_ring:'ld',land_burst:'ld',gl_cloud:'gl',gl_mushroom:'gl',gl_roots:'gl',pk_root:'pk',pk_glow:'pk',el_burst:'el',el_bloom:'el',wp_blaster:'wb',wp_root:'wr'};
+export const FX_SLOT={frame_spore:'fr',hat_puffcap:'ht',land_ring:'ld',land_burst:'ld',gl_cloud:'gl',gl_mushroom:'gl',gl_roots:'gl',pk_root:'pk',pk_glow:'pk',el_burst:'el',el_bloom:'el',wp_blaster:'wb',wp_root:'wr',
+ // Season 3 (Time Rift)
+ frame_rift:'fr',hat_scholar:'ht',land_rift:'ld',land_ink:'ld',wa_flint:'wa',wa_jade:'wa',gl_kite:'gl',gl_dragon:'gl',gl_portal:'gl',pk_scroll:'pk',pk_rift:'pk',el_ink:'el',el_brush:'el'};
 // the locker shows these groups, in this order
 export const COS_GROUPS=[
  ['Nameplate','fr',['frame_spore']],['Hat','ht',['hat_puffcap']],['Backpack','pk',['pk_root','pk_glow']],['Glider','gl',['gl_cloud','gl_mushroom','gl_roots']],
  ['Landing effect','ld',['land_ring','land_burst']],['Elimination effect','el',['el_burst','el_bloom']],['Weapon finish','wb',['wp_blaster']],['Weapon finish','wr',['wp_root']]
 ];
-export const REWARD_BY_ID=Object.fromEntries(REWARDS.map(r=>[r.id,r]));
+export const REWARD_BY_ID=Object.fromEntries(ALL_REWARDS.map(r=>[r.id,r]));
 
 // ---------- Item Shop cosmetics (v39): bought with Swag Tokens, no level needed. id -> {slot,name,desc,price}
 export const SHOP_ITEMS={
@@ -58,7 +60,7 @@ for(const id in SHOP_ITEMS)FX_SLOT[id]=SHOP_ITEMS[id].slot;
 // name, description and how to get it, for any cosmetic id (Battle Pass ones come from the reward list)
 export function cosInfo(id){
  const s=SHOP_ITEMS[id];if(s)return{id,slot:s.slot,name:s.name,desc:s.desc,price:s.price,src:'shop'};
- const r=REWARD_BY_ID[id];if(r)return{id,slot:FX_SLOT[id],name:r.name,desc:r.desc,lvl:r.lvl,icon:r.icon,src:'bp'};
+ const r=REWARD_BY_ID[id];if(r)return{id,slot:FX_SLOT[id],name:r.name,desc:r.desc,lvl:r.lvl,icon:r.icon,src:'bp',legacy:r.season<SEASON.id?r.season:0};
  return null}
 // the bots wear some of it too, so a solo match shows it off
 export const BOT_FX=[['ht','hat_puffcap'],['pk','pk_root'],['pk','pk_glow'],['gl','gl_cloud'],['gl','gl_mushroom'],['gl','gl_roots'],['ld','land_ring'],['ld','land_burst'],['el','el_burst'],['el','el_bloom'],['fr','frame_spore'],['fr','np_gold'],['fr','np_neon'],['fr','np_ice'],['ht','hat_crown'],['ht','hat_party'],['ht','hat_tophat'],['pk','pk_wings'],['pk','pk_jet'],['pk','pk_cape'],['gl','gl_stripes'],['gl','gl_flame'],['gl','gl_stars'],['gl','gl_gold'],['gl','gl_legacy'],['ld','land_stars'],['ld','land_confetti'],['el','el_confetti'],['el','el_coins']];
@@ -128,6 +130,11 @@ export function makeHat(id){
   put(g,new THREE.TorusGeometry(.37,.03,4,10),gold,0,.01,0,Math.PI/2,0,0);
   for(let i=0;i<5;i++){const a=i/5*TAU,x=Math.cos(a)*.37,z=Math.sin(a)*.37;put(g,new THREE.ConeGeometry(.09,.26,4),gold,x,.31,z);put(g,sph(.045,5,3),GL(['#ff4a6a','#4ad0ff','#6aff8a','#ff4a6a','#4ad0ff'][i]),x,.46,z)}
   return g}
+ if(id==='hat_scholar'){const g=new THREE.Group();
+  put(g,cyl(.34,.4,.26,10),M('#15151c'),0,.14,0);put(g,cyl(.36,.36,.05,10),M('#2a2a36'),0,.02,0);
+  put(g,cyl(.3,.3,.02,10),M('#0e0e14'),0,.28,0);put(g,sph(.07,6,4),M('#3fd69a',{emissive:'#0a4a30'}),0,.34,0);
+  for(const s of[-1,1]){put(g,new THREE.BoxGeometry(.5,.045,.1),M('#15151c'),s*.5,.12,-.02,0,0,s*-.12);put(g,new THREE.BoxGeometry(.5,.03,.1),M('#c8a24a'),s*.5,.1,-.02,0,0,s*-.12)}
+  return g}
  return makePuffcap()}
 export function makePack(id){
  const g=new THREE.Group();
@@ -146,20 +153,33 @@ export function makePack(id){
   for(const s of[-1,1]){put(g,cyl(.1,.1,.55,8),M('#9aa4b8'),s*.14,0,0);put(g,cyl(.1,.1,.06,8),M('#d8322a'),s*.14,.2,0);put(g,cyl(.07,.1,.08,8),M('#4a4a54'),s*.14,-.3,0);
    put(g,new THREE.ConeGeometry(.07,.3,6),GL('#ffb02e'),s*.14,-.5,0,Math.PI,0,0);put(g,new THREE.ConeGeometry(.04,.2,6),GL('#fff2b0'),s*.14,-.45,0,Math.PI,0,0)}
   put(g,new THREE.BoxGeometry(.4,.1,.12),M('#4a4a54'),0,.1,-.03);return g}
+ if(id==='pk_scroll'){
+  put(g,cyl(.13,.13,.7,8),M('#7a3a14'),-.12,0,0,0,0,.08);put(g,cyl(.115,.115,.72,8),M('#e8d9a8'),.12,0,0,0,0,-.08);
+  for(const s of[-.12,.12])for(const y of[.35,-.35]){put(g,cyl(.15,.15,.05,8),M('#c8a24a'),s,y*(s<0?1:1),0)}
+  put(g,new THREE.BoxGeometry(.52,.08,.1),M('#b22a22'),0,.1,.1);put(g,new THREE.BoxGeometry(.52,.08,.1),M('#b22a22'),0,-.12,.1);
+  put(g,sph(.05,5,4),GL('#ffd23d'),0,.1,.16);return g}
+ if(id==='pk_rift'){
+  put(g,new THREE.BoxGeometry(.5,.62,.3),M('#1a1a2a'),0,0,0);
+  put(g,new THREE.TorusGeometry(.2,.035,6,16),GL('#7ff0ff'),0,.02,.17);put(g,new THREE.TorusGeometry(.13,.03,6,14),GL('#c58bff'),0,.02,.17);
+  put(g,sph(.08,6,5),GL('#ffffff',{transparent:true,opacity:.75}),0,.02,.17);
+  put(g,sph(.11,6,4),GL('#7ff0ff',{transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false}),0,.02,.2);return g}
  return makeRootPack()}
 // Item Shop and Battle Pass gliders are built by glider.js (one dome shape for every style)
 export function fungalGlider(id){return makeGlider(null,id)}
 
+const tail0=bb=>bb.max.z-.04;
 // ---------- weapon finishes: the Fungal Blaster and the Root Shooter get a new coat. `cos` is the owner's cosmetics.
 export function finishWeapon(model,w,cos){
  const wd=WEAPONS[w],f=fxOf(cos);if(!wd||!model)return model;
  if(known('wa',f.wa)){ // v39: one coat for every weapon
-  const P={wa_gold:['#ffcf3a',.85,'#5a3c00'],wa_frost:['#8fd8ff',.78,'#0c3a5a'],wa_neon:['#15152a',.8,'#00cfff']}[f.wa],tint=new THREE.Color(P[0]);
+  const P={wa_gold:['#ffcf3a',.85,'#5a3c00'],wa_frost:['#8fd8ff',.78,'#0c3a5a'],wa_neon:['#15152a',.8,'#00cfff'],wa_flint:['#8a6a3a',.82,'#2a1a00'],wa_jade:['#3fd69a',.8,'#0a5a3a']}[f.wa],tint=new THREE.Color(P[0]);
   model.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();o.material.color.lerp(tint,P[1]);if(o.material.emissive){o.material.emissive.set(P[2]);o.material.emissiveIntensity=f.wa==='wa_neon'?.9:.45}}});
   const bb=new THREE.Box3().setFromObject(model),tip=bb.min.z,len=Math.max(.3,bb.max.z-bb.min.z),c=bb.getCenter(new THREE.Vector3());
   const add=new THREE.Group();
   if(f.wa==='wa_neon'){for(const[y,col]of[[bb.max.y+.004,'#ff3ad0'],[bb.min.y-.004,'#00e5ff']])put(add,new THREE.BoxGeometry(.012,.012,len*.9),GL(col),c.x,y,c.z)}
   else if(f.wa==='wa_frost'){for(let i=0;i<4;i++)put(add,new THREE.ConeGeometry(.018,.07+.03*(i%2),4),GL('#e8f8ff'),c.x,bb.min.y-.02,tip+len*(.2+i*.2),Math.PI,0,0)}
+  else if(f.wa==='wa_flint'){for(let i=0;i<3;i++)put(add,cyl(.02,.02,.05,6),M('#d8b04a'),c.x,c.y,tip+len*(.2+i*.28),0,0,Math.PI/2).scale.set(1.8,1,1.8);put(add,sph(.03,5,3),M('#5a3a1a'),c.x,bb.max.y+.02,tail0(bb))}
+  else if(f.wa==='wa_jade'){for(let i=0;i<4;i++)put(add,sph(.022,5,3),GL(i%2?'#b8ffe0':'#3fd69a'),c.x,bb.max.y+.01,tip+len*(.2+i*.2));put(add,new THREE.TorusGeometry(Math.max(.05,Math.min(bb.max.y-bb.min.y,bb.max.x-bb.min.x)*.6),.01,4,10),GL('#b8ffe0'),c.x,c.y,tip+len*.5)}
   else{for(let i=0;i<3;i++)put(add,sph(.02,4,3),GL(['#ff4a6a','#4ad0ff','#6aff8a'][i]),c.x,bb.max.y+.01,tip+len*(.25+i*.25))}
   model.add(add);return model}
  const blaster=wd.n==='Fungal Blaster'&&known('wb',f.wb),root=wd.n==='Root Shooter'&&known('wr',f.wr);
@@ -204,6 +224,10 @@ export function drawNameplate(x,id){ // x: the 256x64 name-tag canvas context, n
   const g=x.createLinearGradient(0,4,0,36);g.addColorStop(0,'#e8f8ff');g.addColorStop(1,'#6ab8e8');x.fillStyle=g;x.strokeStyle='#ffffff';x.lineWidth=2;rr(x,22,4,212,28,6);x.fill();x.stroke();
   x.fillStyle='#cfeeff';for(let i=0;i<10;i++){const px=34+i*20.5,hh=6+(i%3)*4;x.beginPath();x.moveTo(px-5,31);x.lineTo(px,31+hh);x.lineTo(px+5,31);x.fill()}
   x.fillStyle='#ffffff';for(const[px,py]of[[34,12],[222,14],[60,28],[196,26]]){x.fillRect(px-1,py-4,2,8);x.fillRect(px-4,py-1,8,2)}
+ }else if(id==='frame_rift'){
+  const g=x.createLinearGradient(0,4,0,36);g.addColorStop(0,'#2fae82');g.addColorStop(1,'#124a3a');x.fillStyle=g;x.strokeStyle='#d8f6c8';x.lineWidth=2;rr(x,22,4,212,32,6);x.fill();x.stroke();
+  x.strokeStyle='#7ff0ff';x.shadowColor='#7ff0ff';x.shadowBlur=8;x.lineWidth=2;x.beginPath();x.moveTo(150,4);x.lineTo(142,14);x.lineTo(156,20);x.lineTo(146,36);x.stroke();x.shadowBlur=0;
+  x.fillStyle='#ffd23d';for(const px of[30,226]){x.fillRect(px-3,17,6,6)}
  }else{
   const g=x.createLinearGradient(0,4,0,34);g.addColorStop(0,'rgba(120,170,60,.85)');g.addColorStop(1,'rgba(50,90,40,.85)');
   x.fillStyle=g;x.strokeStyle='rgba(190,255,140,.9)';x.lineWidth=2;rr(x,22,4,212,32,10);x.fill();x.stroke();
@@ -217,7 +241,7 @@ export const cosGameMethods={
   const s=e.spr,f=fxOf(e.cos);if(!s)return;
   s.cosG=null;
   if(known('ht',f.ht)){const hat=makeHat(f.ht);hat.position.y=1.74;hat.scale.setScalar(.95);s.pivot.add(hat);s.cosHat=hat}
-  if(known('pk',f.pk)){const p=f.pk==='pk_glow'?makeGlowPack():makePack(f.pk);p.visible=false;s.pivot.add(p);s.cosPack=p;s.cosPackGlow=f.pk==='pk_glow';s.cosPackId=f.pk}
+  if(known('pk',f.pk)){const p=f.pk==='pk_glow'?makeGlowPack():makePack(f.pk);p.visible=false;s.pivot.add(p);s.cosPack=p;s.cosPackGlow=f.pk==='pk_glow'?1:f.pk==='pk_rift'?2:0;s.cosPackId=f.pk}
   s.cosG=!!(s.cosHat||s.cosPack)||known('gl',f.gl)
  },
  // every frame for a visible sprite: the pack hangs on the back, so it shows from behind and the side and hides from the front
@@ -227,7 +251,7 @@ export const cosGameMethods={
    if(view==='front')p.visible=false;
    else{p.visible=true;if(view==='back')p.position.set(0,.98,.2);else p.position.set(-.34,.98,.02)}
    if(s.cosPackId==='pk_jet'&&p.visible&&e.alive){s.cosT=(s.cosT||0)-dt;if(s.cosT<=0){s.cosT=.07;const P=e.rpos;this.fx.emit(P.x+(Math.random()-.5)*.3,P.y+.85,P.z+(Math.random()-.5)*.3,(Math.random()-.5)*.3,-.6,(Math.random()-.5)*.3,Math.random()<.5?'#ffb02e':'#ff6a1a',.4,0,.16,0,0,.8)}}
-   if(s.cosPackGlow&&p.visible&&e.alive){s.cosT=(s.cosT||0)-dt;if(s.cosT<=0){s.cosT=.35;const P=e.rpos;this.fx.emit(P.x+(Math.random()-.5)*.5,P.y+1.5+Math.random()*.4,P.z+(Math.random()-.5)*.5,(Math.random()-.5)*.3,.4+Math.random()*.4,(Math.random()-.5)*.3,Math.random()<.5?'#b6ff6a':'#c9a8ff',1.2,-.05,.12,.4,0,.5)}}
+   if(s.cosPackGlow&&p.visible&&e.alive){s.cosT=(s.cosT||0)-dt;if(s.cosT<=0){s.cosT=.35;const P=e.rpos;this.fx.emit(P.x+(Math.random()-.5)*.5,P.y+1.5+Math.random()*.4,P.z+(Math.random()-.5)*.5,(Math.random()-.5)*.3,.4+Math.random()*.4,(Math.random()-.5)*.3,Math.random()<.5?(s.cosPackGlow===2?'#7ff0ff':'#b6ff6a'):(s.cosPackGlow===2?'#c58bff':'#c9a8ff'),1.2,-.05,.12,.4,0,.5)}}
   }
   if(e.drop==='glide'&&e.alive){ // cloud and root gliders shed a few spores while you glide
    const gl=fxOf(e.cos).gl;if(gl){s.cosT2=(s.cosT2||0)-dt;if(s.cosT2<=0){s.cosT2=.08;const P=e.rpos,r=Math.random;
@@ -236,6 +260,9 @@ export const cosGameMethods={
     else if(gl==='gl_roots')this.fx.emit(P.x+(r()-.5)*4,P.y+3.2+r()*.6,P.z+(r()-.5)*4,0,-1.2,0,'#8aff6a',1.2,.2,.12,.4,0,.6);
     else if(gl==='gl_flame')this.fx.emit(P.x+(r()-.5)*4,P.y+3.1+r()*.5,P.z+(r()-.5)*4,0,-.8,0,r()<.5?'#ffb02e':'#ff5a14',.9,0,.14,0,0,.8);
     else if(gl==='gl_stars')this.fx.emit(P.x+(r()-.5)*4,P.y+3+r()*.8,P.z+(r()-.5)*4,0,-.9,0,r()<.5?'#ffe27a':'#ffffff',1,0,.12,0,0,.9);
+    else if(gl==='gl_kite')this.fx.emit(P.x+(r()-.5)*4,P.y+3+r()*.6,P.z+(r()-.5)*4,0,-.7,0,r()<.5?'#ff6a3a':'#ffd23d',1.1,-.05,.14,.3,0,.7);
+    else if(gl==='gl_dragon')this.fx.emit(P.x+(r()-.5)*4,P.y+3+r()*.8,P.z+(r()-.5)*4,0,-.8,0,r()<.5?'#ffd23d':'#ff3a2a',1,0,.13,.3,0,.8);
+    else if(gl==='gl_portal')this.fx.emit(P.x+(r()-.5)*4,P.y+3.1+r()*.6,P.z+(r()-.5)*4,(r()-.5)*.6,-.6,(r()-.5)*.6,r()<.5?'#7ff0ff':'#c58bff',1,0,.12,.4,0,.9);
     else if(gl==='gl_gold')this.fx.emit(P.x+(r()-.5)*4,P.y+3+r()*.8,P.z+(r()-.5)*4,0,-.5,0,'#ffe27a',1.1,0,.1,0,0,.9)}}}
  },
  // every frame: landing effects (any player, any machine) and the mushrooms that sprout and fade
@@ -275,6 +302,13 @@ export const cosGameMethods={
    for(let i=0;i<14;i++)fx.puff(P.x,P.y+.2,P.z,Math.cos(i*.45)*4,.3,Math.sin(i*.45)*4,'#dfe8f4',.7,.5,1.6,.5,0,1.8)
   }else if(id==='land_confetti'){
    const cs=['#ff4a6a','#ffd23d','#4adf7a','#4a9aff','#c05aff'];for(let i=0;i<5;i++)fx.burst(P.x,P.y+.4,P.z,9,6,cs[i],1.1,7,.9)
+  }else if(id==='land_rift'){
+   fx.ring(P,2.2*big,'#7ff0ff',.5);fx.ring(P,3.6*big,'#c58bff',.7);fx.ring(P,5*big,'#ffffff',.9);
+   for(let i=0;i<18;i++){const a=i/18*TAU,s=2.6*big;fx.emit(P.x,P.y+.2,P.z,Math.cos(a)*s,1+Math.random()*1.4,Math.sin(a)*s,i%2?'#7ff0ff':'#c58bff',.8,-.2,.16,.3,.6,.8)}
+  }else if(id==='land_ink'){
+   for(let i=0;i<16;i++){const a=i/16*TAU,s=(2+Math.random()*2)*big;fx.puff(P.x,P.y+.15,P.z,Math.cos(a)*s,.2+Math.random()*.4,Math.sin(a)*s,Math.random()<.7?'#15151c':'#4a4a5a',.9,.5,1.5,.6,0,1.2)}
+   fx.ring(P,3*big,'#2a2a34',.7);
+   for(let i=0;i<5;i++){const a=i/5*TAU+Math.random(),r=1.2*big;const px=P.x+Math.cos(a)*r,pz=P.z+Math.sin(a)*r,gy=W.H(px,pz);fx.burst(px,gy+.5,pz,4,1.2,'#5ac86a',1.2,2)}
   }else if(id==='land_burst'){
    this.sprout(P.x,P.y,P.z,7,1.7*big,{life:3.2});
    for(let i=0;i<10;i++)fx.puff(P.x,P.y+.2,P.z,(Math.random()-.5)*3,.4+Math.random()*.9,(Math.random()-.5)*3,Math.random()<.5?'#c9a8ff':'#a8ff7a',.9,.7,1.4,.5,-.05,1.4)}
@@ -294,6 +328,12 @@ export const cosGameMethods={
    fx.burst(P.x,P.y+.8,P.z,30,5,'#ff8ad0',1,1);fx.ring(P,2.6,'#ffb0e0',.6);
    for(let i=0;i<8;i++)fx.puff(P.x,P.y+.6,P.z,(Math.random()-.5)*2.4,.6+Math.random(),(Math.random()-.5)*2.4,Math.random()<.5?'#ffb0e0':'#d8a8ff',1.4,.9,1.4,.5,-.05,1.2);
    this.audio.play('chest',P,.6);
+  }else if(id==='el_ink'){
+   for(let i=0;i<30;i++){const a=Math.random()*TAU,s=2+Math.random()*4;fx.puff(P.x,P.y+1,P.z,Math.cos(a)*s,.8+Math.random()*2.2,Math.sin(a)*s,Math.random()<.75?'#15151c':'#4a4a5a',1.3,.9,1.3,.6,-.1,1.2)}
+   fx.burst(P.x,P.y+1,P.z,24,6,'#0a0a10',1,2);fx.ring(P,3.4,'#2a2a34',.6);this.audio.play('pod',P,.7);
+  }else if(id==='el_brush'){
+   for(let k=0;k<3;k++)for(let h=0;h<=2.4;h+=.12){const a=k*2.1+h*1.4;fx.emit(P.x+Math.cos(a)*(.3+h*.25),P.y+.2+h*.9,P.z+Math.sin(a)*(.3+h*.25),0,0,0,k===1?'#d8322a':'#15151c',2.4,0,.28,0,0,1)}
+   fx.ring(P,2.6,'#d8322a',.7);fx.burst(P.x,P.y+.8,P.z,18,3,'#d8322a',1.1,1);this.audio.play('chest',P,.7);
   }else if(id==='el_confetti'){
    const cs=['#ff4a6a','#ffd23d','#4adf7a','#4a9aff','#c05aff'];for(let i=0;i<5;i++)fx.burst(P.x,P.y+1,P.z,12,7,cs[i],1.3,6);fx.ring(P,2.8,'#ffffff',.45);this.audio.play('chest',P,.6);
   }else if(id==='el_coins'){
@@ -312,6 +352,18 @@ export const cosGameMethods={
   const dt=this.t-(em.lastT===undefined?this.t:em.lastT);em.lastT=this.t;em.fxT=(em.fxT||0)-dt;
   if(em.fxT>0)return;
   if(d.kind==='sdance'){em.fxT=.09;fx.emit(P.x+(r()-.5)*1.2,P.y+.3+r()*1.6,P.z+(r()-.5)*1.2,(r()-.5)*.6,.5+r()*.6,(r()-.5)*.6,r()<.5?'#b6ff6a':r()<.5?'#c9a8ff':'#7ff0ff',1,-.1,.2,.4,0,.7)}
+  else if(d.kind==='gong'){
+   const st=t<2?0:t<2.6?1:2;
+   if(em.stage!==st){em.stage=st;if(st===1){this.audio.play('bell',P,1)}else if(st===2){fx.ring(P,3,'#ffd23d',.9);fx.ring(P,5,'#7ff0ff',1.3);fx.ring(P,7.5,'#c58bff',1.7);fx.burst(P.x,P.y+1.2,P.z,34,6,'#ffd23d',1,1)}}
+   if(st===2){em.fxT=.1;const a=r()*TAU;fx.emit(P.x+Math.cos(a)*1.2,P.y+.4+r()*1.8,P.z+Math.sin(a)*1.2,Math.cos(a)*.8,.2,Math.sin(a)*.8,r()<.5?'#ffd23d':'#fff6c8',.9,0,.15,.3,0,.8)}
+   else if(st===0){em.fxT=.12;fx.emit(P.x+(r()-.5),P.y+.4+r(),P.z+(r()-.5),0,.5,0,'#ff6a3a',.8,0,.12,.3,0,.6)}
+  }
+  else if(d.kind==='drum'){
+   const st=t<3?0:t<7?1:t<11?2:3;
+   if(em.stage!==st){em.stage=st;if(st===3){fx.burst(P.x,P.y+1.2,P.z,60,9,'#ffd23d',1,2);fx.burst(P.x,P.y+1.2,P.z,30,7,'#e0322a',1,2);fx.ring(P,5,'#ffd23d',.9);fx.ring(P,8,'#e0322a',1.4);this.audio.play('shock',P,1)}else if(st===2){this.audio.play('bell',P,.9)}}
+   const beat=Math.floor(t*(st===0?2:st===1?3:4));if(em.beat!==beat&&st<3){em.beat=beat;fx.ring(P,1.6+st*.7,st===2?'#ffd23d':'#e0322a',.4);this.audio.play('pick',P,.4)}
+   em.fxT=.08;if(st>=1)fx.emit(P.x+(r()-.5)*1.6,P.y+.2+r()*1.8,P.z+(r()-.5)*1.6,(r()-.5)*.5,.5+r()*.6,(r()-.5)*.5,r()<.5?'#ffd23d':'#ff6a3a',.9,-.1,.16,.3,0,.7)
+  }
   else if(d.kind==='rise'){
    const st=t<3?0:t<7?1:t<11?2:3;
    if(em.stage!==st){em.stage=st;
@@ -331,6 +383,14 @@ if(d.kind==='spin'){R.rz=t*9;R.py=Math.abs(Math.sin(t*3))*.18}
  else if(d.kind==='joy'){const p=t%1.1;R.py=p<.6?Math.sin(p/.6*Math.PI)*1.1:0;R.sy=p<.6?1.08:1-.18*Math.sin((p-.6)/.5*Math.PI);R.sx=2-R.sy;R.rz=Math.sin(t*4)*.1}
  else if(d.kind==='shake'){R.px=Math.sin(t*26)*.12;R.rz=Math.sin(t*22)*.16;R.sx=1+Math.sin(t*13)*.05}
  else if(d.kind==='sdance'){R.py=Math.abs(Math.sin(t*6))*.45;R.rz=Math.sin(t*6)*.2;R.px=Math.sin(t*3)*.25;R.sx=1+Math.sin(t*12)*.04}
+ else if(d.kind==='gong'){
+  if(t<2){const k=t/2;R.rz=-.18*k;R.px=-.2*k;R.sy=1+.08*k}
+  else if(t<2.6){const k=(t-2)/.6;R.rz=-.18+.5*Math.sin(k*Math.PI*.9);R.px=-.2+.6*Math.sin(k*Math.PI*.9);R.py=.1*Math.sin(k*Math.PI)}
+  else{R.rz=Math.sin((t-2.6)*5)*.05*Math.max(0,1-(t-2.6)/5);R.px=.1}}
+ else if(d.kind==='drum'){
+  const f=t<3?2:t<7?3:t<11?4:6,b=Math.abs(Math.sin(t*f*Math.PI));
+  if(t<11){R.py=b*(t<3?.1:.18);R.rz=Math.sin(t*f*Math.PI)*.06*(t<3?1:1.6);R.sy=1-.06*(1-b)}
+  else{const k=Math.min(1,(t-11)/.5);R.py=Math.abs(Math.sin(t*14))*.5*k;R.rz=Math.sin(t*10)*.18*k;R.sx=1+.08*Math.sin(t*20)*k}}
  else if(d.kind==='rise'){
   if(t<3){const k=Math.min(1,t/.6);R.sy=1-.2*k;R.sx=1+.1*k;R.rz=Math.sin(t*14)*.03}
   else if(t<7){const k=Math.min(1,(t-3)/3);R.py=k*.85;R.sy=.8+.2*k;R.sx=1.1-.1*k;R.rz=Math.sin(t*3)*.06}

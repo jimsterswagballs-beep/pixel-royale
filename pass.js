@@ -1,39 +1,53 @@
 // Season 2 menus: the Battle Pass screen, XP and claiming, skin and trail equipping, the first-join summary
 // and the cycling banner in the lobby. App methods (mixed into App in main.js).
-import {SEASON,BP_LEVELS,xpFor,xpTotal,levelOf,REWARDS,SKINS,TRAILS,TYPE_LABEL,SLIDES} from './season2.js';
+import {SEASON,BP_LEVELS,xpFor,xpTotal,levelOf,REWARDS,REWARDS_S2,ALL_REWARDS,SKINS,TRAILS,TYPE_LABEL,SLIDES} from './season2.js';
+import {CHARS} from './data.js';
 import {IMG} from './shared.js';
 import {FX_SLOT,SHOP_ITEMS} from './cosmetics.js';
 import {pvSpan} from './previews.js';
-import imgPass from './s2_pass.png';
-import imgSkins from './s2_skins.png';
-import imgCorrupt from './s2_corrupt.png';
 
 const $=id=>document.getElementById(id);
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
-const SLIDE_IMG={pass:imgPass,skins:imgSkins,corrupt:imgCorrupt};
+const SLIDE_IMG={};
+const lantern=(c1,c2,s)=>`<svg viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><rect x="18" y="1" width="4" height="6" fill="${c2}"/><ellipse cx="20" cy="21" rx="14" ry="13" fill="${c1}"/><path d="M12 10q-4 11 0 22M20 8v26M28 10q4 11 0 22" stroke="${c2}" stroke-width="1.6" fill="none" opacity=".7"/><rect x="13" y="6" width="14" height="3" fill="${c2}"/><rect x="13" y="33" width="14" height="3" fill="${c2}"/><path d="M18 36v4M22 36v4" stroke="${c1}" stroke-width="1.5"/></svg>`;
 const mush=(c1,c2,s)=>`<svg viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><path d="M4 22C4 11 12 4 20 4s16 7 16 18z" fill="${c1}"/><circle cx="13" cy="14" r="3" fill="#fff" opacity=".55"/><circle cx="25" cy="11" r="2.2" fill="#fff" opacity=".55"/><circle cx="27" cy="18" r="2.6" fill="#fff" opacity=".5"/><rect x="15" y="21" width="10" height="14" rx="4" fill="${c2}"/></svg>`;
 
 export const passMethods={
  // ---------- saving: add the Season 2 fields to a profile, and repair them if they are damaged
  s2Migrate(){
   const P=this.profile;
+  // v57 (Season 3): a profile from an older season keeps everything it owns, but its XP and level start again.
+  const had=P.bp&&typeof P.bp==='object';
+  P.ownedPass=[...new Set((Array.isArray(P.ownedPass)?P.ownedPass:[]).map(String))];
+  const oldSeason=had?(+P.bp.season||2):SEASON.id;
+  if(had&&oldSeason<SEASON.id){
+   // everything claimed in the old track is turned into owned ids first, then the track is reset
+   const claimed=(Array.isArray(P.bp.claimed)?P.bp.claimed:[]).map(Number);
+   for(const r of ALL_REWARDS)if(r.season===oldSeason&&claimed.includes(r.lvl)&&!P.ownedPass.includes(r.id))P.ownedPass.push(r.id);
+   P.bp={xp:0,claimed:[],season:SEASON.id};
+  }
   if(!P.bp||typeof P.bp!=='object')P.bp={xp:0,claimed:[]};
+  P.bp.season=SEASON.id;
   P.bp.xp=Math.min(xpTotal(BP_LEVELS),Math.max(0,Math.floor(+P.bp.xp||0)));
   P.bp.claimed=[...new Set((Array.isArray(P.bp.claimed)?P.bp.claimed:[]).map(Number).filter(n=>n>=1&&n<=BP_LEVELS))];
   P.ownedSkins=(Array.isArray(P.ownedSkins)?P.ownedSkins:[]).filter(id=>SKINS[id]);
   P.ownedTrails=(Array.isArray(P.ownedTrails)?P.ownedTrails:[]).filter(id=>TRAILS[id]);
-  // anything claimed is owned (this also repairs a profile whose lists were lost)
-  for(const r of REWARDS)if(P.bp.claimed.includes(r.lvl)){
+  // anything claimed this season is owned (this also repairs a profile whose lists were lost)
+  for(const r of REWARDS)if(P.bp.claimed.includes(r.lvl)&&!P.ownedPass.includes(r.id))P.ownedPass.push(r.id);
+  // owned Battle Pass ids (this season's and older seasons') also fill the skin, trail and emote lists
+  for(const r of ALL_REWARDS)if(P.ownedPass.includes(r.id)){
    if(r.type==='skin'&&!P.ownedSkins.includes(r.skin))P.ownedSkins.push(r.skin);
    if(r.type==='trail'&&!P.ownedTrails.includes(r.id))P.ownedTrails.push(r.id);
    if(r.type==='emote'&&!(P.ownedEmotes||(P.ownedEmotes=[])).includes(r.id))P.ownedEmotes.push(r.id)}
-  // v38: equipped Battle Pass cosmetics (hat, backpack, glider, effects, finishes, nameplate) must be claimed and sit in the right slot
+  P.ownedPass=P.ownedPass.filter(id=>ALL_REWARDS.some(r=>r.id===id));
+  // v38: equipped Battle Pass cosmetics (hat, backpack, glider, effects, finishes, nameplate) must be owned and sit in the right slot
   P.eq=(P.eq&&typeof P.eq==='object')?P.eq:{};
   P.ownedCos=(Array.isArray(P.ownedCos)?P.ownedCos:[]).filter(id=>SHOP_ITEMS[id]);   // v39: things bought in the Item Shop
-  for(const k of Object.keys(P.eq)){const id=P.eq[k],r=REWARDS.find(x=>x.id===id);const ok=FX_SLOT[id]===k&&((r&&P.bp.claimed.includes(r.lvl))||(SHOP_ITEMS[id]&&P.ownedCos.includes(id)));if(!ok)delete P.eq[k]}
+  for(const k of Object.keys(P.eq)){const id=P.eq[k];const ok=FX_SLOT[id]===k&&(P.ownedPass.includes(id)||(SHOP_ITEMS[id]&&P.ownedCos.includes(id)));if(!ok)delete P.eq[k]}
   P.skin=(P.skin&&typeof P.skin==='object')?P.skin:{};
   for(const c of Object.keys(P.skin)){const s=SKINS[P.skin[c]];if(!s||s.char!==c||!P.ownedSkins.includes(s.id))delete P.skin[c]}
   if(P.trail&&/^(bp|sh):/.test(String(P.trail))&&!P.ownedTrails.includes(P.trail))P.trail='';
+  // the season summary shows once per season
   P.s2seen=+P.s2seen||0;
  },
  bpInfo(){return levelOf(this.profile.bp.xp)},
@@ -53,6 +67,7 @@ export const passMethods={
   const P=this.profile,r=REWARDS.find(x=>x.lvl===lvl);
   if(!r||!r.live||P.bp.claimed.includes(lvl)||this.bpInfo().lvl<lvl)return false;
   P.bp.claimed.push(lvl);
+  if(!P.ownedPass.includes(r.id))P.ownedPass.push(r.id);
   if(r.type==='skin'&&!P.ownedSkins.includes(r.skin))P.ownedSkins.push(r.skin);
   if(r.type==='trail'&&!P.ownedTrails.includes(r.id))P.ownedTrails.push(r.id);
   if(r.type==='emote'&&!P.ownedEmotes.includes(r.id))P.ownedEmotes.push(r.id);
@@ -75,7 +90,7 @@ export const passMethods={
   const p=$('pass');
   p.innerHTML=`<div class="pg bp"><div class="pg-head"><h2>Battle Pass</h2><div id="bpBack"></div></div>
   <div class="bp-hero">
-   <div class="bp-deco">${mush('#b46bff','#e9d9ff',54)}${mush('#8cff6a','#e6ffd2',38)}${mush('#ff9a3c','#ffe9c8',46)}</div>
+   <div class="bp-deco">${lantern('#e0322a','#ffd23d',54)}${lantern('#7ff0ff','#1a6a8a',38)}${lantern('#c58bff','#ffe9c8',46)}</div>
    <div class="bp-title"><small>${SEASON.short} &middot; Free</small><b>${SEASON.name}</b></div>
    <div class="bp-lvl"><small>Level</small><b id="bpLvl">0</b></div>
    <div class="bp-xp"><div class="bp-xpt"><span id="bpXpT"></span><span id="bpXpN"></span></div><div class="bp-bar"><i id="bpBar"></i></div><small id="bpXpS"></small></div>
@@ -126,7 +141,7 @@ export const passMethods={
   else if(!reached)act=`<div class="bp-note">Reach level ${r.lvl} · ${xpTotal(r.lvl)-I.xp} XP to go</div>`;
   else if(!r.live)act=`<div class="bp-note">Reached. It can be claimed once this reward is released.</div>`;
   else act=`<button class="btn play sm" data-act="claim">Claim</button>`;
-  const who=r.type==='skin'?` for ${SKINS[r.skin].char==='jay'?'Jay':'Zach'}`:'';
+  const who=r.type==='skin'?` for ${(CHARS.find(c=>c.id===SKINS[r.skin].char)||{name:'a hero'}).name}`:'';
   el.className='bp-prev'+(r.big?' big':'');
   el.innerHTML=`<div class="bp-stage">${this.rewardPic(r,true)}</div><div class="bp-info"><small>Level ${r.lvl} · ${TYPE_LABEL[r.type]}${who}</small><b>${r.name}</b><p>${r.desc}</p>${act}</div>`;
   const b=el.querySelector('[data-act]');
@@ -144,15 +159,20 @@ export const passMethods={
  // ---------- the locker: skins under the character picker, battle pass trails with the colour trails
  skinPicker(){
   const P=this.profile,ch=P.char,wrap=document.createElement('div');
-  const list=Object.values(SKINS).filter(s=>s.char===ch);
+  // Season 2 skins nobody owns are hidden (they can no longer be earned); owned ones stay
+  const list=Object.values(SKINS).filter(s=>s.char===ch&&(!s.legacy||P.ownedSkins.includes(s.id)));
   if(!list.length)return wrap;
   wrap.appendChild(h(`<div class="k lk-sub">Skins</div>`));
   const box=h(`<div class="tiles"></div>`);
   box.appendChild(this.mkTile({rc:'#9aa6c8',pic:`<img src="${IMG[ch].front}" alt="">`,label:'Default',sel:!P.skin[ch],fn:()=>{this.equipSkin(ch,'');this.enter_locker()}}));
   for(const s of list){
    const owned=P.ownedSkins.includes(s.id);
-   const t=this.mkTile({rc:'#8cff6a',pic:`<img src="${IMG[s.id].front}" alt="">`,label:s.name+(owned?'':' &#128274;'),sel:P.skin[ch]===s.id,fn:()=>{
-    if(!owned){this.toast('Unlock it in the Battle Pass (level '+s.lvl+')');this.sfx('empty');return}
+   const how=s.price?'&#9670; '+s.price:'Lv '+s.lvl;
+   const t=this.mkTile({rc:s.price?'#ffd23d':'#8cff6a',pic:`<img src="${IMG[s.id].front}" alt="">`,label:s.name+(owned?'':`<small class="tl">&#128274; ${how}</small>`),sel:P.skin[ch]===s.id,fn:()=>{
+    if(!owned){
+     if(s.price){this.shopFocus='skin:'+s.id;this.toast('Opening the Item Shop: '+s.name+' costs '+s.price+' tokens');this.sfx('empty');this.go('shop')}
+     else{this.toast('Unlock it in the Battle Pass (level '+s.lvl+')');this.sfx('empty')}
+     return}
     this.equipSkin(ch,s.id);this.enter_locker()}});
    if(!owned)t.classList.add('locked');
    box.appendChild(t)}
@@ -161,7 +181,7 @@ export const passMethods={
  trailTiles(box){
   const P=this.profile;
   for(const t of Object.values(TRAILS)){
-   const owned=P.ownedTrails.includes(t.id);
+   const owned=P.ownedTrails.includes(t.id);if(t.legacy&&!owned)continue;
    const tile=this.mkTile({rc:'#8cff6a',pic:`<span class="bp-trl sm" style="--c1:${t.c1};--c2:${t.c2}"><i></i><i></i><i></i><i></i></span>`,label:t.name+(owned?'':' &#128274;'),sel:P.trail===t.id,fn:()=>{
     if(!owned){this.toast('Unlock it in the Battle Pass (level '+t.lvl+')');this.sfx('empty');return}
     this.equipTrail(t.id);this.enter_locker()}});
@@ -175,10 +195,10 @@ export const passMethods={
   if($('s2sum'))return;
   const P=this.profile;P.s2seen=SEASON.id;this.saveProfile();
   const rows=SLIDES.map(s=>`<li class="${s.live?'live':'soon'}"><span class="s2-ic">${s.icon}</span><div><b>${s.title}</b><small>${s.text}</small></div><i>${s.live?'NEW':'COMING SOON'}</i></li>`).join('');
-  const ov=h(`<div class="s2-ov" id="s2sum"><div class="s2-card" role="dialog" aria-label="Season 2 summary">
-   <div class="s2-top"><div class="s2-deco">${mush('#b46bff','#e9d9ff',64)}${mush('#8cff6a','#e6ffd2',44)}${mush('#ff9a3c','#ffe9c8',54)}</div><small>Welcome to</small><h2>${SEASON.short}: ${SEASON.name}</h2></div>
-   <p class="s2-p">A strange fungus has started spreading across the island. Here is what is new:</p>
-   <div class="s2-shots"><img src="${imgPass}" alt="The Battle Pass"><img src="${imgSkins}" alt="A fungus skin in the lobby"><img src="${imgCorrupt}" alt="Old Keep, overgrown by the fungus"></div>
+  const ov=h(`<div class="s2-ov" id="s2sum"><div class="s2-card" role="dialog" aria-label="Season 3 summary">
+   <div class="s2-top"><div class="s2-deco">${lantern('#e0322a','#ffd23d',64)}${lantern('#7ff0ff','#1a6a8a',44)}${lantern('#c58bff','#ffe9c8',54)}</div><small>Welcome to</small><h2>${SEASON.short}: ${SEASON.name}</h2></div>
+   <p class="s2-p">${SEASON.intro}</p>
+   <div class="s2-shots"><img src="${IMG.zach_ancient.front}" alt="Ancient Zach"><img src="${IMG.friday_jay.front}" alt="Friday Jay"><img src="${IMG.coolguy15_coolgirl.front}" alt="Coolgirl"></div>
    <ul class="s2-list">${rows}</ul>
    <div class="s2-btns"><button class="btn sec sm" id="s2Go">See the Battle Pass</button><button class="btn play sm" id="s2Ok">Continue</button></div></div></div>`);
   $('ui').appendChild(ov);

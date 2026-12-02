@@ -37,7 +37,7 @@ export const netMethods={
     const dx=m.o[0]-e.pos.x,dz=m.o[2]-e.pos.z;let o=m.o;if(dx*dx+dz*dz>25||Math.abs(m.o[1]-e.pos.y)>5)o=[e.pos.x,e.pos.y+1.65,e.pos.z];
     if(this.t-(e.lastFireT||0)<.4/Math.max(1,wd.rps*1.6))return;e.lastFireT=this.t;e.shootT=.12;
     this.hostFire(e,o,m.d.slice(0,wd.pellets*3),wd,m.w);break}
-   case'melee':{const wd=wstat(Math.floor(m.w/10),m.w%10);if(!wd||!wd.melee)return;this.revealHost(e);this.hostMelee(e,wd,m.y,m.p,e.pos.x,e.pos.y+1.5,e.pos.z,m.w);break}
+   case'melee':{const wd=wstat(Math.floor(m.w/10),m.w%10);if(!wd||!wd.melee)return;this.meleeFromNet(e,wd,m);break}
    case'build':{this.structHostBuild(e,m);break}
    case'pick':{const l=this.loot.get(m.id);if(l)this.hostPick(e,l);break}
    case'drop':{if(m.item&&Math.hypot(m.x-e.pos.x,m.z-e.pos.z)<5)this.spawnLoot(m.item,m.x,m.z,m.y);break}

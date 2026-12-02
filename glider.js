@@ -17,7 +17,10 @@ const STYLE={
  gl_stars:{panels:()=>['#16204a','#1c2a5e']},
  gl_flame:{panels:()=>['#d02a00','#ff9a1a','#ffd23d','#ff7a1a']},
  gl_gold:{panels:()=>['#ffcf3a','#d8a01e']},
- gl_legacy:{panels:()=>['#d8372e','#f4ead2']}
+ gl_legacy:{panels:()=>['#d8372e','#f4ead2']},
+ gl_kite:{panels:()=>['#d8322a','#ffd23d','#d8322a','#b01e18']},
+ gl_dragon:{panels:()=>['#d8322a','#ffd23d','#d8322a','#ffd23d','#b01e18','#ffd23d','#d8322a','#ffd23d']},
+ gl_portal:{panels:()=>['#2a1a5a','#5a2aa8','#1a3a7a','#7a3fd0']}
 };
 
 // a dome of PANELS coloured sectors as ONE geometry. Columns run round the dome; the apex is at the top, the rim at y=0.
@@ -61,6 +64,17 @@ export function makeGlider(col,id){
   for(let i=0;i<14;i++){const th=.25+(i*37%100)/100*.95,ph=i*2.399;deco(th,ph,new THREE.OctahedronGeometry(.13),mat('#ffe27a','#ffd23d'))}
  }else if(id==='gl_flame'){
   for(let i=0;i<10;i++){const ph=i/10*6.283+.15;const f=new THREE.Mesh(new THREE.ConeGeometry(.2,.7,5),mat(i%2?'#ffd23d':'#ff7a1a','#ff9a00'));const[x,,z]=onDome(Math.PI/2,ph,1.02);f.position.set(x,.25,z);f.rotation.z=0;f.rotation.x=0;f.userData.flame=true;canopy.add(f)}
+ }else if(id==='gl_kite'){
+  for(let i=0;i<8;i++){const ph=i/8*6.283+.2;const t=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.9,5),mat('#ffd23d'));t.position.set(Math.cos(ph)*GLIDER_R,-.45,Math.sin(ph)*GLIDER_R);canopy.add(t);const l=new THREE.Mesh(new THREE.SphereGeometry(.17,6,5),mat('#ff6a3a','#ff8a2a'));l.position.set(Math.cos(ph)*GLIDER_R,-.95,Math.sin(ph)*GLIDER_R);l.scale.set(1,1.3,1);canopy.add(l)}
+  for(let i=0;i<5;i++)deco(.3+i*.2,i*1.3,new THREE.BoxGeometry(.26,.26,.05),mat('#ffd23d','#a87a00'));
+ }else if(id==='gl_dragon'){
+  for(let i=0;i<8;i++){const ph=i/8*6.283;const sc=new THREE.Mesh(new THREE.SphereGeometry(.2,6,5),mat('#ffd23d','#8a6000'));const[x,y,z]=onDome(.55+(i%2)*.4,ph,1.02);sc.position.set(x,y,z);canopy.add(sc)}
+  const hd=new THREE.Mesh(new THREE.BoxGeometry(.7,.4,.9),mat('#d8322a'));hd.position.set(0,GLIDER_R*DOME_Y+.18,0);canopy.add(hd);
+  for(const s of[-1,1]){const hn=new THREE.Mesh(new THREE.ConeGeometry(.07,.5,5),mat('#ffd23d'));hn.position.set(s*.22,GLIDER_R*DOME_Y+.55,-.2);hn.rotation.z=s*-.3;canopy.add(hn);const ey=new THREE.Mesh(new THREE.SphereGeometry(.07,5,4),mat('#ffffff','#ffffff'));ey.position.set(s*.2,GLIDER_R*DOME_Y+.28,.4);canopy.add(ey)}
+  for(let i=0;i<3;i++){const wh=new THREE.Mesh(new THREE.TorusGeometry(.35,.04,4,10,Math.PI),mat('#ffd23d'));wh.position.set(.45+i*.25,GLIDER_R*DOME_Y-.15-i*.45,-.5);wh.rotation.y=.5;canopy.add(wh)}
+ }else if(id==='gl_portal'){
+  for(let k=0;k<3;k++){const rg=new THREE.Mesh(new THREE.TorusGeometry(.5+k*.55,.05,5,20),new THREE.MeshBasicMaterial({color:['#7ff0ff','#c58bff','#ffffff'][k]}));rg.rotation.x=Math.PI/2;rg.position.set(0,GLIDER_R*DOME_Y*(.98-k*.0)+.02+k*.03,0);canopy.add(rg)}
+  for(let i=0;i<10;i++){const th=.3+(i*29%100)/100*.9,ph=i*2.4;deco(th,ph,new THREE.OctahedronGeometry(.1),new THREE.MeshBasicMaterial({color:i%2?'#7ff0ff':'#c58bff'}))}
  }else if(id==='gl_gold'){
   for(let i=0;i<8;i++){const ph=i/8*6.283+.4;const j=new THREE.Mesh(new THREE.SphereGeometry(.14,6,5),mat(['#ff4a6a','#4ad0ff','#6aff8a'][i%3],'#552200'));j.position.set(Math.cos(ph)*GLIDER_R*1.02,.02,Math.sin(ph)*GLIDER_R*1.02);canopy.add(j)}
  }

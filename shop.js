@@ -4,13 +4,13 @@ import {IMG} from './shared.js';
 import {charArt} from './icons.js';
 import {EMOTE_LIST,EMOTE_BY,CHAR_PRICES,TOKENS} from './emote.js';
 import {SHOP_ITEMS} from './cosmetics.js';
-import {TRAILS} from './season2.js';
+import {TRAILS,SKINS} from './season2.js';
 import {pvSpan} from './previews.js';
 
 const $=id=>document.getElementById(id);
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 // shop sections, in order: [title, filter chip, kind]. kind 'char', 'emote', 'trail' or a cosmetic slot key (see cosmetics.js)
-const SECTIONS=[['Characters','Characters','char'],['Emotes','Emotes','emote'],['Gliders','Gliders','gl'],['Nameplates','Nameplates','fr'],['Hats','Hats','ht'],['Backpacks','Backpacks','pk'],['Sprint Trails','Trails','trail'],['Landing Effects','Landing','ld'],['Elimination Effects','Eliminations','el'],['Weapon Finishes','Weapons','wa']];
+const SECTIONS=[['Characters','Characters','char'],['Skins','Skins','skin'],['Emotes','Emotes','emote'],['Gliders','Gliders','gl'],['Nameplates','Nameplates','fr'],['Hats','Hats','ht'],['Backpacks','Backpacks','pk'],['Sprint Trails','Trails','trail'],['Landing Effects','Landing','ld'],['Elimination Effects','Eliminations','el'],['Weapon Finishes','Weapons','wa']];
 const VICTORY_POSES=[['Flip-Flop','&#128378;'],['Victory Hop','&#127942;'],['Spin Cycle','&#127744;']];
 
 export const shopMethods={
@@ -21,7 +21,7 @@ export const shopMethods={
   const P=this.profile;P.tokens=(P.tokens||0)+n;this.lastReward={total:n,why:why||''};this.saveProfile();this.updateNav(this.screen);
   setTimeout(()=>this.toast('+'+n+' Swag Tokens'+(why?' · '+why:'')),1400)},
  buy(kind,id){
-  if(kind==='cos')return this.buyCos(id);if(kind==='trail')return this.buyTrail(id);
+  if(kind==='cos')return this.buyCos(id);if(kind==='trail')return this.buyTrail(id);if(kind==='skin')return this.buySkin(id);
   const price=kind==='char'?CHAR_PRICES[id]:(EMOTE_BY[id]||{}).price;const P=this.profile;
   if(!price||this.owns(kind,id))return;
   if((P.tokens||0)<price){this.toast('Not enough Swag Tokens ('+(price-(P.tokens||0))+' short)');this.sfx('empty');return}
@@ -53,6 +53,7 @@ export const shopMethods={
    let cards=[];
    if(kind==='char')cards=Object.keys(CHAR_PRICES).map(id=>{const c=CHARS.find(x=>x.id===id),owned=this.owns('char',id);
     return this.shopCard({key:'char:'+id,owned,price:CHAR_PRICES[id],name:c.name,desc:c.role,picCls:'char',pic:`<div class="cart" style="background-image:url('${charArt(id)}')"></div><img src="${IMG[id].front}" alt="">`})});
+   else if(kind==='skin')cards=Object.values(SKINS).filter(s=>s.price).map(s=>{const c=CHARS.find(x=>x.id===s.char);return this.shopCard({key:'skin:'+s.id,owned:P.ownedSkins.includes(s.id),price:s.price,name:s.name,desc:(s.desc||'')+' A skin for '+(c?c.name:'a hero')+'. Looks only.',picCls:'char',pic:`<img src="${IMG[s.id].front}" alt="">`})});
    else if(kind==='emote')cards=EMOTE_LIST.filter(d=>!d.bp).map(d=>this.shopCard({key:'emote:'+d.id,owned:this.owns('emote',d.id),price:d.price,name:d.name,desc:d.desc,picCls:'emo-pic',pic:pvSpan('emote:'+d.id)}));
    else if(kind==='trail')cards=Object.values(TRAILS).filter(t=>t.price).map(t=>this.shopCard({key:'trail:'+t.id,owned:P.ownedTrails.includes(t.id),price:t.price,name:t.name,desc:t.desc,pic:pvSpan('trail:'+t.id)}));
    else cards=Object.entries(SHOP_ITEMS).filter(([,d])=>d.slot===kind).map(([id,d])=>this.shopCard({key:'cos:'+id,owned:this.cosOwned(id),price:d.price,name:d.name,desc:d.desc,pic:pvSpan('cos:'+id)}));
@@ -68,7 +69,7 @@ export const shopMethods={
   wrap.appendChild(h(`<div class="k lk-sub">Emote · press ${keyLabel(this.input.binds.emote)} to play, press again to cancel</div>`));
   const box=h(`<div class="tiles"></div>`);
   const rc=i=>RARITY[Math.min(5,i+1)].c;
-  EMOTE_LIST.forEach((d,i)=>{
+  EMOTE_LIST.filter(d=>!d.legacy||this.owns('emote',d.id)).forEach((d,i)=>{
    const owned=this.owns('emote',d.id);
    box.appendChild(this.mkTile({rc:rc(i),pic:pvSpan('emote:'+d.id),label:d.name+(owned?'':`<small class="tl">&#128274; ${d.bp?'Lv '+d.lvl:'&#9670; '+d.price}</small>`),sel:P.equipEmote===d.id,fn:()=>{
     if(!owned){if(d.bp){this.toast('Unlock it in the Battle Pass (level '+d.lvl+')');this.sfx('empty')}else{this.shopFocus='emote:'+d.id;this.go('shop')}return}

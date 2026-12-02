@@ -79,6 +79,7 @@ export const deathMethods={
    if(this.spZones)this.spZones.length=0;if(this.cloudVis)this.cloudVis.length=0;
    if(this.sporeFx){this.sporeFx.cur=0;this.sporeFx.update(0,0)}});
   safe(()=>{this.fungusReset();this.fungusMenu()});
+  safe(()=>this.riftLeave&&this.riftLeave());
   // the finale (red tint, song, fires), twisters, vents and mines, chaos warnings, weather and the storm look
   safe(()=>this.finaleReset());
   safe(()=>this.twisterReset());

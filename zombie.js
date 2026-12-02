@@ -6,9 +6,10 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import {WEAPONS,clamp,lerp,mulberry32} from './data.js';
-import {HIVE} from './season2.js';
+import {HIVE,DYN} from './season2.js';
 import {mat} from './shared.js';
 import * as NAV from './botnav.js';
+import {makeDynMesh} from './dynmesh.js';
 
 // w: how often it spawns; r/h: hit cylinder (metres); sc: model scale. v51 adds the Brute, Crawler, Spore Mother and the Titan boss.
 export const ZT={
@@ -19,11 +20,17 @@ export const ZT={
  crawler:{name:'Crawler',hp:32,spd:7.0,run:9.2,aggro:55,w:.14,r:.62,h:1.1,sc:.85},
  mother:{name:'Spore Mother',hp:160,spd:2.4,run:2.4,aggro:55,w:.08,r:.85,h:2.6,sc:1.25},
  titan:{name:'Mycelium Titan',hp:1800,spd:3.2,run:3.8,aggro:150,w:0,r:2.4,h:7.6,sc:3.4},
- hive:{name:'Zombie Hive',hp:520,spd:0,run:0,aggro:0,w:0,r:2.0,h:3.4,sc:1}   // v54: never moves, grows crawlers; lives in this.zombies so every weapon already hurts it
+ hive:{name:'Zombie Hive',hp:520,spd:0,run:0,aggro:0,w:0,r:2.0,h:3.4,sc:1},   // v54: never moves, grows crawlers; lives in this.zombies so every weapon already hurts it,
+ // v59: Dynasty enemies (dynasty.js). `dyn` ones never infect or spread spores; they are driven by dynThink / dynVis.
+ tsword:{name:'Terracotta Warrior',hp:110,spd:4.3,run:6.2,aggro:48,w:0,r:.6,h:2.1,sc:1,dyn:1},
+ tarcher:{name:'Terracotta Archer',hp:70,spd:3.6,run:4.6,aggro:62,w:0,r:.55,h:2.05,sc:.97,dyn:1},
+ tgen:{name:'Terracotta General',hp:420,spd:3.4,run:5.2,aggro:70,w:0,r:.95,h:3.0,sc:1.5,dyn:1},
+ wraith:{name:'Rift Wraith',hp:48,spd:7,run:10,aggro:70,w:0,r:.7,h:2.2,sc:1,dyn:1},
+ dragon:{name:'Jade Dragon',hp:2200,spd:11,run:16,aggro:200,w:0,r:3.8,h:6.2,sc:1.3,dyn:1}
 };
 const RISE=3.4,BITE_DMG=25,SPIT_DMG=12,BLAST_DMG=40,MAXZ=18,BOSS_T=300;
 const BITE={melee:[25,2],crawler:[15,1],brute:[35,2]};   // damage, infection stacks
-const ST=['rise','walk','bite','spit','fuse','charge','cast','stomp','volley'];
+const ST=['rise','walk','bite','spit','fuse','charge','cast','stomp','volley','dorm','wake','slash','shoot','breath','swoop','roar'];
 const CAPS=['#c58bff','#9bff6a','#ff7ad8','#7df9ff','#ffd060'];
 const BITE_WID=-35,SPIT_WID=-36,BLAST_WID=-37;
 const _sph=new THREE.SphereGeometry(.5,8,6),_cap=new THREE.SphereGeometry(.5,8,5,0,6.2832,0,1.7),_cyl=new THREE.CylinderGeometry(.5,.5,1,6),_box=new THREE.BoxGeometry(1,1,1);
@@ -45,6 +52,7 @@ function rayZ(ox,oy,oz,dx,dy,dz,cx,cy,cz,r,h,maxT){
 }
 const M=(g,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);return o};
 function shroom(parent,x,y,z,s,col,tilt){
+ if(true)return new THREE.Group();   // v60: no fungus grows out of zombies any more
  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.z=tilt||0;
  g.add(M(_cyl,mat('#e9dcc0'),0,.15*s,0,.1*s,.3*s,.1*s));
  g.add(M(_cap,mat(col,col),0,.3*s,0,.34*s,.24*s,.34*s));
@@ -68,6 +76,7 @@ function makeHiveMesh(){
 
 export function makeZombieMesh(ty,shirt){
  if(ty==='hive')return makeHiveMesh();
+ if(ZT[ty]&&ZT[ty].dyn)return makeDynMesh(ty);
  const root=new THREE.Group(),P={};
  const skin={melee:'#7fae6a',ranged:'#8f7cc4',kami:'#d28a46',brute:'#6a8f4a',crawler:'#a09a58',mother:'#b0689a',titan:'#5f8a58'}[ty];
  const sm=new THREE.MeshLambertMaterial({color:skin,emissive:skin,emissiveIntensity:.12});P.skin=sm;
@@ -128,8 +137,8 @@ export const zombieMethods={
   if(this.zombies)for(const z of this.zombies.values())this.dynamic.remove(z.P.root);
   if(this.zSpits)for(const s of this.zSpits)if(s.mesh)this.dynamic.remove(s.mesh);
   const bb=document.getElementById('bossBar');if(bb)bb.style.display='none';
-  this.titanState=0;this.titanDone=false;this.hivesDone=false;this.zombies=new Map();this.zSpits=[];this.zProxy=null;this.zWait=false;this.nextZid=1;this.zSnapT=0;this.zThink=0;
-  this.zSpec=false;
+  this.titanState=0;this.titanDone=true;this.hivesDone=false;this.zombies=new Map();this.zSpits=[];this.zProxy=null;this.zWait=false;this.nextZid=1;this.zSnapT=0;this.zThink=0;
+  this.zSpec=false;if(this.dynReset)this.dynReset();
   for(const id of ['zTag','zVig','bossBar']){const t=document.getElementById(id);if(t)t.style.display='none'}
  },
  // ---- host: someone died of fungus
@@ -147,7 +156,7 @@ export const zombieMethods={
  },
  maxZ(){return this.gm==='outbreak'?40:MAXZ},
  // zombies that count against the cap (hives do not)
- zLive(){let n=0;for(const z of this.zombies.values())if(z.ty!=='hive')n++;return n},
+ zLive(){let n=0;for(const z of this.zombies.values())if(z.ty!=='hive'&&!ZT[z.ty].dyn)n++;return n},
  // which kind rises next: the tougher ones only turn up later in the match, and there is only ever one Spore Mother
  zombiePick(){
   const mother=[...this.zombies.values()].some(z=>z.ty==='mother');
@@ -162,6 +171,7 @@ export const zombieMethods={
    cd:1,spitCd:2,chCd:3,stompCd:2,castCd:7,sumN:0,cdir:null,chHit:false,tgt:-1,thinkT:0,hitT:0,spd:0,px:ev.x,pz:ev.z,biteDone:false,blown:false,fxT:0,seed:Math.random(),
    hv:ev.hv||0,hvCd:2,pulseT:0,path:null,pi:0,pathT:0,pg:null,direct:false,lineT:0,sideT:0,sideDir:1,stkT:0,stx:ev.x,stz:ev.z,stuck:0,flank:Math.random()<.5?-1:1,strafe:1,strafeT:0,losT:0,los:true,mx:0,mz:0,mT:-99,lungeT:2+Math.random()*3,lunge:0,skipT:0};
   this.zombies.set(ev.id,z);P.root.position.set(z.x,z.y-2,z.z);
+  if(D.dyn){this.dynAdd(z,ev);return}   // v59: a Dynasty enemy: no conversion, its own start (statue, wake or descent)
   if(ev.ty==='hive'){z.st='walk';return}   // hives are already standing: no conversion
   const cam=this.camera.position;
   // the conversion: the ground cracks, spores burst, mushrooms push up, and then it claws its way out
@@ -191,18 +201,19 @@ export const zombieMethods={
   }
  },
  zombieHorde(n){
-  const sites=W.SITES.filter(s=>s.tier!=='light');const pool=sites.length?sites:W.SITES;
+  const pool=W.POIS;   // v60: hordes rise in the named places (there are no fungus sites any more)
   for(let i=0;i<n&&this.zLive()<this.maxZ();i++){const s=pool[Math.floor(Math.random()*pool.length)],a=Math.random()*6.283,d=Math.random()*s.r*.7,x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d;
    this.emit({k:'zsp',id:this.nextZid++,ty:this.zombiePick(),x,y:W.H(x,z),z,o:-1,tm:-5,c:'#6a8a4a',n:'',q:1})}
  },
  updateZombies(dt){
-  this.zombieDirector(dt);
+  this.zombieDirector(dt);this.dynDirector(dt);
   if(!this.zombies||!this.zombies.size||this.role==='client'||this.over)return;
   const targets=this.list.filter(e=>e.alive&&e.drop!=='bus'&&!(e.car>=0)&&!(e.sporeT>0));
   NAV.navTime(this.t);this.zNav=2;   // path searches allowed this frame (they are the expensive part)
   const wind=this.windV||{x:0,z:0},s=this.storm;
   for(const z of this.zombies.values()){
    const D=ZT[z.ty];z.stT+=dt;z.cd-=dt;z.spitCd-=dt;z.hitT-=dt;z.chCd-=dt;z.stompCd-=dt;z.castCd-=dt;
+   if(D.dyn){this.dynThink(z,dt,targets);continue}
    if(z.st==='rise'){if(z.stT>=RISE){z.st='walk';z.stT=0}continue}
    if(z.ty==='hive'){this.hiveThink(z,dt,targets);continue}
    // pick a target about 4 times a second. The nearest living player wins, but: the old team counts as closer, the current
@@ -415,20 +426,24 @@ export const zombieMethods={
   this.emit({k:'zs+',id,x:ox,y:oy,z:oz,vx,vy,vz,zi:z.id});
  },
  addSpit(ev){
-  const m=new THREE.Mesh(_sph,new THREE.MeshBasicMaterial({color:'#b6ff4a'}));m.scale.setScalar(.55);m.position.set(ev.x,ev.y,ev.z);this.dynamic.add(m);
-  this.zSpits.push({id:ev.id,x:ev.x,y:ev.y,z:ev.z,vx:ev.vx,vy:ev.vy,vz:ev.vz,mesh:m,t:0});
+  let m;if(ev.kd)m=this.dynProjMesh(ev.kd);else{m=new THREE.Mesh(_sph,new THREE.MeshBasicMaterial({color:'#b6ff4a'}));m.scale.setScalar(.55)}
+  m.position.set(ev.x,ev.y,ev.z);this.dynamic.add(m);
+  this.zSpits.push({id:ev.id,x:ev.x,y:ev.y,z:ev.z,vx:ev.vx,vy:ev.vy,vz:ev.vz,mesh:m,t:0,kd:ev.kd||'',g:ev.g||14});
  },
  zSpitStep(dt){ // runs on every machine; only the host does damage
   const host=this.role!=='client';
   for(let i=this.zSpits.length-1;i>=0;i--){const s=this.zSpits[i];
-   s.t+=dt;s.vy-=14*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.mesh.position.set(s.x,s.y,s.z);
-   if(Math.random()<.6)this.fx.puff(s.x,s.y,s.z,(Math.random()-.5),(Math.random()-.5),(Math.random()-.5),'#b6ff4a',.5,.3,.45,.5,0,.5);
+   s.t+=dt;s.vy-=s.g*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.mesh.position.set(s.x,s.y,s.z);
+   if(s.kd==='arrow')s.mesh.lookAt(s.x+s.vx,s.y+s.vy,s.z+s.vz);
+   if(Math.random()<(s.kd==='arrow'?.25:.6))this.fx.puff(s.x,s.y,s.z,(Math.random()-.5),(Math.random()-.5),(Math.random()-.5),s.kd==='orb'?'#7affc0':s.kd==='arrow'?'#d8c8a0':'#b6ff4a',.5,.3,.45,.5,0,.5);
    let end=s.y<W.H(s.x,s.z)+.1||s.t>4;let hitE=null;
    if(host){for(const e of this.list){if(!e.alive||e.drop||e.knocked&&false)continue;const dx=e.pos.x-s.x,dz=e.pos.z-s.z;if(dx*dx+dz*dz<1.1&&s.y>e.pos.y-.2&&s.y<e.pos.y+2){hitE=e;end=true;break}}}
    if(end){
     this.dynamic.remove(s.mesh);this.zSpits.splice(i,1);
-    this.fx.burst(s.x,s.y,s.z,16,4,'#b6ff4a',.6,2);this.fx.ring(new THREE.Vector3(s.x,s.y+.1,s.z),2.4,'#9bff6a',.4);
-    if(host){
+    this.fx.burst(s.x,s.y,s.z,s.kd?10:16,4,s.kd==='orb'?'#7affc0':s.kd==='arrow'?'#d8c8a0':'#b6ff4a',.6,2);if(!s.kd||s.kd==='orb')this.fx.ring(new THREE.Vector3(s.x,s.y+.1,s.z),2.4,s.kd?'#2fe08a':'#9bff6a',.4);
+    if(host&&s.kd){ // v59 arrows and jade orbs: plain damage, never fungus
+     if(hitE)this.damage(hitE,s.kd==='orb'?DYN.dmg.orb:DYN.dmg.arrow,null,s.kd==='orb'?-44:-40,false,[s.x,s.y,s.z]);
+    }else if(host){
      const fake={id:-100-(s.id%90),team:-9999-s.id};
      if(hitE){this.damage(hitE,SPIT_DMG,null,SPIT_WID,false,[s.x,s.y,s.z]);this.infect(hitE,fake,1,SPIT_WID)}
      this.addZone(s.x,s.y+.3,s.z,2.6,2.4,null,.6,SPIT_WID);
@@ -444,6 +459,7 @@ export const zombieMethods={
  },
  zombieDamage(z,amount,by,wid,head){
   if(this.role==='client'||!this.zombies.has(z.id)||z.st==='rise'&&z.stT<RISE*.6)return;
+  if(z.dyn){if(z.st==='dorm')this.dynWake(z,true);if(z.ty==='wraith'&&wid>=0){const wd=WEAPONS[Math.floor(wid/10)];if(wd&&wd.dyn)amount*=1.6}}   // v59: hurting a statue wakes its squad; Dynasty weapons hurt wraiths more
   z.hp-=amount;z.hitT=.15;
   this.emit({k:'zh',i:z.id,d:Math.round(amount),h:head?1:0,by:by?by.id:-1,x:z.x,y:z.y+1.3,z:z.z});
   if(z.hp<=0)this.zombieKill(z,by,z.ty==='kami');
@@ -454,7 +470,7 @@ export const zombieMethods={
  },
  zombieKill(z,by,boom){
   if(!this.zombies.has(z.id))return;
-  this.emit({k:'zd',i:z.id,b:boom?1:0,by:by?by.id:-1,x:z.x,y:z.y,z:z.z});
+  this.emit({k:'zd',i:z.id,b:boom?1:0,by:by?by.id:-1,x:z.x,y:z.y,z:z.z,cr:z.noDrop?1:0});
   if(boom){
    this.emit({k:'ex',x:z.x,y:z.y+1,z:z.z,r:6,c:'#9bff6a'});
    const fake={id:-100-z.id,team:-9999-z.id};
@@ -473,6 +489,7 @@ export const zombieMethods={
    const fw=WEAPONS.map((w,i)=>(w.fungal||w.fgm)?i:-1).filter(i=>i>0);
    for(let i=0;i<3;i++){const a=i*2.1,w=fw[Math.floor(Math.random()*fw.length)];this.spawnLoot({k:'w',w,r:4,mag:WEAPONS[w].mag},z.x+Math.cos(a)*3,z.z+Math.sin(a)*3,z.y+.3)}
    for(const id of ['medkit','bigshield','chug'])this.spawnLoot({k:'i',id,n:2},z.x+(Math.random()-.5)*5,z.z+(Math.random()-.5)*5,z.y+.3);
+  }else if(ZT[z.ty].dyn){this.dynDrops(z,by);
   }else if(by&&Math.random()<.35)this.spawnLoot({k:'i',id:'bandage',n:1},z.x,z.z,z.y+.2);
  },
  // ---- everyone: events and snapshots
@@ -480,18 +497,22 @@ export const zombieMethods={
   const z=this.zombies.get(ev.i);const fx=this.fx;
   switch(ev.k){
    case'zsp':this.zombieAdd(ev);break;
-   case'zb':if(z){z.biteAnim=this.t;this.audio.play('bite',new THREE.Vector3(z.x,z.y+1,z.z),.8)}break;
-   case'zbh':{const t=this.ents.get(ev.t);if(z)z.hitAt=this.t;if(t){fx.burst(t.pos.x,t.pos.y+1.2,t.pos.z,30,6,'#ff4a4a',.5,8);fx.burst(t.pos.x,t.pos.y+1.2,t.pos.z,24,5,'#9bff6a',.7,2);
+   case'zb':if(z&&z.dyn){z.biteAnim=this.t;break}if(z){z.biteAnim=this.t;this.audio.play('bite',new THREE.Vector3(z.x,z.y+1,z.z),.8)}break;
+   case'zbh':{const t=this.ents.get(ev.t);if(z)z.hitAt=this.t;
+     if(t&&ev.dy){const c=ev.dy===2?'#7ff0ff':ev.dy===3?'#2fe08a':'#c0714f';fx.burst(t.pos.x,t.pos.y+1.2,t.pos.z,28,6,'#ff4a4a',.5,8);fx.burst(t.pos.x,t.pos.y+1.2,t.pos.z,22,5,c,.7,2);fx.ring(new THREE.Vector3(t.pos.x,t.pos.y+1.2,t.pos.z),1.4,c,.3);this.audio.play('hit',t.pos,1.1);
+      if(ev.t===this.myId){this.view.shake=Math.min(1.2,this.view.shake+(ev.dy===3?.9:.5));this.hud.flashDamage(z?new THREE.Vector3(z.x,z.y,z.z):null,this)}break}
+     if(t){fx.burst(t.pos.x,t.pos.y+1.2,t.pos.z,30,6,'#ff4a4a',.5,8);fx.burst(t.pos.x,t.pos.y+1.2,t.pos.z,24,5,'#9bff6a',.7,2);
      fx.ring(new THREE.Vector3(t.pos.x,t.pos.y+1.2,t.pos.z),1.4,'#9bff6a',.3);this.audio.play('bite',t.pos,1.1);
      if(ev.t===this.myId){this.view.shake=Math.min(1.2,this.view.shake+.55);this.hud.flashDamage(z?new THREE.Vector3(z.x,z.y,z.z):null,this)}}break}
    case'za':if(z)z.actAnim=this.t;if(z&&ev.a==='cast')this.audio.play('zgroan',new THREE.Vector3(z.x,z.y,z.z),1.2);if(z&&ev.a==='charge')this.audio.play('zgroan',new THREE.Vector3(z.x,z.y,z.z),1.1);if(z&&ev.a==='fuse')this.audio.play('zfuse',new THREE.Vector3(z.x,z.y,z.z),1);break;
-   case'zfx':if(z){const p=new THREE.Vector3(z.x,z.y+.2,z.z);
+   case'zfx':if(ev.w==='fire'||(z&&z.dyn)){this.dynFx(z,ev);break}if(z){const p=new THREE.Vector3(z.x,z.y+.2,z.z);
      if(ev.w==='stomp'){fx.ring(p,9,'#9bff6a',.6);fx.ring(p,5,'#ffd060',.4);fx.burst(z.x,z.y+.5,z.z,60,12,'#6a5a4a',.9,10);this.audio.play('titan',p,1.4);const dd=Math.hypot(z.x-this.camera.position.x,z.z-this.camera.position.z);this.view.shake=Math.min(1.6,this.view.shake+Math.max(0,1.4-dd/40))}
      else{z.pulseT=this.t;fx.ring(p,6,'#c58bff',.8);for(let i=0;i<20;i++)fx.puff(z.x+(Math.random()-.5)*8,z.y+.4,z.z+(Math.random()-.5)*8,0,3+Math.random()*3,0,i%2?'#c58bff':'#9bff6a',1.5,1,1.2,.5,-.3,.6);this.audio.play('zgroan',p,1.3)}}break;
    case'zs+':this.addSpit(ev);break;
-   case'zh':{if(z)z.hitT=.15;fx.burst(ev.x,ev.y,ev.z,ev.h?16:9,5,ev.h?'#ffd23d':'#9bff6a',.4,8);fx.burst(ev.x,ev.y,ev.z,5,4,'#ffffff',.2,6);
+   case'zh':{if(z&&z.dyn){this.dynHurtFx(z,ev);break}if(z)z.hitT=.15;fx.burst(ev.x,ev.y,ev.z,ev.h?16:9,5,ev.h?'#ffd23d':'#9bff6a',.4,8);fx.burst(ev.x,ev.y,ev.z,5,4,'#ffffff',.2,6);
     if(ev.by===this.myId){this.me.dmgDealt=(this.me.dmgDealt||0)+(ev.d||0);this.hud.hitmarker(false,!!ev.h,false);this.audio.play(ev.h?'head':'hit')}break}
    case'zd':{
+    if(z&&z.dyn){this.dynDeathFx(z,ev);break}
     const p=new THREE.Vector3(ev.x,ev.y+1,ev.z);
     fx.burst(p.x,p.y,p.z,50,9,'#9bff6a',.9,6);fx.burst(p.x,p.y,p.z,30,6,'#c58bff',1,4);fx.ring(new THREE.Vector3(ev.x,ev.y+.1,ev.z),ev.b?6:3,ev.b?'#ffd060':'#9bff6a',.5);
     for(let i=0;i<6;i++)fx.puff(ev.x+(Math.random()-.5),ev.y+.8,ev.z+(Math.random()-.5),(Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3,i%2?'#c58bff':'#9bff6a',1.3,1.4,1.2,.5,-.3,.6);
@@ -505,13 +526,14 @@ export const zombieMethods={
   }
  },
  updateBossBar(){
-  let tz=null;for(const z of this.zombies.values())if(z.ty==='titan'){tz=z;break}
+  let tz=null;for(const z of this.zombies.values())if(z.ty==='titan'||z.ty==='dragon'){tz=z;break}
   let b=document.getElementById('bossBar');
   if(!tz){if(b)b.style.display='none';return}
   if(!b){b=document.createElement('div');b.id='bossBar';
    b.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:13;width:min(520px,70vw);pointer-events:none;text-align:center;font:800 13px Arial,sans-serif;letter-spacing:2px;color:#ffd0f4;text-shadow:0 2px 4px #000';
    b.innerHTML='<div>MYCELIUM TITAN</div><div style="margin-top:4px;height:14px;background:rgba(0,0,0,.65);border:2px solid #ff5ad8;border-radius:8px;overflow:hidden"><div id="bossFill" style="height:100%;width:100%;background:linear-gradient(90deg,#ff5ad8,#9bff6a);transition:width .2s"></div></div>';document.body.appendChild(b)}
-  b.style.display='block';document.getElementById('bossFill').style.width=Math.max(0,tz.hp/tz.maxHp*100)+'%';
+  const dr=tz.ty==='dragon';b.style.display='block';document.getElementById('bossFill').style.width=Math.max(0,tz.hp/tz.maxHp*100)+'%';
+  const nm=b.firstChild;if(nm&&nm.dataset.ty!==tz.ty){nm.dataset.ty=tz.ty;nm.textContent=dr?'JADE DRAGON':'MYCELIUM TITAN';nm.style.color=dr?'#d8ffe8':'#ffd0f4';const bar=b.children[1];if(bar){bar.style.borderColor=dr?'#2fe08a':'#ff5ad8';bar.firstChild.style.background=dr?'linear-gradient(90deg,#2fe08a,#ffd23d)':'linear-gradient(90deg,#ff5ad8,#9bff6a)'}}
  },
  revealElim(){this.zWait=false;this.hud.elimShown=false;if(this.hud.pendingElim)this.hud.pendingElim.at=performance.now()-2000},
  applyZombieSnap(m){
@@ -534,6 +556,7 @@ export const zombieMethods={
    z.ph+=dt*(1.5+z.spd*1.35);
    const ph=z.ph,run=clamp(z.spd/5,0,1.4),sw=Math.sin(ph),cw=Math.cos(ph);
    P.root.position.set(z.x,z.y,z.z);P.root.rotation.y=z.yaw;
+   if(z.dyn){this.dynVis(z,dt);continue}
    if(z.ty==='hive'){ // the hive: it breathes, bulges when it sends something out, flashes when hit, and drips spores
     const bump=z.pulseT&&time-z.pulseT<.9?Math.sin((time-z.pulseT)/.9*Math.PI)*.18:0,pl=1+Math.sin(time*1.6+z.seed*6)*.04+bump;
     P.mound.scale.set(4.6*pl,2.6*(1+(pl-1)*1.5),4.6*pl);P.core.scale.setScalar(1+Math.sin(time*3)*.12+bump*2);

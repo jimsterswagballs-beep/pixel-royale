@@ -1,6 +1,7 @@
-// Season 2: The Fungus. Data for the free Battle Pass (20 levels), XP rates, the fungus skins and trails.
+// Season 3: Time Rift (Season 2, The Fungus, is kept below as legacy data so what players earned in it stays theirs).
+// Data for the free Battle Pass (20 levels), XP rates, skins and trails.
 // No imports on purpose: shared.js, movement.js and the menus all read from here.
-export const SEASON={id:2,name:'The Fungus',short:'Season 2'};
+export const SEASON={id:3,name:'Time Rift',short:'Season 3',intro:'A rift has torn open in time. Modern Pixel Royale and Imperial China now bleed into each other. Here is what is new:'};
 
 // Battle Pass XP comes from the same things that pay Swag Tokens (see emote.js awardTokens). It is a separate number.
 export const XP={played:25,perMinute:12,kill:50,top10:75,win:300};
@@ -23,15 +24,26 @@ export function matchXp({kills,minutes,won,place}){
 
 // skins: the art is front/side/back PNGs (see shared.js). A skin only ever replaces the picture, never the stats or abilities.
 export const SKINS={
- jay_fungus:{id:'jay_fungus',char:'jay',name:'Fungus Jay',lvl:10},
- zach_mycelium:{id:'zach_mycelium',char:'zach',name:'Mycelium Zach',lvl:20}
+ // Season 2 (legacy: the Season 2 pass is over, so these can no longer be earned)
+ jay_fungus:{id:'jay_fungus',char:'jay',name:'Fungus Jay',lvl:10,legacy:2},
+ zach_mycelium:{id:'zach_mycelium',char:'zach',name:'Mycelium Zach',lvl:20,legacy:2},
+ // Season 3 Battle Pass
+ zach_ancient:{id:'zach_ancient',char:'zach',name:'Ancient Zach',lvl:10},
+ friday_jay:{id:'friday_jay',char:'jay',name:'Friday Jay',lvl:20},
+ // Item Shop skins (bought with Swag Tokens, no level needed)
+ coolguy15_coolgirl:{id:'coolguy15_coolgirl',char:'coolguy15',name:'Coolgirl',price:1200,desc:'Coolguy15 with pink hair and a cheeky smile.'},
+ coolguy15_notsocool:{id:'coolguy15_notsocool',char:'coolguy15',name:'Not So Cool',price:1200,desc:'Coolguy15 trying a little too hard in a red cap.'}
 };
 
 // sprint trails earned in the Battle Pass (the locker stores their id in profile.trail)
 export const TRAILS={
- 'bp:spore':{id:'bp:spore',name:'Spore Trail',c1:'#b6ff6a',c2:'#5fe0a0',lvl:2},
- 'bp:root':{id:'bp:root',name:'Root Trail',c1:'#b07a3c',c2:'#5a8a3a',lvl:11},
- 'bp:cloud':{id:'bp:cloud',name:'Spore Cloud Trail',c1:'#e6ffb8',c2:'#9be8ff',lvl:17},
+ 'bp:spore':{id:'bp:spore',name:'Spore Trail',c1:'#b6ff6a',c2:'#5fe0a0',lvl:2,legacy:2},
+ 'bp:root':{id:'bp:root',name:'Root Trail',c1:'#b07a3c',c2:'#5a8a3a',lvl:11,legacy:2},
+ 'bp:cloud':{id:'bp:cloud',name:'Spore Cloud Trail',c1:'#e6ffb8',c2:'#9be8ff',lvl:17,legacy:2},
+ // Season 3 Battle Pass trails
+ 'bp:rift':{id:'bp:rift',name:'Rift Spark Trail',c1:'#7ff0ff',c2:'#c58bff',lvl:2,desc:'Crackling sparks leak out of the rift behind you.'},
+ 'bp:lantern':{id:'bp:lantern',name:'Lantern Trail',c1:'#ff6a3a',c2:'#ffd23d',lvl:11,desc:'Little paper lanterns float up as you sprint.'},
+ 'bp:ink':{id:'bp:ink',name:'Calligraphy Trail',c1:'#1a1a22',c2:'#6a6a7a',lvl:17,desc:'Brush strokes of ink fall behind you.'},
  // Item Shop trails (v39)
  'sh:rainbow':{id:'sh:rainbow',name:'Rainbow Trail',c1:'#ff4a6a',c2:'#4a9aff',price:400,desc:'A trail that cycles through every colour.'},
  'sh:star':{id:'sh:star',name:'Star Trail',c1:'#ffe27a',c2:'#ffffff',price:500,desc:'Twinkling stars drift up behind you.'},
@@ -56,14 +68,21 @@ export function trailEmit(fx,pos,id){
   fx.emit(pos.x+(r()-.5)*.4,pos.y+.15,pos.z+(r()-.5)*.4,(r()-.5)*.6,.7+r()*.8,(r()-.5)*.6,r()<.5?'#ff9a1a':'#ff3a00',.7,-.4,.18,-.1,.3,1)
  }else if(id==='sh:bubble'){
   fx.puff(pos.x+(r()-.5)*.4,pos.y+.25,pos.z+(r()-.5)*.4,(r()-.5)*.3,.5+r()*.4,(r()-.5)*.3,r()<.5?'#bfeaff':'#ffffff',1.1,.3,.5,.45,-.1,.6)
+ }else if(id==='bp:rift'){
+  fx.emit(pos.x+(r()-.5)*.5,pos.y+.2+r()*.9,pos.z+(r()-.5)*.5,(r()-.5)*1.4,(r()-.3)*1.2,(r()-.5)*1.4,r()<.5?'#7ff0ff':'#c58bff',.5,0,.14,0,.2,1)
+ }else if(id==='bp:lantern'){
+  fx.emit(pos.x+(r()-.5)*.4,pos.y+.3+r()*.4,pos.z+(r()-.5)*.4,(r()-.5)*.3,.7+r()*.6,(r()-.5)*.3,r()<.5?'#ff6a3a':'#ffd23d',1.1,-.1,.22,.2,0,.8)
+ }else if(id==='bp:ink'){
+  fx.puff(pos.x+(r()-.5)*.4,pos.y+.25+r()*.3,pos.z+(r()-.5)*.4,(r()-.5)*.3,.1+r()*.2,(r()-.5)*.3,r()<.7?'#1a1a22':'#55556a',.9,.4,.9,.5,0,.6)
  }else if(id==='bp:cloud'){
   fx.puff(pos.x+(r()-.5)*.4,pos.y+.25,pos.z+(r()-.5)*.4,(r()-.5)*.5,.35+r()*.4,(r()-.5)*.5,r()<.5?'#e6ffb8':'#bff0ff',.9,.9,1.5,.5,0,1.1)
  }
 }
 
-// the Battle Pass track. `live:false` rewards are shown on the track but cannot be claimed until the feature they unlock ships.
+// Season 2 Battle Pass track (legacy). Kept so the ids of cosmetics earned in Season 2 still resolve.
+// The Battle Pass track. `live:false` rewards are shown on the track but cannot be claimed until the feature they unlock ships.
 // type: skin, trail, frame, hat, landing, emote, weapon, glider, pack, elim
-export const REWARDS=[
+export const REWARDS_S2=[
  {lvl:1,id:'frame_spore',name:'Spore Nameplate',type:'frame',icon:'\u{1F344}',desc:'A mossy nameplate for your profile.',live:true},
  {lvl:2,id:'bp:spore',name:'Spore Trail',type:'trail',desc:'Glowing spores drift behind you while you sprint.',live:true},
  {lvl:3,id:'hat_puffcap',name:'Puffcap',type:'hat',icon:'\u{1F9E2}',desc:'A soft mushroom cap for your character.',live:true},
@@ -85,6 +104,36 @@ export const REWARDS=[
  {lvl:19,id:'el_bloom',name:'Infection Bloom',type:'elim',icon:'\u{1F33A}',desc:'Opponents you eliminate bloom into mushrooms.',live:true},
  {lvl:20,id:'zach_mycelium',name:'Mycelium Zach',type:'skin',skin:'zach_mycelium',desc:'The premium reward: a full Zach skin grown from mycelium.',live:true,big:true}
 ];
+
+// Season 3 Battle Pass track. Same shape as Season 2: 20 free levels, one reward each, a skin at 10 and 20.
+export const REWARDS_S3=[
+ {lvl:1,id:'frame_rift',name:'Rift Nameplate',type:'frame',icon:'\u{1F4DC}',desc:'A jade nameplate with a crack of rift light.',live:true},
+ {lvl:2,id:'bp:rift',name:'Rift Spark Trail',type:'trail',desc:'Crackling sparks leak out of the rift behind you.',live:true},
+ {lvl:3,id:'hat_scholar',name:"Scholar's Cap",type:'hat',icon:'\u{1F393}',desc:'A black silk cap with a jade button, as worn at the Imperial court.',live:true},
+ {lvl:4,id:'land_rift',name:'Rift Ripple',type:'landing',icon:'\u{1F300}',desc:'Rings of rift light ripple out when you land.',live:true},
+ {lvl:5,id:'emote_gong',name:'Gong Strike',type:'emote',icon:'\u{1F514}',desc:'Wind up and strike a giant gong. A bell tolls and the air ripples.',live:true},
+ {lvl:6,id:'wa_flint',name:'Flintlock Finish',type:'weapon',icon:'\u{1F52B}',desc:'An aged brass and walnut coat for every weapon you hold.',live:true},
+ {lvl:7,id:'gl_kite',name:'Lantern Kite',type:'glider',icon:'\u{1F3EE}',desc:'Glide under a red paper lantern kite.',live:true},
+ {lvl:8,id:'pk_scroll',name:'Scroll Case',type:'pack',icon:'\u{1F4DC}',desc:'A lacquered bamboo case full of scrolls.',live:true},
+ {lvl:9,id:'el_ink',name:'Ink Splash',type:'elim',icon:'\u{1F58C}',desc:'Opponents you eliminate burst into a splash of ink.',live:true},
+ {lvl:10,id:'zach_ancient',name:'Ancient Zach',type:'skin',skin:'zach_ancient',desc:'Zach in a straw hat, pulled out of Imperial China by the rift. Skins change looks only, never abilities or stats.',live:true,big:true},
+ {lvl:11,id:'bp:lantern',name:'Lantern Trail',type:'trail',desc:'Little paper lanterns float up as you sprint.',live:true},
+ {lvl:12,id:'gl_dragon',name:'Paper Dragon',type:'glider',icon:'\u{1F409}',desc:'Glide on the back of a red and gold paper dragon.',live:true},
+ {lvl:13,id:'wa_jade',name:'Jade Finish',type:'weapon',icon:'\u{1F7E2}',desc:'A polished green jade coat for every weapon you hold.',live:true},
+ {lvl:14,id:'land_ink',name:'Ink-Wash Landing',type:'landing',icon:'\u{1F5BC}',desc:'A wash of black ink and little bamboo shoots where you land.',live:true},
+ {lvl:15,id:'emote_drum',name:'Dynasty Drum',type:'emote',icon:'\u{1F941}',desc:'Beat a war drum in four stages, ending with a thunderous finish.',live:true},
+ {lvl:16,id:'pk_rift',name:'Rift Pack',type:'pack',icon:'\u{1F300}',desc:'A backpack that holds a small, glowing tear in time.',live:true},
+ {lvl:17,id:'bp:ink',name:'Calligraphy Trail',type:'trail',desc:'Brush strokes of ink fall behind you.',live:true},
+ {lvl:18,id:'gl_portal',name:'Time-Rift Portal Glider',type:'glider',icon:'\u{1F320}',desc:'Glide under a swirling portal between two eras.',live:true},
+ {lvl:19,id:'el_brush',name:'Calligraphy Brush',type:'elim',icon:'\u{1F58C}',desc:'A brush paints a red seal where your opponent fell.',live:true},
+ {lvl:20,id:'friday_jay',name:'Friday Jay',type:'skin',skin:'friday_jay',desc:'The premium reward: a full Jay skin, dressed for the weekend.',live:true,big:true}
+];
+for(const r of REWARDS_S2)r.season=2;
+for(const r of REWARDS_S3)r.season=3;
+// the track on the Battle Pass screen is always the current season's
+export const REWARDS=REWARDS_S3;
+// every reward id from every season (cosmetics.js looks ids up here)
+export const ALL_REWARDS=[...REWARDS_S2,...REWARDS_S3];
 export const TYPE_LABEL={skin:'Character skin',trail:'Sprint trail',frame:'Nameplate',hat:'Accessory',landing:'Landing effect',emote:'Emote',weapon:'Weapon finish',glider:'Glider',pack:'Backpack',elim:'Elimination effect'};
 
 // ---- map corruption: which named locations the fungus has taken, and how far it has gone
@@ -105,33 +154,7 @@ export const THEMES={
   frost:{caps:['#9ad0ff','#dff4ff','#7a8aff'],ground:'#4a5a7a',glow:['#bff4ff','#a8b8ff'],capW:.9,stemH:1.3,shelf:.9,rubble:.5,roots:1.1,glowMul:1.5,fog:'#4a5a8a'},
   tide:{caps:['#1fc8c0','#3a8aff','#9a5aff'],ground:'#2a4a5a',glow:['#5affe0','#5ab0ff'],capW:1,stemH:1.15,shelf:1.2,rubble:.8,roots:1.7,glowMul:1.6,fog:'#2a5a6a'}
 };
-export const CORRUPT={
- // heavy: buildings fused with mushrooms and roots, dense spores, most of the pods, about 10 traps each
- 'Old Keep':{tier:'heavy',theme:'ruin'},
- 'Lonely Lodge':{tier:'heavy',theme:'forest'},
- 'Quarry Rock':{tier:'heavy',theme:'ember'},                    // v38
- // medium: fungal growth on walls and ground, some pods, about 5 traps each
- 'Sawmill Creek':{tier:'medium',theme:'rot'},
- 'Tomato Town':{tier:'medium',theme:'bloom'},
- 'Camp Pinecone':{tier:'medium',theme:'moss',hue:.05},
- 'Misty Mill':{tier:'medium',theme:'frost'},                    // v38
- 'Harbor Heights':{tier:'medium',theme:'tide'},                 // v38
- // light: small clusters and glowing patches around landmarks, no pods, about 2 traps each. `hue` nudges a shared theme so no two sites match
- "Mc Dongal's":{tier:'light',theme:'bloom',hue:.07},
- "Farmer's Folly":{tier:'light',theme:'moss',hue:-.06},
- 'Radar Ridge':{tier:'light',theme:'ruin',hue:-.08},
- 'Fuel Stop 9':{tier:'light',theme:'rot',hue:.06},
- // v50 (part 3): the fungus has spread to nine more places
- 'Thunder Dome':{tier:'heavy',theme:'moss',hue:.1},
- 'Downtown Dunk':{tier:'medium',theme:'ruin',hue:.12},
- 'Frosty Fort':{tier:'medium',theme:'frost',hue:-.1},
- 'Sunset Cabins':{tier:'medium',theme:'forest',hue:-.1},
- 'Brick Row':{tier:'medium',theme:'ember',hue:.08},
- 'Lakeside Docks':{tier:'medium',theme:'tide',hue:.1},
- 'Pleasant Pickle':{tier:'light',theme:'bloom',hue:-.07},
- 'Dusty Depot':{tier:'light',theme:'rot',hue:-.05},
- 'Gas and Go':{tier:'light',theme:'ember',hue:.1}
-};
+export const CORRUPT={};   // v60: the fungus is gone from the map
 // Spore vents erupt on a fixed timetable once `start` seconds have passed; infected players pass infection on within `contagion` metres.
 // (v54: the creeping ground fungus that used to spread during the match is gone.)
 export const SPREAD={start:20,contagion:3,vent:{every:16,warn:2.6,r:3.4,dmg:12,count:{heavy:5,medium:3,light:1}}};
@@ -147,13 +170,33 @@ export const TRAP={trigger:4,radius:6,life:5,rearm:20,count:{heavy:10,medium:5,l
 export const AMBIENCE={fogNear:.55,fogFar:.62,sky:.55,light:.4,hum:.5,rate:1.6};
 
 
+// Season 3 Rift Shifts. Every named place is a zone that is either Modern or Dynasty. A shift is announced `warn` s ahead, then each
+// changing zone swaps over inside a `swap` s window. The plan (which zones flip when) comes from the match seed, so every machine agrees.
+export const RIFT={first:120,every:150,warn:8,swap:10,flip:.45,epochs:14,minD:4,maxD:14,reloadMul:1.3,regen:1.5,reach:1.1};
+// Dynasty Siege (v59) runs the same Rift Shifts faster and with more Dynasty ground: these values replace the matching ones in RIFT for that mode.
+export const RIFT_SIEGE={first:45,every:75,swap:8,flip:.5,epochs:14,minD:10,maxD:20};
+
+// Dynasty content (v59). Terracotta Soldiers stand as statues in a zone that has turned Dynasty and wake when a player comes near or they are hurt.
+// Rift Wraiths tear out of a zone while it changes era. The Jade Dragon is the boss. Dynasty weapons keep full reload speed and hit
+// `dmgIn` times harder inside a Dynasty zone. All numbers live here.
+export const DYN={
+ cap:16,capSiege:30,                                  // Terracotta and Wraiths alive at once (the dragon does not count)
+ wake:24,                                             // a statue wakes when a player gets this close (m) or it is hurt
+ perZone:{tsword:3,tarcher:2},general:.35,generalMax:2,
+ wraith:{max:5,maxSiege:8,life:26,per:1},
+ dmgIn:1.2,                                           // Dynasty weapons inside a Dynasty zone
+ dmg:{slash:20,genSlash:32,genSlam:38,genCharge:28,arrow:13,touch:14,orb:16,breath:38,swoop:42,fire:7},
+ dragon:{t:420,tSiege:200,hover:10,orbit:26},
+ siege:{waveFirst:50,waveEvery:55,base:4,step:2,max:14,generalEvery:4}
+};
+
 // the lobby banner and the first-join summary. `live` ones work now; the rest are shown as "coming soon" until they ship.
 export const SLIDES=[
- {id:'s3',live:false,icon:'\u{1F680}',title:'Season 3: Coming Soon',text:'Season 3 is on the way. The fungus is not the end of the story.'},
- {id:'pass',live:true,icon:'\u{1F344}',title:'Season 2 Battle Pass',text:'20 free levels. Earn XP from the same things that earn Swag Tokens.',go:'pass'},
- {id:'skins',live:true,icon:'\u{1F9EA}',title:'Fungus Skins',text:'Fungus Jay at level 10 and Mycelium Zach at level 20.',go:'pass'},
- {id:'weapons',live:true,icon:'\u{1F52B}',title:'Fungal Weapons',text:'Eight fungal weapons with infinite ammo, including the Spore Sprayer, Bloom Rifle, Mycelium Mine Launcher and Rot Maul. Stack infections for damage over time. Open Spore Pods in corrupted places to find them.'},
- {id:'corrupt',live:true,icon:'\u{1F9A0}',title:'Map Corruption',text:'The fungus has overgrown twenty-one places, from the ruins at Old Keep to the pits at Quarry Rock. Purple fog hangs over them and Spore Pods grow in the worst of it.'},
- {id:'traps',live:true,icon:'\u{1F4A8}',title:'Spore Traps',text:'Hidden pods in corrupted places burst into a spore cloud when you get close. One infection stack for anyone inside, then they re-arm.'},
- {id:'gliders',live:true,icon:'\u{1FA82}',title:'Fungal Gliders and Cosmetics',text:'Three Battle Pass gliders, plus a hat, backpacks, landing and elimination effects, weapon finishes, emotes and a nameplate.',go:'pass'}
+ {id:'pass',live:true,icon:'\u{1F3EE}',title:'Season 3 Battle Pass',text:'20 free levels, and your XP and level start fresh. Earn XP from the same things that earn Swag Tokens.',go:'pass'},
+ {id:'skins',live:true,icon:'\u{1F3AD}',title:'Battle Pass Skins',text:'Ancient Zach at level 10, in a straw hat pulled out of Imperial China, and Friday Jay at level 20. Skins change looks only, never stats.',go:'pass'},
+ {id:'shopskins',live:true,icon:'\u{1F451}',title:'New in the Skin Shop',text:'Coolgirl and Not So Cool are in the Item Shop for 1,200 Swag Tokens each. Buy once and they are yours, no Battle Pass needed.',go:'shop'},
+ {id:'cosmetics',live:true,icon:'\u{1F409}',title:'Time Rift Cosmetics',text:'Lantern and paper dragon gliders, ink and jade finishes, a gong and a war drum emote, and three new trails.',go:'pass'},
+ {id:'rift',live:true,icon:'\u{1F300}',title:'Rift Shifts',text:'Every two and a half minutes places on the map flip between today and Imperial China. In a Dynasty place guns age (slower reloads) but healing mist mends you, and the Terracotta Army wakes.'},
+ {id:'dynasty',live:true,icon:'\u{1F3FA}',title:'Dynasty weapons and enemies',text:'Flintlocks, crossbows, a bamboo blowgun, a wok, a gong hammer, a dumpling launcher and 20 weapons in all. Terracotta Soldiers wake in Dynasty places, Rift Wraiths tear out of a shifting place, and the Jade Dragon descends late in the match.'},
+ {id:'siege',live:true,icon:'\u{1F3EF}',title:'Dynasty Siege',text:'A new mode: Rift Shifts come fast, the Terracotta Army marches on the safe zone in waves, and the Jade Dragon arrives early. Pick it in Gamemodes.'}
 ];

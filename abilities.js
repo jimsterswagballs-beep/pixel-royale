@@ -61,7 +61,7 @@ function emojiTexture(e){if(emojiTex[e])return emojiTex[e];const c=document.crea
 export const heroMethods={
  // ================================================================== shared helpers
  allied(a,b){return !!a&&!!b&&a.team===b.team},
- dmgMulOf(e){return (e&&e.coldUntil>this.t?CB.cold.dmgMul:1)*(e&&e.spicyT>0?1.3:1)*(e&&e.rageT>0?1.5:1)},
+ dmgMulOf(e){return (e&&e.coldUntil>this.t?CB.cold.dmgMul:1)*(e&&e.spicyT>0?1.3:1)*(e&&e.rageT>0?1.5:1)*(this.dynDmgMul?this.dynDmgMul(e):1)},
  foodHealMul(t){return t&&t.cdef&&t.cdef.id==='jay'?JB.passive.foodHealMul:1},
  isFoodLoot(l){const it=l&&l.item;if(!it||it.k!=='i')return false;const d=ITEMS[it.id];return !!d&&(d.kind==='heal'||d.kind==='shield'||d.kind==='chug'||it.id==='banana')},
  // Chef's Touch: Jay reaches consumables from further away
@@ -259,6 +259,11 @@ export const heroMethods={
    case'carcrash':{fx.spark(P.x,P.y,P.z,0,1,0,'#ffd070');fx.spark(P.x,P.y,P.z,1,.2,0,'#ffb040');fx.burst(P.x,P.y+.6,P.z,18,5,'#cfd6de',.7,-1);fx.puff(P.x,P.y+.6,P.z,0,1.2,0,'#6b6b70',1.1,.7,1.8,.5);break}
    case'sporehit':{const c=ev.c||'#9bff78';fx.burst(P.x,P.y,P.z,14,4,c,.5,2);fx.burst(P.x,P.y,P.z,8,3,'#c58bff',.6,1);fx.puff(P.x,P.y,P.z,0,.5,0,c,.6,.9,1.3,.5,-.05,1);break}
    case'sporecloud':this.addCloudVis(ev);break;
+   case'steam':{for(let i=0;i<4;i++){const a=Math.random()*6.283,rr=Math.random()*(ev.r||3);fx.puff(P.x+Math.cos(a)*rr,P.y+.2,P.z+Math.sin(a)*rr,0,1.1,0,'#f4f1ea',1.3,.9,1.6,.4,-.05,1)}break}
+   case'fire':{fx.burst(P.x,P.y,P.z,4,2,'#ff7a2a',.4,-2);fx.puff(P.x,P.y+.3,P.z,0,.8,0,'#ff5a1a',.5,.35,1.4,.5,-.3,1);break}
+   case'meleehit':{const hv=ev.h;fx.burst(P.x,P.y,P.z,hv?22:12,hv?7:4.5,'#ffe2a0',.35,2);fx.burst(P.x,P.y,P.z,hv?12:6,4,'#ff4a4a',.4,2);if(hv)fx.ring(P.clone().setY(P.y-1),2.2,'#ffd070',.3);break}
+   case'parry':{fx.burst(P.x,P.y,P.z,24,8,'#dff6ff',.35,2);fx.spark(P.x,P.y,P.z,0,1,0,'#ffffff');fx.ring(P.clone().setY(P.y-1),2,'#9bd8ff',.35);break}
+   case'gong':{fx.burst(P.x,P.y+.3,P.z,26,(ev.r||4)*1.6,'#ffd23d',.5,1);fx.puff(P.x,P.y+.3,P.z,0,.3,0,'#ffe9a8',.5,1,3,.5,0,1);break}
    case'carbump':{fx.burst(P.x,P.y,P.z,8,2.5,'#d8d2c4',.45,-1);fx.spark(P.x,P.y,P.z,0,1,0,'#ffe9a8');break}
    case'carhit':{fx.burst(P.x,P.y,P.z,26,6,'#c0392b',.6,-1);fx.burst(P.x,P.y,P.z,12,4,'#ffe2a0',.45,-1);fx.ring(P,1.6,'#ff8a6a',.3);break}
    case'poof':{fx.ring(P,2.8,'#9be0ff',.4);for(let i=0;i<10;i++){const a=rnd()*6.283,s=1+rnd()*2.2;fx.puff(P.x,P.y+.9,P.z,Math.cos(a)*s,.4+rnd()*1.2,Math.sin(a)*s,'#26334d',.8+rnd()*.5,1.1+rnd(),1.6,.7,-.4,1.6)}fx.burst(P.x,P.y+1,P.z,22,4.5,'#bff4ff',.7,-1.5);break}
