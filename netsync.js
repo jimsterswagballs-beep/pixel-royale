@@ -26,7 +26,9 @@ export const netMethods={
    else if(m.t==='ev'){for(const ev of m.e)this.handleEvent(ev)}
    return}
   // host
+  if(!m||typeof m!=='object')return;
   const e=this.list.find(x=>x.peer===from);if(!e||!e.alive&&m.t!=='p')return;if(e.knocked&&m.t!=='p'&&m.t!=='hold')return;
+  m=this.acGate(from,e,m);if(!m)return;   // v67: anti-cheat (anticheat.js)
   switch(m.t){
    case'hold':e.holdI=!!m.on;break;
    case'car':this.carReq(e,m.k,m.id);break;

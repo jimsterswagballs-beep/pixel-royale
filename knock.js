@@ -176,6 +176,7 @@ export const knockMethods={
   const pistol=WEAPONS.findIndex(w=>w.n==='Pistol');
   t.inv=[{k:'w',w:0,r:0,mag:0},{k:'w',w:pistol,r:0,mag:15},null,null,null,null];t.cur=1;t.equipT=.3;
   t.ammo={light:30,med:0,shells:0,heavy:0,rockets:0};t.fireCd=0;t.reload=0;t.use=null;
+  if(t.peer!==undefined&&!t.local){this.acGrant(t,{k:'w',w:pistol,r:0,mag:15,d:1});this.acGrant(t,{k:'a',t:'light',n:30})}   // v67: the anti-cheat ledger knows about the reboot pistol
   t.cloakT=0;t.coldT=0;t.slowT=0;t.cookT=0;t.energyT=0;t.spicyT=0;t.buffT=0;t.auraT=0;t.dance=0;t.eatT=0;t.stun=0;t.slip=0;
   if(t.ai){t.ai.mode='loot';t.ai.goal=null;t.ai.path=null;t.ai.lootT=null}
   this.emit({k:'rb',v:t.id,tm:t.team,x,y,z,by:user.id});

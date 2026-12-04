@@ -21,6 +21,7 @@ import {zombieMethods,fungalCause} from './zombie.js';
 import {deathMethods} from './deathscreen.js';
 import {weatherMethods,makeWeatherSky} from './weather.js';
 import {SUN_VEC} from './sunvec.js';
+import {anticheatMethods} from './anticheat.js';
 import {makePrecip} from './precip.js';
 import {finaleMethods} from './finale.js';
 import {buildScenery} from './scenery.js';
@@ -273,7 +274,7 @@ export class Game{
    case'inf':{const e=this.ents.get(ev.i);if(e){const prev=e.infN|0;e.infN=ev.n;if(ev.n===0)e.infEnd=0;
     // v53: tell the player what infected them, so it never feels random
     if(e.local&&prev===0&&ev.n>0&&e.alive&&(ev.y||(ev.w<0&&KILL_NAMES[ev.w])))this.hud.toast(ev.y||('Infected: '+KILL_NAMES[ev.w]),'#9bff6a')}break}
-   case'cho':{const l=this.loot.get(ev.id);if(l){l.opened=true;if(l.mesh){this.dynamic.remove(l.mesh);l.mesh=null}if(l.pod){au.play('pod',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,34,5,'#9bff78',.9,2);fx.burst(l.x,l.y+.6,l.z,20,4,'#c58bff',.8,2);for(let i=0;i<6;i++)fx.puff(l.x,l.y+.5,l.z,(Math.random()-.5)*2,.6+Math.random(),(Math.random()-.5)*2,Math.random()<.5?'#a8ff7a':'#c9a8ff',1.2,1,1.6,.5,-.1,1)}else{au.play('chest',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,30,5,'#ffd23d',.8,6)}}this.loot.delete(ev.id);break}
+   case'cho':{if(ev.id>=900000&&this.riftChestsDone)this.riftChestsDone.add(ev.id);const l=this.loot.get(ev.id);if(l){l.opened=true;if(l.mesh){this.dynamic.remove(l.mesh);l.mesh=null}if(l.pod){au.play('pod',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,34,5,'#9bff78',.9,2);fx.burst(l.x,l.y+.6,l.z,20,4,'#c58bff',.8,2);for(let i=0;i<6;i++)fx.puff(l.x,l.y+.5,l.z,(Math.random()-.5)*2,.6+Math.random(),(Math.random()-.5)*2,Math.random()<.5?'#a8ff7a':'#c9a8ff',1.2,1,1.6,.5,-.1,1)}else if(l.imp){au.play('chest',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,36,6,'#ffd23d',.9,6);fx.burst(l.x,l.y+.6,l.z,22,5,'#ff5a3a',.9,4);for(let i=0;i<5;i++)fx.puff(l.x,l.y+.5,l.z,(Math.random()-.5)*2,.6+Math.random(),(Math.random()-.5)*2,i%2?'#ffd23d':'#e0322a',1.2,1,1.6,.5,-.1,1)}else{au.play('chest',new THREE.Vector3(l.x,l.y,l.z));fx.burst(l.x,l.y+.6,l.z,30,5,'#ffd23d',.8,6)}}this.loot.delete(ev.id);break}
    case'strk':{const r=new THREE.Mesh(new THREE.RingGeometry(4.6,5.3,40),new THREE.MeshBasicMaterial({color:'#ff4d3d',transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(ev.x,W.H(ev.x,ev.z)+.15,ev.z);this.dynamic.add(r);au.play('click',new THREE.Vector3(ev.x,W.H(ev.x,ev.z),ev.z));setTimeout(()=>this.dynamic.remove(r),(ev.t||2.5)*1000);break}
    case'pjv':{const p=this.pvis.get(ev.id);if(p){p.x=ev.x;p.y=ev.y;p.z=ev.z;p.vx=ev.vx;p.vy=ev.vy;p.vz=ev.vz}break}
    case'dz':fx.tracer(new THREE.Vector3(ev.x1,ev.y1,ev.z1),new THREE.Vector3(ev.x2,ev.y2,ev.z2),'#7fe9ff',.05,.18);break;
@@ -469,4 +470,4 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,deathMethods,creepMethods,zombieMethods,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,anticheatMethods,deathMethods,creepMethods,zombieMethods,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,cosGameMethods,dropMethods);

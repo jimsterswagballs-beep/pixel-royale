@@ -15,6 +15,7 @@ await esbuild.build({
   assetNames: '[name]',
   write: true,
   target: 'es2020',
+  define: { __DEV__: process.env.PR_DEV ? 'true' : 'false' },
   logLevel: 'warning'
 });
 const js = fs.readFileSync('dist/_game.js', 'utf8').replace(/<\/script>/g, '<\\/script>');

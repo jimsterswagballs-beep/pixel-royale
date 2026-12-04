@@ -689,4 +689,5 @@ lobbyUpdate(noBroadcast,full){
  }
 }
 Object.assign(App.prototype,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods);
-window.__W=W;window.app=new App();
+// v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
+const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.app=app}

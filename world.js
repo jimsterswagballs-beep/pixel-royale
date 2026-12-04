@@ -314,6 +314,10 @@ function insertBox(b){const x0=Math.floor(b.x0/CELL),x1=Math.floor(b.x1/CELL),z0
 function insertCircle(c){const x0=Math.floor((c.x-c.r)/CELL),x1=Math.floor((c.x+c.r)/CELL),z0=Math.floor((c.z-c.r)/CELL),z1=Math.floor((c.z+c.r)/CELL);for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++)gadd(i,j,c)}
 export function query(x,z,r,out){out.length=0;stamp++;const x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const a=grid.get(gk(i,j));if(!a)continue;for(let k=0;k<a.length;k++){const o=a[k];if(o._q!==stamp){o._q=stamp;if(!o.gone)out.push(o)}}}return out}
+// v68: like query(), but it returns the world as it was at the start of the match: destroyed things are included, player-built pieces and rift solids are not.
+// The Time Rift layout of a zone (zone builder, chests) uses it so every machine, host or client, lays a zone out the same way at any time.
+export function queryStatic(x,z,r,out){out.length=0;stamp++;const x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
+ for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const a=grid.get(gk(i,j));if(!a)continue;for(let k=0;k<a.length;k++){const o=a[k];if(o._q!==stamp){o._q=stamp;if(!o.rift&&!o.piece)out.push(o)}}}return out}
 // Destructible parts: every box added while `partMat` is set (building walls, roofs, props, boulders) gets hp.
 // Thin ground slabs (floors, paving) are shorter than .2 m and are never destructible.
 export const wparts=[];let partMat=null;

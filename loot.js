@@ -234,14 +234,19 @@ export const lootMethods={
   this.outEvents.push({k:'lt+',l:{id,x:l.x,y:l.y,z:l.z,item}});return l},
  spawnChest(x,y,z,supply,id){const l={id:id||this.nextLootId++,x,y,z,chest:1,supply:supply?1:0,q:2};this.loot.set(l.id,Object.assign(l,{mesh:null}));this.outEvents.push({k:'lt+',l:{id:l.id,x,y,z,chest:1,supply:l.supply,q:2}});return l},
  openChest(l){ // host
-  this.emit({k:'cho',id:l.id,pod:l.pod?1:0});const rng=Math.random;const items=[];
+  this.emit({k:'cho',id:l.id,pod:l.pod?1:0,imp:l.imp?1:0});const rng=Math.random;const items=[];
   if(l.pod){ // Spore Pod: a fungal weapon, a heal and a little extra
    const fw=[];WEAPONS.forEach((w,i)=>{if(w.fungal||w.fgm)fw.push(i)});
    const w=fw[Math.floor(rng()*fw.length)],r=rollRarity(rng,1.6,2);items.push({k:'w',w,r,mag:wstat(w,r).mag,d:1});
    items.push({k:'i',id:rng()<.5?'bandage':'minishield',n:rng()<.5?3:2});if(rng()<.5)items.push(rollItem(rng,1.2));if(rng()<.7)items.push(rollMatItem(rng,1));
    items.forEach((it,i)=>{const a=i/items.length*6.283+rng(),x=l.x+Math.cos(a)*1.6,z=l.z+Math.sin(a)*1.6;this.spawnLoot(it,W.blocked(x,l.y+.1,z,.3,1,.05)?l.x:x,W.blocked(x,l.y+.1,z,.3,1,.05)?l.z:z,W.groundAt(x,z,l.y+.5,.3,.6)+.1)});
    this.loot.delete(l.id);return}
-  if(l.supply){items.push(rollItem(rng,3,3));items.push(rollItem(rng,3,2));items.push({k:'i',id:'bigshield',n:2});items.push({k:'i',id:'medkit',n:2});items.push({k:'a',t:['med','light','heavy'][Math.floor(rng()*3)],n:60})}
+  if(l.imp){ // v68: an Imperial Chest (Time Rift): a Dynasty weapon with ammo, healing and more. The one in the upper chamber is the better one.
+   const dyn=[];WEAPONS.forEach((w,i)=>{if(w.dyn)dyn.push(i)});const up=l.tier===2;
+   const w=dyn[Math.floor(rng()*dyn.length)],r=rollRarity(rng,up?2.2:1.6,up?2:1);
+   items.push({k:'w',w,r,mag:wstat(w,r).mag});items.push({k:'a',t:WEAPONS[w].ammo||'light',n:AMMO[WEAPONS[w].ammo||'light'].box});
+   items.push({k:'i',id:up||rng()<.5?'bigshield':'medkit',n:up?2:1});items.push(rollItem(rng,up?2.2:1.6,up?2:1));if(up)items.push({k:'i',id:'medkit',n:1})}
+  else if(l.supply){items.push(rollItem(rng,3,3));items.push(rollItem(rng,3,2));items.push({k:'i',id:'bigshield',n:2});items.push({k:'i',id:'medkit',n:2});items.push({k:'a',t:['med','light','heavy'][Math.floor(rng()*3)],n:60})}
   else{let w=rollItem(rng,1.6,1);while(w.k!=='w')w=rollItem(rng,1.6,1);items.push(w);items.push(rollItem(rng,1.4));items.push({k:'a',t:WEAPONS[w.w].ammo||'light',n:AMMO[WEAPONS[w.w].ammo||'light'].box});if(rng()<.6)items.push(rollItem(rng,1.2))}
   if(rng()<.85)items.push(rollMatItem(rng,l.supply?1.6:1));
   items.forEach((it,i)=>{let x=l.x,z=l.z;const a0=i/items.length*6.283+Math.random()*.5;
@@ -255,7 +260,7 @@ export const lootMethods={
   for(const l of this.loot.values()){const dx=l.x-me.pos.x,dz=l.z-me.pos.z,lim=bd*this.lootReach(me,l);if(dx*dx+dz*dz>lim*lim||Math.abs(l.y-me.pos.y)>3)continue;const d=Math.hypot(dx,dz);if(l.item&&l.item.k==='a')continue;
    const dot=d<.01?1:(dx*fx+dz*fz)/d;const score=d/this.lootReach(me,l)-dot*1.2;if(dot>-.2&&score<bd){bd=score;best=l}}
   this.near=best;this.hud.setPrompt(best?this.lootLabel(best):null,best)},
- lootLabel(l){if(l.pod)return 'Open Spore Pod';if(l.chest)return l.supply?'Open Supply Drop':'Open Chest';if(l.ammobox)return 'Open Ammo Box';return itemName(l.item)},
+ lootLabel(l){if(l.imp)return 'Open Imperial Chest';if(l.pod)return 'Open Spore Pod';if(l.chest)return l.supply?'Open Supply Drop':'Open Chest';if(l.ammobox)return 'Open Ammo Box';return itemName(l.item)},
  pickupLocal(me,l){
   if(this.role==='client'){this.net.toHost({t:'pick',id:l.id});this.audio.play('click');return}
   this.hostPick(me,l)},
@@ -266,7 +271,7 @@ export const lootMethods={
   if(l.ammobox){this.openAmmoBox(l);return}
   if(l.item&&l.item.k==='m'){this.removeLoot(l.id);this.emit({k:'lt-',id:l.id});this.structAddMats(e,l.item.t,l.item.n);return}
   this.removeLoot(l.id);this.emit({k:'lt-',id:l.id});
-  if(e.peer!==undefined&&!e.local)this.emit({k:'grant',g:l.item},e.id);else this.applyGrantLocal(e,l.item)},
+  if(e.peer!==undefined&&!e.local){this.acGrant(e,l.item);this.emit({k:'grant',g:l.item},e.id)}else this.applyGrantLocal(e,l.item)},
  applyGrantLocal(e,it){
   if(it.k==='a'){const m=AMMO[it.t].max;const before=e.ammo[it.t];e.ammo[it.t]=Math.min(m,before+it.n);const left=it.n-(e.ammo[it.t]-before);if(left>0&&e.ammo[it.t]>=m&&e.local&&left===it.n)this.hud.toast(AMMO[it.t].n+' ammo full');else if(e.local)this.audio.play('pick');return}
   if(it.k==='i'){
@@ -295,9 +300,10 @@ export const lootMethods={
    for(const l of this.loot.values()){if(!l.item||l.item.k!=='a')continue;const dx=l.x-e.pos.x,dz=l.z-e.pos.z;if(dx*dx+dz*dz>3.2||Math.abs(l.y-e.pos.y)>2.5)continue;
     const it=l.item;if(e.ammo[it.t]>=AMMO[it.t].max)continue;
     // bots/humans only want ammo they can use or always accept
-    this.removeLoot(l.id);this.emit({k:'lt-',id:l.id});if(e.peer!==undefined&&!e.local)this.emit({k:'grant',g:it},e.id);else this.applyGrantLocal(e,it)}}},
+    this.removeLoot(l.id);this.emit({k:'lt-',id:l.id});if(e.peer!==undefined&&!e.local){this.acGrant(e,it);this.emit({k:'grant',g:it},e.id)}else this.applyGrantLocal(e,it)}}},
  // ---- visuals
  makeLootMesh(l){
+  if(l.imp)return this.makeImperialMesh(l);
   if(l.pod)return this.makePodMesh(l);
   if(!(l.chest||l.ammobox)){const g=makeItemLootVis(l);g.position.set(l.x,l.y,l.z);return g}
   const g=new THREE.Group(),gold=!!l.chest,supply=!!l.supply;
@@ -322,6 +328,23 @@ export const lootMethods={
   if(supply)g.scale.setScalar(1.45);
   return g;
  },
+ // v68: an Imperial Chest: red lacquer with gold bands, a little tiled roof for a lid, a ruby lock and a tassel, in a red and gold light
+ makeImperialMesh(l){
+  const g=new THREE.Group(),GOLD='#e7b94a',RED='#a82a22';
+  part(g,new THREE.BoxGeometry(1.3,.66,.9),RED,0,.36,0);
+  part(g,new THREE.BoxGeometry(1.36,.07,.96),GOLD,0,.1,0);part(g,new THREE.BoxGeometry(1.36,.07,.96),GOLD,0,.62,0);
+  for(const x of[-.6,.6])part(g,new THREE.BoxGeometry(.1,.7,.98),GOLD,x,.37,0);
+  for(const x of[-.62,.62])for(const z of[-.42,.42])part(g,new THREE.BoxGeometry(.14,.14,.14),'#30394a',x,.08,z,1,1,1,0,0,0,.55);
+  part(g,new THREE.BoxGeometry(1.4,.16,1.0),'#7a1e18',0,.74,0);
+  part(g,new THREE.ConeGeometry(.88,.42,4),'#2f8f6a',0,1.03,0,1,1,.7,0,Math.PI/4,0);
+  part(g,new THREE.SphereGeometry(.09,6,5),GOLD,0,1.3,0,1,1,1,0,0,0,.6);
+  for(const sx of[-1,1])part(g,new THREE.ConeGeometry(.08,.22,4),GOLD,sx*.7,.86,.46,1,1,1,-.4,0,sx*.5);
+  part(g,new THREE.CylinderGeometry(.14,.14,.05,10),GOLD,0,.45,.48,1,1,1,Math.PI/2,0,0,.6);
+  part(g,new THREE.SphereGeometry(.07,8,6),'#ff3b3b',0,.45,.53,1,1,1,0,0,0,.9);
+  part(g,new THREE.BoxGeometry(.05,.3,.04),'#d82a2a',.18,.22,.5);part(g,new THREE.BoxGeometry(.07,.05,.05),GOLD,.18,.38,.5);
+  bakeGroup(g,{standard:true,roughness:.55,flatShading:true});
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,18,10,1,true),glowMat('#ff7a3a',.16));beam.position.y=9;g.add(beam);
+  g.userData.crate=true;g.userData.phase=l.id*.91;g.position.set(l.x,l.y,l.z);return g},
  // Season 2: a Spore Pod is a fat purple bulb on a stem with a ring of glowing mushrooms
  makePodMesh(l){
   const g=new THREE.Group();

@@ -3,13 +3,15 @@
 //   - a shift is announced RIFT.warn s ahead (banner, bell tolls, a crack across the sky and a screen ripple),
 //   - each changing zone then swaps over inside RIFT.swap s: Dynasty props (a pagoda, lanterns, bamboo, a gate) grow out of the ground,
 //   - inside a Dynasty zone the air turns to warm ink-wash mist, guns age (reload x RIFT.reloadMul) and healing mist mends RIFT.regen hp/s.
-// The props are decorative: nothing solid is added or removed, so nobody can be trapped inside a building that changes.
+// v68: the Dynasty buildings are solid (riftzone.js): a walkable Pagoda with Imperial Chests, walls, gates, pillars. Their solids exist while a zone is Dynasty (past the
+// halfway point of its swap). Everyone inside a changing zone is swept out by the rift, and anyone still caught inside a new wall is moved to the nearest free spot.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as W from './world.js';
 import {RIFT,RIFT_SIEGE} from './season2.js';
 import {WEAPONS} from './data.js';
 import {mulberry32} from './data.js';
+import {buildZoneGen,buildZone,chestId} from './riftzone.js';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -44,134 +46,82 @@ export function eraU(plan,i,t){
 // the zone a point is inside (the nearest centre within reach), or -1
 export function zoneAt(x,z){let best=-1,bd=1e9;for(let i=0;i<ZONES.length;i++){const p=ZONES[i],d=Math.hypot(x-p.x,z-p.z);if(d<p.r*RIFT.reach&&d<bd){bd=d;best=i}}return best}
 
-// ---------- the Dynasty props of one zone, merged into two meshes (solid and glowing) so a zone costs two draw calls
-function propsFor(i,seed){
- const p=ZONES[i],r=mulberry32((seed|0)+3131+i*97),solid=[],glow=[];
- const gy0=W.H(p.x,p.z);
- const add=(list,geo,col,x,y,z,ry=0,rx=0,rz=0)=>{ // x,z are offsets from the zone centre; y is up from the ground at that spot
-  const g=geo.clone();g.rotateX(rx);g.rotateZ(rz);g.rotateY(ry);g.translate(x,y+W.H(p.x+x,p.z+z)-gy0,z);
-  const c=new THREE.Color(col),n=g.attributes.position.count,a=new Float32Array(n*3);for(let k=0;k<n;k++){a[k*3]=c.r;a[k*3+1]=c.g;a[k*3+2]=c.b}
-  g.setAttribute('color',new THREE.BufferAttribute(a,3));list.push(g.index?g.toNonIndexed():g)};
- const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(a,b,h,s=8)=>new THREE.CylinderGeometry(a,b,h,s),cone=(rad,h,s=4)=>new THREE.ConeGeometry(rad,h,s),sph=(rad)=>new THREE.SphereGeometry(rad,8,6);
- // exact clearance: the collider query is cell based (16 m), so every hit is checked against the box or circle itself
- const out=[];
- const free=(x,z,rad)=>{
-  const wx=p.x+x,wz=p.z+z,h=W.H(wx,wz);if(h<.2||Math.abs(h-gy0)>6)return false;
-  W.query(wx,wz,rad+1,out);
-  for(const o of out){
-   if(o.x0!==undefined){if(o.y1-o.y0<.25)continue;if(wx>o.x0-rad&&wx<o.x1+rad&&wz>o.z0-rad&&wz<o.z1+rad)return false}
-   else if(o.r!==undefined&&Math.hypot(wx-o.x,wz-o.z)<o.r+rad)return false}
-  return true};
- // look in the asked ring first, then anywhere in the zone with a little less clearance, so no zone is left bare
- const spot=(rmin,rmax,rad)=>{
-  for(let k=0;k<70;k++){const a=r()*6.283,d=(rmin+r()*(rmax-rmin))*p.r,x=Math.cos(a)*d,z=Math.sin(a)*d;if(free(x,z,rad))return[x,z]}
-  for(let k=0;k<90;k++){const a=r()*6.283,d=r()*1.25*p.r,x=Math.cos(a)*d,z=Math.sin(a)*d;if(free(x,z,rad*.6))return[x,z]}
-  return null};
- // ---- shared building blocks
- const RED='#b8322a',DRED='#7a1e18',GOLD='#d8a82a',TILE='#33384a',STONE='#8a8a92',LSTONE='#a8a8b0',WALL='#ece4d0',WOOD='#5a3a1a';
- // a tiled roof with swept-up corners: a wide eave slab, a hipped cap and four horns
- const roof=(x,y,z,w,h,col=TILE,ry=0)=>{
-  add(solid,box(w+1.6,.2,w+1.6),DRED,x,y,z,ry);
-  add(solid,cone(w*.82,h,4),col,x,y+h/2+.1,z,Math.PI/4+ry);
-  for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=sx*(w/2+.8),cz=sz*(w/2+.8),c=Math.cos(ry),s=Math.sin(ry);
-   add(solid,cone(.16,.5,4),GOLD,x+cx*c+cz*s,y+.12,z-cx*s+cz*c,0,-sz*.35,sx*.35)}
-  add(solid,box(w*.2,.3,w*.2),GOLD,x,y+h+.2,z,ry)};
- const pillar=(x,y,z,h,rad=.17)=>{add(solid,cyl(rad,rad*1.1,h,7),RED,x,y+h/2,z);add(solid,cyl(rad*1.5,rad*1.5,.16,7),GOLD,x,y+.08,z)};
- const lantern=(x,y,z,col='#ff4a2a')=>{add(solid,cyl(.02,.02,.5,4),'#222',x,y+.25,z);add(glow,sph(.32),col,x,y-.1,z);add(solid,cyl(.22,.22,.08,6),GOLD,x,y+.2,z);add(solid,cyl(.2,.2,.08,6),GOLD,x,y-.42,z)};
- const wallSeg=(x,z,len,ang,h=2.6)=>{
-  add(solid,box(len,h,.7),WALL,x,h/2,z,ang);add(solid,box(len+.3,.25,1),TILE,x,h+.12,z,ang);add(solid,box(len+.3,.35,.8),STONE,x,.17,z,ang)};
- const gateHouse=(x,z,ang)=>{ // a walled courtyard gate: two stout towers and a red door under a roof
-  const c=Math.cos(ang),s=Math.sin(ang),at=(u,y,v)=>[x+u*c+v*s,y,z-u*s+v*c];
-  for(const u of[-3.2,3.2]){const[px,,pz]=at(u,0,0);add(solid,box(2.6,3.6,2.4),WALL,px,1.8,pz,ang);add(solid,box(3.1,.3,2.9),STONE,px,.15,pz,ang);roof(px,3.7,pz,2.2,1.5,TILE,ang)}
-  {const[px,,pz]=at(0,0,0);add(solid,box(4,.5,2.2),STONE,px,3.1,pz,ang);add(solid,box(3.6,.2,2.4),DRED,px,3.55,pz,ang);add(solid,box(2.4,2.5,.3),'#8a2a1a',px,1.25,pz,ang);{const[ax,ay,az]=at(-.55,1.3,.2);add(glow,sph(.16),GOLD,ax,ay,az);const[bx2,by2,bz2]=at(.55,1.3,.2);add(glow,sph(.16),GOLD,bx2,by2,bz2)}}
-  const[lx,,lz]=at(-3.2,0,1.8);lantern(lx,3.2,lz);const[rx,,rz]=at(3.2,0,1.8);lantern(rx,3.2,rz)};
- const pavilion=(x,z,ry)=>{ // a small open hexa-pavilion: four pillars, a raised floor, a swept roof
-  add(solid,box(5.4,.6,5.4),STONE,x,.3,z,ry);add(solid,box(4.8,.12,4.8),'#7a5a3a',x,.66,z,ry);
-  const c=Math.cos(ry),s=Math.sin(ry);for(const[u,v]of[[-2,-2],[2,-2],[-2,2],[2,2]])pillar(x+u*c+v*s,.66,z-u*s+v*c,3.4,.17);
-  add(solid,box(4.8,.3,4.8),DRED,x,4.2,z,ry);roof(x,4.35,z,4.4,2,TILE,ry);lantern(x,3.9,z,'#ffb02a')};
- const lion=(x,z,ry,s=1)=>{ // a stone guardian lion on a plinth
-  add(solid,box(1.1*s,.5*s,1.4*s),LSTONE,x,.25*s,z,ry);add(solid,box(.8*s,.8*s,1.1*s),STONE,x,.9*s,z,ry);
-  const c=Math.cos(ry),s2=Math.sin(ry);add(solid,sph(.42*s),STONE,x-s2*.55*s,1.5*s,z-c*.55*s);add(solid,sph(.3*s),'#6a6a72',x-s2*.55*s,1.95*s,z-c*.55*s)};
- const paifang=(x,z,ry)=>{ // a three-bay memorial archway
-  const c=Math.cos(ry),s=Math.sin(ry),at=(u)=>[x+u*c,z-u*s];
-  for(const u of[-4,-1.6,1.6,4]){const[px,pz]=at(u);add(solid,cyl(.28,.32,u===-4||u===4?5.2:6.6,8),RED,px,(u===-4||u===4?5.2:6.6)/2,pz);add(solid,box(.9,.5,.9),STONE,px,.25,pz)}
-  add(solid,box(8.8,.45,.55),'#2a2a34',x,5,z,ry);add(solid,box(3.8,.45,.55),'#2a2a34',x,6.4,z,ry);
-  add(glow,box(2.6,.5,.1),GOLD,x,5.55,z,ry);
-  for(const u of[-2.8,0,2.8]){const[px,pz]=at(u);add(solid,cone(1.3,.9,4),TILE,px,u===0?7.5:5.8,pz,Math.PI/4+ry)}};
- const tree=(x,z,col)=>{const h=2.4+r()*1.4;add(solid,cyl(.13,.22,h,5),'#4a3220',x,h/2,z,0,(r()-.5)*.2);
-  for(let k=0;k<5;k++)add(solid,sph(1+r()*.9),k%2?col:'#f4b6cc',x+(r()-.5)*2,h+.3+r()*1.3,z+(r()-.5)*2)};
- const bambooGrove=(x,z,n,rad)=>{ // a dense clump: tall jointed stalks and drooping leaf tufts
-  for(let b=0;b<n;b++){const a=r()*6.283,d=Math.sqrt(r())*rad,ox=Math.cos(a)*d,oz=Math.sin(a)*d,h=6+r()*6,lean=(r()-.5)*.07,col=b%3?'#5aa83a':'#7cc650';
-   add(solid,cyl(.075,.1,h,5),col,x+ox,h/2,z+oz,0,lean,lean);
-   for(const f of[.3,.55,.8])add(solid,cyl(.12,.12,.05,5),'#3e7a28',x+ox+lean*h*f*.5,h*f,z+oz-lean*h*f*.5);
-   if(b%2===0)for(let l=0;l<3;l++){const la=r()*6.283;add(solid,cone(.28,1.2,4),'#4aa030',x+ox+Math.cos(la)*.5,h-.4-l*.5,z+oz+Math.sin(la)*.5,0,Math.cos(la)*.9,Math.sin(la)*.9)}}};
- const bambooFence=(x,z,len,ang)=>{const c=Math.cos(ang),s=Math.sin(ang);for(let u=-len/2;u<=len/2;u+=.45){add(solid,cyl(.07,.07,1.5+((u*7)%.3),5),'#8ab843',x+u*c,.75,z-u*s)}
-  add(solid,box(len,.07,.07),'#5a7a2a',x,1.0,z,ang);add(solid,box(len,.07,.07),'#5a7a2a',x,.45,z,ang)};
- const bridge=(x,z,ry)=>{ // a humped stone garden bridge
-  const c=Math.cos(ry),s=Math.sin(ry);
-  for(let u=-3.6;u<=3.6;u+=.9){const h=.5+(1-(u/3.6)**2)*1.3;add(solid,box(1,h,2.6),LSTONE,x+u*c,h/2,z-u*s,ry)}
-  for(const sd of[-1.2,1.2])for(let u=-3.6;u<=3.6;u+=1.8){const h=.5+(1-(u/3.6)**2)*1.3;pillar(x+u*c+sd*s,h,z-u*s+sd*c,.9,.09)}};
- const incense=(x,z)=>{add(solid,cyl(.9,1.1,.5,8),STONE,x,.25,z);add(solid,cyl(.7,.5,.9,8),'#2a2a2a',x,.95,z);for(const a of[0,2.1,4.2])add(solid,cyl(.12,.12,.7,5),GOLD,x+Math.cos(a)*.6,.35,z+Math.sin(a)*.6);add(glow,sph(.22),'#ff7a3a',x,1.45,z)};
- const drum=(x,z)=>{add(solid,cyl(.9,.9,1.3,10),RED,x,1.3,z,0,0,Math.PI/2*0);add(solid,cyl(.95,.95,.12,10),GOLD,x,.7,z);add(solid,cyl(.95,.95,.12,10),GOLD,x,1.95,z);for(const sx of[-1,1])add(solid,box(.2,1.3,.2),WOOD,x+sx*.8,.65,z)};
- const banner=(x,z,col)=>{add(solid,cyl(.07,.09,6,5),WOOD,x,3,z);add(solid,box(.06,2.4,1.1),col,x,4.6,z+.6);add(solid,sph(.18),GOLD,x,6.1,z)};
- const rock=(x,z,sz)=>add(solid,sph(sz),'#7a7a7e',x,sz*.4,z,0);
- const watchtower=(x,z)=>{ // a Great-Wall style tower with crenellations
-  add(solid,box(5,6.5,5),'#9a9a96',x,3.25,z);add(solid,box(5.6,.5,5.6),'#7a7a78',x,6.7,z);
-  for(const[u,v]of[[-2.4,-2.4],[0,-2.4],[2.4,-2.4],[-2.4,0],[2.4,0],[-2.4,2.4],[0,2.4],[2.4,2.4]])add(solid,box(.9,.9,.9),'#8a8a86',x+u,7.4,z+v);
-  add(solid,box(3,2,3),WALL,x,7.9,z);roof(x,9,z,2.6,1.4,TILE);add(solid,box(1.4,2.2,.1),'#2a2a2a',x,1.1,z-2.55)};
-
- // ---- the zone: a walled temple compound in the middle, then the outer ring of garden, grove and village
- const pg=spot(0,.45,7);
- if(pg){const[x,z]=pg;
-  // a stepped stone terrace with stairs on the front
-  add(solid,box(12,.6,12),STONE,x,.3,z);add(solid,box(10.6,.6,10.6),LSTONE,x,.9,z);
-  for(let st=0;st<4;st++)add(solid,box(3.4,.3,.9),LSTONE,x,.15+st*.22,z-6.4-(3-st)*.5);
-  // the pagoda: five storeys, each smaller, with swept roofs, red pillars, lit windows and a gold spire
-  for(let t=0;t<5;t++){const w=6-t*.8,y=1.2+t*3.3;
-   add(solid,box(w,2.3,w),t%2?'#c8322a':'#b8322a',x,y+1.15,z);
-   for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])add(solid,cyl(.2,.22,2.5,6),DRED,x+sx*w/2,y+1.25,z+sz*w/2);
-   add(glow,box(w*.36,1,.08),'#ffcf6a',x,y+1.2,z+w/2+.05);add(glow,box(.08,1,w*.36),'#ffcf6a',x+w/2+.05,y+1.2,z);add(glow,box(w*.36,1,.08),'#ffcf6a',x,y+1.2,z-w/2-.05);
-   roof(x,y+2.3,z,w,1.2,t%2?'#2f8f6a':TILE)}
-  add(solid,cyl(.12,.16,3,5),GOLD,x,1.2+5*3.3+.7,z);add(glow,sph(.4),'#ffd23d',x,1.2+5*3.3+2.4,z);
-  lantern(x-5,2.4,z-5.4,'#ff4a2a');lantern(x+5,2.4,z-5.4,'#ff4a2a');lion(x-3.8,z-7.4,0);lion(x+3.8,z-7.4,0);incense(x,z-8.6)}
- // a courtyard gate and a ring of wall around the compound
- const gt=spot(.5,.75,5);
- if(gt)gateHouse(gt[0],gt[1],r()*6.283);
- for(let k=0;k<3;k++){const sp=spot(.45,.9,3);if(sp)wallSeg(sp[0],sp[1],8+r()*6,r()*3.14)}
- const px=spot(.55,.85,5);if(px)paifang(px[0],px[1],r()*3.14);
- for(let k=0;k<2;k++){const sp=spot(.3,.8,4);if(sp)pavilion(sp[0],sp[1],r()*3.14)}
- const br=spot(.3,.8,4);if(br)bridge(br[0],br[1],r()*3.14);
- const tw=spot(.6,.95,4);if(tw){watchtower(tw[0],tw[1]);const a=r()*3.14,c=Math.cos(a),s=Math.sin(a);for(const sd of[-1,1])for(let u=1;u<=3;u++){const wx=sd*(u*5.4+3.4)*c,wz=-sd*(u*5.4+3.4)*s;if(free(tw[0]+wx,tw[1]+wz,1.6))wallSeg(tw[0]+wx,tw[1]+wz,5.4,a,4.2)}}
- // lanterns, banners, drums, rocks
- for(let k=0;k<12;k++){const sp=spot(.2,.95,.8);if(!sp)continue;add(solid,cyl(.07,.09,2.6,5),'#3a2a1a',sp[0],1.3,sp[1]);lantern(sp[0],2.9,sp[1],k%3?'#ff4a2a':'#ffb02a')}
- for(let k=0;k<3;k++){const sp=spot(.3,.9,.8);if(sp)banner(sp[0],sp[1],k%2?RED:'#d8a82a')}
- for(let k=0;k<2;k++){const sp=spot(.3,.8,1.4);if(sp)drum(sp[0],sp[1])}
- for(let k=0;k<7;k++){const sp=spot(.2,1,1.4);if(sp)rock(sp[0],sp[1],.5+r()*1.0)}
- // blossoming plum trees
- for(let k=0;k<6;k++){const sp=spot(.3,.95,1.8);if(sp)tree(sp[0],sp[1],k%2?'#f08aa8':'#fbd0dc')}
- // bamboo groves with fences: the heart of the Dynasty scenery
- for(let k=0;k<7;k++){const sp=spot(.3,1,2.2);if(sp)bambooGrove(sp[0],sp[1],26,2+r()*1.4)}
- for(let k=0;k<3;k++){const sp=spot(.3,.9,2);if(sp)bambooFence(sp[0],sp[1],7+r()*4,r()*3.14)}
- // paper screens
- for(let k=0;k<4;k++){const sp=spot(.3,.8,2);if(!sp)continue;const[x,z]=sp,a=r()*3.14;
-  add(solid,box(2.6,2.1,.12),'#f2e8cc',x,1.05,z,a);add(solid,box(2.8,.12,.2),WOOD,x,2.15,z,a);add(solid,box(2.8,.12,.2),WOOD,x,.06,z,a)}
- const mk=(list,mat)=>list.length?new THREE.Mesh(mergeGeometries(list,false),mat):null;
- const g=new THREE.Group();g.position.set(p.x,gy0,p.z);
- const a=mk(solid,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true})),b=mk(glow,new THREE.MeshBasicMaterial({vertexColors:true,fog:true}));
- if(a)g.add(a);if(b)g.add(b);
- for(const o of g.children){o.matrixAutoUpdate=true;o.frustumCulled=true}
- return g}
-
 const TAG_CSS_ID='riftTag';
 export const riftMethods={
  // match start
  riftReset(){
   this.riftLeave();
-  this.riftPlanV=riftPlan(this.seed,this.gm);this.riftU=new Array(ZONES.length).fill(0);this.riftWarned=0;this.riftK=0;this.riftTagT=0;this.riftProps=new Map();this.riftZones=[];this.riftLastIn=-2;
+  this.riftPlanV=riftPlan(this.seed,this.gm);this.riftU=new Array(ZONES.length).fill(0);this.riftWarned=0;this.riftK=0;this.riftTagT=0;this.riftLay=new Map();this.riftSolids=new Map();this.riftChestsDone=new Set();this.riftGen=null;this.riftPushT=0;this.riftZones=[];this.riftLastIn=-2;
+  // the zones are laid out in the background a few milliseconds a frame, the ones that change in the first shift first
+  const ep1=this.riftPlanV.ep[1];this.riftQueue=ZONES.map((z,i)=>i).sort((x,y)=>ep1[y]-ep1[x]);
  },
+ // build zone layouts for a few milliseconds
+ riftWork(ms){
+  const t0=performance.now();
+  while(performance.now()-t0<ms){
+   if(!this.riftGen){
+    let i;while(this.riftQueue&&this.riftQueue.length){const c=this.riftQueue.shift();if(!this.riftLay.has(c)){i=c;break}}
+    if(i===undefined)return;
+    this.riftGen={i,it:buildZoneGen(i,this.seed)}}
+   try{const r=this.riftGen.it.next();if(r.done){this.riftLay.set(this.riftGen.i,r.value);this.riftGen=null}}
+   catch(e){console.error('rift zone',e);this.riftLay.set(this.riftGen.i,{group:new THREE.Group(),cols:[],chests:[]});this.riftGen=null}}},
+ // the zone's layout right now (finished in one go if it is still being built in the background)
+ riftNeed(i){
+  let L=this.riftLay.get(i);if(L)return L;
+  try{
+   if(this.riftGen&&this.riftGen.i===i){const it=this.riftGen.it;let r;do{r=it.next()}while(!r.done);this.riftGen=null;L=r.value}
+   else L=buildZone(i,this.seed)}
+  catch(e){console.error('rift zone',e);L={group:new THREE.Group(),cols:[],chests:[]};this.riftGen=null}
+  this.riftLay.set(i,L);return L},
+ // a zone turns Dynasty: its buildings become solid and its Imperial Chests appear
+ riftEnable(i){
+  const L=this.riftNeed(i),arr=[];
+  for(const c of L.cols)arr.push(W.addSolid({x0:c.x0,x1:c.x1,z0:c.z0,z1:c.z1,y0:c.y0,y1:c.y1,rift:true}));
+  this.riftSolids.set(i,arr);
+  L.chests.forEach((c,k)=>{const id=chestId(i,k);if(this.riftChestsDone.has(id)||this.loot.has(id))return;this.addLootObj({id,x:c.x,y:c.y,z:c.z,chest:1,imp:1,tier:k?2:1,q:2})});
+  if(this.role!=='client')this.riftUnstick(i)},
+ // a zone goes back to today: the buildings and any unopened chest vanish, and loot left floating in the air drops to the ground
+ riftDisable(i){
+  const arr=this.riftSolids.get(i);if(arr)for(const b of arr)W.removeSolid(b);this.riftSolids.delete(i);
+  const L=this.riftLay.get(i);if(L)L.chests.forEach((c,k)=>{const id=chestId(i,k);if(this.loot.has(id))this.removeLoot(id)});
+  const p=ZONES[i],R=p.r*RIFT.reach+14;
+  for(const l of this.loot.values()){if(l.chest||l.ammobox||Math.hypot(l.x-p.x,l.z-p.z)>R)continue;
+   const g=W.groundAt(l.x,l.z,l.y+.3,.3,.6);if(l.y-g>.5){l.y=g+.1;if(l.mesh)l.mesh.position.y=l.y}}},
+ // move someone (or a car) that a new wall appeared around to the nearest free spot
+ riftUnstick(i){
+  const p=ZONES[i],R=p.r*RIFT.reach+10,free=(x,y,z)=>!W.blocked(x,y,z,.45,1.8,.65);
+  for(const e of this.list){
+   if(!e.alive||e.drop||e.car>=0||Math.hypot(e.pos.x-p.x,e.pos.z-p.z)>R||free(e.pos.x,e.pos.y,e.pos.z))continue;
+   let f=null;for(let rad=1;rad<=14&&!f;rad++)for(let a=0;a<12;a++){const x=e.pos.x+Math.cos(a*.5236)*rad,z=e.pos.z+Math.sin(a*.5236)*rad,y=W.groundAt(x,z,e.pos.y+.7,.45,.65);if(free(x,y,z)){f=[x,y,z];break}}
+   if(f)this.riftWarp(e,f[0],f[1],f[2])}
+  if(this.cars)for(const c of this.cars.values()){
+   if(Math.hypot(c.x-p.x,c.z-p.z)>R||!W.blocked(c.x,c.y,c.z,1.5,1.5,.65))continue;
+   let f=null;for(let rad=2;rad<=24&&!f;rad+=2)for(let a=0;a<12;a++){const x=c.x+Math.cos(a*.5236)*rad,z=c.z+Math.sin(a*.5236)*rad,y=W.H(x,z);if(!W.blocked(x,y,z,1.5,1.5,.65)){f=[x,y,z];break}}
+   if(f){c.x=f[0];c.y=f[1];c.z=f[2];c.tx=c.x;c.ty=c.y;c.tz=c.z;c.v=0}}},
+ riftWarp(e,x,y,z){
+  this.emit({k:'st',i:e.id,s:'warp',x,y,z},e.id);
+  if(!e.local&&!e.bot){e.pos.set(x,y,z);if(e.vel)e.vel.set(0,0,0)}},   // a remote player: the host's copy follows at once
+ // the host sweeps everyone out of a zone while it changes (every 0.35 s: a launch away from the centre)
+ riftPush(dt,t,plan,C){
+  if(!RIFT.push)return;
+  this.riftPushT-=dt;if(this.riftPushT>0)return;this.riftPushT=.35;
+  const j=shiftIndex(t,C);if(j<1)return;
+  for(let i=0;i<ZONES.length;i++){
+   const a=plan.ep[j-1][i],b=plan.ep[j][i];if(a===b)continue;
+   if(!b&&!RIFT.pushBack)continue;
+   const o=plan.ofs&&plan.ofs[j]?plan.ofs[j][i]:plan.off[i],t0=shiftTime(j,C)+o*C.swap*.55;
+   if(t<t0-.3||t>t0+C.swap*.45+.2)continue;
+   const p=ZONES[i],R=p.r*RIFT.reach+4;
+   for(const e of this.list){
+    if(!e.alive||e.drop||e.car>=0||e.carAnim)continue;
+    const dx=e.pos.x-p.x,dz=e.pos.z-p.z,d=Math.hypot(dx,dz);if(d>=R)continue;
+    const ux=d>.5?dx/d:Math.cos(e.id*2.4),uz=d>.5?dz/d:Math.sin(e.id*2.4);
+    this.emit({k:'st',i:e.id,s:'launch',vx:ux*RIFT.pushV,vy:RIFT.pushUp,vz:uz*RIFT.pushV},e.id)}}},
  // leaving the match: take the props, the tag and the screen effects away
  riftLeave(){
-  if(this.riftProps){for(const g of this.riftProps.values()){if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}this.riftProps.clear()}
+  if(this.riftSolids){for(const arr of this.riftSolids.values())for(const b of arr)W.removeSolid(b);this.riftSolids.clear()}
+  if(this.riftLay){for(const L of this.riftLay.values()){const g=L.group;if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}this.riftLay.clear()}
+  this.riftGen=null;this.riftQueue=[];
   this.riftPlanV=null;this.riftZones=[];this.riftK=0;
   const t=document.getElementById(TAG_CSS_ID);if(t)t.style.display='none';
   const f=document.getElementById('riftFx');if(f)f.className='';
@@ -205,6 +155,7 @@ export const riftMethods={
  updateRift(dt){
   const plan=this.riftPlanV;if(!plan||!this.running)return;
   const t=this.t,cam=this.camera.position,fog=this.scene.fog,n=ZONES.length,C=plan.cfg||RIFT;
+  this.riftWork(5);if(this.role!=='client')this.riftPush(dt,t,plan,C);
   // 1) the warning, once per shift
   const nextJ=shiftIndex(t,C)+1;
   if(nextJ<=C.epochs&&t>=shiftTime(nextJ,C)-C.warn&&this.riftWarned<nextJ){this.riftWarned=nextJ;this.riftWarn(nextJ)}
@@ -212,8 +163,11 @@ export const riftMethods={
   const zones=[];
   for(let i=0;i<n;i++){
    const u=eraU(plan,i,t),prev=this.riftU[i];this.riftU[i]=u;
-   const p=ZONES[i];let g=this.riftProps.get(i);
-   if(u>.001&&!g){try{g=propsFor(i,this.seed)}catch(e){console.error('rift props',e);g=new THREE.Group()}this.riftProps.set(i,g);this.scene.add(g)}
+   const p=ZONES[i];let L=this.riftLay.get(i);
+   if(u>.001&&!L)L=this.riftNeed(i);
+   const g=L&&L.group;if(g&&u>.001&&!g.parent)this.scene.add(g);
+   // v68: the buildings are solid, and the chests are there, while the zone is Dynasty (past halfway)
+   if(u>=.5&&!this.riftSolids.has(i))this.riftEnable(i);else if(u<.5&&this.riftSolids.has(i))this.riftDisable(i);
    if(g){const near=Math.hypot(cam.x-p.x,cam.z-p.z)<520;g.visible=u>.001&&near;
     const su=smooth(u),x=u-1,up=u>=prev,h=up?1+2.70158*x*x*x+1.70158*x*x:su,sx=.5+.5*su;   // easeOutBack going up
     g.scale.set(sx,Math.max(.001,h),sx)}
