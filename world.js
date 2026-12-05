@@ -322,7 +322,7 @@ export function queryStatic(x,z,r,out){out.length=0;stamp++;const x0=Math.floor(
 // Thin ground slabs (floors, paving) are shorter than .2 m and are never destructible.
 export const wparts=[];let partMat=null;
 const poiMat=t=>(t==='city'||t==='fort'||t==='diner'||t==='apartments'||t==='tower'||t==='hotel'||t==='mall'||t==='stadium'||t==='ruins')?'stone':(t==='base'||t==='warehouse')?'metal':'wood';
-export let boxInst=null; // instanced mesh of all visible static boxes, so a destroyed box can be hidden
+export let boxInst=null; // v69: {groups,where,all}: the visible static boxes split into map cells (so each cell can be culled), with the original index mapped to its cell
 function addBox(x0,y0,z0,x1,y1,z1,color,vis=true){
  const b={x0,y0,z0,x1,y1,z1,c:color,circ:false};
  if(partMat&&y1-y0>=.2){b.pk='box';b.mat=partMat;b.hp=MATS[partMat].hp;b.maxHp=b.hp;b.wi=wparts.length;wparts.push(b)}
@@ -722,7 +722,7 @@ const SIGN=(text,x,y,z,rot,w,h,bg,fg)=>landmarks.push({k:'sign',text,x,y,z,rot:r
 function standSign(text,x,z,rot,w,h,bg,fg){const pm=partMat;partMat=null;try{standSign_(text,x,z,rot,w,h,bg,fg)}finally{partMat=pm}}
 function standSign_(text,x,z,rot,w,h,bg,fg){const y=H(x,z);const c=Math.cos(rot),sn=Math.sin(rot);for(const o of[-w/2+.4,w/2-.4]){addBox(x+c*o-.2,y,z-sn*o-.2,x+c*o+.2,y+h+1.6,z-sn*o+.2,'#6b5a45')}SIGN(text,x,y+1.6+h/2,z,rot,w,h,bg,fg)}
 let built=false,treeList=[],rockList=[];
-export const decorInst={tree:[],rock:[]}; // instanced meshes + pristine matrices, so felled trees/rocks can be hidden and restored
+export const decorInst={tree:null,rock:null}; // v69: the same cell structure for trees and rocks, so felled trees/rocks can be hidden and restored
 
 function spotBlocked(x,y,z,r){return blocked(x,y,z,r,1.2,.05)}
 function nudgeSpot(s,r){ // find a nearby clear position, return true if found
@@ -855,6 +855,68 @@ function buildRoads(){
  return grp;
 }
 
+
+// ---------- v69: map-cell splitting. One giant InstancedMesh can never be frustum-culled (any one instance on screen draws all of them
+// and the shadow pass draws them all again). Splitting by map cell lets the GPU skip every cell that is off screen. `lists` are meshes that
+// share one instance order (a tree has a trunk and two crowns); `where[i]` is the original instance i's [cell, slot].
+export function splitInstanced(lists,cell,scene){
+ const first=lists[0],n=first.count,arr=first.instanceMatrix.array;
+ const buckets=new Map();
+ for(let i=0;i<n;i++){const k=Math.floor(arr[i*16+12]/cell)+','+Math.floor(arr[i*16+14]/cell);let b=buckets.get(k);if(!b)buckets.set(k,b=[]);b.push(i)}
+ const groups=[],where=new Array(n),all=[];
+ for(const idx of buckets.values()){
+  const g={meshes:[]};
+  for(const im of lists){
+   const m=new THREE.InstancedMesh(im.geometry,im.material,idx.length),dst=m.instanceMatrix.array,src=im.instanceMatrix.array;
+   for(let j=0;j<idx.length;j++)dst.set(src.subarray(idx[j]*16,idx[j]*16+16),j*16);
+   if(im.instanceColor){const cs=im.instanceColor.array,cd=new Float32Array(idx.length*3);for(let j=0;j<idx.length;j++){cd[j*3]=cs[idx[j]*3];cd[j*3+1]=cs[idx[j]*3+1];cd[j*3+2]=cs[idx[j]*3+2]}m.instanceColor=new THREE.InstancedBufferAttribute(cd,3)}
+   m.castShadow=im.castShadow;m.receiveShadow=im.receiveShadow;m.renderOrder=im.renderOrder;
+   m.instanceMatrix.needsUpdate=true;m.userData.orig=dst.slice();m.matrixAutoUpdate=false;m.updateMatrix();m.computeBoundingSphere();
+   scene.add(m);g.meshes.push(m);all.push(m)}
+  const gi=groups.length;groups.push(g);idx.forEach((src,j)=>{where[src]=[gi,j]})}
+ for(const im of lists){if(im.parent)im.parent.remove(im);im.dispose&&im.dispose()}
+ return {groups,where,all}}
+function hideInst(st,i){if(!st)return;const w=st.where[i];if(!w)return;for(const m of st.groups[w[0]].meshes){m.instanceMatrix.array.fill(0,w[1]*16,w[1]*16+16);m.instanceMatrix.needsUpdate=true}}
+function restoreInst(st){if(!st)return;for(const m of st.all){m.instanceMatrix.array.set(m.userData.orig);m.instanceMatrix.needsUpdate=true}}
+
+// v69: the terrain in 10 x 10 tiles, each with a full-detail and a half-detail copy (the half-detail one is used beyond TERRAIN_LOD m). Tiles off screen are culled
+// and far tiles draw a quarter of the triangles. A short skirt hangs from every tile edge so a detail change never opens a crack.
+export const TERRAIN_LOD=230;
+// v70: foliage sway. The vertex shader bends crowns and grass by their height above the base; `a` is 0 when the setting is off.
+export const WIND={t:{value:0},a:{value:1},p:{value:new THREE.Vector3(0,-999,0)}};
+// v71: the rendered ground (height and colour at every vertex), so the grass can sit exactly on the terrain surface and only grow on green ground
+export let terrainGrid=null;
+export function terrainHeight(x,z){const g=terrainGrid;if(!g)return 0;const f=(g.N)/(2*g.half),fx=(x+g.half)*f,fz=(z+g.half)*f;let ix=Math.floor(fx),iz=Math.floor(fz);if(ix<0||iz<0||ix>=g.N||iz>=g.N)return -50;const tx=fx-ix,tz=fz-iz,r=g.N+1,a=g.Y[iz*r+ix],b=g.Y[iz*r+ix+1],c=g.Y[(iz+1)*r+ix],d=g.Y[(iz+1)*r+ix+1];return (a*(1-tx)+b*tx)*(1-tz)+(c*(1-tx)+d*tx)*tz}
+export function terrainColor(x,z,out){const g=terrainGrid;if(!g)return false;const f=g.N/(2*g.half),ix=Math.round((x+g.half)*f),iz=Math.round((z+g.half)*f);if(ix<0||iz<0||ix>g.N||iz>g.N)return false;const i=(iz*(g.N+1)+ix)*3;out[0]=g.col[i];out[1]=g.col[i+1];out[2]=g.col[i+2];return true}
+function sway(mat,base,k){
+ mat.onBeforeCompile=sh=>{sh.uniforms.uWindT=WIND.t;sh.uniforms.uWindA=WIND.a;
+  sh.vertexShader='uniform float uWindT;uniform float uWindA;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ {float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;float hh=max(position.y-${base.toFixed(2)},0.);float w=sin(uWindT*1.6+ph)+.5*sin(uWindT*3.1+ph*1.7);transformed.x+=w*hh*${k.toFixed(3)}*uWindA;transformed.z+=cos(uWindT*1.3+ph)*hh*${(k*.6).toFixed(3)}*uWindA;}`)};
+ mat.customProgramCacheKey=()=>'sway'+base+'_'+k}
+function splitTerrain(geo,N,size,g){
+ const per=38,T=N/per,P=geo.attributes.position.array,C=geo.attributes.color.array,Nm=geo.attributes.normal.array,row=N+1;
+ const mk=(step)=>{const idx=[],s=step,v=per+1,id=(i,j)=>j*v+i;
+  for(let j=0;j<per;j+=s)for(let i=0;i<per;i+=s){const a=id(i,j),b=id(i+s,j),c=id(i,j+s),d=id(i+s,j+s);idx.push(a,c,b,b,c,d)}
+  // skirts: 4 edges, vertices after the tile grid (v*v + k)
+  const base=v*v;let k=0;const edge=(list)=>{for(let q=0;q<list.length-1;q++){const a=list[q],b=list[q+1],sa=base+k+q,sb=base+k+q+1;idx.push(a,sa,b,b,sa,sb,a,b,sa,b,sb,sa)}k+=list.length};
+  const top=[],bot=[],lef=[],rig=[];for(let i=0;i<v;i++){top.push(id(i,0));bot.push(id(i,per));lef.push(id(0,i));rig.push(id(per,i))}
+  edge(top);edge(bot);edge(lef);edge(rig);return idx};
+ const idx0=mk(1),idx1=mk(2);
+ const mat=new THREE.MeshLambertMaterial({vertexColors:true}),tiles=[];
+ for(let tz=0;tz<T;tz++)for(let tx=0;tx<T;tx++){
+  const v=per+1,nv=v*v+4*v,pos=new Float32Array(nv*3),col=new Float32Array(nv*3),nor=new Float32Array(nv*3);
+  for(let j=0;j<v;j++)for(let i=0;i<v;i++){const s=((tz*per+j)*row+(tx*per+i))*3,d=(j*v+i)*3;for(let q=0;q<3;q++){pos[d+q]=P[s+q];col[d+q]=C[s+q];nor[d+q]=Nm[s+q]}}
+  let k=v*v;const sk=(srcI)=>{const s=srcI*3,d=k*3;pos[d]=pos[s];pos[d+1]=pos[s+1]-4;pos[d+2]=pos[s+2];col[d]=col[s];col[d+1]=col[s+1];col[d+2]=col[s+2];nor[d]=nor[s];nor[d+1]=nor[s+1];nor[d+2]=nor[s+2];k++};
+  for(let i=0;i<v;i++)sk(i);for(let i=0;i<v;i++)sk(per*v+i);for(let i=0;i<v;i++)sk(i*v);for(let i=0;i<v;i++)sk(i*v+per);
+  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(pos,3));ge.setAttribute('color',new THREE.BufferAttribute(col,3));ge.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  const g0=ge,g1=ge.clone();g0.setIndex(new THREE.BufferAttribute(new Uint16Array(idx0),1));g1.setIndex(new THREE.BufferAttribute(new Uint16Array(idx1),1));
+  g0.computeBoundingSphere();g1.boundingSphere=g0.boundingSphere;g1.boundingBox=null;
+  const m0=new THREE.Mesh(g0,mat),m1=new THREE.Mesh(g1,mat);m1.visible=false;
+  for(const m of[m0,m1]){m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();g.add(m)}
+  const cx=pos[((per>>1)*v+(per>>1))*3],cz=pos[((per>>1)*v+(per>>1))*3+2];
+  tiles.push({m0,m1,cx,cz,far:false})}
+ return {tiles,update(x,z){for(const t of tiles){const far=Math.hypot(t.cx-x,t.cz-z)>TERRAIN_LOD+(t.far?-20:20);if(far!==t.far){t.far=far;t.m0.visible=!far;t.m1.visible=far}}}}}
+
 export function buildMeshes(scene,quality={}){
  const g=new THREE.Group();scene.add(g);
  const N=380,size=HALF*2;
@@ -875,7 +937,8 @@ export function buildMeshes(scene,quality={}){
   {const bd=Math.hypot(x-BEACH.x,z-BEACH.z);if(bd<BEACH.r)c.lerp(new THREE.Color('#f6eccb'),.5*(1-sstep(BEACH.r-6,BEACH.r,bd)))}
   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
- const terrain=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));terrain.receiveShadow=true;g.add(terrain);
+ {const Y=new Float32Array(pos.count);for(let i=0;i<pos.count;i++)Y[i]=pos.getY(i);terrainGrid={Y,col,N,half:HALF}}
+ const tt=splitTerrain(geo,N,size,g);const terrain=tt.tiles[0].m0;geo.dispose();
  g.add(buildRoads());
  const water=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),makeSeaMaterial(buildSeaDepth(H,HALF,400),HALF));water.rotation.x=-Math.PI/2;water.position.y=WATER;water.renderOrder=0;g.add(water);
  const riverN=RIVER_WS.filter(w=>w>=.03).length; // the ribbon stops at the shoreline; the sea covers the rest
@@ -884,23 +947,24 @@ export function buildMeshes(scene,quality={}){
  const bg=new THREE.BoxGeometry(1,1,1),bm=new THREE.MeshLambertMaterial({color:0xffffff});
  const im=new THREE.InstancedMesh(bg,bm,boxVis.length);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3();
  boxVis.forEach((b,i)=>{ps.set((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2);sc.set(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0);m4.compose(ps,q,sc);im.setMatrixAt(i,m4);im.setColorAt(i,c.set(b.c))});
- im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;im.castShadow=im.receiveShadow=true;g.add(im);
- boxInst={im,orig:im.instanceMatrix.array.slice()};
+ im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;im.castShadow=im.receiveShadow=true;
+ boxInst=splitInstanced([im],110,g);
  // trees
  const trunkG=new THREE.CylinderGeometry(.22,.32,3,6);trunkG.translate(0,1.5,0);const crownG=new THREE.ConeGeometry(1.7,4.2,7);crownG.translate(0,5,0);const crown2=new THREE.ConeGeometry(1.2,3.2,7);crown2.translate(0,7.2,0);
  const tm=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:'#6b4a2b'}),treeList.length);
  const cm=new THREE.InstancedMesh(crownG,new THREE.MeshLambertMaterial({color:0xffffff}),treeList.length);
  const cm2=new THREE.InstancedMesh(crown2,new THREE.MeshLambertMaterial({color:0xffffff}),treeList.length);
+ sway(cm.material,2.9,.016);sway(cm2.material,5.4,.016);
  treeList.forEach((t,i)=>{ps.set(t.x,t.y0-.2,t.z);sc.set(t.sc,t.sc,t.sc);m4.compose(ps,q,sc);tm.setMatrixAt(i,m4);cm.setMatrixAt(i,m4);cm2.setMatrixAt(i,m4);const cc=fungusAt(t.x,t.z)>.2?c.set(lastSite.theme.caps[i%3]).offsetHSL(0,-.1,hash(i,9)*.1-.05):t.kind?c.set('#3d7a44').offsetHSL(0,0,hash(i,5)*.06):c.set('#4f9a3a').offsetHSL(0,0,hash(i,9)*.08);cm.setColorAt(i,cc);cm2.setColorAt(i,cc)});
- [tm,cm,cm2].forEach(m=>{m.instanceMatrix.needsUpdate=true;m.castShadow=m.receiveShadow=true;g.add(m)});cm.instanceColor.needsUpdate=true;cm2.instanceColor.needsUpdate=true;
- decorInst.tree=[tm,cm,cm2].map(m=>({m,orig:m.instanceMatrix.array.slice()}));
+ [tm,cm,cm2].forEach(m=>{m.instanceMatrix.needsUpdate=true;m.castShadow=m.receiveShadow=true});cm.instanceColor.needsUpdate=true;cm2.instanceColor.needsUpdate=true;
+ decorInst.tree=splitInstanced([tm,cm,cm2],130,g);
  const rm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:'#8a8a85',flatShading:true}),rockList.length);
- rockList.forEach((r,i)=>{ps.set(r.x,r.y0+r.sc*.4,r.z);q.setFromEuler(new THREE.Euler(r.rot,r.rot*2,0));sc.set(r.r*1.05,r.sc*.8,r.r*1.05);m4.compose(ps,q,sc);rm.setMatrixAt(i,m4)});q.identity();rm.castShadow=rm.receiveShadow=true;g.add(rm);
- decorInst.rock=[{m:rm,orig:rm.instanceMatrix.array.slice()}];
+ rockList.forEach((r,i)=>{ps.set(r.x,r.y0+r.sc*.4,r.z);q.setFromEuler(new THREE.Euler(r.rot,r.rot*2,0));sc.set(r.r*1.05,r.sc*.8,r.r*1.05);m4.compose(ps,q,sc);rm.setMatrixAt(i,m4)});q.identity();rm.castShadow=rm.receiveShadow=true;
+ decorInst.rock=splitInstanced([rm],160,g);
  // clouds
  const cg=new THREE.BoxGeometry(1,1,1),cmat=new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,fog:false});const clouds=new THREE.InstancedMesh(cg,cmat,24);
  const r2=mulberry32(5);for(let i=0;i<24;i++){ps.set((r2()-.5)*1400,170+r2()*60,(r2()-.5)*1400);sc.set(60+r2()*80,10+r2()*8,30+r2()*40);m4.compose(ps,q,sc);clouds.setMatrixAt(i,m4)}g.add(clouds);
- return {group:g,water,terrain};
+ return {group:g,water,terrain,updateLod:(x,z)=>tt.update(x,z)};
 }
 export {treeList,rockList};
 // v28 scenery: street lamps every ~42 m along each road (on the verge, never in the carriageway), and grass tufts in open ground
@@ -949,7 +1013,7 @@ export function addDecor(scene){
     if(h<2.4||h>22||roadDist(x,z)<5||POIS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r*1.05))continue;
     if(LAKES.some(L=>Math.hypot(x-L.x,z-L.z)<L.r+4))continue;gp.push([x,h,z,.35+gr()*.4])}
    const tuft=new THREE.ConeGeometry(.18,.7,4);tuft.translate(0,.35,0);
-   const gm=new THREE.InstancedMesh(tuft,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,gp.length));
+   const gm=new THREE.InstancedMesh(tuft,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,gp.length));sway(gm.material,0,.35);
    gp.forEach((g,i)=>{m4.compose(ps.set(g[0],g[1],g[2]),q.identity(),sc.set(g[3],g[3],g[3]));gm.setMatrixAt(i,m4);gm.setColorAt(i,fungusAt(g[0],g[2])>.2?c.set(lastSite.theme.caps[i%3]):c.set(gr()<.2?'#d9c24a':gr()<.15?'#e87ab0':'#5fae45'))});
    gm.count=gp.length;gm.instanceColor.needsUpdate=true;gm.instanceMatrix.needsUpdate=true;scene.add(gm);}
   {const flock=[];const br=mulberry32(33);
@@ -968,7 +1032,7 @@ export function addDecor(scene){
 export function addSolid(b){b.circ=false;b.gone=false;boxes.push(b);insertBox(b);return b}
 export function removeSolid(b){b.gone=true;const i=boxes.indexOf(b);if(i>=0)boxes.splice(i,1)}
 // hide a destroyed static box's instance (zero matrix)
-export function hideBox(b){if(!boxInst||b.vi===undefined)return;boxInst.im.instanceMatrix.array.fill(0,b.vi*16,b.vi*16+16);boxInst.im.instanceMatrix.needsUpdate=true}
+export function hideBox(b){if(!boxInst||b.vi===undefined)return;hideInst(boxInst,b.vi)}
 // true if the axis-aligned box overlaps any solid (static boxes, cylinders, pieces)
 export function overlapsSolid(x0,y0,z0,x1,y1,z1){
  const cx=(x0+x1)/2,cz=(z0+z1)/2,r=Math.max(x1-x0,z1-z0)/2+1;query(cx,cz,r,_b);
@@ -979,11 +1043,11 @@ export function overlapsSolid(x0,y0,z0,x1,y1,z1){
 // hide a tree or rock: zero its instance matrices and drop its collider
 export function removeDecor(kind,c){
  if(!c||c.gone)return;c.gone=true;const arr=kind==='tree'?treeList:rockList;const i=arr.indexOf(c);if(i<0)return;
- for(const d of decorInst[kind]){d.m.instanceMatrix.array.fill(0,i*16,i*16+16);d.m.instanceMatrix.needsUpdate=true}}
+ hideInst(decorInst[kind],i)}
 // put every felled tree and rock back (between matches)
 export function restoreDecor(){
- for(const kind of['tree','rock'])for(const d of decorInst[kind]){d.m.instanceMatrix.array.set(d.orig);d.m.instanceMatrix.needsUpdate=true}
+ for(const kind of['tree','rock'])restoreInst(decorInst[kind]);
  for(const c of[...treeList,...rockList]){c.gone=false;c.dead=false;c.hp=c.maxHp}
  for(const b of wparts){if(b.gone){b.gone=false;boxes.push(b)}b.dead=false;b.hp=b.maxHp}
  for(const bl of BLD){for(const q of bl.parts){if(q.gone){q.gone=false;boxes.push(q)}}bl.collapsed=false;bl.collapsing=false;bl.fallT=0;bl.hurtDone=false;bl.restT=undefined;bl.supLeft=bl.supports.length}
- if(boxInst){boxInst.im.instanceMatrix.array.set(boxInst.orig);boxInst.im.instanceMatrix.needsUpdate=true}}
+ restoreInst(boxInst)}

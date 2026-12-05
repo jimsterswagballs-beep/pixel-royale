@@ -7,8 +7,8 @@ export const MODES={
   squad:{name:'Squads',size:4,sub:'4 players per team'}};
 export const MODE_KEYS=['solo','duo','trio','squad'];
 // game modes: Battle Royale (the normal game) or Chaos Rising (a random chaos event every 30 seconds)
-export const GM={br:{name:'Battle Royale',sub:'Last one standing'},chaos:{name:'Chaos Rising',sub:'A chaos event every 30 seconds'},outbreak:{name:'Outbreak',sub:'Everyone who falls rises as a zombie'},siege:{name:'Dynasty Siege',sub:'The Terracotta Army marches in waves and the Jade Dragon comes early'}};
-export const GM_KEYS=['br','chaos','outbreak','siege'];
+export const GM={br:{name:'Battle Royale',sub:'Last one standing'},chaos:{name:'Chaos Rising',sub:'A chaos event every 30 seconds'},outbreak:{name:'Outbreak',sub:'Everyone who falls rises as a zombie'},melee:{name:'Steel Eclipse',sub:'Melee only. 150 HP. The last five fight under a galaxy'},siege:{name:'Dynasty Siege',sub:'The Terracotta Army marches in waves and the Jade Dragon comes early'}};
+export const GM_KEYS=['br','chaos','outbreak','siege','melee'];
 export const modeSize=m=>(MODES[m]||MODES.solo).size;
 
 // humans: party members in join order (host first): {pid,name,char,cos,hostMe}

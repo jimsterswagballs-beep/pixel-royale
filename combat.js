@@ -176,6 +176,7 @@ export const combatMethods={
  // ================= damage
  damage(t,amount,by,wid,head,pos,quiet){
   if(this.role==='client'||!t.alive||t.drop==='bus')return;
+  if(t.duel&&!this._duelHit)return;   // v74: nobody else can touch the two in a duel
   if(by&&by!==t&&(by.bot)){amount*=this.botDmg}
   if(t.cdef&&t.cdef.id==='cal')amount*=.9;           // Cal's Thick Skin passive: 10% less damage from everything
   amount=this.meleeGuard(t,by,amount);   // v63: guard and parry

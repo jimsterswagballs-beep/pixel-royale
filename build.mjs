@@ -6,7 +6,7 @@ import fs from 'fs';
 await esbuild.build({
   entryPoints: ['main.js'],
   bundle: true,
-  minify: true,
+  minify: !process.env.PR_NOMIN,
   format: 'iife',
   platform: 'browser',
   loader: { '.png': 'file', '.mp3': 'file', '.mp4': 'file' },

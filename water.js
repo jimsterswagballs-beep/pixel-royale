@@ -32,6 +32,7 @@ uniform float uHalf;
 uniform vec3 uDeep;
 uniform vec3 uShallow;
 uniform vec3 uSkyTop;
+uniform samplerCube uSkyCube;uniform float uCubeOn;
 uniform vec3 uSkyHor;
 uniform vec3 uFoam;
 uniform float uLight;
@@ -72,6 +73,7 @@ void main(){
  // sky reflection (Fresnel) and sun glitter
  vec3 R=reflect(-V,n);
  vec3 sky=mix(uSkyHor,uSkyTop,smoothstep(0.0,0.5,R.y));
+ if(uCubeOn>0.5){vec3 cs=textureCube(uSkyCube,vec3(R.x,max(R.y,0.015),R.z)).rgb;sky=pow(min(cs,vec3(12.0)),vec3(2.2));}
  float ndv=clamp(dot(n,V),0.0,1.0);
  float F=0.02+0.98*pow(1.0-ndv,5.0);
  vec3 col=mix(body,sky,clamp(F*1.25,0.0,0.9));
@@ -151,7 +153,7 @@ export function makeSeaMaterial(depthTex,half){
  const uniforms=Object.assign({},THREE.UniformsLib.fog,{
   uSun:{value:SUN_DIR},uDepth:{value:depthTex},uHalf:{value:half},
   uDeep:{value:new THREE.Color('#0b4a72')},uShallow:{value:new THREE.Color('#5fd6c6')},
-  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uFoam:{value:new THREE.Color('#f5fbff')}});
+  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uFoam:{value:new THREE.Color('#f5fbff')},uSkyCube:{value:null},uCubeOn:{value:0}});
  uniforms.uTime=TIME;
  return new THREE.ShaderMaterial({uniforms,vertexShader:SEA_VS,fragmentShader:SEA_FS,transparent:true,fog:true,depthWrite:false});
 }

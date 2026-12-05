@@ -4,7 +4,7 @@ import {passMethods} from './pass.js';
 import {cosAppMethods,npClass,FX_SLOT} from './cosmetics.js';
 import {lockerMethods,LOCKER_TABS} from './locker.js';
 import {CHAR_PRICES} from './emote.js';
-import {CHARS,ACTIONS,DEFAULT_SETTINGS,keyLabel,clamp,WEAPONS,RARITY} from './data.js';
+import {CHARS,ACTIONS,DEFAULT_SETTINGS,keyLabel,clamp,WEAPONS,RARITY,GFX_KEYS,GFX_PRESETS,Q_TABLE} from './data.js';
 import {Game} from './game.js';
 import {Input} from './input.js';
 import {Audio} from './audio.js';
@@ -41,21 +41,44 @@ class App{
   setTimeout(()=>{this.game.ensureWorld();this.buildScreens();this.initPlatform();this.go('title');this.maybeSeasonSummary();requestAnimationFrame(t=>this.loop(t))},60);
  }
  // ---------- state
- loadSettings(){let s={};try{s=JSON.parse(localStorage.getItem('brg_settings')||'{}')}catch(e){}this.settings=Object.assign({},DEFAULT_SETTINGS,s)}
+ loadSettings(){let s={};try{s=JSON.parse(localStorage.getItem('brg_settings')||'{}')}catch(e){}
+  // v69: an older save only knows the Low / Medium / High preset: give it that preset's new effect values (so Low stays as cheap as it was)
+  if(s.gfxV!==73){
+   // someone still on the untouched old High values gets the new High; anyone who changed settings keeps them (new options are filled from their preset)
+   const OLD_HIGH={aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Soft',exposure:100,ao:'Off',aoInt:60,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:90,shadowRate:1,skyRes:384,autoExp:false,reflect:'Water',sway:true,grass:'Off',life:false};
+   const pr=GFX_PRESETS[s.quality]||GFX_PRESETS.High;
+   if(s.quality==='High'&&Object.keys(OLD_HIGH).every(k=>s[k]===undefined||String(s[k])===String(OLD_HIGH[k])))for(const k of GFX_KEYS)s[k]=pr[k];
+   else for(const k of GFX_KEYS)if(s[k]===undefined)s[k]=pr[k];
+   s.gfxV=73}
+  this.settings=Object.assign({},DEFAULT_SETTINGS,s)}
  saveSettings(){try{localStorage.setItem('brg_settings',JSON.stringify(this.settings))}catch(e){}}
  loadProfile(){let p={};try{p=JSON.parse(localStorage.getItem('brg_profile')||'{}')}catch(e){}this.profile=Object.assign({name:'Player'+Math.floor(Math.random()*900+100),char:'coolguy15',nameColor:'#ffffff',trail:'',emote:0,bots:19,gm:'br',diff:'Normal',mode:'solo',fill:true,tokens:0,ownedChars:['coolguy15','zach'],ownedEmotes:[],equipEmote:''},p);const P=this.profile;P.ownedChars=[...new Set(['coolguy15','zach',...(P.ownedChars||[])])];P.ownedEmotes=P.ownedEmotes||[];if(!P.ownedChars.includes(P.char))P.char='coolguy15';if(P.equipEmote&&!P.ownedEmotes.includes(P.equipEmote))P.equipEmote='';this.s2Migrate()}
  saveProfile(){try{localStorage.setItem('brg_profile',JSON.stringify(this.profile))}catch(e){}}
  get cos(){return{nameColor:this.profile.nameColor,trail:this.profile.trail,emote:this.profile.emote,skin:(this.profile.skin||{})[this.profile.char]||'',fx:this.cosFx()}}
  applySettings(){
-  const s=this.settings;const q={Low:{pr:.6,fx:.4,fog:350},Medium:{pr:.85,fx:.7,fog:550},High:{pr:1,fx:1,fog:800}}[s.quality]||{pr:1,fx:1,fog:800};
+  const s=this.settings;const q=Q_TABLE[s.quality]||Q_TABLE.High;
   this.q=q;this.audio.setVol(s.master,s.sfx,s.music);if(this.game.fx)this.game.fx.density=q.fx*(s.particles==='Low'?.4:s.particles==='Medium'?.7:1);
   const fogF={Near:.55,Medium:.8,Far:1}[s.dist]||1;this.game.scene.fog.far=q.fog*fogF;this.game.scene.fog.near=this.game.scene.fog.far*.1;this.game.camera.far=1600;
-  this.game.camera.fov=s.fov;document.documentElement.style.setProperty('--xc',s.xcol);document.documentElement.style.setProperty('--xs',s.xsize);this.canvas.style.filter=`saturate(${s.vib/100}) brightness(${(s.bright||108)/100}) contrast(1.05)`;if(this.hud.q&&this.hud.root)this.hud.q('#fps').style.display=s.fps?'block':'none';if(this.hud&&this.hud.fit)this.hud.fit();this.resize()}
+  this.game.camera.fov=s.fov;document.documentElement.style.setProperty('--xc',s.xcol);document.documentElement.style.setProperty('--xs',s.xsize);this.cssFilter=`saturate(${s.vib/100}) brightness(${(s.bright||108)/100}) contrast(1.05)`;this.filterOn=null;if(this.game.initGfx)this.game.initGfx();if(this.hud.q&&this.hud.root)this.hud.q('#fps').style.display=s.fps?'block':'none';if(this.hud&&this.hud.fit)this.hud.fit();this.resize()}
  resize(){
-  const s=this.settings;let pr=Math.min(devicePixelRatio||1,2)*this.q.pr*(s.scale/100);
+  const s=this.settings;let pr=Math.min(devicePixelRatio||1,2)*this.q.pr*(s.scale/100)*(s.adaptive?(this.dynK||1):1);
   if(s.res!=='native'){const hgt=parseInt(s.res);pr=Math.min(pr,hgt/innerHeight)}
   this.pf={Off:1,Slight:.62,Medium:.45,Chunky:.32}[s.pix]||.62;this.canvas.style.imageRendering='auto';
   this.renderer.setPixelRatio(Math.max(.2,pr));this.renderer.setSize(innerWidth,innerHeight,false);this.game.resize(innerWidth,innerHeight)}
+ // v69: the old CSS filter (saturation / brightness) is only used when the post pipeline is not drawing the frame; the pipeline does it in its own shader
+ syncFilter(post){const want=post?'none':(this.cssFilter||'none');if(this.filterOn!==want){this.filterOn=want;this.canvas.style.filter=want}}
+ // v69: adaptive resolution. Watches the real frame time in a match; when it misses the target FPS it lowers the render scale a little (never below 50%),
+ // and when it has met the target for a while it tries to give the sharpness back, waiting longer each time a raise turned out too much.
+ adapt(ms){
+  const s=this.settings,g=this.game;
+  if(!s.adaptive||!this.playing||this.paused||!g.running||g.t<8||document.hidden){this.adN=0;this.adSum=0;return}
+  this.adSum=(this.adSum||0)+Math.min(ms,250);this.adN=(this.adN||0)+1;if(this.adN<40)return;
+  const avg=this.adSum/this.adN,target=1000/(+s.targetFps||60);this.adSum=0;this.adN=0;this.adMs=avg;
+  let k=this.dynK||1;const old=k;
+  if(avg>target*1.2){k=Math.max(.5,k-(avg>target*1.7?.1:.05));if(this.adRaised){this.adWait=Math.min(40,(this.adWait||5)*2)}this.adRaised=false;this.adOk=0}
+  else if(avg<=target*1.1&&k<1){this.adOk=(this.adOk||0)+1;if(this.adOk>=(this.adWait||5)){k=Math.min(1,k+.05);this.adOk=0;this.adRaised=true}}
+  else this.adOk=0;
+  k=Math.round(k*100)/100;if(k!==old){this.dynK=k;this.resize()}}
  typing(){const a=document.activeElement;return a&&(a.tagName==='INPUT'&&a.type==='text')}
  gameActive(){return this.playing&&!this.paused}
  inputActive(){return this.playing&&this.input.locked&&!this.paused&&!this.game.over||this.playing&&this.input.locked&&!this.paused&&this.game.over&&false}
@@ -268,6 +291,20 @@ buildTitle(){
      <li><b>Dynasty weapons and enemies</b>: Twin Flintlock, Jade Crossbow, Repeater Crossbow, Fire Lance, Firework Launcher, Guandao and Jian. Terracotta Soldiers, Rift Wraiths and the Jade Dragon.</li>
      <li><b>Dynasty Siege</b>: a new mode with fast Rift Shifts and Terracotta waves marching on the safe zone. Pick it in Gamemodes.</li>
     </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 5, 2026 · VERSION 2.9</div><h3>Steel Eclipse</h3><ul>
+     <li><b>Steel Eclipse</b>: a new game mode in Gamemodes. Every weapon is a melee weapon, nobody finds ammo, and everyone has 150 health.</li>
+     <li><b>The last five fight under a galaxy</b>: when five are left, the world turns deep blue, the sky fills with a nebula and a spiral galaxy, the fires burn blue, and "Blood Drain" plays instead of the usual finale song.</li>
+     <li><b>Starfall Katana</b> (only in this mode, found in chests and a lot more often in supply drops): land a clean hit and a duel cutscene plays. Both fighters are held in place while the camera sweeps in, trade two clashes and a final blow. You take 20 damage, they take 50.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 4, 2026 · VERSION 2.8</div><h3>Graphics and performance overhaul</h3><ul>
+     <li><b>Much faster</b>: the island is now split into tiles and map cells, so everything off screen is skipped (about half the triangles in a city fight), far terrain uses fewer triangles, the sky is cached instead of recalculated for every pixel, and shadows are drawn once per frame instead of up to three times.</li>
+     <li><b>Adaptive resolution</b> keeps your target frame rate by lowering the render scale for a moment when a fight gets heavy, then restoring it.</li>
+     <li><b>New Graphics settings</b>: presets (Low, Medium, High, Ultra, Custom) plus bloom, lens flare, sun shafts, ambient occlusion, motion blur, MSAA / FXAA, tone mapping, colour grades, vignette, chromatic aberration, film grain, sharpening and shadow quality, distance and update rate.</li>
+     <li><b>Low</b> skips all post-processing, so it costs what it did before.</li>
+     <li><b>High got better too</b>: it now includes ambient occlusion, auto exposure, reflections on cars and metal, longer shadows, medium-density waving grass, and pollen and butterflies.</li>
+     <li><b>Ultra looks realistic now</b>: atmospheric haze with sun glow, a Realistic colour grade, a Milky Way and aurora at night, shooting stars, and rare supernovas with their own lens flare and light that everyone in the match sees at the same time.</li>
+     <li><b>Ultra goes further</b>: temporal anti-aliasing (TAA), auto exposure, water that mirrors the real sky, clouds and sun, reflections on cars and metal, trees that sway in gusts of wind, thick waving grass that bends away from your feet, and map life (pollen, fireflies at night, butterflies). These are also separate options in Settings &gt; Graphics.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 1, 2026 · VERSION 2.7</div><h3>Cleaner HUD and quality of life</h3><ul>
      <li><b>Season 3 teaser</b>: a new Coming Soon banner on the lobby carousel.</li>
      <li><b>Cleaner HUD</b>: the weather and wind label no longer sits on top of the hotbar (it is in the top-left corner now and can be switched off). Repeated pick-up messages stack as "Picked up Medkit x3" instead of filling the screen.</li>
@@ -427,12 +464,18 @@ buildTitle(){
  enter_settings(){this.renderSettings()}
  renderSettings(){
   const S=this.settings,body=$('stBody');body.innerHTML='';for(const b of $('stTabs').children)b.classList.toggle('on',b.textContent===this.stTab);
-  const set=()=>{this.saveSettings();this.applySettings()};
+  this._lastQ=S.quality;
+  const set=()=>{
+   const pr=GFX_PRESETS[S.quality];
+   if(S.quality!==this._lastQ){ // a preset was picked: fill in every effect, then redraw the page
+    this._lastQ=S.quality;if(pr)Object.assign(S,pr);this.saveSettings();this.applySettings();if(S.quality!=='Custom')this.renderSettings();return}
+   if(pr&&GFX_KEYS.some(k=>String(S[k])!==String(pr[k]))){S.quality='Custom';this._lastQ='Custom';const q=body.querySelector('select');if(q&&q.querySelector('option[value=Custom]'))q.value='Custom'}
+   this.saveSettings();this.applySettings()};
   const slider=(l,k,min,max,step,d,fmt=v=>v)=>{const r=h(`<div class="set"><label>${l}${d?`<span class="d">${d}</span>`:''}</label><div class="row"><input type="range" min="${min}" max="${max}" step="${step}" value="${S[k]}"><span class="val">${fmt(S[k])}</span></div></div>`);const i=r.querySelector('input'),v=r.querySelector('.val');i.oninput=()=>{S[k]=+i.value;v.textContent=fmt(S[k]);set()};body.appendChild(r)};
   const tog=(l,k,d)=>{const r=h(`<div class="set"><label>${l}${d?`<span class="d">${d}</span>`:''}</label><div class="tog ${S[k]?'on':''}"></div></div>`);const t=r.querySelector('.tog');t.onclick=()=>{S[k]=!S[k];t.classList.toggle('on',S[k]);set();this.sfx('click')};body.appendChild(r)};
   const sel=(l,k,opts,d,after)=>{const r=h(`<div class="set"><label>${l}${d?`<span class="d">${d}</span>`:''}</label><select>${opts.map(o=>`<option value="${Array.isArray(o)?o[0]:o}" ${String(S[k])===String(Array.isArray(o)?o[0]:o)?'selected':''}>${Array.isArray(o)?o[1]:o}</option>`).join('')}</select></div>`);const s=r.querySelector('select');s.onchange=()=>{S[k]=s.value;set()};body.appendChild(r)};
   if(this.stTab==='Graphics'){
-   sel('Quality preset','quality',['Low','Medium','High'],'Affects render resolution, particles and fog distance');
+   sel('Quality preset','quality',['Low','Medium','High','Ultra','Custom'],'One-click setup for everything below. Low is the lightest and skips post-processing entirely; changing any single effect switches this to Custom');
    tog('Auto interface scaling','uiAuto','Fits menus and the HUD to your window size');
    slider('Interface size','uiScale',70,150,5,'Extra size for menus and the HUD, on top of auto scaling',v=>v+'%');
    sel('Resolution','res',[['native','Native (window size)'],['1080','1080p'],['900','900p'],['720','720p'],['540','540p']],'Caps the render height – lower = faster');
@@ -440,6 +483,43 @@ buildTitle(){
    slider('Vibrancy','vib',80,180,5,'Colour saturation boost',v=>v+'%');
    slider('Brightness','bright',80,140,2,'Overall brightness',v=>v+'%');
    slider('Render scale','scale',50,100,5,'Percentage of the chosen resolution',v=>v+'%');
+   const hd=t=>body.appendChild(h(`<div class="set-hd">${t}</div>`));
+   hd('Performance');
+   tog('Adaptive resolution','adaptive','Lowers the render scale automatically when the game dips under your target, and restores it when there is headroom');
+   sel('Target frame rate','targetFps',[[30,'30 FPS'],[45,'45 FPS'],[60,'60 FPS'],[90,'90 FPS'],[120,'120 FPS'],[144,'144 FPS']],'What adaptive resolution aims for');
+   hd('Image quality');
+   sel('Anti-aliasing','aa',['Off','FXAA','TAA','MSAA 2x','MSAA 4x','MSAA 8x'],'Smooths jagged edges. TAA also cleans up thin lines and shimmer (slightly soft; pair with Sharpening). MSAA is sharpest. MSAA and TAA are skipped while the Pixel effect is on');
+   slider('Sharpening','sharp',0,100,5,'Crisps up detail',v=>v+'%');
+   hd('Lighting and atmosphere');
+   slider('Bloom','bloom',0,100,5,'Glow around the sun, lamps, fire and explosions',v=>v?v+'%':'Off');
+   slider('Bloom spread','bloomRad',0,100,5,'How far the glow reaches',v=>v+'%');
+   sel('Lens flare','flare',['Off','Low','High'],'Sun glare, streaks and ghost rings when you look toward the sun. High adds ghosts from any bright light');
+   slider('Lens flare strength','flareInt',0,100,5,'',v=>v+'%');
+   slider('Sun shafts','shafts',0,100,5,'Light rays streaming past buildings and trees',v=>v?v+'%':'Off');
+   sel('Sky reflections','reflect',['Off','Water','Water + objects'],'Water mirrors the real sky, clouds and sun; objects adds reflections on cars and metal');
+   tog('Foliage sway','sway','Trees and grass move in the wind, with gusts');
+   sel('Dense waving grass','grass',['Off','Medium','High'],'Thick grass around you that waves in the wind and bends away from your feet');
+   tog('Map life','life','Drifting pollen and butterflies in fair weather');
+   tog('Night fireflies','night','Blinking fireflies after dark (needs Map life)');
+   sel('Cosmic sky','cosmic',['Off','Night sky','Full'],'Milky Way, aurora and shooting stars at night. Full adds rare supernovas that flare across the sky for everyone in the match');
+   slider('Atmospheric haze','atmo',0,100,5,'Distant land fades into the sky colour and glows toward the sun',v=>v?v+'%':'Off');
+   tog('Auto exposure','autoExp','The picture adapts when you go from dark rooms into bright sun');
+   sel('Ambient occlusion','ao',['Off','Low','High'],'Soft contact shadows in corners and where things meet the ground');
+   slider('Ambient occlusion strength','aoInt',0,100,5,'',v=>v+'%');
+   hd('Shadows');
+   sel('Shadow quality','shadowRes',[[0,'Off'],[1024,'Low (1024)'],[2048,'Medium (2048)'],[4096,'High (4096)']],'Sharpness of sun shadows');
+   sel('Shadow distance','shadowDist',[[48,'Short'],[64,'Medium'],[90,'Long'],[130,'Very long'],[170,'Max']],'How far from you shadows are drawn');
+   sel('Shadow updates','shadowRate',[[1,'Every frame'],[2,'Every 2nd frame'],[3,'Every 3rd frame']],'Less often is faster; moving shadows may step slightly');
+   hd('Camera and colour');
+   sel('Motion blur','mblur',[[0,'Off'],[25,'Low'],[50,'Medium'],[80,'High']],'Smears fast camera turns');
+   sel('Tone mapping','tone',['Off','Soft','ACES'],'How very bright light is squeezed into the screen. Soft keeps the original look; ACES is more cinematic');
+   slider('Exposure','exposure',60,150,5,'',v=>v+'%');
+   sel('Colour grade','grade',['Default','Realistic','Vivid','Cinematic','Warm','Cool','Noir'],'A colour look applied to the whole picture');
+   slider('Vignette','vig',0,100,5,'Darkens the screen corners',v=>v?v+'%':'Off');
+   slider('Chromatic aberration','ca',0,100,5,'Slight colour fringing at the edges',v=>v?v+'%':'Off');
+   slider('Film grain','grain',0,100,5,'',v=>v?v+'%':'Off');
+   {const rg=h(`<div class="set"><label>Reset graphics<span class="d">Puts every graphics setting back to the High preset</span></label><button class="btn sm red">Reset</button></div>`);rg.querySelector('button').onclick=()=>{Object.assign(S,GFX_PRESETS.High,{quality:'High',adaptive:true,targetFps:60,scale:100,vib:132,bright:108});this.saveSettings();this.applySettings();this.renderSettings()};body.appendChild(rg)}
+   hd('Display');
    const fs=h(`<div class="set"><label>Fullscreen<span class="d">Toggle fullscreen mode</span></label><button class="btn sm sec">${document.fullscreenElement?'Exit Fullscreen':'Go Fullscreen'}</button></div>`);fs.querySelector('button').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>this.toast('Fullscreen blocked by browser'));setTimeout(()=>this.renderSettings(),300)};body.appendChild(fs);
    slider('Field of view','fov',60,120,1,'',v=>v+'°');
    sel('View distance','dist',['Near','Medium','Far'],'How far loot and fog render');
@@ -673,7 +753,7 @@ lobbyUpdate(noBroadcast,full){
  // ---------- loop
  loop(now){
   requestAnimationFrame(t=>this.loop(t));
-  let dt=(now-this.last)/1000;this.last=now;dt=Math.min(dt,.1);
+  let dt=(now-this.last)/1000;this.last=now;this.adapt(dt*1000);dt=Math.min(dt,.1);
   if(this.touch)this.touch.sync(this.playing&&!this.paused&&!this.boarding&&!this.inter);
   const g=this.game;
   try{
@@ -683,11 +763,12 @@ lobbyUpdate(noBroadcast,full){
     if(act){g.update(dt)}else g.fx.update(dt);
     g.render(dt);
     this.hud.update(g,dt);
-   }else if(this.screen==='lobby'||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render()}else{g.renderMenu(dt)}
+    this.syncFilter(g.usedPost);
+   }else if(this.screen==='lobby'||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render();this.syncFilter(false)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
   }catch(e){console.error(e);window.__err=(window.__err||'')+e.stack+'\n'}
   this.input.endFrame();
  }
 }
 Object.assign(App.prototype,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
-const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.app=app}
+const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={WEAPONS};window.app=app}

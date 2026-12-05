@@ -16,6 +16,7 @@ const STY={
  'Twin Chopsticks':{wu:.06,arc:[1.9,1.9,1.1],mul:[1,1,1.8]},
  'Wok':{wu:.18,arc:[1.6,1.6,1],mul:[1,1,1.5],kb:[1,1,2],guard:.8},
  'Noodle Lasso':{wu:.12,arc:[.9,.9,.6],mul:[1,1,1.3],rng:[1,1,1.15]},
+ 'Starfall Katana':{wu:.08,arc:[2.2,2.2,1.5],mul:[1,1.05,1.4],rng:[1,1,1.2],lunge:4.5},
  'Gong Hammer':{wu:.3,arc:[1.5,1.5,1.4],mul:[1,1,1.5],kb:[1,1,1.8],lunge:2}
 };
 const sty=wd=>{const o=STY[wd.n]||{};return {wu:o.wu||BASE.wu,arc:o.arc||BASE.arc,mul:o.mul||BASE.mul,rng:o.rng||BASE.rng,kb:o.kb||BASE.kb,lunge:o.lunge!==undefined?o.lunge:BASE.lunge,guard:o.guard||wd.block||.5}};
@@ -82,6 +83,7 @@ export const meleeMethods={
    this.damage(t,amt,e,wi,false,[t.pos.x,t.pos.y+1.2,t.pos.z]);
    this._mh=0;
    hits++;hitAny=true;
+   if(wd.duel&&hits===1&&!heavy||wd.duel&&hits===1)this.duelStart(e,t,wi);
    const l=cd.d||1;
    this.emit({k:'st',i:t.id,s:'kb',vx:(wd.kb<0?-1:1)*(cd.dx/l*.5+fx*.5)*Math.abs(wd.kb)*kbK*(wd.kb<0?-1:1),vy:heavy?3.2:2,vz:(wd.kb<0?-1:1)*(cd.dz/l*.5+fz*.5)*Math.abs(wd.kb)*kbK*(wd.kb<0?-1:1)},t.id);
    if(back&&!e.bot)this.emit({k:'ftn',m:'Backstab!'},e.id);

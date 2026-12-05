@@ -20,12 +20,14 @@ import * as NAV from './botnav.js';
 const SLASH=-39,ARROW=-40,TOUCH=-41,BREATH=-42,SWOOP=-43,ORB=-44;
 const WAKE={tsword:1.6,tarcher:1.6,tgen:2.2,wraith:.9,dragon:2.6};
 const DYN_WEAPONS=WEAPONS.map((w,i)=>w.dyn?i:-1).filter(i=>i>=0);
+const DYN_MELEE=DYN_WEAPONS.filter(i=>WEAPONS[i].melee);
+let DYN_MO=false;export const dynMeleeOnly=v=>{DYN_MO=!!v};
 const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 // a random Dynasty weapon item at or above rarity `min`
 export function dynWeaponItem(min=0,boost=1){
- const w=pick(DYN_WEAPONS),r=rollRarity(Math.random,boost,min);
+ const w=pick(DYN_MO?DYN_MELEE:DYN_WEAPONS),r=rollRarity(Math.random,boost,min);
  return{k:'w',w,r,mag:wstat(w,r).mag};
 }
 

@@ -62,6 +62,12 @@ export class Audio{
    case'launch':this.noise(.3,2000,200,.8,'lowpass',dest);this.tone(120,.3,.6,'triangle',dest,50);break;
    case'fun':this.tone(300,.18,.5,'triangle',dest,700);this.tone(500,.15,.3,'square',dest,200,.05);break;
    case'melee':this.noise(.12,2500,500,.5,'bandpass',dest);break;
+   // v74 duel cutscene
+   case'dlStart':this.tone(80,.9,.5,'sawtooth',dest,640);this.noise(.9,300,6000,.45,'bandpass',dest);this.tone(70,.8,1,'sine',dest,25,.85);this.noise(.5,2500,100,.9,'lowpass',dest,.85);break;
+   case'dlWhoosh':this.noise(.4,400,5200,.7,'bandpass',dest);this.tone(300,.35,.2,'sine',dest,1400);break;
+   case'dlClash':this.tone(2400,.5,.22,'square',dest,1800);this.tone(3100,.7,.16,'sine',dest);this.tone(1500,.4,.2,'sawtooth',dest,1100);this.noise(.14,9000,3000,.9,'highpass',dest);break;
+   case'dlBoom':this.tone(95,.75,1,'sine',dest,26);this.noise(.6,1800,80,.9,'lowpass',dest);break;
+   case'dlFinal':this.tone(80,1.1,1,'sine',dest,22);this.noise(1.3,6000,260,.8,'lowpass',dest);this.tone(1200,1.8,.16,'sine',dest,880);this.tone(2400,1.4,.1,'sine',dest,1800,.05);this.noise(.15,9000,3000,1,'highpass',dest);break;
    case'reload':this.tone(900,.04,.3,'square',dest);this.tone(500,.05,.3,'square',dest,null,.35);this.noise(.05,4000,2000,.2,'highpass',dest,.7);break;
    case'empty':this.tone(300,.05,.3,'square',dest);break;
    case'hit':this.tone(1100,.05,.4,'square',dest,700);break;

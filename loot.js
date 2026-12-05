@@ -5,22 +5,27 @@ import {bakeGroup} from './bake.js';
 import {wstat,makeWeaponModel,mat} from './shared.js';
 import {MATS,rollMatItem} from './materials.js';
 const NW=WEAPONS.length;
-const WEAPON_W=WEAPONS.map((w,i)=>i===0||w.fungal||w.fgm||w.dyn?0:(w.t==='ar'?10:w.t==='smg'?8:w.t==='sg'?8:w.t==='sn'?4:w.t==='pi'?7:w.t==='ex'?3.5:w.t==='melee'?1.5:5));
+const WEAPON_W=WEAPONS.map((w,i)=>i===0||w.fungal||w.fgm||w.dyn||w.xcl?0:(w.t==='ar'?10:w.t==='smg'?8:w.t==='sg'?8:w.t==='sn'?4:w.t==='pi'?7:w.t==='ex'?3.5:w.t==='melee'?1.5:5));
+// v74 Steel Eclipse: only melee weapons (the Dynasty ones too) turn up, and there is no ammo
+const WEAPON_WM=WEAPONS.map((w,i)=>i===0||!w.melee||w.xcl?0:(w.dyn?1.3:3));
+const XCL=WEAPONS.findIndex(w=>w.xcl);
+let MO=false;export const setLootMode=gm=>{MO=gm==='melee'};
+const WW=()=>MO?WEAPON_WM:WEAPON_W;
 function pick(rng,ws){let t=0;for(const w of ws)t+=w;let r=rng()*t;for(let i=0;i<ws.length;i++){r-=ws[i];if(r<=0)return i}return ws.length-1}
 export function rollRarity(rng,boost=1,min=0){const ws=RARITY.map((r,i)=>i<min?0:r.w*(i>=2?boost:1));return pick(rng,ws)}
 export function rollItem(rng,q=1,min=0){
  const k=rng();
- if(k<.22||min>0&&k<.8){const w=pick(rng,WEAPON_W);const r=rollRarity(rng,q,min);return{k:'w',w,r,mag:wstat(w,r).mag}}
- if(k<.42){const types=Object.keys(AMMO);const t=types[pick(rng,[10,8,6,3,1.5])];return{k:'a',t,n:AMMO[t].box}}
+ if(k<(MO?.4:.22)||min>0&&k<.8){const w=pick(rng,WW());const r=rollRarity(rng,q,min);return{k:'w',w,r,mag:wstat(w,r).mag}}
+ if(!MO&&k<.42){const types=Object.keys(AMMO);const t=types[pick(rng,[10,8,6,3,1.5])];return{k:'a',t,n:AMMO[t].box}}
  const its=['bandage','minishield','medkit','bigshield','chug','grapple','pad','frag','boogie','banana','jet','energy','pepper','cloak','drone','strike','frost','shock'];const ws=[9,8,3.5,2.5,.7,2.2,2,2.8,1.4,1.6,1.2,2.4,2,1,1.4,.9,2,1.6];const id=its[pick(rng,ws)];return{k:'i',id,n:ITEMS[id].give}}
 // Floor loot (not chests): mostly healing/utility, with the odd weapon or ammo stack.
 // Floor weapons skew low rarity (never above Epic) so chests stay the place to find the good stuff.
 export function rollFloorItem(rng,q=1){
  const k=rng();
- if(k<.16){const w=pick(rng,WEAPON_W);const r=Math.min(3,rollRarity(rng,Math.min(q,1)*.6));return{k:'w',w,r,mag:wstat(w,r).mag}}
- if(k<.42){const types=Object.keys(AMMO);const t=types[pick(rng,[10,8,6,3,1.5])];return{k:'a',t,n:Math.ceil(AMMO[t].box*.7)}}
+ if(k<(MO?.3:.16)){const w=pick(rng,WW());const r=Math.min(3,rollRarity(rng,Math.min(q,1)*.6));return{k:'w',w,r,mag:wstat(w,r).mag}}
+ if(!MO&&k<.42){const types=Object.keys(AMMO);const t=types[pick(rng,[10,8,6,3,1.5])];return{k:'a',t,n:Math.ceil(AMMO[t].box*.7)}}
  const its=['bandage','minishield','medkit','bigshield','chug','grapple','pad','frag','boogie','banana','jet','energy','pepper','cloak','drone','strike','frost','shock'];const ws=[9,8,3,1.5,.4,2.2,2,2.8,1.4,1.6,.8,2.6,2.2,.7,1,.6,1.8,1.4];const id=its[pick(rng,ws)];return{k:'i',id,n:ITEMS[id].give}}
-export function rollWeapon(rng,q=1,min=0){const w=pick(rng,WEAPON_W);const r=rollRarity(rng,q,min);return{k:'w',w,r,mag:wstat(w,r).mag}}
+export function rollWeapon(rng,q=1,min=0){const w=pick(rng,WW());const r=rollRarity(rng,q,min);return{k:'w',w,r,mag:wstat(w,r).mag}}
 export function itemName(it){if(it.k==='m')return MATS[it.t].n+' x'+it.n;if(it.k==='w')return RARITY[it.r].n+' '+WEAPONS[it.w].n;if(it.k==='i')return ITEMS[it.id].n+(it.n>1?' x'+it.n:'');return AMMO[it.t].n+' Ammo x'+it.n}
 export function itemColor(it){if(it.k==='m')return MATS[it.t].c;if(it.k==='w')return RARITY[it.r].c;if(it.k==='i')return ITEMS[it.id].col;return AMMO[it.t].c}
 // ---- floor loot: compact, readable 3D miniatures with distinct silhouettes and animated rarity effects.
@@ -242,12 +247,13 @@ export const lootMethods={
    items.forEach((it,i)=>{const a=i/items.length*6.283+rng(),x=l.x+Math.cos(a)*1.6,z=l.z+Math.sin(a)*1.6;this.spawnLoot(it,W.blocked(x,l.y+.1,z,.3,1,.05)?l.x:x,W.blocked(x,l.y+.1,z,.3,1,.05)?l.z:z,W.groundAt(x,z,l.y+.5,.3,.6)+.1)});
    this.loot.delete(l.id);return}
   if(l.imp){ // v68: an Imperial Chest (Time Rift): a Dynasty weapon with ammo, healing and more. The one in the upper chamber is the better one.
-   const dyn=[];WEAPONS.forEach((w,i)=>{if(w.dyn)dyn.push(i)});const up=l.tier===2;
+   const dyn=[];WEAPONS.forEach((w,i)=>{if(w.dyn&&(!MO||w.melee))dyn.push(i)});const up=l.tier===2;
    const w=dyn[Math.floor(rng()*dyn.length)],r=rollRarity(rng,up?2.2:1.6,up?2:1);
-   items.push({k:'w',w,r,mag:wstat(w,r).mag});items.push({k:'a',t:WEAPONS[w].ammo||'light',n:AMMO[WEAPONS[w].ammo||'light'].box});
+   items.push({k:'w',w,r,mag:wstat(w,r).mag});if(!MO)items.push({k:'a',t:WEAPONS[w].ammo||'light',n:AMMO[WEAPONS[w].ammo||'light'].box});
    items.push({k:'i',id:up||rng()<.5?'bigshield':'medkit',n:up?2:1});items.push(rollItem(rng,up?2.2:1.6,up?2:1));if(up)items.push({k:'i',id:'medkit',n:1})}
-  else if(l.supply){items.push(rollItem(rng,3,3));items.push(rollItem(rng,3,2));items.push({k:'i',id:'bigshield',n:2});items.push({k:'i',id:'medkit',n:2});items.push({k:'a',t:['med','light','heavy'][Math.floor(rng()*3)],n:60})}
-  else{let w=rollItem(rng,1.6,1);while(w.k!=='w')w=rollItem(rng,1.6,1);items.push(w);items.push(rollItem(rng,1.4));items.push({k:'a',t:WEAPONS[w.w].ammo||'light',n:AMMO[WEAPONS[w.w].ammo||'light'].box});if(rng()<.6)items.push(rollItem(rng,1.2))}
+  else if(l.supply){items.push(rollItem(rng,3,3));items.push(rollItem(rng,3,2));items.push({k:'i',id:'bigshield',n:2});items.push({k:'i',id:'medkit',n:2});if(!MO)items.push({k:'a',t:['med','light','heavy'][Math.floor(rng()*3)],n:60})}
+  else{let w=rollItem(rng,1.6,1);while(w.k!=='w')w=rollItem(rng,1.6,1);items.push(w);items.push(rollItem(rng,1.4));if(!MO)items.push({k:'a',t:WEAPONS[w.w].ammo||'light',n:AMMO[WEAPONS[w.w].ammo||'light'].box});if(rng()<.6)items.push(rollItem(rng,1.2))}
+  if(MO&&XCL>=0&&!l.pod&&rng()<(l.supply?.6:l.imp?.25:.08)){const r=rollRarity(rng,2,2);items.push({k:'w',w:XCL,r,mag:0})}
   if(rng()<.85)items.push(rollMatItem(rng,l.supply?1.6:1));
   items.forEach((it,i)=>{let x=l.x,z=l.z;const a0=i/items.length*6.283+Math.random()*.5;
    for(let k=0;k<10;k++){const a=a0+k*.7,r=1.5+(k>>2)*.5;const px=l.x+Math.cos(a)*r,pz=l.z+Math.sin(a)*r;if(W.H(px,pz)<2&&l.y>2.5)continue;if(!W.blocked(px,l.y+.1,pz,.3,1,.05)&&Math.abs(W.groundAt(px,pz,l.y+.5,.3,.6)-l.y)<1.2){x=px;z=pz;break}}

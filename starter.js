@@ -389,6 +389,6 @@ export class StarterIsland{
  render(){
   const c=this.renderer.domElement;const w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;
   if(this.camera.aspect!==w/h){this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
-  this.renderer.render(this.scene,this.camera);
+  this.renderer.shadowMap.autoUpdate=true;this.renderer.render(this.scene,this.camera);
  }
 }

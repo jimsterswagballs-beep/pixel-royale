@@ -80,7 +80,7 @@ export const botMethods={
   else if(ev.k==='ex'){for(const b of this.list){if(!b.bot||!b.alive||b.drop)continue;const d=Math.hypot(b.pos.x-ev.x,b.pos.z-ev.z);if(d<130*b.ai.p.hear){b.ai.noise={x:ev.x+rr(-6,6),z:ev.z+rr(-6,6),t:this.t,d,src:-1};b.ai.glance={x:ev.x,z:ev.z,t:this.t}}}}},
  updateBots(dt){
   NAV.navTime(this.t);this.navMs=0;
-  for(const e of this.list){if(!e.bot||!e.alive||e.knocked)continue;this.botTick(e,dt)}
+  for(const e of this.list){if(!e.bot||!e.alive||e.knocked||e.duel)continue;this.botTick(e,dt)}
   this.updateLootHost(dt);
  },
  // ------------------------------------------------------------------ helpers
@@ -584,7 +584,7 @@ export const botMethods={
    let v=0;
    if(l.chest)v=(l.supply?90:55)*pe.greed;else if(l.ammobox)v=Object.values(need).some(n=>n>0)?28:8;
    else{const it=l.item;if(it.by===e.id)continue; // v47: never go back for a weapon or item this bot just dropped (swap ping-pong)
-    if(it.k==='w'){const wd=WEAPONS[it.w];if(wd.melee)continue;const have=e.inv.some(s=>s&&s.k==='w'&&s.w===it.w&&s.r>=it.r);if(have)continue;v=(wc<3?40:12)+it.r*14;if(wc>=3){const worst=Math.min(...e.inv.filter(s=>s&&s.k==='w'&&s.w>0).map(s=>s.r));if(it.r<=worst)continue}}
+    if(it.k==='w'){const wd=WEAPONS[it.w];if(wd.melee&&this.gm!=='melee')continue;const have=e.inv.some(s=>s&&s.k==='w'&&s.w===it.w&&s.r>=it.r);if(have)continue;v=(wc<3?40:12)+it.r*14;if(wc>=3){const worst=Math.min(...e.inv.filter(s=>s&&s.k==='w'&&s.w>0).map(s=>s.r));if(it.r<=worst)continue}}
     else if(it.k==='a'){if(!(need[it.t]>0))continue;v=25}
     else if(it.k==='m'){v=20}
     else{ // v47: value an item by whether the bot uses it (botItems and healing): heals and shields rise when hurt

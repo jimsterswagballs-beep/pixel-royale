@@ -173,7 +173,7 @@ export const knockMethods={
   const x=v.x+2.2,z=v.z;const y=W.H(x,z);
   t.alive=true;t.knocked=false;t.drop=null;t.deadT=0;t.hp=REBOOT_HP;t.sh=0;t.ts=0;t.kT=0;t.reviver=-1;t.reviveT=0;t.lastHit=this.t;
   t.pos.set(x,y,z);t.rpos.copy(t.pos);t.tgt.x=x;t.tgt.y=y;t.tgt.z=z;t.vel.set(0,0,0);t.grounded=true;
-  const pistol=WEAPONS.findIndex(w=>w.n==='Pistol');
+  const pistol=WEAPONS.findIndex(w=>w.n===(this.gm==='melee'?'Frying Pan':'Pistol'));
   t.inv=[{k:'w',w:0,r:0,mag:0},{k:'w',w:pistol,r:0,mag:15},null,null,null,null];t.cur=1;t.equipT=.3;
   t.ammo={light:30,med:0,shells:0,heavy:0,rockets:0};t.fireCd=0;t.reload=0;t.use=null;
   if(t.peer!==undefined&&!t.local){this.acGrant(t,{k:'w',w:pistol,r:0,mag:15,d:1});this.acGrant(t,{k:'a',t:'light',n:30})}   // v67: the anti-cheat ledger knows about the reboot pistol

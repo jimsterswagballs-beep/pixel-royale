@@ -22,6 +22,7 @@ export const movementMethods={
   const me=this.me,I=this.input,s=this.settings,v=this.view;const active=this.app.inputActive();
   const leftCar=this.carInCarKeys();   // interact gets out of a car first; swap seat is its own key
   const{dx,dy}=I.takeLook();
+  if(me.duel){me.vel.x=me.vel.z=0;return}   // v74: held still by a duel cutscene
   const cur=me.inv[me.cur];const wd=cur&&cur.k==='w'?wstat(cur.w,cur.r):null;
   if(active){const ads=v.adsK>.05;const ratio=Math.tan(this.camera.fov*Math.PI/360)/Math.tan(s.fov*Math.PI/360);let k=.0022*s.sens*s.camSens*ratio*(ads?(1-v.adsK)+v.adsK*s.adsSens:1);if(me.eatT>0)k*=.3;me.yaw-=dx*k;me.pitch=clamp(me.pitch-dy*k*(s.invertY?-1:1),-1.5,1.5)}
   // climbing in or out: the body follows the animation and nothing else moves it (the host runs it for everyone)

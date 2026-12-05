@@ -61,6 +61,8 @@ export const WEAPONS=[
   w({n:'Gong Hammer',t:'melee',dyn:1,melee:true,dmg:80,rps:.7,range:3.6,kb:10,stun:4,col:'#d8a82a',lw:4,auto:false}),
   w({n:'Firecracker Belt',t:'ex',dyn:1,ammo:'rockets',dmg:8,splash:3,speed:26,grav:14,bounce:.3,fuse:.8,rps:1,mag:2,reload:2.6,rc:1.2,life:3,auto:false,pops:10,sp2:'cracker',col:'#d4342a',lw:6}),
   w({n:'Fortune Cookie Launcher',t:'fun',dyn:1,ammo:'shells',dmg:30,speed:40,grav:5,rps:1.4,mag:4,reload:2.6,rc:1.5,life:3,auto:false,sp2:'cookie',col:'#e8b04a',lw:7}),
+  // v74: Steel Eclipse exclusive. Only in that mode; a clean hit starts the duel cutscene.
+  w({n:'Starfall Katana',t:'melee',xcl:1,duel:1,melee:true,dmg:62,rps:1.5,range:3.8,kb:7,col:'#2a3fa8',lw:5,auto:false}),
 ];
 export const ITEMS={
  bandage:{n:'Bandage',kind:'heal',time:2,hp:15,cap:75,col:'#f2f2f2',stack:15,give:5,lw:14,ic:'🩹'},
@@ -151,6 +153,16 @@ export const ACTIONS=[
  ['next','Next Slot','WheelDown'],['prev','Previous Slot','WheelUp'],['drop','Drop Item','KeyX'],['lastw','Quick Swap Last Slot','KeyH'],['emote','Emote / Cancel','KeyG'],['roll','Roll (when knocked)','KeyZ'],['build','Build Mode','KeyB'],['rotate','Rotate Piece','KeyT'],['matcycle','Cycle Material','KeyY'],['map','Big Map','KeyM'],['score','Scoreboard','Tab'],['spec','Next Spectate Target','Mouse0'],
  ['carSeat','Swap Car Seat','KeyO'],
 ];
-export const DEFAULT_SETTINGS={quality:'High',scale:100,res:'native',fov:92,fps:false,master:80,sfx:90,music:40,sens:1,camSens:1,touchSens:1.2,adsSens:.7,invertY:false,crouchToggle:false,aimToggle:false,autoSprint:false,hitmarkers:true,dmgNumbers:true,shake:1,bob:1,mapRotate:true,dist:'Far',particles:'High',pix:'Slight',vib:132,bright:108,xcol:'#ffffff',xsize:1,sporeFx:100,hudScale:100,uiAuto:true,uiScale:100,wxLabel:true,lowHpPulse:true,pickupLog:true};
+export const DEFAULT_SETTINGS={quality:'High',scale:100,res:'native',fov:92,fps:false,master:80,sfx:90,music:40,sens:1,camSens:1,touchSens:1.2,adsSens:.7,invertY:false,crouchToggle:false,aimToggle:false,autoSprint:false,hitmarkers:true,dmgNumbers:true,shake:1,bob:1,mapRotate:true,dist:'Far',particles:'High',pix:'Slight',vib:132,bright:108,xcol:'#ffffff',xsize:1,sporeFx:100,hudScale:100,uiAuto:true,uiScale:100,wxLabel:true,lowHpPulse:true,pickupLog:true,gfxV:73,adaptive:true,targetFps:60,aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Soft',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,skyBake:true,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0};
+// v69: graphics presets. Picking one fills in every effect below; changing any single effect switches the preset to Custom.
+export const GFX_KEYS=['aa','bloom','bloomRad','flare','flareInt','shafts','tone','exposure','ao','aoInt','mblur','vig','ca','grain','sharp','grade','shadowRes','shadowDist','shadowRate','skyRes','autoExp','reflect','sway','grass','life','night','cosmic','atmo'];
+export const GFX_PRESETS={
+ Low:{aa:'Off',bloom:0,bloomRad:50,flare:'Off',flareInt:60,shafts:0,tone:'Off',exposure:100,ao:'Off',aoInt:60,mblur:0,vig:0,ca:0,grain:0,sharp:0,grade:'Default',shadowRes:0,shadowDist:64,shadowRate:1,skyRes:192,autoExp:false,reflect:'Off',sway:false,grass:'Off',life:false,night:false,cosmic:'Off',atmo:0},
+ Medium:{aa:'FXAA',bloom:45,bloomRad:50,flare:'Off',flareInt:60,shafts:0,tone:'Soft',exposure:100,ao:'Off',aoInt:60,mblur:0,vig:20,ca:0,grain:0,sharp:15,grade:'Default',shadowRes:1024,shadowDist:64,shadowRate:2,skyRes:256,autoExp:false,reflect:'Off',sway:false,grass:'Off',life:false,night:false,cosmic:'Off',atmo:0},
+ High:{aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Soft',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0},
+ Ultra:{aa:'TAA',bloom:75,bloomRad:65,flare:'High',flareInt:70,shafts:60,tone:'Soft',exposure:100,ao:'High',aoInt:65,mblur:40,vig:30,ca:15,grain:6,sharp:25,grade:'Realistic',shadowRes:4096,shadowDist:130,shadowRate:1,skyRes:512,autoExp:true,reflect:'Water + objects',sway:true,grass:'High',life:true,night:true,cosmic:'Full',atmo:45}};
+// resolution, particle density and fog distance per preset (Custom behaves like High here)
+export const Q_TABLE={Low:{pr:.6,fx:.4,fog:350},Medium:{pr:.85,fx:.7,fog:550},High:{pr:1,fx:1,fog:800},Ultra:{pr:1,fx:1,fog:1000},Custom:{pr:1,fx:1,fog:800}};
+
 export const POI_NAMES=[];
 export function keyLabel(c){if(!c)return '—';if(c.startsWith('Key'))return c.slice(3);if(c.startsWith('Digit'))return c.slice(5);const m={Mouse0:'LMB',Mouse1:'MMB',Mouse2:'RMB',Mouse3:'Mouse 4',Mouse4:'Mouse 5',WheelUp:'Wheel ↑',WheelDown:'Wheel ↓',Space:'Space',ShiftLeft:'L-Shift',ShiftRight:'R-Shift',ControlLeft:'L-Ctrl',ControlRight:'R-Ctrl',AltLeft:'L-Alt',AltRight:'R-Alt',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Escape:'Esc',Enter:'Enter',Tab:'Tab',CapsLock:'Caps'};return m[c]||c}

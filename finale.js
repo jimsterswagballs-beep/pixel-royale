@@ -7,6 +7,7 @@
 //     a stronger tint pulse and extra sparks from the fires near the player.
 // Everything here is local to each player's screen. The host's alive count decides nothing new, so no network messages are needed.
 import SONG from './3_PERSONS_LEFT.mp3';
+import SONG_BLUE from './Aizo_x_Blood_Drain_Mashup.mp3';
 import {H,LAKES,ISL} from './world.js';
 import {mulberry32,clamp} from './data.js';
 
@@ -49,6 +50,10 @@ const CSS=`
  text-shadow:0 0 18px rgba(255,0,0,.9),0 4px 0 #3a0000}
 #finAnn.go{animation:finAnn 3.8s ease-out forwards}
 @keyframes finAnn{0%{opacity:0;transform:scale(1.7)}6%{opacity:1;transform:scale(1)}12%{opacity:.15}20%{opacity:1}28%{opacity:.2}36%{opacity:1}44%{opacity:.6}60%{opacity:1}100%{opacity:0;transform:scale(.96)}}
+#finBlue{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:1;background:rgb(56,84,215);mix-blend-mode:multiply}
+body.fin-blue #finTint{background:radial-gradient(ellipse at center,rgba(20,40,170,.12) 20%,rgba(3,8,80,.96) 100%)}
+body.fin-blue #finBeat{background:radial-gradient(ellipse at center,rgba(120,170,255,.3) 15%,rgba(30,80,255,.85) 100%)}
+body.fin-blue #finAnn{color:#8fd0ff;text-shadow:0 0 18px rgba(60,140,255,.95),0 4px 0 #00123a}
 #hud,#ui,#elim,#victory,#bigmap{z-index:2}
 `;
 
@@ -58,7 +63,7 @@ export const finaleMethods={
   if(this.finDom)return this.finDom;
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   const mk=(id,text)=>{const d=document.createElement('div');d.id=id;if(text)d.textContent=text;document.body.appendChild(d);return d};
-  this.finDom={tint:mk('finTint'),beat:mk('finBeat'),ann:mk('finAnn',FIN_COUNT+' people left')};
+  this.finDom={tint:mk('finTint'),beat:mk('finBeat'),blue:mk('finBlue'),ann:mk('finAnn',FIN_COUNT+' people left')};
   return this.finDom;
  },
  finaleFires(){if(!this.finFires)this.finFires=fireSpots();return this.finFires},
@@ -76,14 +81,14 @@ export const finaleMethods={
  finaleBass(){const an=this.finAn;if(!an)return 0;an.getByteFrequencyData(this.finBuf);let s=0;for(let i=0;i<5;i++)s+=this.finBuf[i];return s/5},
  finaleSongOn(){
   const a=this.audio;if(!a||!a.musicEl)return;
-  a.musicEl.loop=true;a.musicEl.src=SONG;a.musicEl.play().catch(()=>{});a.songOn=true;
+  a.musicEl.loop=true;a.musicEl.src=this.gm==='melee'?SONG_BLUE:SONG;a.musicEl.play().catch(()=>{});a.songOn=true;
  },
  finaleSongOff(){
   const a=this.audio;if(!a||!a.songOn||!a.musicEl)return;
   a.songOn=false;a.musicEl.loop=false;a.musicEl.pause();a.nextTrack();  // back to the normal playlist
  },
  finaleStart(F){
-  F.on=true;F.t=0;
+  F.on=true;F.t=0;F.blue=this.gm==='melee';document.body.classList.toggle('fin-blue',F.blue);
   const d=this.finaleDom();d.ann.classList.remove('go');void d.ann.offsetWidth;d.ann.classList.add('go');
   d.tint.style.opacity=0;
   this.finaleSongOn();this.finaleAnalyser();this.finaleFires();
@@ -104,6 +109,7 @@ export const finaleMethods={
    this.finaleBeatSparks(b.strength);
   }
   d.tint.style.opacity=clamp(k*(.7+.3*b.pulse),0,1).toFixed(3);
+  if(F.blue){this.galK=Math.min(1,F.t/7);d.blue.style.opacity=(clamp(F.t/5,0,1)*.9).toFixed(3)}
   d.beat.style.opacity=(b.pulse*b.pulse*.8*(.35+.65*k)).toFixed(3);
   // fires ignite one after another, then burn
   const cam=this.camera.position;
@@ -116,9 +122,9 @@ export const finaleMethods={
   }
  },
  finaleSpark(f){
-  const r=Math.random,cols=['#ff5a14','#ff8a1f','#ffc23d','#ffe27a'];
+  const r=Math.random,cols=this.finState&&this.finState.blue?['#1f4bff','#3f86ff','#8fd0ff','#e6f6ff']:['#ff5a14','#ff8a1f','#ffc23d','#ffe27a'];
   this.fx.emit(f.x+(r()-.5)*1.8,f.y+.2+r()*.4,f.z+(r()-.5)*1.8,(r()-.5)*1.2,3.2+r()*4.2,(r()-.5)*1.2,cols[(r()*4)|0],.7+r()*.7,-2.2,1+r()*1.1,-.7,1.2,1);
-  if(r()<.4)this.fx.puff(f.x,f.y+1.5,f.z,(r()-.5)*.8,2.2,(r()-.5)*.8,'#3a3430',2.5+r()*2,.9,2,.35,0,1);
+  if(r()<.4)this.fx.puff(f.x,f.y+1.5,f.z,(r()-.5)*.8,2.2,(r()-.5)*.8,this.finState&&this.finState.blue?'#1a2a50':'#3a3430',2.5+r()*2,.9,2,.35,0,1);
  },
  // on a beat, the fires near the player throw extra sparks
  finaleBeatSparks(strength){
@@ -130,7 +136,7 @@ export const finaleMethods={
  },
  // match start (cleanup): the finale ends, the tint and fires go, and the normal music comes back
  finaleReset(){
-  this.finState=null;this.finFires=null;
+  this.finState=null;this.finFires=null;this.galK=0;document.body.classList.remove('fin-blue');if(this.finDom)this.finDom.blue.style.opacity=0;if(this.duelReset)this.duelReset();
   if(this.finDom){this.finDom.tint.style.opacity=0;this.finDom.beat.style.opacity=0;this.finDom.ann.classList.remove('go')}
   this.finaleSongOff();
  },

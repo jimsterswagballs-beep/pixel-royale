@@ -161,7 +161,8 @@ export class HUD{
     sl.appendChild(d)})}
   // ammo
   const cur=me.inv[me.cur];const ab=this.q('#ammoBox');
-  if(cur&&cur.k==='w'&&cur.w!==0){const wd=wstat(cur.w,cur.r);ab.style.display='flex';this.q('#magN').textContent=cur.mag;this.q('#resN').textContent='/ '+me.ammo[wd.ammo];this.q('#ammoT').textContent=me.reload>0?'RELOADING':AMMO[wd.ammo].n;this.q('#ammoT').style.color=me.reload>0?'#ffd23d':'#aab';this.q('#magN').style.color=cur.mag<=Math.ceil(wd.mag*.25)?'#ff6b6b':'#fff'}
+  if(cur&&cur.k==='w'&&cur.w!==0&&WEAPONS[cur.w].melee){ab.style.display='flex';this.q('#magN').textContent='\u2694';this.q('#magN').style.color='#fff';this.q('#resN').textContent='';this.q('#ammoT').textContent=WEAPONS[cur.w].n;this.q('#ammoT').style.color='#aab'}
+  else if(cur&&cur.k==='w'&&cur.w!==0){const wd=wstat(cur.w,cur.r);ab.style.display='flex';this.q('#magN').textContent=cur.mag;this.q('#resN').textContent='/ '+me.ammo[wd.ammo];this.q('#ammoT').textContent=me.reload>0?'RELOADING':AMMO[wd.ammo].n;this.q('#ammoT').style.color=me.reload>0?'#ffd23d':'#aab';this.q('#magN').style.color=cur.mag<=Math.ceil(wd.mag*.25)?'#ff6b6b':'#fff'}
   else if(cur&&cur.k==='i'){ab.style.display='flex';this.q('#magN').textContent=cur.n;this.q('#resN').textContent='';this.q('#ammoT').textContent=ITEMS[cur.id].n}
   else ab.style.display='none';
   if(cur&&cur.k==='w'&&cur.w!==0&&wstat(cur.w,cur.r).fungal){this.q('#magN').textContent='\u221E';this.q('#resN').textContent='';this.q('#ammoT').textContent='SPORES';this.q('#ammoT').style.color='#b6ff8a';this.q('#magN').style.color='#b6ff8a'}
@@ -194,7 +195,7 @@ export class HUD{
   // damage numbers
   const cam=g.camera;for(const d of this.dmgNums){d.t+=dt;const v=d.p.clone().project(cam);if(v.z>1){d.n.style.display='none';continue}d.n.style.display='block';const S=this.scale;d.n.style.left=((v.x*.5+.5)*innerWidth+d.dx*d.t)/S+'px';d.n.style.top=((-v.y*.5+.5)*innerHeight-d.t*60)/S+'px';d.n.style.opacity=Math.max(0,1-d.t/.9)}
   // fps
-  if(g.settings.fps){this.fpsAcc=(this.fpsAcc||0)+dt;this.fpsN=(this.fpsN||0)+1;if(this.fpsAcc>.5){this.q('#fps').textContent=Math.round(this.fpsN/this.fpsAcc)+' FPS';this.fpsAcc=0;this.fpsN=0}}
+  if(g.settings.fps){this.fpsAcc=(this.fpsAcc||0)+dt;this.fpsN=(this.fpsN||0)+1;if(this.fpsAcc>.5){{const a=g.app||{};this.q('#fps').textContent=Math.round(this.fpsN/this.fpsAcc)+' FPS'+((a.dynK||1)<1?' · '+Math.round((a.dynK||1)*100)+'% res':'');}this.fpsAcc=0;this.fpsN=0}}
   // the minimap redraws about 11 times a second: it is a small picture, and redrawing it every frame is wasted work
   if(!this.mmT||performance.now()-this.mmT>90){this.mmT=performance.now();this.drawMinimap(g,tgt)}if($('bigmap').style.display==='flex')this.drawMinimap(g,tgt,$('bm'));this.drawWorldMarks(g,me);this.drawStructBar(g,dt);
   // scoreboard

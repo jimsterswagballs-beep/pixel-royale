@@ -8,7 +8,7 @@ import {R,HSTAND,HCROUCH,EYE,EYEC,EYES,charTex,artKey,wstat,makeWeaponModel,mat,
 import {movementMethods} from './movement.js';
 import {knockMethods} from './knock.js';
 import {combatMethods} from './combat.js';
-import {lootMethods} from './loot.js';
+import {lootMethods,setLootMode} from './loot.js';
 import {botMethods} from './bots.js';
 import {netMethods} from './netsync.js';
 import {structMethods} from './structures.js';
@@ -21,9 +21,15 @@ import {zombieMethods,fungalCause} from './zombie.js';
 import {deathMethods} from './deathscreen.js';
 import {weatherMethods,makeWeatherSky} from './weather.js';
 import {SUN_VEC} from './sunvec.js';
+import {Post,hdrSupported} from './post.js';
+import {SkyBake} from './skybake.js';
+import {GrassField} from './grass.js';
+import {Ambient} from './ambient.js';
+import {Cosmic} from './cosmic.js';
 import {anticheatMethods} from './anticheat.js';
 import {makePrecip} from './precip.js';
 import {finaleMethods} from './finale.js';
+import {duelMethods} from './duel.js';
 import {buildScenery} from './scenery.js';
 import {buildFungus} from './fungus.js';
 import {infectMethods} from './infect.js';
@@ -33,7 +39,7 @@ import {trapMethods,buildSporeTrapVis} from './traps.js';
 import {TRAP} from './season2.js';
 import {ambienceMethods} from './ambience.js';
 import {riftMethods} from './rift.js';
-import {dynastyMethods} from './dynasty.js';
+import {dynastyMethods,dynMeleeOnly} from './dynasty.js';
 import {makeGlider,updateGlider} from './glider.js';
 import {dropMethods} from './drop.js';
 import {cosGameMethods,fungalGlider,finishWeapon,drawNameplate,fxOf} from './cosmetics.js';
@@ -43,19 +49,24 @@ const REPLAY_KEEP=2.6,REPLAY_S=2,REPLAY_SPEED=.5,REPLAY_REAL=4;
 export const PHASES=[{wait:35,shrink:30,r:235,dmg:1},{wait:28,shrink:26,r:155,dmg:2},{wait:24,shrink:22,r:95,dmg:4},{wait:20,shrink:18,r:52,dmg:6},{wait:15,shrink:15,r:22,dmg:8},{wait:10,shrink:14,r:0,dmg:10}];
 
 // sun shadow: a camera-following ortho shadow map, snapped to whole texels so shadows don't shimmer; resolution follows the quality preset
-const SUN_DIR=SUN_VEC,SHADOW_R_Q={Medium:64,High:90},SHADOW_RES={Low:0,Medium:1024,High:2048};   // v66: the shadows reach further (High 90 m, was 62 m) and the sun direction moves
+const SUN_DIR=SUN_VEC;   // v66: the shadows reach further and the sun direction moves. v69: resolution, distance and update rate come from the graphics settings
 function updateSun(g,cam){
- const sun=g.sun,ql=(g.app.settings&&g.app.settings.quality)||'High',res=SHADOW_RES[ql]===undefined?2048:SHADOW_RES[ql],on=res>0;
+ const sun=g.sun,S=g.app.settings||{},r=g.renderer,maxT=r.capabilities.maxTextureSize||4096;
+ const res=Math.min(S.shadowRes===undefined?2048:(S.shadowRes|0),maxT),on=res>0;
  if(sun.castShadow!==on)sun.castShadow=on;
+ r.shadowMap.autoUpdate=false;   // the shadow map is drawn once per frame, at most (it used to be redrawn for every render call, and the pixel-effect mode makes two)
  if(!on)return;
- if(sun.shadow.mapSize.x!==res){sun.shadow.mapSize.set(res,res);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
- const SHADOW_R=SHADOW_R_Q[ql]||90,sc=sun.shadow.camera;
+ if(sun.shadow.mapSize.x!==res){sun.shadow.mapSize.set(res,res);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}g.shN=0}
+ const SHADOW_R=Math.max(32,S.shadowDist||90),sc=sun.shadow.camera;
  if(sc.right!==SHADOW_R){sc.left=-SHADOW_R;sc.right=SHADOW_R;sc.top=SHADOW_R;sc.bottom=-SHADOW_R;sc.updateProjectionMatrix()}
  const ts=2*SHADOW_R/res,L=SUN_DIR,rl=Math.hypot(L.z,L.x),Rx=L.z/rl,Rz=-L.x/rl,Ux=L.y*Rz,Uy=L.z*Rx-L.x*Rz,Uz=-L.y*Rx;
+ sun.shadow.normalBias=Math.max(.45,ts*4.5);
  let tx=cam.position.x,ty=cam.position.y,tz=cam.position.z;
  const pr=tx*Rx+tz*Rz,pu=tx*Ux+ty*Uy+tz*Uz,dr=Math.round(pr/ts)*ts-pr,du=Math.round(pu/ts)*ts-pu;
  tx+=Rx*dr+Ux*du;ty+=Uy*du;tz+=Rz*dr+Uz*du;
- sun.target.position.set(tx,ty,tz);sun.position.set(tx+L.x*300,ty+L.y*300,tz+L.z*300);sun.target.updateMatrixWorld()}
+ sun.target.position.set(tx,ty,tz);sun.position.set(tx+L.x*300,ty+L.y*300,tz+L.z*300);sun.target.updateMatrixWorld();
+ const rate=Math.max(1,S.shadowRate|0||1);g.shN=(g.shN||0)+1;
+ if(g.shN%rate===0||rate===1||!sun.shadow.map)r.shadowMap.needsUpdate=true}
 export class Game{
  constructor(app){
   this.app=app;this.renderer=app.renderer;this.input=app.input;this.audio=app.audio;this.hud=app.hud;
@@ -105,6 +116,7 @@ export class Game{
   this.bus.sx=-this.bus.dx*450-this.bus.dz*off;this.bus.sz=-this.bus.dz*450+this.bus.dx*off;
   this.busPos(0);
   {const bm=makeBusModel();this.busMesh=bm.group;this.busProp=bm.prop;this.dynamic.add(this.busMesh)}
+  this.gm=cfg.gm||'br';setLootMode(this.gm);dynMeleeOnly(this.gm==='melee');
   for(const info of cfg.ents)this.makeEnt(info);
   this.t=0;this.tokensPaid=false;this.deathT=0;this.recBuf=[];this.replay=null;this.state='bus';this.winnerId=null;this.spectateId=-1;this.over=false;this.kills=[];this.nextLootId=1000000;this.nextProjId=1;this.nextTrapId=1;
   this.storm={phase:-1,state:'idle',t:25,cx:0,cz:0,r:480,ocx:0,ocz:0,or:480,tcx:0,tcz:0,tr:480,dmg:0};
@@ -126,7 +138,7 @@ export class Game{
  makeEnt(info){
   const c=CHARS.find(c=>c.id===info.char)||CHARS[0];
   const e={id:info.id,name:info.name,char:c.id,cdef:c,bot:!!info.bot,peer:info.peer,local:info.id===this.myId,cos:info.cos||{},
-   pos:new THREE.Vector3(),vel:new THREE.Vector3(),rpos:new THREE.Vector3(),yaw:0,pitch:0,hp:c.hp,maxHp:c.hp,sh:0,ts:0,tsT:0,alive:true,kills:0,place:0,
+   pos:new THREE.Vector3(),vel:new THREE.Vector3(),rpos:new THREE.Vector3(),yaw:0,pitch:0,hp:this.gm==='melee'?150:c.hp,maxHp:this.gm==='melee'?150:c.hp,sh:0,ts:0,tsT:0,alive:true,kills:0,place:0,
    grounded:false,crouch:false,sliding:false,sprinting:false,slideT:0,swim:false,drop:'bus',flags:0,car:-1,seat:-1,
    inv:[{k:'w',w:0,r:0,mag:0},null,null,null,null,null],cur:0,ammo:{light:0,med:0,shells:0,heavy:0,rockets:0},
    fireCd:0,reload:0,equipT:0,use:null,stun:0,slip:0,dance:0,dazed:0,eatT:0,auraT:0,buffT:0,cd:[0,0,0],dash:null,grap:null,slamming:false,
@@ -242,6 +254,7 @@ export class Game{
  handleEvent(ev){
   const me=this.me;const fx=this.fx,au=this.audio;
   switch(ev.k){
+   case'duel':this.duelBegin(ev);break;
    case'sh':{if(this.role==='client'&&ev.i===this.myId)break;const o=new THREE.Vector3(...ev.o);const sh=this.ents.get(ev.i);if(sh){sh.shootT=.12}
     if(ev.w>=0){const d=WEAPONS[ev.w];const sn=d.quiet?'quiet':d.laser?'laser':d.melee?'melee':d.t==='ar'?'ar':d.t==='smg'?'smg':d.t==='sg'?'sg':d.t==='sn'?'sn':d.t==='pi'?'pi':d.t==='ex'?'launch':'fun';au.play(sn,o,sn==='quiet'?.8:1);
      const col=d.laser?'#ff3dff':d.t==='sn'?'#cfe8ff':'#ffe9a0';if(ev.e)for(const p of ev.e){fx.tracer(o,new THREE.Vector3(...p),col,d.laser?.06:.035)}
@@ -385,7 +398,7 @@ export class Game{
   this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateRift(dt);this.updateChaosVis(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
   this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.updateHeroVis(dt);
   this.fx.update(dt);
-  this.finaleUpdate(dt);
+  this.finaleUpdate(dt);this.duelUpdate(dt);
   this.structUpdateUI(dt);this.bldUpdate(dt);
   this.netTick(dt);
   this.recordReplay();
@@ -431,7 +444,7 @@ export class Game{
   // third person while diving and gliding; blends back to first person when the player lands
   const me=this.me;if(me)me.rpos.copy(me.pos); // the local hero's sprite is drawn from its live position
   // third person while diving, gliding, emoting and while in a car (until you get out)
-  const tpWant=fpv&&(me.drop==='free'||me.drop==='glide'||!!me.emote||me.car>=0||!!me.carAnim)?1:0;
+  const tpWant=fpv&&(!!me.duel||me.drop==='free'||me.drop==='glide'||!!me.emote||me.car>=0||!!me.carAnim)?1:0;
   this.tpK=(this.tpK||0)+(tpWant-(this.tpK||0))*(1-Math.exp(-9*dt));
   if(fpv){this.positionFPS(dt);
    if(this.tpK>.002){const fp=cam.position.clone(),fq=cam.quaternion.clone(),tp=new THREE.Vector3(),tq=new THREE.Quaternion();this.tpPose(me,tp,tq);cam.position.lerpVectors(fp,tp,this.tpK);cam.quaternion.copy(fq).slerp(tq,this.tpK)}}
@@ -442,17 +455,50 @@ export class Game{
    if(this.over&&this.winnerId===tgt.id){const a=this.t*.5;cam.position.set(tgt.rpos.x+Math.sin(a)*5,tgt.rpos.y+2,tgt.rpos.z+Math.cos(a)*5);cam.lookAt(tgt.rpos.x,tgt.rpos.y+1.1,tgt.rpos.z)}
    cam.fov=lerp(cam.fov,s.fov,.1);cam.rotation.z=0}
   if(this.replay)this.replayCam(cam);
+  this.duelCam(cam,dt);
   // finale: the camera bounces on every beat (the pulse is set by the beat detector in finale.js)
   if(this.finState&&this.finState.on)cam.position.y+=this.finState.beat.pulse*.16;
   cam.updateProjectionMatrix();
   this.sky.position.copy(cam.position);updateSun(this,cam);
   this.audio.listener={x:cam.position.x,y:cam.position.y,z:cam.position.z,yaw:fpv?this.me.yaw:(this.specYaw||0)};
+  this.duelApply(dt);
   for(const e of this.list)this.updateSprite(e,dt,cam.position);
   const st=this.storm;const inStorm=!this.over&&this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
-  this.renderWorld(cam);
-  if(fpv&&this.me.drop===null&&(this.tpK||0)<.02){this.updateViewmodel(dt);this.renderer.autoClear=false;this.renderer.clearDepth();this.renderer.render(this.vmScene,this.vmCam);this.renderer.autoClear=true}
+  const wantVm=fpv&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow;
+  if(wantVm)this.updateViewmodel(dt);
+  this.renderWorld(cam,wantVm?(this.drawVmFn||(this.drawVmFn=()=>this.renderer.render(this.vmScene,this.vmCam))):null);
  }
- renderWorld(cam){
+ setSpriteDepth(use,db,depthTex,cam){
+  for(const e of this.list){for(const m of[e.spr.mat,e.spr.nmat]){const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}}
+ // v69: build the graphics pipeline pieces that depend on the settings (called by the app whenever a setting changes)
+ initGfx(){
+  const app=this.app,S=app.settings,r=this.renderer;
+  if(!this.post){this.post=new Post(r);app.post=this.post}
+  this.post.configure(S);
+  const hdr=hdrSupported(r);
+  if(!this.skyBake&&this.sky)this.skyBake=new SkyBake(r,this.sky,S.skyRes||384,hdr);
+  if(this.skyBake){this.skyBake.setSize(S.skyRes||384);this.skyBake.enable(S.skyBake!==false);this.skyBake.setHdr(this.post.enabled?4.5:1)}
+  W.WIND.a.value=S.sway?1:0;this.shN=0}
+ renderWorld(cam,drawVm){
+  if(this.world&&this.world.updateLod)this.world.updateLod(cam.position.x,cam.position.z);
+  if(this.skyBake)this.skyBake.tick();
+  {const S=this.app.settings,rf=S.reflect||'Off',wt=this.t||this.menuT||0;W.WIND.t.value=wt;
+   W.WIND.a.value=S.sway?Math.max(.15,.85+.45*Math.sin(wt*.31)+.25*Math.sin(wt*.83+1.7)):0;   // the wind comes and goes in gusts
+   if(this.me&&this.me.pos)W.WIND.p.value.copy(this.me.pos);else W.WIND.p.value.set(0,-999,0);
+   const gm=S.grass||'Off';
+   if(gm!=='Off'&&this.world&&W.terrainGrid){const d=gm==='High'?2.6:1.3;if(!this.grass)this.grass=new GrassField(this.scene,d);else if(this.grass.density!==d)this.grass.setDensity(d);this.grass.update(cam.position.x,cam.position.y,cam.position.z)}
+   else if(this.grass){this.grass.dispose();this.grass=null}
+   {const cs=S.cosmic||'Off',su=this.sky&&this.sky.material.uniforms;
+    if(su&&su.uCosmic){const v=cs!=='Off'?1:0;if(su.uCosmic.value!==v){su.uCosmic.value=v;if(this.skyBake)this.skyBake.refresh()}}
+    if(cs==='Full'){if(!this.cosmic)this.cosmic=new Cosmic(this.scene);this.cosmic.update(cam,this.running?this.t:(this.menuT||0),!!this.running,true)}
+    else if(this.cosmic){this.cosmic.dispose();this.cosmic=null}}
+   if(!this.ambient&&S.life&&this.sky)this.ambient=new Ambient(this.scene);
+   if(this.ambient)this.ambient.update(cam,this.sky.material,!!S.life,this.renderer.domElement.height||720,!!S.night);
+   if(this.skyBake&&this.skyBake.on){this.skyBake.updateEnv(this.scene,rf==='Water + objects');
+    if(this.world){const u=this.world.water.material.uniforms;u.uSkyCube.value=this.skyBake.rt.texture;u.uCubeOn.value=rf==='Off'?0:1}}}
+  const post=this.post;
+  if(post&&post.enabled){this.usedPost=true;post.render(this,cam,drawVm||null);return}
+  this.usedPost=false;
   const r=this.renderer,pf=this.app.pf||1,use=pf<.99;
   const db=r.getDrawingBufferSize(this.dbv||(this.dbv=new THREE.Vector2()));
   let rt=null;
@@ -461,13 +507,15 @@ export class Game{
     this.rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:new THREE.DepthTexture(w,h)});
     if(!this.quad){this.quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);this.quadScene=new THREE.Scene();this.quadMat=new THREE.ShaderMaterial({uniforms:{t:{value:null}},depthTest:false,depthWrite:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=texture2D(t,vUv);\n#include <colorspace_fragment>\n}'});this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.quadMat);this.quad.frustumCulled=false;this.quadScene.add(this.quad)}}
    rt=this.rt}
-  for(const e of this.list){for(const m of[e.spr.mat,e.spr.nmat]){const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=rt?rt.depthTexture:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}
+  this.setSpriteDepth(use,db,rt?rt.depthTexture:null,cam);
   r.autoClear=true;
-  if(!use){cam.layers.enableAll();r.render(this.scene,cam);return}
-  cam.layers.set(0);r.setRenderTarget(rt);r.clear();r.render(this.scene,cam);r.setRenderTarget(null);
-  this.quadMat.uniforms.t.value=rt.texture;r.render(this.quadScene,this.quadCam);
-  cam.layers.set(1);r.autoClear=false;r.render(this.scene,cam);r.autoClear=true;cam.layers.enableAll();
+  if(!use){cam.layers.enableAll();r.render(this.scene,cam)}
+  else{
+   cam.layers.set(0);r.setRenderTarget(rt);r.clear();r.render(this.scene,cam);r.setRenderTarget(null);
+   this.quadMat.uniforms.t.value=rt.texture;r.render(this.quadScene,this.quadCam);
+   cam.layers.set(1);r.autoClear=false;r.render(this.scene,cam);r.autoClear=true;cam.layers.enableAll()}
+  if(drawVm){r.autoClear=false;r.clearDepth();drawVm();r.autoClear=true}
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,anticheatMethods,deathMethods,creepMethods,zombieMethods,finaleMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,anticheatMethods,deathMethods,creepMethods,zombieMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,cosGameMethods,dropMethods);

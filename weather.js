@@ -6,7 +6,7 @@
 // (`see`, bots.js), and a forecast line on screen says what is coming next and how strong the wind is. Thunderstorms bring lightning. The host decides strikes and everyone sees them.
 import * as THREE from 'three';
 import * as W from './world.js';
-import {mulberry32,clamp,lerp} from './data.js';
+import {mulberry32,clamp,lerp,Q_TABLE} from './data.js';
 import {twisterPlan} from './twister.js';
 import {SUN_VEC} from './sunvec.js';
 import {WATER_LIGHT,WATER_SKY} from './water.js';
@@ -57,7 +57,7 @@ export function weatherSchedule(seed){
 const SKY_V=`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const SKY_F=`varying vec3 vP;
 uniform vec3 uTop,uMid,uHz,uBot,uCloudCol,uSunDir,uSunCol;
-uniform float uSun,uCloud,uStars,uSand,uFlash,uTime,uWind,uWarm;
+uniform float uSun,uCloud,uStars,uSand,uFlash,uTime,uWind,uWarm,uHdr,uCosmic,uGalaxy;
 uniform vec2 uWindDir;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
@@ -70,12 +70,36 @@ void main(){
  vec3 gc=mix(uSunCol,vec3(1.,.58,.24),uWarm*.7);
  float sg=pow(s,8.)*.32+pow(s,56.)*.55;
  c=mix(c,gc,clamp(sg*uSun*.45*(1.+uWarm*.5),0.,.8));
- c+=gc*smoothstep(.9986,.9996,s)*uSun*.9;
+ c+=gc*smoothstep(.9986,.9996,s)*uSun*.9*uHdr;
  // low sun: an orange glow along the horizon on the sun's side
  float hg=pow(max(dot(normalize(d.xz+vec2(1e-4)),normalize(sd.xz+vec2(1e-4))),0.),3.)*exp(-abs(h)*5.5);
  c+=vec3(1.,.5,.22)*hg*uWarm*.3*uSun;
  // stars: different sizes and brightness, twinkling
  if(h>0.){vec2 g=d.xz/(d.y+.2)*160.;vec2 gi=floor(g);float r1=hash(gi);float tw=.6+.4*sin(uTime*2.5+r1*60.);c+=vec3(step(.9955,r1)*tw*(.45+.55*hash(gi+3.1)))*smoothstep(.15,.8,h)*uStars;}
+ // v73 (Ultra): the Milky Way, a second much denser layer of coloured stars
+ if(uCosmic>0.&&uStars>.02&&h>-.05){
+  vec3 gn=normalize(vec3(.42,.78,.46));float gb=dot(d,gn);float band=exp(-gb*gb*14.);
+  vec2 gq=vec2(atan(d.z,d.x)*2.2,gb*9.);float dust=fbm(gq*1.7+3.1),lane=fbm(gq*4.+9.);
+  float core=band*(.35+.9*smoothstep(.35,.8,dust))*(1.-.55*smoothstep(.5,.75,lane*dust*1.8));
+  vec3 mw=mix(vec3(.55,.62,.95),vec3(1.,.8,.6),smoothstep(.4,.9,fbm(gq*2.5+1.)))*core*.55;
+  vec2 g2=d.xz/(d.y+.2)*420.;vec2 gi2=floor(g2);float r2=hash(gi2+7.7);
+  float st2=step(.985,r2)*(.25+.75*hash(gi2+1.3))*(.7+.3*sin(uTime*3.+r2*80.));
+  vec3 sc=mix(vec3(.7,.8,1.),vec3(1.,.8,.55),hash(gi2+9.1));
+  c+=(mw+sc*st2*.8)*smoothstep(0.,.35,h+.08)*uStars*uCosmic;}
+ // v74 (Steel Eclipse final five): a whole galaxy overhead: nebula clouds, a spiral galaxy, dense stars
+ if(uGalaxy>0.&&h>-.08){
+  float n1=fbm(d.xz*2.3+d.y*1.7),n2=fbm(d.zy*2.7+d.x*1.3+4.),n3=fbm(d.xy*3.4+d.z*2.1+9.);
+  vec3 neb=mix(vec3(.10,.16,.95),vec3(.85,.14,.75),smoothstep(.35,.75,n2))*smoothstep(.32,.8,n1)*1.15;
+  neb+=vec3(.05,.7,.95)*smoothstep(.5,.85,n3)*.55;
+  vec3 g0=normalize(vec3(-.45,.6,.66)),gu=normalize(cross(g0,vec3(0.,1.,0.))),gv=cross(g0,gu);
+  float gd=dot(d,g0);vec2 gl=vec2(dot(d,gu),dot(d,gv))*vec2(1.,1.9);float gr=length(gl);
+  float ang=atan(gl.y,gl.x)+gr*7.;float arms=pow(.5+.5*cos(2.*ang),2.5);
+  float disc=(arms*exp(-gr*4.2)*.9+exp(-gr*16.)*2.2)*smoothstep(0.,.25,gd);
+  vec3 gal=mix(vec3(.55,.7,1.),vec3(1.,.82,.6),exp(-gr*12.))*disc;
+  vec2 g3=d.xz/(abs(d.y)+.25)*300.;vec2 gi3=floor(g3);float r3=hash(gi3+3.3);
+  float st3=step(.975,r3)*(.35+.65*hash(gi3+1.7))*(.65+.35*sin(uTime*3.2+r3*90.));
+  vec3 sc3=mix(vec3(.65,.8,1.),vec3(1.,.85,.6),hash(gi3+5.5));
+  c=mix(c,c*.25,uGalaxy*.8)+(neb*.75+gal*1.3+sc3*st3*1.1)*smoothstep(-.02,.3,h)*uGalaxy;}
  float cov=0.;
  if(h>.01){
   vec2 cp=d.xz/(h+.12)*1.4+uWindDir*uTime*.02*uWind;
@@ -97,11 +121,11 @@ void main(){
  c=mix(c,uHz,uSand*.45*(1.-smoothstep(0.,.5,h)*.3));
  c+=uFlash*(.3+cov*.55)*vec3(.8,.85,1.);
  c+=(hash(gl_FragCoord.xy)-.5)/255.;
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(c,cov);
 }`;
 export function makeWeatherSky(){
  const u={uTop:{value:new THREE.Vector3()},uMid:{value:new THREE.Vector3()},uHz:{value:new THREE.Vector3()},uBot:{value:new THREE.Vector3()},uCloudCol:{value:new THREE.Vector3()},
-  uSunDir:{value:SUN_VEC},uSunCol:{value:new THREE.Vector3(1,.92,.77)},uWarm:{value:0},uSun:{value:2},uCloud:{value:.15},uStars:{value:0},uSand:{value:0},uFlash:{value:0},uTime:{value:0},uWind:{value:1},uWindDir:{value:new THREE.Vector2(1,0)}};
+  uSunDir:{value:SUN_VEC},uSunCol:{value:new THREE.Vector3(1,.92,.77)},uWarm:{value:0},uSun:{value:2},uCloud:{value:.15},uStars:{value:0},uSand:{value:0},uFlash:{value:0},uTime:{value:0},uWind:{value:1},uHdr:{value:1},uCosmic:{value:0},uGalaxy:{value:0},uWindDir:{value:new THREE.Vector2(1,0)}};
  return new THREE.Mesh(new THREE.SphereGeometry(1200,20,12),new THREE.ShaderMaterial({uniforms:u,vertexShader:SKY_V,fragmentShader:SKY_F,side:THREE.BackSide,depthWrite:false,fog:false}));
 }
 
@@ -111,6 +135,7 @@ export function setSunTime(t){
  const k=smooth(clamp(t/480,0,1)),el=lerp(SUN_EL0,.5,k),az=lerp(SUN_AZ0,1.15,k);
  SUN_VEC.set(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));return el}
 
+const GAL_SUN=new THREE.Color(.35,.5,1),GAL_HEMI=new THREE.Color(.12,.2,.75),GAL_GND=new THREE.Color(.02,.04,.2),GAL_FOG=new THREE.Color('#0a1550');
 export const weatherMethods={
  // at match start (everyone): the schedule, the wind and the starting clear sky
  weatherSetup(){
@@ -129,14 +154,14 @@ export const weatherMethods={
   if(this.wxTagEl)this.wxTagEl.style.display='none';
   if(this.sky){const u=this.sky.material.uniforms;
    u.uTop.value.set(...p.top);u.uMid.value.set(...p.mid);u.uHz.value.set(...p.hz);u.uBot.value.set(...p.bot);u.uCloudCol.value.set(...p.cloudCol);
-   u.uSun.value=p.sun;u.uCloud.value=p.cloud;u.uStars.value=0;u.uSand.value=0;u.uFlash.value=0;u.uWind.value=p.wind}
+   u.uSun.value=p.sun;u.uCloud.value=p.cloud;u.uStars.value=0;u.uGalaxy.value=0;this.galK=0;u.uSand.value=0;u.uFlash.value=0;u.uWind.value=p.wind}
   WATER_LIGHT.value=1;WATER_SKY.top.set('#5a9ad4');WATER_SKY.hor.set('#d4ecf9');
   setSunTime(0);if(this.rainFx)this.rainFx.mesh.visible=false;if(this.sandFx)this.sandFx.mesh.visible=false;
   if(!this.wxSunCol){this.wxSunCol=new THREE.Color();this.wxHemiSky=new THREE.Color()}
   this.wxSunCol.setRGB(...p.sunCol,THREE.SRGBColorSpace);this.wxHemiSky.setRGB(...p.hSky,THREE.SRGBColorSpace);
   if(this.sun){this.sun.intensity=p.sun;this.sun.color.copy(this.wxSunCol);this.sun.shadow.intensity=1}if(this.hemi){this.hemi.intensity=p.hemi;this.hemi.color.copy(this.wxHemiSky);this.hemi.groundColor.setRGB(...p.hGnd,THREE.SRGBColorSpace)}
   // the fog goes back to what the quality and view distance settings say (the same numbers applySettings uses)
-  const s=(this.app&&this.app.settings)||{},q={Low:350,Medium:550,High:800}[s.quality]||800,f=({Near:.55,Medium:.8,Far:1}[s.dist]||1);
+  const s=(this.app&&this.app.settings)||{},q=(Q_TABLE[s.quality]||Q_TABLE.High).fog,f=({Near:.55,Medium:.8,Far:1}[s.dist]||1);
   this.fogFar=q*f;this.scene.fog.far=this.fogFar;this.scene.fog.near=this.fogFar*.1;this.scene.fog.color.set('#b9dcf5');
  },
  wxSegAt(t){for(let i=0;i<this.wxSegs.length;i++)if(t<this.wxSegs[i].t1)return i;return this.wxSegs.length-1},
@@ -187,6 +212,16 @@ export const weatherMethods={
   const gust=1+.35*Math.sin(this.t*.7+this.wxWindPh)+.2*Math.sin(this.t*1.9+1.3);
   const spd=p.wind*2.2*gust*(this.state==='bus'?0:1);
   this.windV={x:this.wxWind[0]*spd,z:this.wxWind[1]*spd};this.wxSpd=spd;
+  // v74 Steel Eclipse: in the final five the world turns deep blue under a galaxy (galK eases 0..1, see finale.js)
+  const gk=this.galK||0;u.uGalaxy.value=gk;
+  if(gk>0){
+   const nv=(c,t)=>{c.value.set(lerp(c.value.x,t[0],gk),lerp(c.value.y,t[1],gk),lerp(c.value.z,t[2],gk))};
+   nv(u.uTop,[.01,.015,.09]);nv(u.uMid,[.02,.04,.2]);nv(u.uHz,[.05,.1,.38]);nv(u.uBot,[.02,.04,.16]);
+   u.uSun.value=lerp(u.uSun.value,.04,gk);u.uCloud.value*=1-gk*.85;u.uStars.value=Math.max(u.uStars.value,gk);
+   if(this.sun){this.sun.intensity*=1-.7*gk;this.sun.color.lerp(GAL_SUN,gk)}
+   if(this.hemi){this.hemi.intensity=lerp(this.hemi.intensity,.7,gk);this.hemi.color.lerp(GAL_HEMI,gk);this.hemi.groundColor.lerp(GAL_GND,gk)}
+   this.scene.fog.color.lerp(GAL_FOG,gk);this.scene.fog.far*=1-.2*gk;
+   WATER_LIGHT.value*=1-.5*gk;WATER_SKY.top.lerp(GAL_HEMI,gk);WATER_SKY.hor.lerp(GAL_FOG,gk)}
   this.updateWeatherTag(dt,i);
   this.updateTwisterVis(dt);
   // rain and sand, falling around the camera and driven by the wind
