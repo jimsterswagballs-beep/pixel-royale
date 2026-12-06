@@ -470,7 +470,8 @@ export class Game{
   this.renderWorld(cam,wantVm?(this.drawVmFn||(this.drawVmFn=()=>this.renderer.render(this.vmScene,this.vmCam))):null);
  }
  setSpriteDepth(use,db,depthTex,cam){
-  for(const e of this.list){for(const m of[e.spr.mat,e.spr.nmat]){const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}}
+  for(const e of this.list){for(const m of[e.spr.mat,e.spr.nmat]){const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}
+  if(this.zombies)for(const z of this.zombies.values()){if(!z.kid||!z.P||!z.P.mat)continue;const u=z.P.mat.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}   // v77c: kids are occluded by walls like players
  // v69: build the graphics pipeline pieces that depend on the settings (called by the app whenever a setting changes)
  initGfx(){
   const app=this.app,S=app.settings,r=this.renderer;

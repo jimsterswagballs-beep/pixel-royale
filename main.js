@@ -297,6 +297,7 @@ buildTitle(){
     <section class="update-entry"><div class="date">DECEMBER 6, 2026 · VERSION 2.11</div><h3>New character: Jameson Lee Cooper</h3><ul>
      <li><b>Jameson Lee Cooper</b> (Summoner / Support, 110 HP, 1500 Swag Tokens) fights with his <b>kids</b>: Scout, Gazer (laser eyes), Brawler, Skitter and the Little Medic who heals the family.</li>
      <li><b>Summon Kids</b> calls 3 at a time (up to 8), <b>Rally!</b> sends them after the enemy you face with a speed and damage boost, and <b>Family Reunion</b> teleports and heals them all. Passive <b>Proud Dad</b>: 15% less damage while a kid is alive.</li>
+     <li><b>Jameson balance</b>: kids are a bit weaker (less health, damage and speed, 38 second lifetime, Rally boost 25%), and they are no longer visible through walls or from across the map.</li>
      <li><b>Jameson upgrades</b>: a kid counter panel, <b>K</b> to make the kids hold a spot or follow you, a red ping on your Rally target, kid voices, a light-pillar summon, anti-stuck teleport, and a last act for each kid (Brawler shockwave, Medic heal, Scout rally, Skitter goo).</li>
      <li>New skins: <b>Doodle</b> (Coolguy15) and <b>Melon</b> (Zach), 800 and 600 Swag Tokens.</li>
      <li><b>Cheaper skins</b>: Coolgirl 700, Not So Cool 500. Skins now cost different amounts.</li>

@@ -144,8 +144,8 @@ export const CHARS=[
       {n:'Rage',cd:16,d:'Roar for 5 seconds: your attacks deal 50% more damage.'}]},
  {id:'jameson',name:'Jameson Lee Cooper',role:'Summoner / Support',hp:110,color:'#f0c070',hero:true,
   passive:{n:'Proud Dad',ic:'proud',d:'Takes 15% less damage while at least one of his kids is alive.'},
-  ab:[{n:'Summon Kids',cd:16,ic:'kids',d:'Call 3 random kids (up to 8 at once): a Scout, a laser-eyed Gazer, a Brawler, a fast Skitter or a Little Medic who heals the family. Kids fade after 45 seconds.'},
-      {n:'Rally!',cd:14,ic:'rally',d:'Send the kids after the enemy you are facing for 7 seconds: they run 35% faster and hit 40% harder.'},
+  ab:[{n:'Summon Kids',cd:16,ic:'kids',d:'Call 3 random kids (up to 8 at once): a Scout, a laser-eyed Gazer, a Brawler, a fast Skitter or a Little Medic who heals the family. Kids fade after 38 seconds.'},
+      {n:'Rally!',cd:14,ic:'rally',d:'Send the kids after the enemy you are facing for 7 seconds: they run 25% faster and hit 25% harder.'},
       {n:'Family Reunion',cd:30,ic:'reunion',d:'All kids teleport to you and heal fully, 2 more join (up to 10), you heal 25 and the family gets the Rally boost for 8 seconds.'}]},
 ];
 export const KILL_NAMES={'-45':"Jameson's Kid",'-44':'Jade Orb','-43':'Dragon Strike','-42':'Dragon Breath','-41':'Wraith Touch','-40':'Terracotta Arrow','-39':'Terracotta Blade','-38':'Spore Grenade','-37':'Zombie Blast','-36':'Zombie Spit','-35':'Zombie Bite','-34':'Fungal Contagion','-33':'Mycelium Mine','-32':'Spore Vent','-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};

@@ -7,14 +7,14 @@ import {clamp,lerp} from './data.js';
 import {crispMat} from './shared.js';
 import k1 from './kid_1.png';import k2 from './kid_2.png';import k3 from './kid_3.png';import k4 from './kid_4.png';import k5 from './kid_5.png';
 
-export const KWID=-45,KLIFE=45,KMAX=8,KMAX_REUNION=10;
+export const KWID=-45,KLIFE=38,KMAX=8,KMAX_REUNION=10;
 // v: 1 Scout, 2 Gazer (ranged), 3 Brawler, 4 Skitter, 5 Little Medic (heals, never attacks)
 export const KID={
- 1:{n:'Scout',hp:45,spd:7.2,dmg:9,cd:.8,reach:1.9,sc:1.5,col:'#e6d28c'},
- 2:{n:'Gazer',hp:40,spd:4.8,dmg:8,cd:1.25,rng:15,sc:1.5,col:'#6b8fc0'},
- 3:{n:'Brawler',hp:95,spd:5.4,dmg:18,cd:1.15,reach:2.2,sc:1.75,col:'#e8222a'},
- 4:{n:'Skitter',hp:32,spd:8.8,dmg:6,cd:.45,reach:1.7,sc:1.3,col:'#b6e41c'},
- 5:{n:'Little Medic',hp:55,spd:5.5,dmg:0,cd:2,heal:7,sc:1.5,col:'#bfe6ff'}
+ 1:{n:'Scout',hp:38,spd:6.6,dmg:7,cd:.9,reach:1.9,sc:1.5,col:'#e6d28c'},
+ 2:{n:'Gazer',hp:34,spd:4.5,dmg:6,cd:1.4,rng:12,sc:1.5,col:'#6b8fc0'},
+ 3:{n:'Brawler',hp:78,spd:5,dmg:14,cd:1.25,reach:2.2,sc:1.75,col:'#e8222a'},
+ 4:{n:'Skitter',hp:28,spd:7.8,dmg:4.5,cd:.55,reach:1.7,sc:1.3,col:'#b6e41c'},
+ 5:{n:'Little Medic',hp:46,spd:5.2,dmg:0,cd:2.4,heal:5,sc:1.5,col:'#bfe6ff'}
 };
 const SRC={1:k1,2:k2,3:k3,4:k4,5:k5},texs={};
 const kidTex=v=>texs[v]||(texs[v]=(()=>{const t=new THREE.TextureLoader().load(SRC[v]);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;return t})());
@@ -80,7 +80,7 @@ export const kidMethods={
   else if(z.tkind==='z'){tg=this.zombies.get(z.ztg);if(!tg){z.tkind=''}else{tx=tg.x;tz=tg.z;ty=tg.y}}
   if(tg)td=Math.hypot(tx-z.x,tz-z.z);
   if(hold&&tg&&Math.hypot(tx-rx,tz-rz)>26){tg=null;z.tkind='';td=1e9}
-  const sp=V.spd*(bst?1.35:1);
+  const sp=V.spd*(bst?1.25:1);
   if(V.heal){ // Little Medic: stays near the owner and patches up the family
    if(z.healT<=0&&oal){z.healT=V.cd;let did=false;
     if(oal.hp<oal.maxHp&&Math.hypot(oal.pos.x-z.x,oal.pos.z-z.z)<16){this.healHost(oal,V.heal,-1,true);did=true;this.emit({k:'zfx',i:z.id,w:'heal',tx:oal.pos.x,ty:oal.pos.y+1.2,tz:oal.pos.z})}
@@ -92,10 +92,10 @@ export const kidMethods={
     if(td<6)this.zMove(z,(z.x-tx)/td,(z.z-tz)/td,sp,dt,false);
     else if(td>rng*.8)this.zApproach(z,tx,tz,td,sp,dt);
     else this.zFace(z,tx-z.x,tz-z.z,dt);
-    if(z.st==='shoot'){z.stT+=0;if(z.stT>=.35&&!z.hitDone){z.hitDone=true;this.kidHit(z,own,tg,V.dmg*(bst?1.4:1),true)}if(z.stT>=.6){z.st='walk';z.stT=0}}
+    if(z.st==='shoot'){z.stT+=0;if(z.stT>=.35&&!z.hitDone){z.hitDone=true;this.kidHit(z,own,tg,V.dmg*(bst?1.25:1),true)}if(z.stT>=.6){z.st='walk';z.stT=0}}
     else if(z.atk<=0&&td<rng&&W.losClear(z.x,z.y+1,z.z,tx,ty+1.2,tz)){z.st='shoot';z.stT=0;z.hitDone=false;z.atk=V.cd/(bst?1.3:1);this.emit({k:'za',i:z.id,a:'shoot'})}
    }else{
-    if(z.st==='bite'){this.zFace(z,tx-z.x,tz-z.z,dt);if(z.stT>=.22&&!z.hitDone){z.hitDone=true;if(td<V.reach*1.5)this.kidHit(z,own,tg,V.dmg*(bst?1.4:1),false)}if(z.stT>=.45){z.st='walk';z.stT=0}}
+    if(z.st==='bite'){this.zFace(z,tx-z.x,tz-z.z,dt);if(z.stT>=.22&&!z.hitDone){z.hitDone=true;if(td<V.reach*1.5)this.kidHit(z,own,tg,V.dmg*(bst?1.25:1),false)}if(z.stT>=.45){z.st='walk';z.stT=0}}
     else{this.zApproach(z,tx,tz,td,sp,dt);
      if(z.atk<=0&&td<V.reach&&Math.abs(ty-z.y)<2.4){z.st='bite';z.stT=0;z.hitDone=false;z.atk=V.cd/(bst?1.3:1);this.emit({k:'zb',i:z.id,t:z.tkind==='e'?tg.id:-1})}}
    }
@@ -117,8 +117,8 @@ export const kidMethods={
  // what each kid does when it is knocked out (host); expiring after 45 s does nothing
  kidDeath(z,by){
   const V=KID[z.v],own=this.ents.get(z.owner);
-  if(z.v===3){for(const e of this.list){if(!this.kidFoe(z,e))continue;if(Math.hypot(e.pos.x-z.x,e.pos.z-z.z)<3.5&&Math.abs(e.pos.y-z.y)<2.5){this.damage(e,12,own||null,KWID,false,[e.pos.x,e.pos.y+1,e.pos.z]);this.emit({k:'st',i:e.id,s:'kb',vx:(e.pos.x-z.x)*3,vy:4,vz:(e.pos.z-z.z)*3},e.id)}}}
-  else if(z.v===5&&own&&own.alive)this.healHost(own,12,-1,true);
+  if(z.v===3){for(const e of this.list){if(!this.kidFoe(z,e))continue;if(Math.hypot(e.pos.x-z.x,e.pos.z-z.z)<3.5&&Math.abs(e.pos.y-z.y)<2.5){this.damage(e,9,own||null,KWID,false,[e.pos.x,e.pos.y+1,e.pos.z]);this.emit({k:'st',i:e.id,s:'kb',vx:(e.pos.x-z.x)*3,vy:4,vz:(e.pos.z-z.z)*3},e.id)}}}
+  else if(z.v===5&&own&&own.alive)this.healHost(own,8,-1,true);
   else if(z.v===1&&own&&own.alive)own.rallyUntil=Math.max(own.rallyUntil||0,this.t+3);   // a fallen Scout rallies the others for 3 s
  },
  kidHit(z,own,tg,dmg,ray){
@@ -139,7 +139,7 @@ export const kidMethods={
    this.emit({k:'kfx',w:'rally',x,y,z,o:e.id,d:7,tg:tg?tg.id:-1});this.emit({k:'snd',n:'cold',p:[x,y,z]})}
   else{
    this.kidSummon(e,2,KMAX_REUNION);let n=0;
-   for(const k of this.zombies.values()){if(!k.kid||k.owner!==e.id)continue;n++;k.hp=k.maxHp;k.life=Math.max(k.life,KLIFE*.8);const a=n*2.4;k.x=x+Math.cos(a)*(2+n*.3);k.z=z+Math.sin(a)*(2+n*.3);k.y=W.H(k.x,k.z);k.path=null;k.tx=k.x;k.tz=k.z;k.ty_=k.y}
+   for(const k of this.zombies.values()){if(!k.kid||k.owner!==e.id)continue;n++;k.hp=k.maxHp;k.life=Math.max(k.life,KLIFE*.7);const a=n*2.4;k.x=x+Math.cos(a)*(2+n*.3);k.z=z+Math.sin(a)*(2+n*.3);k.y=W.H(k.x,k.z);k.path=null;k.tx=k.x;k.tz=k.z;k.ty_=k.y}
    e.rallyUntil=this.t+8;e.rallyTg=-1;this.healHost(e,25,e.id,true);
    this.emit({k:'kfx',w:'reunion',x,y,z,o:e.id,d:8});this.emit({k:'snd',n:'ab',p:[x,y,z],g:1.2})}
  },
@@ -152,7 +152,7 @@ export const kidMethods={
    if(ev.o===this.myId)this.hud.toast(ev.v?'Kids: HOLD this spot':'Kids: FOLLOW me',ev.v?'#7ac8ff':'#ffd84a')}
   else if(ev.w==='rally'||ev.w==='reunion'){if(ev.w==='rally')this.kidPing=ev.tg>=0?{id:ev.tg,until:this.t+(ev.d||6),n:0}:null;const c=ev.w==='rally'?'#ff5a5a':'#7affc0';fx.ring(p,ev.w==='rally'?8:12,c,.7);fx.burst(ev.x,ev.y+1.2,ev.z,50,7,c,.9,2);
    for(const z of this.zombies.values())if(z.kid&&z.owner===ev.o){z.rl=this.t+(ev.d||6);fx.burst(z.x,z.y+1,z.z,12,4,c,.5,2)}
-   if(ev.o===this.myId){this.view.shake=Math.min(1,this.view.shake+.3);this.hud.toast(ev.w==='rally'?'Rally! Kids +35% speed, +40% damage':'Family Reunion!',c)}}
+   if(ev.o===this.myId){this.view.shake=Math.min(1,this.view.shake+.3);this.hud.toast(ev.w==='rally'?'Rally! Kids +25% speed, +25% damage':'Family Reunion!',c)}}
  },
  kidEvent(ev,z){
   const fx=this.fx,V=KID[z.v]||KID[1];
@@ -187,7 +187,7 @@ export const kidMethods={
   z.age=(z.age||0)+dt;if(z.hitT>0)z.hitT-=dt;
   const run=clamp(z.spd/5,0,1.4),u=clamp(z.age/.35,0,1),pop=u<1?1+Math.sin(u*Math.PI)*.25:1,sc=V.sc*(u<1?u*pop:1);
   const bite=z.biteAnim&&time-z.biteAnim<.25?Math.sin((time-z.biteAnim)/.25*Math.PI):0;
-  P.root.visible=Math.hypot(z.x-cam.x,z.z-cam.z)<200;if(!P.root.visible)return;
+  {const mine0=this.me&&z.team===this.me.team;P.root.visible=Math.hypot(z.x-cam.x,z.z-cam.z)<(mine0?90:60)}   // v77c: not visible from across the map;if(!P.root.visible)return;
   P.root.scale.setScalar(1);P.root.rotation.y=0;
   P.bb.rotation.y=Math.atan2(cam.x-z.x,cam.z-z.z);   // always faces the camera, like the players
   const hop=Math.abs(Math.sin(z.ph*1.7))*.22*run+Math.sin(time*2.2+z.seed*9)*.03;
@@ -202,7 +202,7 @@ export const kidMethods={
 ,
  // the little panel for Jameson's player: how many kids are alive, which ones, and whether they hold or follow. Also the Rally target ping.
  kidHud(dt){
-  let el=this.kidHudEl;const me=this.me,show=!!(me&&me.char==='jameson'&&me.alive&&!me.drop);
+  let el=this.kidHudEl;const me=this.me,show=!!(me&&me.char==='jameson'&&me.alive&&!me.drop&&!this.over&&this.app&&this.app.game===this);
   if(!show){if(el)el.style.display='none';return}
   if(!el){el=this.kidHudEl=document.createElement('div');el.id='kidHud';el.style.cssText='position:fixed;left:14px;bottom:128px;z-index:12;padding:7px 12px;border-radius:10px;background:rgba(40,24,6,.78);border:2px solid #f0c070;color:#ffe9b8;font:700 12px Arial,sans-serif;letter-spacing:.5px;pointer-events:none';document.body.appendChild(el)}
   const ks=[];for(const z of this.zombies.values())if(z.kid&&z.owner===me.id)ks.push(z);

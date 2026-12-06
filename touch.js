@@ -83,7 +83,7 @@ export class TouchUI{
        <button class="tb tb-sm" data-a="emote">Emote</button><button class="tb tb-sm" data-a="drop">Drop</button>
        <button class="tb tb-sm" data-a="build">Build</button><button class="tb tb-sm" data-a="rotate">Rotate</button>
        <button class="tb tb-sm" data-a="matcycle">Mat</button><button class="tb tb-sm" data-a="roll">Roll</button>
-       <button class="tb tb-sm" data-a="carSeat">Swap seat</button><button class="tb tb-sm" data-a="prev">Prev</button>
+       <button class="tb tb-sm" data-a="carSeat">Swap seat</button><button class="tb tb-sm" data-a="kidhold">Kids hold</button><button class="tb tb-sm" data-a="prev">Prev</button>
        <button class="tb tb-sm" data-a="next">Next</button>
      </div>
      <div id="tzRot">Turn your phone sideways to play</div>`;
