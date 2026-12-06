@@ -31,8 +31,11 @@ export const SKINS={
  zach_ancient:{id:'zach_ancient',char:'zach',name:'Ancient Zach',lvl:10},
  friday_jay:{id:'friday_jay',char:'jay',name:'Friday Jay',lvl:20},
  // Item Shop skins (bought with Swag Tokens, no level needed)
- coolguy15_coolgirl:{id:'coolguy15_coolgirl',char:'coolguy15',name:'Coolgirl',price:1200,desc:'Coolguy15 with pink hair and a cheeky smile.'},
- coolguy15_notsocool:{id:'coolguy15_notsocool',char:'coolguy15',name:'Not So Cool',price:1200,desc:'Coolguy15 trying a little too hard in a red cap.'}
+ coolguy15_coolgirl:{id:'coolguy15_coolgirl',char:'coolguy15',name:'Coolgirl',price:700,desc:'Coolguy15 with pink hair and a cheeky smile.'},
+ coolguy15_notsocool:{id:'coolguy15_notsocool',char:'coolguy15',name:'Not So Cool',price:500,desc:'Coolguy15 trying a little too hard in a red cap.'},
+ coolguy15_doodle:{id:'coolguy15_doodle',char:'coolguy15',name:'Doodle',price:800,desc:'Coolguy15 as a hand-drawn doodle in a big hat (front view only).'},
+ zach_melon:{id:'zach_melon',char:'zach',name:'Melon',price:600,desc:'Zach as a very juicy watermelon (front view only).'},
+ jameson_son:{id:'jameson_son',char:'jameson',name:'The Son',price:900,desc:'Jameson as one of his own kids: a pen-drawn little guy (front view only).'}
 };
 
 // sprint trails earned in the Battle Pass (the locker stores their id in profile.trail)

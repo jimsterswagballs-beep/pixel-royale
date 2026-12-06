@@ -94,6 +94,9 @@ export const heroMethods={
     e.vel.y=Math.max(e.vel.y,2.5);e.grounded=false;e.sliding=false;e.anim='strike';e.animDur=e.animT=.34;
     if(e.local){au.play('strike');this.view.shake=Math.max(this.view.shake,.2)}
     send({tg:tg.id})}
+  }else if(id==='jameson'){
+   e.cd[i]=ab.cd;e.anim=i===1?'food':'pan';e.animDur=e.animT=.4;
+   if(e.local){au.play('ab');this.hud.toast(['Come on out, kids!','Get \'em!','Family reunion!'][i],'#ffd84a')}send();
   }else if(id==='jay'){
    if(i===0){e.cd[0]=ab.cd;e.anim='pan';e.animDur=e.animT=.34;if(e.local)au.play('throw');send()}
    else if(i===1){const f=this.takeFood(e);e.cd[1]=ab.cd;e.anim='food';e.animDur=e.animT=.42;if(e.local){au.play('throw');this.hud.toast(FOOD_ICON[f]+' '+f[0].toUpperCase()+f.slice(1)+'!','#ffd84a')}send({f:FOODS.indexOf(f)})}
@@ -122,6 +125,7 @@ export const heroMethods={
     if(tg){const d=Math.hypot(tg.pos.x-x,tg.pos.z-z);e.stkTarget=tg.id;e.stkAt=this.t+Math.max(.06,(d-1.3)/S.speed)}else e.stkTarget=null;
     this.emit({k:'vfx',t:'dash',i:e.id,x,y,z,tx:tg?tg.pos.x:x-Math.sin(yaw)*6,tz:tg?tg.pos.z:z-Math.cos(yaw)*6});
     this.emit({k:'snd',n:'strike',p:[x,y,z]});this.revealHost(e)}
+  }else if(id==='jameson'){this.kidAbility(e,i,m);
   }else if(id==='jay'){
    if(i===0){this.spawnPan(e,yaw);this.emit({k:'vfx',t:'anim',i:e.id,a:'pan',d:.34});this.emit({k:'snd',n:'pan',p:[x,y,z]})}
    else if(i===1){

@@ -48,6 +48,7 @@ export const netMethods={
     if(e.cdef.hero){const ab=e.cdef.ab[m.i];if(!ab||this.t<(e.abNext[m.i]||0))return;e.abNext[m.i]=this.t+ab.cd*.85}
     this.abilityEffect(e,m.i,e.pos.x,e.pos.y,e.pos.z,m.yaw,m);break}
    case'strike':{if(!e.alive||!Number.isFinite(m.x)||!Number.isFinite(m.z))return;const dx=m.x-e.pos.x,dz=m.z-e.pos.z;if(dx*dx+dz*dz>150*150)return;this.callStrike(e,m.x,m.z);break}
+   case'kcmd':if(e.cdef.id==='jameson')this.kidToggleHold(e);break;
    case'slam':this.hostSlam(e,e.pos.x,e.pos.y,e.pos.z);break;
    case'trap':this.placeTrap(e,m.id,m.x,m.y,m.z);break;
    case'throw':this.throwItem(e,m.id,[e.pos.x,e.pos.y+1.6,e.pos.z],m.d);break;

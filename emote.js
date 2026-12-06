@@ -30,7 +30,7 @@ EMOTE_LIST.push(
 );
 export const COS_KINDS=new Set(['sdance','rise','spin','joy','shake','gong','drum']);
 export const EMOTE_BY=Object.fromEntries(EMOTE_LIST.map(e=>[e.id,e]));
-export const CHAR_PRICES={chillguy:900,jay:900,cal:1200};   // v41: Cal costs 1200 Swag Tokens
+export const CHAR_PRICES={chillguy:900,jay:900,cal:1200,jameson:1500};   // v41: Cal costs 1200 Swag Tokens
 export const TOKENS={kill:15,perMinute:2,top10:25,win:100,played:10};
 
 let bartTex=null;

@@ -38,11 +38,11 @@ export class Cosmic{
   this.light=new THREE.DirectionalLight('#9cc8ff',0);this.light.castShadow=false;scene.add(this.light);scene.add(this.light.target);
   this.nova={on:false,dir:new THREE.Vector3(0,1,0),i:0,col:new THREE.Vector3(.62,.82,1)};this.force=null;this.k=-1;this.dir=new THREE.Vector3()}
  // inMatch: seconds since the match began; otherwise the lobby backdrop shows one every minute
- update(cam,t,inMatch,enabled){
+ update(cam,t,inMatch,enabled,mult=1){
   const n=this.nova;let tau=-1,k=0;
   if(enabled){
    if(this.force!==null){tau=this.force;k=7}
-   else{const T0=inMatch?95:6,P=inMatch?240:70;if(t>=T0){const x=(t-T0)/P;k=Math.floor(x);tau=(x-k)*P}}}
+   else{const T0=inMatch?95:6,P=(inMatch?240:70)/mult;if(t>=T0){const x=(t-T0)/P;k=Math.floor(x);tau=(x-k)*P}}}
   if(tau<0||tau>DUR){n.on=false;n.i=0;this.mesh.visible=false;this.light.intensity=0;return}
   if(k!==this.k){this.k=k;const az=hash(k,11)*6.2832,el=(18+hash(k,23)*38)*Math.PI/180;this.dir.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el))}
   const rise=Math.min(1,Math.max(0,tau/1.2));const I=rise*rise*(3-2*rise)*(Math.exp(-Math.max(tau-1.2,0)/8)*.85+.15*Math.exp(-tau/45));

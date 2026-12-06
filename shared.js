@@ -12,11 +12,13 @@ import zaf from './zach_ancient_front.png';import zas from './zach_ancient_side.
 import fjf from './friday_jay_front.png';import fjs from './friday_jay_side.png';import fjb from './friday_jay_back.png';
 import cgf from './coolguy15_coolgirl_front.png';import cgs from './coolguy15_coolgirl_side.png';import cgb from './coolguy15_coolgirl_back.png';
 import nsf from './coolguy15_notsocool_front.png';import nss from './coolguy15_notsocool_side.png';import nsb from './coolguy15_notsocool_back.png';
+import jmf from './jameson_front.png';import jms from './jameson_side.png';import jmb from './jameson_back.png';
+import jsf from './jameson_son_front.png';import cdf from './coolguy15_doodle_front.png';import zmlf from './zach_melon_front.png';
 import {SKINS} from './season2.js';
 // every character needs front / side / back art: updateSprite() picks the view from the camera angle and mirrors the side view
 export const IMG={zach:{front:zf,side:zs,back:zb},coolguy15:{front:cf,side:cs,back:cb},chillguy:{front:kf,side:ks,back:kb},jay:{front:jf,side:js,back:jb},
  jay_fungus:{front:jyf,side:jys,back:jyb},zach_mycelium:{front:zmf,side:zms,back:zmb},
- zach_ancient:{front:zaf,side:zas,back:zab},friday_jay:{front:fjf,side:fjs,back:fjb},coolguy15_coolgirl:{front:cgf,side:cgs,back:cgb},coolguy15_notsocool:{front:nsf,side:nss,back:nsb},doran:{front:df,side:ds,back:db},cal:{front:calf,side:cals,back:calb}};
+ zach_ancient:{front:zaf,side:zas,back:zab},friday_jay:{front:fjf,side:fjs,back:fjb},coolguy15_coolgirl:{front:cgf,side:cgs,back:cgb},coolguy15_notsocool:{front:nsf,side:nss,back:nsb},doran:{front:df,side:ds,back:db},jameson:{front:jmf,side:jms,back:jmb},jameson_son:{front:jsf,side:jsf,back:jsf},coolguy15_doodle:{front:cdf,side:cdf,back:cdf},zach_melon:{front:zmlf,side:zmlf,back:zmlf},cal:{front:calf,side:cals,back:calb}};
 // the art to draw for a character: the equipped skin when it belongs to that character, otherwise the character itself
 export function artKey(ch,cos){const s=cos&&cos.skin,d=s&&SKINS[s];return d&&d.char===ch&&IMG[s]?s:ch}
 export const R=.42,HSTAND=1.8,HCROUCH=1.3,EYE=1.65,EYEC=1.1,EYES=.85,GRAV=23,JUMP=7.8,WALK=5.8,SPRINT=9.4,CROUCH=3;

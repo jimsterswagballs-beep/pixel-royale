@@ -40,6 +40,7 @@ import {TRAP} from './season2.js';
 import {ambienceMethods} from './ambience.js';
 import {riftMethods} from './rift.js';
 import {dynastyMethods,dynMeleeOnly} from './dynasty.js';
+import {kidMethods} from './kids.js';
 import {makeGlider,updateGlider} from './glider.js';
 import {dropMethods} from './drop.js';
 import {cosGameMethods,fungalGlider,finishWeapon,drawNameplate,fxOf} from './cosmetics.js';
@@ -319,7 +320,7 @@ export class Game{
    case'pn~':this.turnPanVis(ev);break;
    case'pn-':this.removePanVis(ev);break;
    case'heal':this.healFx(ev);break;
-   case'zsp':case'zb':case'zbh':case'za':case'zfx':case'zs+':case'zh':case'zd':this.onZombieEvent(ev);break;
+   case'kfx':case'zsp':case'zb':case'zbh':case'za':case'zfx':case'zs+':case'zh':case'zd':this.onZombieEvent(ev);break;
    case'mn+':this.addMineVis(ev);break;
    case'mn-':this.removeMineVis(ev);break;
   }
@@ -490,7 +491,7 @@ export class Game{
    else if(this.grass){this.grass.dispose();this.grass=null}
    {const cs=S.cosmic||'Off',su=this.sky&&this.sky.material.uniforms;
     if(su&&su.uCosmic){const v=cs!=='Off'?1:0;if(su.uCosmic.value!==v){su.uCosmic.value=v;if(this.skyBake)this.skyBake.refresh()}}
-    if(cs==='Full'){if(!this.cosmic)this.cosmic=new Cosmic(this.scene);this.cosmic.update(cam,this.running?this.t:(this.menuT||0),!!this.running,true)}
+    if(cs==='Full'){if(!this.cosmic)this.cosmic=new Cosmic(this.scene);this.cosmic.update(cam,this.running?this.t:(this.menuT||0),!!this.running,true,({Rare:.5,Frequent:2.2}[S.novaRate]||1))}
     else if(this.cosmic){this.cosmic.dispose();this.cosmic=null}}
    if(!this.ambient&&S.life&&this.sky)this.ambient=new Ambient(this.scene);
    if(this.ambient)this.ambient.update(cam,this.sky.material,!!S.life,this.renderer.domElement.height||720,!!S.night);
@@ -518,4 +519,4 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,anticheatMethods,deathMethods,creepMethods,zombieMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,anticheatMethods,deathMethods,creepMethods,zombieMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);

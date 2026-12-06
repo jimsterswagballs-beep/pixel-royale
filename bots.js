@@ -352,6 +352,7 @@ export const botMethods={
     if(id==='coolguy15'){if(look.d<11&&e.cd[0]<=0&&e.grounded)this.useAbility(e,0);else if(look.d<45&&e.cd[1]<=0&&e.fireCd<.3)this.useAbility(e,1);else if(look.d<12&&e.cd[2]<=0&&(e.hp<e.maxHp*.5||mode==='flee'))this.useAbility(e,2)}
     else if(id==='chillguy')this.botChill(e,look.d);
     else if(id==='jay')this.botJay(e,look.d);
+    else if(id==='jameson'){if(e.cd[0]<=0&&(ai.fight||look.d<45)&&this.kidCount(e)<4)this.useAbility(e,0);else if(ai.fight&&look.d<45&&e.cd[1]<=0&&this.kidCount(e)>=2)this.useAbility(e,1);else if(e.cd[2]<=0&&(e.hp<e.maxHp*.5||this.kidCount(e)>=3&&ai.fight))this.useAbility(e,2)}
     else if(id==='cal'){if((this.foesNear(e,5)>=2||ai.fight&&look.d<4)&&e.cd[1]<=0&&e.grounded)this.useAbility(e,1);else if(ai.fight&&look.d<25&&e.cd[2]<=0&&e.hp>e.maxHp*.5)this.useAbility(e,2);else if(ai.fight&&e.hp<e.maxHp*.5&&e.cd[0]<=0)this.useAbility(e,0)}
     else if(id==='doran'){if((this.foesNear(e,7)>=2||ai.fight&&look.d<6)&&e.cd[0]<=0)this.useAbility(e,0);else if(e.hp<e.maxHp*.5&&e.cd[1]<=0&&!ai.fight)this.useAbility(e,1);else if(look.d>6&&look.d<16&&e.cd[2]<=0&&e.grounded)this.useAbility(e,2)}
     else{if(look.d<7.5&&e.cd[1]<=0&&e.grounded)this.useAbility(e,1);else if(look.d<40&&e.cd[2]<=0)this.useAbility(e,2);else if(e.hp<e.maxHp*.55&&look.d>25&&e.cd[0]<=0)this.useAbility(e,0)}}
@@ -382,7 +383,7 @@ export const botMethods={
     if(d<hr&&d<hd){hd=d;heard={x:o.pos.x+rr(-3,3),z:o.pos.z+rr(-3,3),d,t,src:o.id}}}}
   // v51: zombies count as enemies. A zombie within 10 m (or the only enemy in sight) becomes the target; bots shoot it with the normal aim code.
   if(this.zombies&&this.zombies.size){let zb=null,zd=1e9;
-   for(const z of this.zombies.values()){if(z.st==='rise'||z.st==='dorm')continue;const d=Math.hypot(z.x-P.x,z.z-P.z);if(z.ty==='hive'&&d>25)continue;if(d<Math.min(cfg.vis,45)&&d<zd&&W.losClear(P.x,eye,P.z,z.x,z.y+1.2,z.z)){zd=d;zb=z}}
+   for(const z of this.zombies.values()){if(z.st==='rise'||z.st==='dorm'||z.kid&&z.team===e.team)continue;const d=Math.hypot(z.x-P.x,z.z-P.z);if(z.ty==='hive'&&d>25)continue;if(d<Math.min(cfg.vis,45)&&d<zd&&W.losClear(P.x,eye,P.z,z.x,z.y+1.2,z.z)){zd=d;zb=z}}
    if(zb&&(!best||zd<10&&zd<bd*.6)){best=this.zombieProxy(zb);bd=zd}}
   return{best,bd,heard}},
  // ------------------------------------------------------------------ decision making

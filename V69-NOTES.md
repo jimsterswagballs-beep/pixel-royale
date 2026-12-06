@@ -41,3 +41,9 @@ hud.js: melee weapons show their name instead of ammo (the old code would crash 
 Test: tools/melee-test.js (dev build, PR_DEV=1 PR_NOMIN=1).
 
 # v75: cutscene polish - slow-motion around each blow, runic ground circle, light pillar and cross slash on the final blow, versus health bars, spotlight dim, speed trails, FOV punches, handheld drift, new synth sounds (dlStart/dlWhoosh/dlClash/dlBoom/dlFinal).
+
+# v76: Ultra tab. S.ultra holds the Ultra profile (GFX_KEYS), S.ultraPreset names it; ULTRA_PRESETS in data.js; presetOf() in main.js; novaRate multiplies supernova frequency (cosmic.update mult).
+
+# v77: Jameson Lee Cooper
+kids.js: allied 'kid' zombies (ZT.kid, z.kid=1) - kidAdd/kidThink (host AI)/kidVis/kidEvent/kidFx/kidAbility/kidSummon. Variants 1-5 (Scout, Gazer ranged, Brawler, Skitter, Medic). zombie.js hooks: makeZombieMesh, zombieAdd, updateZombies, zombieDamage (no friendly fire), zombieRay(tm), onZombieEvent (kfx + kidEvent), updateZombieVis. abilities.js 'jameson' branches; combat.js Proud Dad (-15%); bots.js AI; KILL_NAMES -45; skin jameson_son (front art reused for side/back).
+v77b: skins coolguy15_doodle (pen doodle) and zach_melon, front art reused for all views.

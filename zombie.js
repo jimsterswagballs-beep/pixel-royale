@@ -10,6 +10,7 @@ import {HIVE,DYN} from './season2.js';
 import {mat} from './shared.js';
 import * as NAV from './botnav.js';
 import {makeDynMesh} from './dynmesh.js';
+import {makeKidMesh} from './kids.js';
 
 // w: how often it spawns; r/h: hit cylinder (metres); sc: model scale. v51 adds the Brute, Crawler, Spore Mother and the Titan boss.
 export const ZT={
@@ -20,6 +21,7 @@ export const ZT={
  crawler:{name:'Crawler',hp:32,spd:7.0,run:9.2,aggro:55,w:.14,r:.62,h:1.1,sc:.85},
  mother:{name:'Spore Mother',hp:160,spd:2.4,run:2.4,aggro:55,w:.08,r:.85,h:2.6,sc:1.25},
  titan:{name:'Mycelium Titan',hp:1800,spd:3.2,run:3.8,aggro:150,w:0,r:2.4,h:7.6,sc:3.4},
+ kid:{name:'Kid',hp:60,spd:6,run:8,aggro:0,w:0,r:.55,h:1.7,sc:1,kid:1},   // v77: Jameson's allied kids (kids.js)
  hive:{name:'Zombie Hive',hp:520,spd:0,run:0,aggro:0,w:0,r:2.0,h:3.4,sc:1},   // v54: never moves, grows crawlers; lives in this.zombies so every weapon already hurts it,
  // v59: Dynasty enemies (dynasty.js). `dyn` ones never infect or spread spores; they are driven by dynThink / dynVis.
  tsword:{name:'Terracotta Warrior',hp:110,spd:4.3,run:6.2,aggro:48,w:0,r:.6,h:2.1,sc:1,dyn:1},
@@ -75,6 +77,7 @@ function makeHiveMesh(){
 }
 
 export function makeZombieMesh(ty,shirt){
+ if(ty==='kid')return makeKidMesh(shirt);
  if(ty==='hive')return makeHiveMesh();
  if(ZT[ty]&&ZT[ty].dyn)return makeDynMesh(ty);
  const root=new THREE.Group(),P={};
@@ -156,7 +159,7 @@ export const zombieMethods={
  },
  maxZ(){return this.gm==='outbreak'?40:MAXZ},
  // zombies that count against the cap (hives do not)
- zLive(){let n=0;for(const z of this.zombies.values())if(z.ty!=='hive'&&!ZT[z.ty].dyn)n++;return n},
+ zLive(){let n=0;for(const z of this.zombies.values())if(z.ty!=='hive'&&z.ty!=='kid'&&!ZT[z.ty].dyn)n++;return n},
  // which kind rises next: the tougher ones only turn up later in the match, and there is only ever one Spore Mother
  zombiePick(){
   const mother=[...this.zombies.values()].some(z=>z.ty==='mother');
@@ -171,6 +174,7 @@ export const zombieMethods={
    cd:1,spitCd:2,chCd:3,stompCd:2,castCd:7,sumN:0,cdir:null,chHit:false,tgt:-1,thinkT:0,hitT:0,spd:0,px:ev.x,pz:ev.z,biteDone:false,blown:false,fxT:0,seed:Math.random(),
    hv:ev.hv||0,hvCd:2,pulseT:0,path:null,pi:0,pathT:0,pg:null,direct:false,lineT:0,sideT:0,sideDir:1,stkT:0,stx:ev.x,stz:ev.z,stuck:0,flank:Math.random()<.5?-1:1,strafe:1,strafeT:0,losT:0,los:true,mx:0,mz:0,mT:-99,lungeT:2+Math.random()*3,lunge:0,skipT:0};
   this.zombies.set(ev.id,z);P.root.position.set(z.x,z.y-2,z.z);
+  if(ev.ty==='kid'){this.kidAdd(z,ev);return}
   if(D.dyn){this.dynAdd(z,ev);return}   // v59: a Dynasty enemy: no conversion, its own start (statue, wake or descent)
   if(ev.ty==='hive'){z.st='walk';return}   // hives are already standing: no conversion
   const cam=this.camera.position;
@@ -213,6 +217,7 @@ export const zombieMethods={
   const wind=this.windV||{x:0,z:0},s=this.storm;
   for(const z of this.zombies.values()){
    const D=ZT[z.ty];z.stT+=dt;z.cd-=dt;z.spitCd-=dt;z.hitT-=dt;z.chCd-=dt;z.stompCd-=dt;z.castCd-=dt;
+   if(z.kid){this.kidThink(z,dt,targets);continue}
    if(D.dyn){this.dynThink(z,dt,targets);continue}
    if(z.st==='rise'){if(z.stT>=RISE){z.st='walk';z.stT=0}continue}
    if(z.ty==='hive'){this.hiveThink(z,dt,targets);continue}
@@ -451,14 +456,15 @@ export const zombieMethods={
    }}
  },
  // ---- damage to zombies (host)
- zombieRay(ox,oy,oz,dx,dy,dz,maxT){
+ zombieRay(ox,oy,oz,dx,dy,dz,maxT,tm){
   if(!this.zombies||!this.zombies.size)return null;let best=null,bt=maxT;
-  for(const z of this.zombies.values()){if(z.st==='rise'&&z.stT<RISE*.6)continue;
+  for(const z of this.zombies.values()){if(z.st==='rise'&&z.stT<RISE*.6)continue;if(z.kid&&tm!==undefined&&z.team===tm)continue;
    const D=ZT[z.ty],t=rayZ(ox,oy,oz,dx,dy,dz,z.x,z.y,z.z,D.r,D.h,bt);if(t<bt){bt=t;best={z,t,head:oy+dy*t>z.y+D.h*.76}}}
   return best;
  },
  zombieDamage(z,amount,by,wid,head){
   if(this.role==='client'||!this.zombies.has(z.id)||z.st==='rise'&&z.stT<RISE*.6)return;
+  if(z.kid&&by&&by.team===z.team)return;   // v77: no friendly fire on Jameson's kids
   if(z.dyn){if(z.st==='dorm')this.dynWake(z,true);if(z.ty==='wraith'&&wid>=0){const wd=WEAPONS[Math.floor(wid/10)];if(wd&&wd.dyn)amount*=1.6}}   // v59: hurting a statue wakes its squad; Dynasty weapons hurt wraiths more
   z.hp-=amount;z.hitT=.15;
   this.emit({k:'zh',i:z.id,d:Math.round(amount),h:head?1:0,by:by?by.id:-1,x:z.x,y:z.y+1.3,z:z.z});
@@ -471,7 +477,8 @@ export const zombieMethods={
  zombieKill(z,by,boom){
   if(!this.zombies.has(z.id))return;
   this.emit({k:'zd',i:z.id,b:boom?1:0,by:by?by.id:-1,x:z.x,y:z.y,z:z.z,cr:z.noDrop?1:0});
-  if(boom){
+  if(z.kid){if(!z.expired&&this.role!=='client')this.kidDeath(z,by)}   // kids leave no loot; each has its own last act
+  else if(boom){
    this.emit({k:'ex',x:z.x,y:z.y+1,z:z.z,r:6,c:'#9bff6a'});
    const fake={id:-100-z.id,team:-9999-z.id};
    for(const e of this.list){if(!e.alive||e.drop==='bus')continue;const dx=e.pos.x-z.x,dz=e.pos.z-z.z,d=Math.hypot(dx,dz);if(d>6.5)continue;
@@ -494,7 +501,9 @@ export const zombieMethods={
  },
  // ---- everyone: events and snapshots
  onZombieEvent(ev){
+  if(ev.k==='kfx'){this.kidFx(ev);return}
   const z=this.zombies.get(ev.i);const fx=this.fx;
+  if(z&&z.kid&&ev.k!=='zsp'&&this.kidEvent(ev,z))return;
   switch(ev.k){
    case'zsp':this.zombieAdd(ev);break;
    case'zb':if(z&&z.dyn){z.biteAnim=this.t;break}if(z){z.biteAnim=this.t;this.audio.play('bite',new THREE.Vector3(z.x,z.y+1,z.z),.8)}break;
@@ -543,6 +552,7 @@ export const zombieMethods={
  // ---- everyone, every frame: motion and the custom animations
  updateZombieVis(dt){
   if(!this.zombies)return;
+  this.kidHud(dt);
   const cam=this.camera.position,host=this.role!=='client',time=this.t;
   if(this.zWait&&!this.zProxy&&this.t-(this.deathT||0)>7)this.revealElim();
   this.updateBossBar();
@@ -556,6 +566,7 @@ export const zombieMethods={
    z.ph+=dt*(1.5+z.spd*1.35);
    const ph=z.ph,run=clamp(z.spd/5,0,1.4),sw=Math.sin(ph),cw=Math.cos(ph);
    P.root.position.set(z.x,z.y,z.z);P.root.rotation.y=z.yaw;
+   if(z.kid){this.kidVis(z,dt);continue}
    if(z.dyn){this.dynVis(z,dt);continue}
    if(z.ty==='hive'){ // the hive: it breathes, bulges when it sends something out, flashes when hit, and drips spores
     const bump=z.pulseT&&time-z.pulseT<.9?Math.sin((time-z.pulseT)/.9*Math.PI)*.18:0,pl=1+Math.sin(time*1.6+z.seed*6)*.04+bump;

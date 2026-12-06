@@ -423,7 +423,7 @@ export class HUD{
    if(g.riftZones)for(const s of g.riftZones){x.fillStyle='rgba(224,50,42,'+(.1+.2*s.u)+')';x.strokeStyle='rgba(255,210,61,'+(.35+.4*s.u)+')';x.lineWidth=1.5/k;x.beginPath();x.arc(s.x,s.z,s.R*.7,0,6.283);x.fill();x.stroke()}
    if(g.vents&&g.t>25)for(const v of g.vents){x.fillStyle='#ffe14a';x.beginPath();x.arc(v.x,v.z,2.2/k,0,6.283);x.fill()}
    for(const s of g.supplies)if(!s.landed||g.loot.has(s.id)){x.fillStyle='#ff5a5a';x.fillRect(s.x-6/k,s.z-6/k,12/k,12/k)}
-   if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;x.fillStyle=z.dyn?(z.ty==='dragon'?'#2fe08a':z.ty==='wraith'?'#7ff0ff':'#ffcf3a'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=1.2/k;x.beginPath();x.arc(z.x,z.z,(z.ty==='titan'?9:z.ty==='dragon'?10:z.ty==='hive'?6:3.6)/k,0,6.283);x.fill();x.stroke()}
+   if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;x.fillStyle=z.kid?(g.me&&z.team===g.me.team?'#6aff8a':'#ff7a4a'):z.dyn?(z.ty==='dragon'?'#2fe08a':z.ty==='wraith'?'#7ff0ff':'#ffcf3a'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=1.2/k;x.beginPath();x.arc(z.x,z.z,(z.ty==='titan'?9:z.ty==='dragon'?10:z.ty==='hive'?6:3.6)/k,0,6.283);x.fill();x.stroke()}
    if(g.busMesh&&g.busMesh.visible){x.fillStyle='#ffd23d';x.beginPath();x.arc(g.bus.pos.x,g.bus.pos.z,7/k,0,6.283);x.fill()}
    x.restore();
    // teammates and the waypoint (clamped to the rim when they are off the minimap)
@@ -453,7 +453,7 @@ export class HUD{
   if(z){const[a,b]=P(z.x,z.z);x.setLineDash([12,9]);x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();x.arc(a,b,z.r*k,0,6.283);x.stroke();x.setLineDash([])}
   for(const s of (g.spreadList||W.SITES.map(q=>({x:q.x,z:q.z,R:q.r*q.T.reach})))){const[a,c]=P(s.x,s.z),R=s.R*k;x.fillStyle='rgba(176,90,255,.28)';x.strokeStyle='rgba(215,150,255,.8)';x.lineWidth=2;x.beginPath();x.arc(a,c,R,0,6.283);x.fill();x.stroke()}
   if(g.riftZones)for(const s of g.riftZones){const[a,c]=P(s.x,s.z);x.fillStyle='rgba(224,50,42,'+(.1+.2*s.u)+')';x.strokeStyle='rgba(255,210,61,'+(.35+.4*s.u)+')';x.lineWidth=2;x.beginPath();x.arc(a,c,s.R*.7*k,0,6.283);x.fill();x.stroke()}
-  if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;const[a,c]=P(z.x,z.z);x.fillStyle=z.dyn?(z.ty==='dragon'?'#2fe08a':z.ty==='wraith'?'#7ff0ff':'#ffcf3a'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=2;x.beginPath();x.arc(a,c,z.ty==='titan'?12:z.ty==='dragon'?13:z.ty==='hive'?8:5,0,6.283);x.fill();x.stroke()}
+  if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;const[a,c]=P(z.x,z.z);x.fillStyle=z.kid?(g.me&&z.team===g.me.team?'#6aff8a':'#ff7a4a'):z.dyn?(z.ty==='dragon'?'#2fe08a':z.ty==='wraith'?'#7ff0ff':'#ffcf3a'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=2;x.beginPath();x.arc(a,c,z.ty==='titan'?12:z.ty==='dragon'?13:z.ty==='hive'?8:5,0,6.283);x.fill();x.stroke()}
   x.font='700 17px Segoe UI,Arial,sans-serif';x.textAlign='center';x.lineWidth=5;x.strokeStyle='rgba(0,0,0,.75)';x.fillStyle='#ffffff';
   for(const p of W.POIS){const[a,b]=P(p.x,p.z);x.strokeText(p.n,a,b);x.fillText(p.n,a,b)}
   const b=g.bus;const[s0,s1]=P(b.sx,b.sz),[e0,e1]=P(b.sx+b.dx*b.len,b.sz+b.dz*b.len);

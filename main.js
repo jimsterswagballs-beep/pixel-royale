@@ -4,7 +4,7 @@ import {passMethods} from './pass.js';
 import {cosAppMethods,npClass,FX_SLOT} from './cosmetics.js';
 import {lockerMethods,LOCKER_TABS} from './locker.js';
 import {CHAR_PRICES} from './emote.js';
-import {CHARS,ACTIONS,DEFAULT_SETTINGS,keyLabel,clamp,WEAPONS,RARITY,GFX_KEYS,GFX_PRESETS,Q_TABLE} from './data.js';
+import {CHARS,ACTIONS,DEFAULT_SETTINGS,keyLabel,clamp,WEAPONS,RARITY,GFX_KEYS,GFX_PRESETS,ULTRA_PRESETS,Q_TABLE} from './data.js';
 import {Game} from './game.js';
 import {Input} from './input.js';
 import {Audio} from './audio.js';
@@ -50,7 +50,10 @@ class App{
    if(s.quality==='High'&&Object.keys(OLD_HIGH).every(k=>s[k]===undefined||String(s[k])===String(OLD_HIGH[k])))for(const k of GFX_KEYS)s[k]=pr[k];
    else for(const k of GFX_KEYS)if(s[k]===undefined)s[k]=pr[k];
    s.gfxV=73}
+  // v76: the Ultra tab keeps its own full set of values, used whenever the Ultra quality preset is picked
+  {const u=s.ultra&&typeof s.ultra==='object'?s.ultra:(s.quality==='Ultra'?Object.fromEntries(GFX_KEYS.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])):{});s.ultra=Object.assign({},GFX_PRESETS.Ultra,u);if(!s.ultraPreset)s.ultraPreset='Realistic'}
   this.settings=Object.assign({},DEFAULT_SETTINGS,s)}
+ presetOf(q){return q==='Ultra'?Object.assign({},GFX_PRESETS.Ultra,this.settings.ultra):GFX_PRESETS[q]}
  saveSettings(){try{localStorage.setItem('brg_settings',JSON.stringify(this.settings))}catch(e){}}
  loadProfile(){let p={};try{p=JSON.parse(localStorage.getItem('brg_profile')||'{}')}catch(e){}this.profile=Object.assign({name:'Player'+Math.floor(Math.random()*900+100),char:'coolguy15',nameColor:'#ffffff',trail:'',emote:0,bots:19,gm:'br',diff:'Normal',mode:'solo',fill:true,tokens:0,ownedChars:['coolguy15','zach'],ownedEmotes:[],equipEmote:''},p);const P=this.profile;P.ownedChars=[...new Set(['coolguy15','zach',...(P.ownedChars||[])])];P.ownedEmotes=P.ownedEmotes||[];if(!P.ownedChars.includes(P.char))P.char='coolguy15';if(P.equipEmote&&!P.ownedEmotes.includes(P.equipEmote))P.equipEmote='';this.s2Migrate()}
  saveProfile(){try{localStorage.setItem('brg_profile',JSON.stringify(this.profile))}catch(e){}}
@@ -217,7 +220,7 @@ buildTitle(){
   const d=h(`<div class="tile ${o.sel?'sel':''}" style="--rc:${o.rc}"><div class="tp">${o.pic}</div><div class="tn">${o.label}</div><div class="tick">&#10003;</div></div>`);
   d.onclick=()=>{o.fn();this.sfx('ui')};d.onmouseenter=()=>this.sfx('click');return d}
  charPicker(sel,onPick,compact){
-  const box=h(`<div class="tiles ${compact?'small':''}"></div>`);const rar={coolguy15:4,zach:3,chillguy:3,jay:4};
+  const box=h(`<div class="tiles ${compact?'small':''}"></div>`);const rar={coolguy15:4,zach:3,chillguy:3,jay:4,jameson:4};
   for(const c of CHARS){
    const owned=this.owns('char',c.id),price=CHAR_PRICES[c.id];
    const t=this.mkTile({rc:RARITY[rar[c.id]||3].c,pic:`<div class="cart" style="background-image:url('${charArt(c.id)}')"></div><img src="${IMG[c.id].front}" alt="">`,label:c.name+(owned?'':' &#128274;'),sel:sel()===c.id,fn:()=>{
@@ -290,6 +293,19 @@ buildTitle(){
      <li><b>Rift Shifts</b>: places on the map flip between today and Imperial China. In a Dynasty place guns age (slower reloads) and healing mist mends you.</li>
      <li><b>Dynasty weapons and enemies</b>: Twin Flintlock, Jade Crossbow, Repeater Crossbow, Fire Lance, Firework Launcher, Guandao and Jian. Terracotta Soldiers, Rift Wraiths and the Jade Dragon.</li>
      <li><b>Dynasty Siege</b>: a new mode with fast Rift Shifts and Terracotta waves marching on the safe zone. Pick it in Gamemodes.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 6, 2026 · VERSION 2.11</div><h3>New character: Jameson Lee Cooper</h3><ul>
+     <li><b>Jameson Lee Cooper</b> (Summoner / Support, 110 HP, 1500 Swag Tokens) fights with his <b>kids</b>: Scout, Gazer (laser eyes), Brawler, Skitter and the Little Medic who heals the family.</li>
+     <li><b>Summon Kids</b> calls 3 at a time (up to 8), <b>Rally!</b> sends them after the enemy you face with a speed and damage boost, and <b>Family Reunion</b> teleports and heals them all. Passive <b>Proud Dad</b>: 15% less damage while a kid is alive.</li>
+     <li><b>Jameson upgrades</b>: a kid counter panel, <b>K</b> to make the kids hold a spot or follow you, a red ping on your Rally target, kid voices, a light-pillar summon, anti-stuck teleport, and a last act for each kid (Brawler shockwave, Medic heal, Scout rally, Skitter goo).</li>
+     <li>New skins: <b>Doodle</b> (Coolguy15) and <b>Melon</b> (Zach), 800 and 600 Swag Tokens.</li>
+     <li><b>Cheaper skins</b>: Coolgirl 700, Not So Cool 500. Skins now cost different amounts.</li>
+     <li>New <b>The Son</b> skin for Jameson (900 Swag Tokens). Kids can be shot and hit like anything else, but your own team's shots pass through them.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 5, 2026 · VERSION 2.10</div><h3>Ultra settings</h3><ul>
+     <li><b>Ultra has its own tab</b> in Settings with its own full set of values, kept separate from the Graphics tab. Picking Ultra in Graphics uses whatever you set there.</li>
+     <li><b>Ultra presets</b>: Realistic, Balanced, Cinematic, Cosmic and Maximum. Changing any value switches to Custom.</li>
+     <li><b>Supernova frequency</b> (Rare, Normal, Frequent) and sky quality are new.</li>
     </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 5, 2026 · VERSION 2.9</div><h3>Steel Eclipse</h3><ul>
      <li><b>Steel Eclipse</b>: a new game mode in Gamemodes. Every weapon is a melee weapon, nobody finds ammo, and everyone has 150 health.</li>
@@ -457,7 +473,7 @@ buildTitle(){
  // ---------- settings
  buildSettings(){
   const p=$('settings');p.innerHTML=`<div class="pg"><div class="pg-head"><h2>Settings</h2><div id="stBack"></div></div><div class="st-body"><div class="tabs" id="stTabs"></div><div id="stBody"></div></div></div>`;$('stBack').appendChild(this.back());
-  const tabs=['Graphics','Audio','Controls','Gameplay','Key Bindings'];this.stTab='Graphics';
+  const tabs=['Graphics','Ultra','Audio','Controls','Gameplay','Key Bindings'];this.stTab='Graphics';
   const tb=$('stTabs');for(const t of tabs){const b=h(`<button class="tab">${t}</button>`);b.onclick=()=>{this.stTab=t;this.sfx('ui');this.renderSettings()};tb.appendChild(b)}
   $('stBack').onclick=null;
  }
@@ -466,14 +482,17 @@ buildTitle(){
   const S=this.settings,body=$('stBody');body.innerHTML='';for(const b of $('stTabs').children)b.classList.toggle('on',b.textContent===this.stTab);
   this._lastQ=S.quality;
   const set=()=>{
-   const pr=GFX_PRESETS[S.quality];
+   const pr=this.presetOf(S.quality);
    if(S.quality!==this._lastQ){ // a preset was picked: fill in every effect, then redraw the page
     this._lastQ=S.quality;if(pr)Object.assign(S,pr);this.saveSettings();this.applySettings();if(S.quality!=='Custom')this.renderSettings();return}
    if(pr&&GFX_KEYS.some(k=>String(S[k])!==String(pr[k]))){S.quality='Custom';this._lastQ='Custom';const q=body.querySelector('select');if(q&&q.querySelector('option[value=Custom]'))q.value='Custom'}
    this.saveSettings();this.applySettings()};
+  const mkH=(S,set)=>{
   const slider=(l,k,min,max,step,d,fmt=v=>v)=>{const r=h(`<div class="set"><label>${l}${d?`<span class="d">${d}</span>`:''}</label><div class="row"><input type="range" min="${min}" max="${max}" step="${step}" value="${S[k]}"><span class="val">${fmt(S[k])}</span></div></div>`);const i=r.querySelector('input'),v=r.querySelector('.val');i.oninput=()=>{S[k]=+i.value;v.textContent=fmt(S[k]);set()};body.appendChild(r)};
   const tog=(l,k,d)=>{const r=h(`<div class="set"><label>${l}${d?`<span class="d">${d}</span>`:''}</label><div class="tog ${S[k]?'on':''}"></div></div>`);const t=r.querySelector('.tog');t.onclick=()=>{S[k]=!S[k];t.classList.toggle('on',S[k]);set();this.sfx('click')};body.appendChild(r)};
   const sel=(l,k,opts,d,after)=>{const r=h(`<div class="set"><label>${l}${d?`<span class="d">${d}</span>`:''}</label><select>${opts.map(o=>`<option value="${Array.isArray(o)?o[0]:o}" ${String(S[k])===String(Array.isArray(o)?o[0]:o)?'selected':''}>${Array.isArray(o)?o[1]:o}</option>`).join('')}</select></div>`);const s=r.querySelector('select');s.onchange=()=>{S[k]=s.value;set()};body.appendChild(r)};
+  return{slider,tog,sel}};
+  const {slider,tog,sel}=mkH(S,set);
   if(this.stTab==='Graphics'){
    sel('Quality preset','quality',['Low','Medium','High','Ultra','Custom'],'One-click setup for everything below. Low is the lightest and skips post-processing entirely; changing any single effect switches this to Custom');
    tog('Auto interface scaling','uiAuto','Fits menus and the HUD to your window size');
@@ -503,6 +522,7 @@ buildTitle(){
    tog('Night fireflies','night','Blinking fireflies after dark (needs Map life)');
    sel('Cosmic sky','cosmic',['Off','Night sky','Full'],'Milky Way, aurora and shooting stars at night. Full adds rare supernovas that flare across the sky for everyone in the match');
    slider('Atmospheric haze','atmo',0,100,5,'Distant land fades into the sky colour and glows toward the sun',v=>v?v+'%':'Off');
+   sel('Supernova frequency','novaRate',['Rare','Normal','Frequent'],'How often a supernova flares (Cosmic sky: Full)');
    tog('Auto exposure','autoExp','The picture adapts when you go from dark rooms into bright sun');
    sel('Ambient occlusion','ao',['Off','Low','High'],'Soft contact shadows in corners and where things meet the ground');
    slider('Ambient occlusion strength','aoInt',0,100,5,'',v=>v+'%');
@@ -525,6 +545,56 @@ buildTitle(){
    sel('View distance','dist',['Near','Medium','Far'],'How far loot and fog render');
    sel('Particle effects','particles',['Low','Medium','High']);
    tog('Show FPS counter','fps','Also toggles with F3 in game');
+  }
+  if(this.stTab==='Ultra'){
+   const U=S.ultra,hd=t=>body.appendChild(h(`<div class="set-hd">${t}</div>`));
+   const live=S.quality==='Ultra';
+   const note=h(`<div class="set"><label>${live?'Ultra is your current quality':'Ultra is not your current quality'}<span class="d">${live?'Everything you change here applies straight away':'These are the settings the Ultra quality preset uses. Pick Ultra to use them now'}</span></label>${live?'':'<button class="btn sm">Use Ultra</button>'}</div>`);
+   const nb=note.querySelector('button');if(nb)nb.onclick=()=>{S.quality='Ultra';Object.assign(S,U);this.saveSettings();this.applySettings();this.renderSettings()};
+   body.appendChild(note);
+   const uset=()=>{
+    const pr=ULTRA_PRESETS[S.ultraPreset];
+    if(pr&&GFX_KEYS.some(k=>String(U[k])!==String(pr[k]))){S.ultraPreset='Custom';const q=body.querySelector('select');if(q&&q.querySelector('option[value=Custom]'))q.value='Custom'}
+    if(S.quality==='Ultra')for(const k of GFX_KEYS)S[k]=U[k];
+    this.saveSettings();this.applySettings()};
+   const P=new Proxy(S,{get:(t,k)=>k==='ultraPreset'?S.ultraPreset:U[k],set:(t,k,v)=>{if(k==='ultraPreset'){S.ultraPreset=v}else U[k]=v;return true}});
+   const H=mkH(P,()=>{if(S.ultraPreset!==this._lastU){this._lastU=S.ultraPreset;const pr=ULTRA_PRESETS[S.ultraPreset];if(pr)Object.assign(U,pr);if(S.quality==='Ultra')for(const k of GFX_KEYS)S[k]=U[k];this.saveSettings();this.applySettings();if(S.ultraPreset!=='Custom')this.renderSettings();return}uset()});
+   this._lastU=S.ultraPreset;
+   H.sel('Ultra preset','ultraPreset',['Realistic','Balanced','Cinematic','Cosmic','Maximum','Custom'],'Realistic: the standard Ultra look. Balanced: lighter on your computer. Cinematic: filmic colour, grain and motion blur. Cosmic: space effects turned up. Maximum: everything at its best. Changing any single value switches this to Custom');
+   const uh=mkH(P,uset);
+   hd('Sky and space');
+   uh.sel('Cosmic sky','cosmic',['Off','Night sky','Full'],'Milky Way, aurora and shooting stars at night. Full adds supernovas');
+   uh.sel('Supernova frequency','novaRate',['Rare','Normal','Frequent'],'How often a supernova flares. Only affects what you see on your own screen');
+   uh.slider('Atmospheric haze','atmo',0,100,5,'Distant land fades into the sky colour',v=>v?v+'%':'Off');
+   uh.sel('Sky quality','skyRes',[[256,'Low (256)'],[384,'Medium (384)'],[512,'High (512)']],'Detail of the baked sky, clouds and stars');
+   uh.sel('Sky reflections','reflect',['Off','Water','Water + objects'],'Water and shiny objects mirror the sky');
+   hd('World');
+   uh.sel('Dense waving grass','grass',['Off','Medium','High'],'');
+   uh.tog('Foliage sway','sway','');
+   uh.tog('Map life','life','Pollen and butterflies');
+   uh.tog('Night fireflies','night','');
+   hd('Light and image');
+   uh.sel('Anti-aliasing','aa',['Off','FXAA','TAA','MSAA 2x','MSAA 4x','MSAA 8x'],'');
+   uh.slider('Bloom','bloom',0,100,5,'',v=>v?v+'%':'Off');
+   uh.slider('Bloom spread','bloomRad',0,100,5,'',v=>v+'%');
+   uh.sel('Lens flare','flare',['Off','Low','High'],'');
+   uh.slider('Lens flare strength','flareInt',0,100,5,'',v=>v+'%');
+   uh.slider('Sun shafts','shafts',0,100,5,'',v=>v?v+'%':'Off');
+   uh.sel('Ambient occlusion','ao',['Off','Low','High'],'');
+   uh.slider('Ambient occlusion strength','aoInt',0,100,5,'',v=>v+'%');
+   uh.tog('Auto exposure','autoExp','');
+   hd('Shadows');
+   uh.sel('Shadow quality','shadowRes',[[0,'Off'],[1024,'Low (1024)'],[2048,'Medium (2048)'],[4096,'High (4096)']],'');
+   uh.sel('Shadow distance','shadowDist',[[48,'Short'],[64,'Medium'],[90,'Long'],[130,'Very long'],[170,'Max']],'');
+   hd('Camera and colour');
+   uh.sel('Motion blur','mblur',[[0,'Off'],[25,'Low'],[50,'Medium'],[80,'High']],'');
+   uh.sel('Tone mapping','tone',['Off','Soft','ACES'],'');
+   uh.slider('Exposure','exposure',60,150,5,'',v=>v+'%');
+   uh.sel('Colour grade','grade',['Default','Realistic','Vivid','Cinematic','Warm','Cool','Noir'],'');
+   uh.slider('Sharpening','sharp',0,100,5,'',v=>v+'%');
+   uh.slider('Vignette','vig',0,100,5,'',v=>v?v+'%':'Off');
+   uh.slider('Chromatic aberration','ca',0,100,5,'',v=>v?v+'%':'Off');
+   uh.slider('Film grain','grain',0,100,5,'',v=>v?v+'%':'Off');
   }
   if(this.stTab==='Audio'){slider('Master volume','master',0,100,1,'',v=>v);slider('Sound effects','sfx',0,100,1,'',v=>v);slider('Music','music',0,100,1,'',v=>v)}
   if(this.stTab==='Controls'){slider('Mouse sensitivity','sens',.2,3,.05,'Base look speed',v=>(+v).toFixed(2));slider('Camera sensitivity','camSens',.2,3,.05,'Look speed while not aiming',v=>(+v).toFixed(2));slider('Aim-down-sights sensitivity','adsSens',.2,2,.05,'Multiplier while zoomed',v=>(+v).toFixed(2));tog('Invert Y axis','invertY');tog('Toggle crouch','crouchToggle','Press once to crouch instead of holding');tog('Toggle aim','aimToggle');tog('Auto sprint','autoSprint','Sprint whenever you move forward');slider('Touch look sensitivity','touchSens',.3,3,.05,'Drag speed on the touch screen',v=>(+v).toFixed(2));{const pr=h(`<div class="set"><label>Control layout<span class="d">Keyboard &amp; mouse, or touch screen with a joystick</span></label><div class="row"><button class="btn sm">${this.mobile?'Use PC controls':'Use mobile controls'}</button></div></div>`);pr.querySelector('button').onclick=()=>{this.setPlatform(this.mobile?'pc':'mobile',true);this.sfx('ui');this.renderSettings()};body.appendChild(pr)}}

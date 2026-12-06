@@ -142,8 +142,13 @@ export const CHARS=[
   ab:[{n:'Brace',cd:14,d:'Brace for 4 seconds: gain a 30 point shield that soaks up damage.'},
       {n:'Stomp Shock',cd:10,d:'Stomp the ground. Enemies within 5 m take 16 damage and are knocked back.'},
       {n:'Rage',cd:16,d:'Roar for 5 seconds: your attacks deal 50% more damage.'}]},
+ {id:'jameson',name:'Jameson Lee Cooper',role:'Summoner / Support',hp:110,color:'#f0c070',hero:true,
+  passive:{n:'Proud Dad',ic:'proud',d:'Takes 15% less damage while at least one of his kids is alive.'},
+  ab:[{n:'Summon Kids',cd:16,ic:'kids',d:'Call 3 random kids (up to 8 at once): a Scout, a laser-eyed Gazer, a Brawler, a fast Skitter or a Little Medic who heals the family. Kids fade after 45 seconds.'},
+      {n:'Rally!',cd:14,ic:'rally',d:'Send the kids after the enemy you are facing for 7 seconds: they run 35% faster and hit 40% harder.'},
+      {n:'Family Reunion',cd:30,ic:'reunion',d:'All kids teleport to you and heal fully, 2 more join (up to 10), you heal 25 and the family gets the Rally boost for 8 seconds.'}]},
 ];
-export const KILL_NAMES={'-44':'Jade Orb','-43':'Dragon Strike','-42':'Dragon Breath','-41':'Wraith Touch','-40':'Terracotta Arrow','-39':'Terracotta Blade','-38':'Spore Grenade','-37':'Zombie Blast','-36':'Zombie Spit','-35':'Zombie Bite','-34':'Fungal Contagion','-33':'Mycelium Mine','-32':'Spore Vent','-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};
+export const KILL_NAMES={'-45':"Jameson's Kid",'-44':'Jade Orb','-43':'Dragon Strike','-42':'Dragon Breath','-41':'Wraith Touch','-40':'Terracotta Arrow','-39':'Terracotta Blade','-38':'Spore Grenade','-37':'Zombie Blast','-36':'Zombie Spit','-35':'Zombie Bite','-34':'Fungal Contagion','-33':'Mycelium Mine','-32':'Spore Vent','-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};
 export const ACTIONS=[
  ['fwd','Move Forward','KeyW'],['back','Move Back','KeyS'],['left','Move Left','KeyA'],['right','Move Right','KeyD'],
  ['jump','Jump / Leave Bus','Space'],['sprint','Sprint','ShiftLeft'],['crouch','Crouch / Slide','KeyC'],
@@ -151,16 +156,25 @@ export const ACTIONS=[
  ['ab1','Ability 1','KeyQ'],['ab2','Ability 2','KeyF'],['ab3','Ability 3','KeyV'],
  ['s1','Slot 1 (Melee)','Digit1'],['s2','Slot 2','Digit2'],['s3','Slot 3','Digit3'],['s4','Slot 4','Digit4'],['s5','Slot 5','Digit5'],['s6','Slot 6','Digit6'],
  ['next','Next Slot','WheelDown'],['prev','Previous Slot','WheelUp'],['drop','Drop Item','KeyX'],['lastw','Quick Swap Last Slot','KeyH'],['emote','Emote / Cancel','KeyG'],['roll','Roll (when knocked)','KeyZ'],['build','Build Mode','KeyB'],['rotate','Rotate Piece','KeyT'],['matcycle','Cycle Material','KeyY'],['map','Big Map','KeyM'],['score','Scoreboard','Tab'],['spec','Next Spectate Target','Mouse0'],
- ['carSeat','Swap Car Seat','KeyO'],
+ ['carSeat','Swap Car Seat','KeyO'],['kidhold','Jameson: Kids Hold / Follow','KeyK'],
 ];
-export const DEFAULT_SETTINGS={quality:'High',scale:100,res:'native',fov:92,fps:false,master:80,sfx:90,music:40,sens:1,camSens:1,touchSens:1.2,adsSens:.7,invertY:false,crouchToggle:false,aimToggle:false,autoSprint:false,hitmarkers:true,dmgNumbers:true,shake:1,bob:1,mapRotate:true,dist:'Far',particles:'High',pix:'Slight',vib:132,bright:108,xcol:'#ffffff',xsize:1,sporeFx:100,hudScale:100,uiAuto:true,uiScale:100,wxLabel:true,lowHpPulse:true,pickupLog:true,gfxV:73,adaptive:true,targetFps:60,aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Soft',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,skyBake:true,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0};
+export const DEFAULT_SETTINGS={quality:'High',scale:100,res:'native',fov:92,fps:false,master:80,sfx:90,music:40,sens:1,camSens:1,touchSens:1.2,adsSens:.7,invertY:false,crouchToggle:false,aimToggle:false,autoSprint:false,hitmarkers:true,dmgNumbers:true,shake:1,bob:1,mapRotate:true,dist:'Far',particles:'High',pix:'Slight',vib:132,bright:108,xcol:'#ffffff',xsize:1,sporeFx:100,hudScale:100,uiAuto:true,uiScale:100,wxLabel:true,lowHpPulse:true,pickupLog:true,gfxV:73,adaptive:true,targetFps:60,aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Soft',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,skyBake:true,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0,novaRate:'Normal',ultraPreset:'Realistic'};
 // v69: graphics presets. Picking one fills in every effect below; changing any single effect switches the preset to Custom.
-export const GFX_KEYS=['aa','bloom','bloomRad','flare','flareInt','shafts','tone','exposure','ao','aoInt','mblur','vig','ca','grain','sharp','grade','shadowRes','shadowDist','shadowRate','skyRes','autoExp','reflect','sway','grass','life','night','cosmic','atmo'];
+export const GFX_KEYS=['aa','bloom','bloomRad','flare','flareInt','shafts','tone','exposure','ao','aoInt','mblur','vig','ca','grain','sharp','grade','shadowRes','shadowDist','shadowRate','skyRes','autoExp','reflect','sway','grass','life','night','cosmic','atmo','novaRate'];
 export const GFX_PRESETS={
  Low:{aa:'Off',bloom:0,bloomRad:50,flare:'Off',flareInt:60,shafts:0,tone:'Off',exposure:100,ao:'Off',aoInt:60,mblur:0,vig:0,ca:0,grain:0,sharp:0,grade:'Default',shadowRes:0,shadowDist:64,shadowRate:1,skyRes:192,autoExp:false,reflect:'Off',sway:false,grass:'Off',life:false,night:false,cosmic:'Off',atmo:0},
  Medium:{aa:'FXAA',bloom:45,bloomRad:50,flare:'Off',flareInt:60,shafts:0,tone:'Soft',exposure:100,ao:'Off',aoInt:60,mblur:0,vig:20,ca:0,grain:0,sharp:15,grade:'Default',shadowRes:1024,shadowDist:64,shadowRate:2,skyRes:256,autoExp:false,reflect:'Off',sway:false,grass:'Off',life:false,night:false,cosmic:'Off',atmo:0},
  High:{aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Soft',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0},
  Ultra:{aa:'TAA',bloom:75,bloomRad:65,flare:'High',flareInt:70,shafts:60,tone:'Soft',exposure:100,ao:'High',aoInt:65,mblur:40,vig:30,ca:15,grain:6,sharp:25,grade:'Realistic',shadowRes:4096,shadowDist:130,shadowRate:1,skyRes:512,autoExp:true,reflect:'Water + objects',sway:true,grass:'High',life:true,night:true,cosmic:'Full',atmo:45}};
+for(const k in GFX_PRESETS)GFX_PRESETS[k].novaRate='Normal';
+// v76: the Ultra tab's own presets. Each one is a complete set of graphics values (the Ultra quality preset uses whichever you pick, or your own edits).
+const U0=GFX_PRESETS.Ultra;
+export const ULTRA_PRESETS={
+ Realistic:Object.assign({},U0),
+ Balanced:Object.assign({},U0,{bloom:65,ao:'Low',aoInt:55,mblur:0,grain:4,ca:8,shadowRes:2048,shadowDist:110,grass:'Medium',cosmic:'Night sky',atmo:30,shafts:45,skyRes:384,sharp:20}),
+ Cinematic:Object.assign({},U0,{tone:'ACES',grade:'Cinematic',bloom:80,bloomRad:70,mblur:60,vig:45,ca:22,grain:14,flareInt:85,shafts:70,atmo:50,exposure:105}),
+ Cosmic:Object.assign({},U0,{grade:'Vivid',bloom:90,bloomRad:75,ca:25,atmo:25,cosmic:'Full',night:true,flareInt:80,novaRate:'Frequent'}),
+ Maximum:Object.assign({},U0,{bloom:80,bloomRad:70,flareInt:80,shafts:75,ao:'High',aoInt:80,mblur:50,shadowRes:4096,shadowDist:170,grass:'High',atmo:60,skyRes:512,sharp:30,grain:8})};
 // resolution, particle density and fog distance per preset (Custom behaves like High here)
 export const Q_TABLE={Low:{pr:.6,fx:.4,fog:350},Medium:{pr:.85,fx:.7,fog:550},High:{pr:1,fx:1,fog:800},Ultra:{pr:1,fx:1,fog:1000},Custom:{pr:1,fx:1,fog:800}};
 

@@ -88,6 +88,11 @@ export class Audio{
    case'jump':this.noise(.12,800,2000,.12,'bandpass',dest);break;
    case'slide':this.noise(.5,2500,500,.25,'bandpass',dest);break;
    case'step':this.noise(.06,600,200,.12,'lowpass',dest);break;
+   case'kid1':this.tone(780,.09,.22,'square',dest,1100);this.tone(1100,.08,.18,'square',dest,900,.08);break;
+   case'kid2':this.tone(520,.16,.2,'triangle',dest,700);this.tone(700,.14,.16,'sine',dest,420,.1);break;
+   case'kid3':this.tone(210,.2,.35,'sawtooth',dest,330);this.tone(300,.12,.2,'square',dest,200,.12);break;
+   case'kid4':this.tone(1300,.05,.15,'square',dest,1700);this.tone(1700,.05,.15,'square',dest,1300,.06);this.tone(1500,.05,.12,'square',dest,1900,.12);break;
+   case'kid5':this.tone(660,.14,.2,'sine',dest,880);this.tone(880,.18,.18,'sine',dest,1100,.12);break;
    case'zgroan':this.tone(95,.7,.5,'sawtooth',dest,55);this.tone(140,.6,.25,'square',dest,70,.05);this.noise(.5,700,200,.2,'bandpass',dest);break;
    case'zfuse':[0,.18,.34,.46,.56,.65,.73,.8].forEach((d,i)=>this.tone(700+i*140,.08,.35,'square',dest,null,d));break;
    case'titan':this.tone(48,1.3,.8,'sawtooth',dest,28);this.noise(1.1,500,60,.7,'lowpass',dest);this.tone(90,.9,.4,'square',dest,40,.1);break;

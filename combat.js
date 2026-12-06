@@ -101,7 +101,7 @@ export const combatMethods={
    for(const t of this.list){if(t===sh||!t.alive||t.drop==='bus'||this.isAlly(sh,t))continue;const h=this.hbH(t);
     const tt=rayCyl(ox,oy,oz,dx,dy,dz,t.pos.x,t.pos.y,t.pos.z,.46,h,bestT);if(tt<bestT){bestT=tt;bestE=t;const hy=oy+dy*tt;head=hy>t.pos.y+h-.5}}
    {const ct=this.carShot(ox,oy,oz,dx,dy,dz,bestT,wd);if(ct<bestT){bestT=ct;bestE=null}}
-   let zHit=null;{const zr=this.zombieRay(ox,oy,oz,dx,dy,dz,bestT);if(zr&&zr.t<bestT){bestT=zr.t;bestE=null;zHit=zr}}
+   let zHit=null;{const zr=this.zombieRay(ox,oy,oz,dx,dy,dz,bestT,sh.team);if(zr&&zr.t<bestT){bestT=zr.t;bestE=null;zHit=zr}}
    if(!bestE&&!zHit&&wh)this.onWorldHit(sh,wh,wd,ox+dx*bestT,oy+dy*bestT,oz+dz*bestT);
    const ex=ox+dx*bestT,ey=oy+dy*bestT,ez=oz+dz*bestT;if(p<8)ends.push([ex,ey,ez]);
    if(zHit){const fl=wd.pellets>1||wd.t==='smg'?clamp(1.25-bestT/wd.range,.35,1):1;this.zombieDamage(zHit.z,wd.dmg*fl*(zHit.head?1.8:1)*this.dmgMulOf(sh),sh,wi,zHit.head)}
@@ -178,6 +178,7 @@ export const combatMethods={
   if(this.role==='client'||!t.alive||t.drop==='bus')return;
   if(t.duel&&!this._duelHit)return;   // v74: nobody else can touch the two in a duel
   if(by&&by!==t&&(by.bot)){amount*=this.botDmg}
+  if(t.cdef&&t.cdef.id==='jameson'&&this.kidCount(t)>0)amount*=.85;   // v77: Proud Dad
   if(t.cdef&&t.cdef.id==='cal')amount*=.9;           // Cal's Thick Skin passive: 10% less damage from everything
   amount=this.meleeGuard(t,by,amount);   // v63: guard and parry
   if(amount<=0)return;
@@ -331,7 +332,7 @@ export const combatMethods={
      let bestT=wh?wh.t:Infinity,bestE=null;
      for(const t of this.list){if(!t.alive||t.drop==='bus')continue;if(!p.food&&this.isAlly(this.ents.get(p.owner),t))continue;if(p.food&&(t.id===p.owner||(p.food!=='burger'&&t.team===p.team)))continue;if(t.id===p.owner&&p.age<.25)continue;if(t.id===p.owner&&!p.shard&&p.direct&&p.age<.5)continue;if(p.shard&&t.id===p.owner)continue;
       const tt=rayCyl(p.x,p.y,p.z,ux,uy,uz,t.pos.x,t.pos.y,t.pos.z,.55,this.hbH(t)+.1,Math.min(dl,bestT));if(tt<bestT){bestT=tt;bestE=t}}
-     let zh=null;if(this.zombies&&this.zombies.size&&!p.mine){const zr=this.zombieRay(p.x,p.y,p.z,ux,uy,uz,Math.min(dl,bestT));if(zr&&zr.t<bestT){zh=zr;bestT=zr.t;bestE=null}}
+     let zh=null;if(this.zombies&&this.zombies.size&&!p.mine){const zr=this.zombieRay(p.x,p.y,p.z,ux,uy,uz,Math.min(dl,bestT),(this.ents.get(p.owner)||{}).team);if(zr&&zr.t<bestT){zh=zr;bestT=zr.t;bestE=null}}
      if(zh){p.x+=ux*bestT;p.y+=uy*bestT;p.z+=uz*bestT;if(p.splash>0||p.fuse>0)this.projBoom(p,null);else this.zombieDamage(zh.z,p.dmg,this.ents.get(p.owner),p.wi,zh.head);dead=true}
      else if(bestE&&(p.direct||p.stick||p.shard)){
       const hx=p.x+ux*bestT,hy=p.y+uy*bestT,hz=p.z+uz*bestT;p.x=hx;p.y=hy;p.z=hz;
