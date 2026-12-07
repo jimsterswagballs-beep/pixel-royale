@@ -11,6 +11,7 @@ export const historyMethods={
   const P=this.profile;P.history=P.history||[];
   P.history.unshift(Object.assign({d:Date.now()},m));if(P.history.length>KEEP)P.history.length=KEEP;
   this.saveProfile();
+  if(this.questMatch)this.questMatch(m);
  },
  historyStats(){
   const H=this.profile.history||[];const placed=H.filter(x=>x.place>0);

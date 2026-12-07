@@ -332,7 +332,7 @@ export class Game{
  }
  onMeDead(ev){
   const me=this.me;me.alive=false;const killer=this.ents.get(ev.by);this.spectateId=killer&&killer.alive?killer.id:-1;this.zSpec=false;this.specYaw=0;this.specPitch=.35;this.specIdle=0;this.audio.play('lose');
-  const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this,this.killHow(ev,killer));this.deathT=this.t;this.awardTokens(false);
+  const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this,this.killHow(ev,killer),killer);this.deathT=this.t;this.awardTokens(false);
   if(fungalCause(ev.w,this.gm)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
   else this.startReplay(killer,me)}
  onEnd(ev){

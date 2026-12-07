@@ -47,3 +47,15 @@ Test: tools/melee-test.js (dev build, PR_DEV=1 PR_NOMIN=1).
 # v77: Jameson Lee Cooper
 kids.js: allied 'kid' zombies (ZT.kid, z.kid=1) - kidAdd/kidThink (host AI)/kidVis/kidEvent/kidFx/kidAbility/kidSummon. Variants 1-5 (Scout, Gazer ranged, Brawler, Skitter, Medic). zombie.js hooks: makeZombieMesh, zombieAdd, updateZombies, zombieDamage (no friendly fire), zombieRay(tm), onZombieEvent (kfx + kidEvent), updateZombieVis. abilities.js 'jameson' branches; combat.js Proud Dad (-15%); bots.js AI; KILL_NAMES -45; skin jameson_son (front art reused for side/back).
 v77b: skins coolguy15_doodle (pen doodle) and zach_melon, front art reused for all views.
+
+# v78: accounts
+server/server.mjs (zero-dep Node: register/login/logout/password/save with 409 conflict on baseTs, scrypt, rate limits, serves dist), accounts.js (App mixin: acctInit/Touch/Push/Pull/Conflict, Account screen, export/import/save code), saveProfile hook, nav tab 'Account', template #account. Synced = profile only.
+
+# v79: profile + friends + net
+profile.js (avatarEl, profCard, friends poll/presence, invites, profile editor), server friends/presence/invite/profile endpoints (api2), net.js (more ICE + TURN fallback, retries, netErr, heartbeat/rtt/dead-peer), online UI onBusy/cancel/auto-join, lobby Invite friends + ping.
+
+v81 (2.15): starter.js fully replaced ("Sunset Skyport": dusk sky, hex plaza, pier + bus at BUS_Z=-38, lighthouse, pond, DJ booth, balloon, fireflies; same public API). Lobby: ready badges ('ready' msg), host kick ('kicked' msg), ready count text.
+v81b: island retuned tropical (turquoise sea, sand, palms, thatch huts, umbrellas); starter.render now goes through Post (HDR shaders) via an adapter object, SUN_VEC swapped during render.
+v81c: perf (starter shadows static, lowQ island, deviceTier first-run presets, Performance mode button), HUD ping + lag toast.
+v81d: profiles (cropper upload, banner, title, badges, winrate), invite corner popup w/ 30s timer, red dots (.rdot), server card banner/title + friends.now.
+v81e: quests.js (3 daily + 1 weekly, small token rewards, hooked in recordMatch), sounds popup/quest.

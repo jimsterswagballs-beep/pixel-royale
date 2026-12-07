@@ -1,26 +1,32 @@
-// Starter Island (v41 remake): a floating, Fortnite-style island in the sky above the sea.
+// Starter Island (v81 full replacement): "Sunset Skyport" - a floating island at dusk with a hex plaza, a DJ booth, a lighthouse,
+// a pond and waterfall, market stalls, a hot-air balloon and fireflies. (v41-v80 was the daytime island.)
+// Old header follows.
 // The plaza has a sign arch, a dance stage, bunting, lamp posts, a campfire, shop huts and training dummies.
 // The party's Battle Bus is parked on a runway at the north edge. "Play" flies it north towards the real map,
 // which is drawn as a distant floating island so the flight has a destination (see App.boardThen).
 import * as THREE from 'three';
 import {charTex,artKey,makeBusModel} from './shared.js';
+import {Post} from './post.js';
+import {SUN_VEC} from './sunvec.js';
 
 const ISLAND_R=50;               // walkable radius (the land and its floating base reach a little further)
 const SEA_Y=-24;                 // the sea sits well below, so the island floats above it
 const PLAZA_H=3.2;               // height of the flat plaza
-const BUS_Z=-33;                 // the bus waits on the runway at the north edge
+const BUS_Z=-38;                 // the bus waits on the runway at the north edge
 const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 const hash=(i,j)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967295};
 const vnoise=(x,z)=>{const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
  const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
 
-// the land height: a flat plaza, a round hill to the west, a dune to the south-east, sandy beaches sinking into the sea
+// the land height: a flat hex plaza, a rocky headland for the lighthouse, a pond bowl to the west, and a pier corridor to the north
+const POND={x:-25,z:14},POND_R=8.5,LIGHT={x:31,z:-10};
 export function islandH(x,z){
  const r=Math.hypot(x,z);
- let h=PLAZA_H-3.6*sstep(38,54,r);
- h+=4.2*(1-sstep(7,19,Math.hypot(x+20,z-6)));       // hill
- h+=1.6*(1-sstep(4,14,Math.hypot(x-24,z+18)));      // dune
+ let h=PLAZA_H-3.6*sstep(36,52,r);
+ h+=3.4*(1-sstep(5,14,Math.hypot(x-LIGHT.x,z-LIGHT.z)));
+ h-=2.7*(1-sstep(POND_R-3,POND_R+4,Math.hypot(x-POND.x,z-POND.z)));
  h+=(vnoise(x*.09+3,z*.09+7)-.5)*.9*sstep(10,22,r)*(1-sstep(40,50,r));
+ if(Math.abs(x)<3.6&&z<-23)h=PLAZA_H+.05;
  return h}
 
 // ---------- materials and little textures
@@ -36,6 +42,11 @@ function labelTex(text,w,h,c1,c2,fg){return canvasTex(w,h,(x)=>{
 function stoneTex(){const t=canvasTex(128,128,(x)=>{x.fillStyle='#cdd2d8';x.fillRect(0,0,128,128);
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=hash(i,j)*16-8;x.fillStyle=`rgb(${200+v},${206+v},${214+v})`;x.fillRect(i*32+2,j*32+2,28,28)}});
  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t}
+function hexTex(){const t=canvasTex(256,256,(x)=>{x.fillStyle='#8a6a40';x.fillRect(0,0,256,256);
+ const R=40,hh=R*Math.sqrt(3);x.lineWidth=3;
+ for(let r=-1;r<6;r++)for(let c=-1;c<6;c++){const cx=c*R*1.5,cy=r*hh+(c%2?hh/2:0);x.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;x[k?'lineTo':'moveTo'](cx+Math.cos(a)*(R-2),cy+Math.sin(a)*(R-2))}x.closePath();
+  const v=hash(r+9,c+9)*14;x.fillStyle=`rgb(${226+v},${204+v},${150+v})`;x.fill();x.strokeStyle='#8a6a40';x.stroke()}});
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.2,2.2);return t}
 // a name label that always faces the camera (canvas texture on a sprite)
 function nameTag(name,col){
  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const x=cv.getContext('2d');
@@ -59,175 +70,230 @@ const G={
  pole:new THREE.CylinderGeometry(.08,.08,1,6),
  flag:new THREE.PlaneGeometry(.5,.6),
 };
-const GREENS=['#4fb63f','#5cc84a','#3f9f36','#79d65a'];
+const GREENS=['#2fae5a','#3fc06a','#22964f','#6fd26a'];
 
 export class StarterIsland{
  constructor(renderer,input){
   this.renderer=renderer;this.input=input;
+  try{this.lowQ=(JSON.parse(localStorage.getItem('brg_settings')||'{}').quality)==='Low'}catch(e){this.lowQ=false}
   this.scene=new THREE.Scene();
-  this.scene.fog=new THREE.Fog('#b9dcf5',120,760);
+  this.scene.fog=new THREE.Fog('#c4eef2',130,760);
   this.camera=new THREE.PerspectiveCamera(50,1,.1,1400);
   this.camYaw=0;this.camPos=new THREE.Vector3(0,6,12);
   this.t=0;this.heroYaw=Math.PI;this.dance=0;this.char=null;this.view='front';this.boardT=null;this.onBoard=null;
-  this.crowd=[];this.flames=[];this.lamps=[];this.flags=[];this.hero=new THREE.Group();this.scene.add(this.hero);
+  this.sunDir=new THREE.Vector3(-330,330,-560).normalize();this.crowd=[];this.flames=[];this.lamps=[];this.flags=[];this.hero=new THREE.Group();this.scene.add(this.hero);
   this.buildLights();this.buildSky();this.buildIsland();this.buildPlaza();this.buildTrees();this.buildDecor();this.buildBus();this.buildBackdrop();this.buildHero();
   this.reset();
  }
 
  buildLights(){
-  this.scene.add(new THREE.HemisphereLight('#dcecff','#76865c',1.25));
-  const sun=new THREE.DirectionalLight('#ffeac4',2);sun.position.set(60,90,40);sun.castShadow=true;
+  this.scene.add(new THREE.HemisphereLight('#d2f0ff','#6ac49a',1.25));
+  const sun=new THREE.DirectionalLight('#fff0cc',2.2);sun.position.set(-70,95,45);sun.castShadow=!this.lowQ;
   sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-60;sc.right=60;sc.top=60;sc.bottom=-60;sc.near=1;sc.far=400;sc.updateProjectionMatrix();
   sun.shadow.bias=-5e-4;sun.shadow.normalBias=.4;this.scene.add(sun);this.scene.add(sun.target);
  }
 
+ // a dusk sky: violet overhead, rose and gold at the horizon, a low sun, early stars, pink clouds
  buildSky(){
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
    vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:'varying vec3 vP;void main(){vec3 d=normalize(vP);float h=d.y;vec3 top=vec3(.2,.48,.92),hz=vec3(.725,.863,.961),bot=vec3(.75,.88,.95);vec3 c=h>0.?mix(hz,top,pow(h,.6)):mix(hz,bot,min(1.,-h*3.));gl_FragColor=vec4(c,1.);}'});
+   fragmentShader:'varying vec3 vP;void main(){vec3 d=normalize(vP);float h=d.y;vec3 top=vec3(.10,.46,.92),mid=vec3(.36,.72,.95),hz=vec3(.80,.94,.96),bot=vec3(.55,.85,.9);vec3 c=h>0.?mix(hz,mid,smoothstep(0.,.28,h)):mix(hz,bot,min(1.,-h*3.));c=mix(c,top,smoothstep(.25,.85,h));vec2 g=floor(d.xz/(d.y+1.3)*170.);float s=step(.993,fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453));c+=vec3(s)*0.;gl_FragColor=vec4(c,1.);}'});
   this.sky=new THREE.Mesh(new THREE.SphereGeometry(1000,24,16),mat);this.scene.add(this.sky);
-  // a sun disc and a few slow clouds
-  const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(60,32),new THREE.MeshBasicMaterial({color:'#fff6d8',fog:false,transparent:true,opacity:.9}));
-  sunDisc.position.set(-300,380,-620);sunDisc.lookAt(0,0,0);this.scene.add(sunDisc);
-  this.clouds=[];const cm=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.85,fog:false});
-  for(let i=0;i<12;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),cm);
-   const a=i/12*6.283+hash(i,3),d=240+hash(i,5)*240;c.position.set(Math.cos(a)*d,-30+hash(i,9)*70,Math.sin(a)*d);
-   c.scale.set(60+hash(i,1)*90,10+hash(i,2)*8,30+hash(i,4)*40);this.scene.add(c);this.clouds.push(c)}
+  const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(75,36),new THREE.MeshBasicMaterial({color:'#fffbe0',fog:false,transparent:true,opacity:.95}));
+  sunDisc.position.set(-330,330,-560);sunDisc.lookAt(0,0,0);this.scene.add(sunDisc);
+  const halo=new THREE.Mesh(new THREE.CircleGeometry(170,36),new THREE.MeshBasicMaterial({color:'#fff2b0',fog:false,transparent:true,opacity:.25,depthWrite:false}));
+  halo.position.set(-330,330,-559);halo.lookAt(0,0,0);this.scene.add(halo);
+  this.clouds=[];const cm=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,fog:false});
+  for(let i=0;i<14;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),cm);
+   const a=i/14*6.283+hash(i,3),d=240+hash(i,5)*240;c.position.set(Math.cos(a)*d,-20+hash(i,9)*80,Math.sin(a)*d);
+   c.scale.set(60+hash(i,1)*90,9+hash(i,2)*8,26+hash(i,4)*40);this.scene.add(c);this.clouds.push(c)}
  }
 
- // the ground: a grass-and-sand disc, and a stone-coloured floating base hanging underneath
+ // the ground, its floating rock base, the sea, a pond with a waterfall, and a glowing spawn pad
  buildIsland(){
   const seg=120,size=124;const geo=new THREE.PlaneGeometry(size,size,seg,seg);geo.rotateX(-Math.PI/2);
   const pos=geo.attributes.position,col=new Float32Array(pos.count*3),c=new THREE.Color();
+  const sand=new THREE.Color('#fbefc8'),sand2=new THREE.Color('#ecd7a0'),rock=new THREE.Color('#9a9484'),rock2=new THREE.Color('#6e6a5e');
+  const g1=new THREE.Color('#3fc06a'),g2=new THREE.Color('#1f9a55'),g3=new THREE.Color('#9aea6a');
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),z=pos.getZ(i),h=islandH(x,z);pos.setY(i,h);
    const sl=Math.hypot(islandH(x+.6,z)-islandH(x-.6,z),islandH(x,z+.6)-islandH(x,z-.6))/1.2;
-   if(h<.7)c.set('#f0dca0').lerp(new THREE.Color('#dcc27e'),vnoise(x*.3,z*.3));
-   else if(sl>.6)c.set('#948e82').lerp(new THREE.Color('#6f6a60'),vnoise(x*.3,z*.3));
-   else c.set(GREENS[0]).lerp(new THREE.Color('#3f9a36'),vnoise(x*.15+4,z*.15)).lerp(new THREE.Color('#a6dd62'),vnoise(x*.4,z*.4+9)*.5);
+   if(h<1.7)c.copy(sand).lerp(sand2,vnoise(x*.3,z*.3));
+   else if(sl>.6)c.copy(rock).lerp(rock2,vnoise(x*.3,z*.3));
+   else c.copy(g1).lerp(g2,vnoise(x*.15+4,z*.15)).lerp(g3,vnoise(x*.4,z*.4+9)*.5);
    col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
   geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
   const land=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));land.receiveShadow=true;this.scene.add(land);
-  // floating base: a big inverted rock cone with a darker lower cone, and stalactites
-  // the main base: a cone 27 high, its flat top at y = -1.5 and its tip at y = -28.5
-  const base=new THREE.Mesh(new THREE.ConeGeometry(53,27,18),P('#7a6650'));base.rotation.x=Math.PI;base.position.set(0,-15,0);base.castShadow=true;this.scene.add(base);
-  const under=new THREE.Mesh(new THREE.ConeGeometry(18,14,12),P('#5a4a3a'));under.rotation.x=Math.PI;under.position.set(4,-19,-3);this.scene.add(under);
-  for(let i=0;i<12;i++){const a=hash(i,21)*6.283,d=22+hash(i,22)*18;const s=2+hash(i,23)*4;
-   const st=new THREE.Mesh(new THREE.ConeGeometry(1.4,s,6),P('#6b5a44'));st.rotation.x=Math.PI;st.position.set(Math.cos(a)*d,-16-hash(i,24)*5,Math.sin(a)*d);this.scene.add(st)}
-  // the sea (far below the island)
-  const water=new THREE.Mesh(new THREE.CircleGeometry(700,48),new THREE.MeshPhongMaterial({color:'#2f86c8',transparent:true,opacity:.9,shininess:90,specular:'#aee'}));
+  const base=new THREE.Mesh(new THREE.ConeGeometry(53,27,9),P('#8a7358'));base.rotation.x=Math.PI;base.position.set(0,-15,0);base.castShadow=true;this.scene.add(base);
+  const under=new THREE.Mesh(new THREE.ConeGeometry(20,16,7),P('#5e4c3a'));under.rotation.x=Math.PI;under.position.set(-4,-20,4);this.scene.add(under);
+  for(let i=0;i<14;i++){const a=hash(i,21)*6.283,d=20+hash(i,22)*20;const s=2+hash(i,23)*5;
+   const st=new THREE.Mesh(new THREE.ConeGeometry(1.3,s,5),P('#8a7a62'));st.rotation.x=Math.PI;st.position.set(Math.cos(a)*d,-16-hash(i,24)*5,Math.sin(a)*d);this.scene.add(st)}
+  // glowing crystals poking out of the underside
+  for(let i=0;i<7;i++){const a=i/7*6.283+.4,d=30+hash(i,26)*8;const cr=new THREE.Mesh(new THREE.OctahedronGeometry(1.4,0),P('#7ff0ff','#2ad4ff'));
+   cr.scale.set(.7,1.8,.7);cr.position.set(Math.cos(a)*d,-12-hash(i,27)*4,Math.sin(a)*d);cr.rotation.z=hash(i,28)-.5;this.scene.add(cr);(this.crystals||(this.crystals=[])).push(cr)}
+  const water=new THREE.Mesh(new THREE.CircleGeometry(700,48),new THREE.MeshPhongMaterial({color:'#14b4cc',transparent:true,opacity:.93,shininess:100,specular:'#ffffff'}));
   water.rotation.x=-Math.PI/2;water.position.y=SEA_Y;this.scene.add(water);this.water=water;
-  // the pad under the hero
-  const ring=new THREE.Mesh(new THREE.RingGeometry(3.4,4.1,48),new THREE.MeshBasicMaterial({color:'#2ad4ff',transparent:true,opacity:.8,depthWrite:false}));
-  ring.rotation.x=-Math.PI/2;ring.position.y=islandH(0,0)+.06;this.scene.add(ring);this.padRing=ring;
+  // the pond
+  const pond=new THREE.Mesh(new THREE.CircleGeometry(POND_R,28),new THREE.MeshPhongMaterial({color:'#3ae8d4',transparent:true,opacity:.8,shininess:80,specular:'#ffffff'}));
+  pond.rotation.x=-Math.PI/2;pond.position.set(POND.x,1.55,POND.z);this.scene.add(pond);this.pond=pond;
+  // waterfall pouring off the west edge into the sea
+  const wf=new THREE.Mesh(new THREE.BoxGeometry(4,26,.5),new THREE.MeshBasicMaterial({color:'#cdf3ff',transparent:true,opacity:.6,depthWrite:false}));
+  wf.position.set(-50,-11,14);wf.rotation.y=Math.PI/2-.28;this.scene.add(wf);this.fall=wf;
+  // spawn pad: two glowing rings and a faint beam
+  const ring=new THREE.Mesh(new THREE.RingGeometry(3.2,3.9,48),new THREE.MeshBasicMaterial({color:'#2ad4ff',transparent:true,opacity:.8,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=islandH(0,0)+.07;this.scene.add(ring);this.padRing=ring;
+  const ring2=new THREE.Mesh(new THREE.RingGeometry(5.2,5.5,6),new THREE.MeshBasicMaterial({color:'#ffb02e',transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));
+  ring2.rotation.x=-Math.PI/2;ring2.position.y=islandH(0,0)+.09;this.scene.add(ring2);this.padRing2=ring2;
  }
 
- // the plaza: stone tiles, the sign arch, the dance stage, bunting and lamp posts
+ // the plaza: hex tiles with glowing seams, the skyport gate at the pier, a DJ booth, string lights, lanterns, benches
  buildPlaza(){
-  const tex=stoneTex();
-  const plaza=new THREE.Mesh(new THREE.CircleGeometry(14,40),new THREE.MeshLambertMaterial({map:tex}));
-  plaza.rotation.x=-Math.PI/2;plaza.position.y=PLAZA_H+.05;plaza.receiveShadow=true;this.scene.add(plaza);
-  // sign arch to the north, facing the player and the bus
-  const signX=0,signZ=-11,gy=PLAZA_H;
-  for(const sx of[-5.2,5.2]){const p=mesh(G.box,P('#5a4a6a'),sx,gy+2.2,signZ,[.5,4.4,.5]);this.scene.add(p)}
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(11,2.9),new THREE.MeshBasicMaterial({map:labelTex('PIXEL ROYALE',1024,270,'#7b3fe4','#2a7fe0','#ffffff'),transparent:true,side:THREE.DoubleSide}));
-  sign.position.set(signX,gy+4.5,signZ);this.scene.add(sign);
-  // the dance stage east of the spawn, with a glowing front strip
-  const stage=mesh(G.box,P('#e8e0d0'),12,gy+.45,8,[9,.9,6]);this.scene.add(stage);
-  const strip=mesh(G.box,P('#ff5ad6','#ff3dc8'),12,gy+.5,4.95,[8.6,.18,.12]);this.scene.add(strip);this.stageStrip=strip;
-  for(const[sx,sz]of[[8.4,5.4],[15.6,5.4],[8.4,10.6],[15.6,10.6]]){const p=mesh(G.box,P('#5a4a6a'),sx,gy+.4,sz,[.35,.8,.35]);this.scene.add(p)}
-  // bunting strung between poles around the plaza
-  const poles=[];for(let k=0;k<6;k++){const a=k/6*6.283+.3;const x=Math.cos(a)*13,z=Math.sin(a)*13;const y=islandH(x,z);
-   const p=mesh(G.pole,P('#5a4a6a'),x,y+1.9,z,[1,3.8,1]);this.scene.add(p);poles.push({x,y,z})}
-  const flagCols=['#ff5a5f','#ffd23d','#4adf7a','#4a9aff','#c05aff','#ff9a3a'];
+  const tex=hexTex();
+  const plaza=new THREE.Mesh(new THREE.CircleGeometry(15,6),new THREE.MeshLambertMaterial({map:tex}));
+  plaza.rotation.x=-Math.PI/2;plaza.rotation.z=Math.PI/6;plaza.position.y=PLAZA_H+.05;plaza.receiveShadow=true;this.scene.add(plaza);
+  const rim=new THREE.Mesh(new THREE.RingGeometry(15,15.5,6),new THREE.MeshBasicMaterial({color:'#ffb02e'}));
+  rim.rotation.x=-Math.PI/2;rim.rotation.z=Math.PI/6;rim.position.y=PLAZA_H+.07;this.scene.add(rim);
+  // the gate where the pier begins
+  const gz=-22,gy=PLAZA_H;
+  for(const sx of[-5,5]){this.scene.add(mesh(G.box,P('#b88a4a'),sx,gy+2.6,gz,[.9,5.2,.9]));
+   const orb=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),P('#ffd060','#ffa020'));orb.position.set(sx,gy+5.5,gz);this.scene.add(orb);this.lamps.push(orb)}
+  this.scene.add(mesh(G.box,P('#b88a4a'),0,gy+5.2,gz,[10.9,.6,.8]));
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(9.4,2.5),new THREE.MeshBasicMaterial({map:labelTex('PIXEL ROYALE',1024,270,'#ff9a2e','#e0452b','#ffffff'),transparent:true,side:THREE.DoubleSide}));
+  sign.position.set(0,gy+3.9,gz);this.scene.add(sign);
+  const bt=new THREE.Mesh(new THREE.PlaneGeometry(4.6,.9),new THREE.MeshBasicMaterial({map:labelTex('BATTLE BUS  >',512,110,'#3ae8d4','#1b8aa8','#ffffff'),transparent:true,side:THREE.DoubleSide}));
+  bt.position.set(0,gy+5.9,gz);this.scene.add(bt);
+  // DJ booth to the east with speakers and a pulsing neon front
+  const bx=15,bz=6;
+  this.scene.add(mesh(G.box,P('#9a6a3a'),bx,gy+.5,bz,[7,1,3.4]));
+  const strip=mesh(G.box,P('#ff9a2e','#ff7a10'),bx-3.6,gy+.55,bz,[.14,.7,3.1]);this.scene.add(strip);this.stageStrip=strip;
+  for(const dz of[-2.6,2.6]){this.scene.add(mesh(G.box,P('#6a4426'),bx,gy+1.5,bz+dz,[1.4,3,1.2]));
+   const w=new THREE.Mesh(new THREE.CircleGeometry(.45,16),P('#ffd060','#ffa020'));w.position.set(bx-.72,gy+1.1,bz+dz);w.rotation.y=-Math.PI/2;this.scene.add(w);(this.woofers||(this.woofers=[])).push(w)}
+  this.scene.add(mesh(G.box,P('#3ae8d4','#10c0b0'),bx,gy+1.35,bz,[1.6,.35,1]));
+  {const th=new THREE.Mesh(new THREE.ConeGeometry(5.2,2.4,8),P('#c9a25a'));th.position.set(bx,gy+4.4,bz);th.castShadow=true;this.scene.add(th);for(const dz of[-2.6,2.6])this.scene.add(mesh(G.box,P('#b88a4a'),bx,gy+2.6,bz+dz,[.25,3.6,.25]))}
+  // torch poles around the plaza, with strings of warm bulbs between them
+  const poles=[];for(let k=0;k<6;k++){const a=k/6*6.283+.52;const x=Math.cos(a)*16.5,z=Math.sin(a)*16.5;const y=islandH(x,z);
+   this.scene.add(mesh(G.pole,P('#b88a4a'),x,y+2.1,z,[1.6,4.2,1.6]));poles.push({x,y,z});
+   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.42,8,6),P('#ffb24a','#ff8a1a'));lamp.position.set(x,y+4.5,z);this.scene.add(lamp);this.lamps.push(lamp)}
   for(let k=0;k<6;k++){const a=poles[k],b=poles[(k+1)%6];
-   for(let u=0;u<=1.001;u+=1/7){const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;const y=(a.y+(b.y-a.y)*u)+3.5-Math.sin(u*Math.PI)*.9;
-    const f=new THREE.Mesh(G.flag,new THREE.MeshBasicMaterial({color:flagCols[(k+Math.round(u*7))%flagCols.length],side:THREE.DoubleSide}));
-    f.position.set(x,y,z);f.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+Math.PI/2;this.scene.add(f);this.flags.push(f)}}
-  // lamp posts around the plaza
-  for(let k=0;k<8;k++){const a=k/8*6.283+.2;const x=Math.cos(a)*11.5,z=Math.sin(a)*11.5;const y=islandH(x,z);
-   this.scene.add(mesh(G.pole,P('#3a3a44'),x,y+1.6,z,[1,3.2,1]));
-   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.34,8,6),P('#ffe9a0','#ffd060'));lamp.position.set(x,y+3.3,z);this.scene.add(lamp);this.lamps.push(lamp)}
-  // benches
-  for(let k=0;k<4;k++){const a=k/4*6.283+.8;const x=Math.cos(a)*9,z=Math.sin(a)*9;const y=islandH(x,z);
+   for(let u=.1;u<=.91;u+=.1){const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;const y=(a.y+(b.y-a.y)*u)+4.1-Math.sin(u*Math.PI)*.8;
+    const f=new THREE.Mesh(new THREE.SphereGeometry(.14,6,5),new THREE.MeshBasicMaterial({color:['#ff5a5f','#ffd23d','#4adf7a','#4aa0ff'][(k+Math.round(u*10))%4]}));
+    f.position.set(x,y,z);this.scene.add(f);this.flags.push(f)}}
+  for(let k=0;k<4;k++){const a=k/4*6.283+.8;const x=Math.cos(a)*10,z=Math.sin(a)*10;const y=islandH(x,z);
    const b=new THREE.Group();b.position.set(x,y,z);b.rotation.y=-a+Math.PI/2;this.scene.add(b);
-   const seat=mesh(G.box,P('#a8713a'),0,.55,0,[2.4,.2,.8]);b.add(seat);
-   for(const lx of[-1,1])b.add(mesh(G.box,P('#5a3a1e'),lx*1,.25,0,[.2,.5,.7]));
-   const back=mesh(G.box,P('#a8713a'),0,.95,-.35,[2.4,.6,.15]);b.add(back)}
+   b.add(mesh(G.box,P('#8a5a3a'),0,.55,0,[2.4,.2,.8]));
+   for(const lx of[-1,1])b.add(mesh(G.box,P('#6a4426'),lx*1,.25,0,[.2,.5,.7]));
+   b.add(mesh(G.box,P('#8a5a3a'),0,.95,-.35,[2.4,.6,.15]))}
  }
 
- // round, bright trees and palms like the Battle Bus island, and bushes and flowers
+ // round trees, pink blossom trees and palms
  buildTrees(){
-  const trunkMat=P('#8a5a2b');
-  for(let i=0;i<46;i++){
-   const a=hash(i,1)*6.283,r=20+hash(i,2)*27;const x=Math.cos(a)*r,z=Math.sin(a)*r;
-   if(r<18||islandH(x,z)<1.2||(Math.abs(x)<7&&z<-24)||(Math.abs(x-12)<9&&Math.abs(z-6)<9))continue;
+  const trunkMat=P('#7a4e2b');
+  const okSpot=(x,z)=>!(Math.abs(x)<8&&z<-18)&&Math.hypot(x-POND.x,z-POND.z)>POND_R+2&&!(Math.abs(x-15)<9&&Math.abs(z-6)<8)&&Math.hypot(x-LIGHT.x,z-LIGHT.z)>7&&!(Math.abs(z-27)<6&&Math.abs(x)<16);
+  const blossom=['#ff9ac1','#ffb3d1','#f27aa8'];
+  for(let i=0;i<22;i++){
+   if(this.lowQ&&i%2)continue;
+   const a=hash(i,1)*6.283,r=19+hash(i,2)*27;const x=Math.cos(a)*r,z=Math.sin(a)*r;
+   if(r<18||islandH(x,z)<1.2||!okSpot(x,z))continue;
    const s=.8+hash(i,3)*.6,y=islandH(x,z),g=new THREE.Group();g.position.set(x,y,z);this.scene.add(g);
    const th=3.2*s;g.add(mesh(G.trunk,trunkMat,0,th/2,0,[s,th,s]));
-   const cm=P(GREENS[(hash(i,4)*GREENS.length)|0]);
+   const pink=hash(i,5)<.12,pal=pink?blossom:GREENS;const cm=P(pal[(hash(i,4)*pal.length)|0]);
    for(let k=0;k<3;k++){const o=new THREE.Vector3(hash(i,10+k)-.5,0,hash(i,20+k)-.5).multiplyScalar(1.3*s);
     g.add(mesh(G.canopy,cm,o.x,th+1.2*s+hash(i,30+k)*.6*s,o.z,[2.1*s,1.8*s,2.1*s]))}
   }
-  // palms along the beach
-  const palmLeaf=P('#3f9a3a');
-  for(let i=0;i<10;i++){const a=i/10*6.283+.3,r=44+hash(i,40)*4;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(z<-44&&Math.abs(x)<8)continue;
-   const s=.9+hash(i,41)*.3,g=new THREE.Group();g.position.set(x,islandH(x,z),z);this.scene.add(g);
-   const lean=(hash(i,42)-.5)*.35;
-   g.add(mesh(G.trunk,P('#8a5a2b'),lean,2.75*s,0,[.8*s,5.5*s,.8*s]));
-   const top=new THREE.Group();top.position.set(lean*2*s,5.5*s,0);g.add(top);
-   for(let k=0;k<6;k++){const piv=new THREE.Group();piv.rotation.y=k/6*6.283;piv.rotation.x=-.35;
-    const lf=mesh(G.leaf,palmLeaf,0,0,1.6*s,[s,s,s]);piv.add(lf);top.add(piv)}}
-  // rocks on the shore
-  for(let i=0;i<22;i++){const a=i/22*6.283+hash(i,7)*.4,d=46+hash(i,8)*6;const x=Math.cos(a)*d,z=Math.sin(a)*d;
-   const s=.9+hash(i,11)*1.5;const m=mesh(G.rock,P('#8a8a85'),x,islandH(x,z)+s*.15,z,[s,s*.7,s]);m.rotation.set(hash(i,2)*3,hash(i,4)*3,0);this.scene.add(m)}
-  // bushes and flower patches
-  for(let i=0;i<26;i++){const a=hash(i,50)*6.283,r=16+hash(i,51)*32;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(islandH(x,z)<1||(Math.abs(x)<7&&z<-24))continue;
+  const palmLeaf=P('#2fae5a'),palmLeaf2=P('#1f9a4c'),coco=P('#5a3a1e');
+  for(let i=0;i<46;i++){if(this.lowQ&&i%2)continue;const a=hash(i,43)*6.283,r=(i<18?40+hash(i,40)*8:16+hash(i,44)*26);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!okSpot(x,z)||islandH(x,z)<.5)continue;
+   const s=1.1+hash(i,41)*.5,g=new THREE.Group();g.position.set(x,islandH(x,z),z);this.scene.add(g);
+   const lean=(hash(i,42)-.5)*.9;
+   const trunk=mesh(G.trunk,P('#9a6a38'),lean*.5,2.9*s,0,[.8*s,5.8*s,.8*s]);trunk.rotation.z=-lean*.18;g.add(trunk);
+   const top=new THREE.Group();top.position.set(lean*1.05*s,5.8*s,0);g.add(top);
+   for(let k=0;k<8;k++){const piv=new THREE.Group();piv.rotation.y=k/8*6.283+hash(i,k);piv.rotation.x=-.18-hash(i,50+k)*.35;piv.add(mesh(G.leaf,k%2?palmLeaf:palmLeaf2,0,0,1.9*s,[1.1*s,.9*s,1.15*s]));top.add(piv)}
+   for(let k=0;k<3;k++)top.add(mesh(G.bush,coco,Math.cos(k*2.1)*.4*s,-.3*s,Math.sin(k*2.1)*.4*s,[.28*s,.28*s,.28*s]));
+   (this.palms||(this.palms=[])).push(top)}
+  for(let i=0;i<22;i++){const a=i/22*6.283+hash(i,7)*.4,d=45+hash(i,8)*6;const x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(x)<6&&z<-18)continue;
+   const s=.9+hash(i,11)*1.5;const m=mesh(G.rock,P('#8c8a80'),x,islandH(x,z)+s*.15,z,[s,s*.7,s]);m.rotation.set(hash(i,2)*3,hash(i,4)*3,0);this.scene.add(m)}
+  for(let i=0;i<26;i++){const a=hash(i,50)*6.283,r=16+hash(i,51)*30;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(islandH(x,z)<1||!okSpot(x,z))continue;
    const s=.8+hash(i,52)*.8;this.scene.add(mesh(G.bush,P(GREENS[(hash(i,53)*GREENS.length)|0]),x,islandH(x,z)+.5*s,z,[1.3*s,.9*s,1.3*s]))}
-  const petals=['#ff6ea8','#ffd23d','#ffffff','#8ab4ff'];
-  for(let i=0;i<30;i++){const a=hash(i,60)*6.283,r=18+hash(i,61)*28;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(islandH(x,z)<1||(Math.abs(x)<7&&z<-24))continue;
+  const petals=['#ff4a7a','#ffd23d','#ff8a2e','#ff6ea8'];
+  for(let i=0;i<30;i++){const a=hash(i,60)*6.283,r=18+hash(i,61)*26;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(islandH(x,z)<1||!okSpot(x,z))continue;
    for(let k=0;k<3;k++){const fx=x+(hash(i,62+k)-.5)*1.2,fz=z+(hash(i,70+k)-.5)*1.2;this.scene.add(mesh(G.bush,P(petals[(i+k)%petals.length]),fx,islandH(fx,fz)+.2,fz,[.3,.3,.3]))}}
+  // lily pads on the pond
+  for(let i=0;i<9;i++){const a=hash(i,90)*6.283,d=hash(i,91)*(POND_R-2);const lp=new THREE.Mesh(new THREE.CircleGeometry(.5,8),new THREE.MeshBasicMaterial({color:i%3?'#3fbf6a':'#ff9ac1',side:THREE.DoubleSide}));
+   lp.rotation.x=-Math.PI/2;lp.position.set(POND.x+Math.cos(a)*d,1.58,POND.z+Math.sin(a)*d);this.scene.add(lp)}
  }
 
- // campfire, shop huts, crates and the training dummies
+ // lighthouse, campfire, market stalls, crates, dummies, a hot-air balloon and fireflies
  buildDecor(){
-  // campfire with logs and three flickering flames
-  const fx=-6,fz=10,fy=islandH(fx,fz);const fire=new THREE.Group();fire.position.set(fx,fy,fz);this.scene.add(fire);
-  for(let k=0;k<4;k++){const a=k/4*6.283;const log=mesh(G.box,P('#6a4226'),Math.cos(a)*.5,.15,Math.sin(a)*.5,[.9,.25,.25]);log.rotation.y=a;fire.add(log)}
+  const ly=islandH(LIGHT.x,LIGHT.z),lh=new THREE.Group();lh.position.set(LIGHT.x,ly,LIGHT.z);this.scene.add(lh);
+  for(let k=0;k<5;k++){const m=mesh(new THREE.CylinderGeometry(2.6-k*.28,2.9-k*.28,3.2,12),P(k%2?'#d94a5a':'#f5efe6'),0,1.6+k*3.2,0);lh.add(m)}
+  lh.add(mesh(new THREE.CylinderGeometry(2.4,2.4,.4,12),P('#3d3358'),0,16.2,0));
+  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,1.8,10),new THREE.MeshBasicMaterial({color:'#fff2b0'}));lamp.position.y=17.2;lh.add(lamp);
+  lh.add(mesh(new THREE.ConeGeometry(1.9,1.6,10),P('#d94a5a'),0,18.9,0));
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(3.5,36,14,1,true),new THREE.MeshBasicMaterial({color:'#ffe9a0',transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));
+  beam.geometry.translate(0,-18,0);beam.geometry.rotateZ(Math.PI/2);beam.position.y=17.2;
+  const bp=new THREE.Group();bp.position.set(0,0,0);bp.add(beam);lh.add(bp);this.beam=bp;beam.position.y=17.2;
+  // campfire with log seats
+  const fx=-8,fz=9,fy=islandH(fx,fz);const fire=new THREE.Group();fire.position.set(fx,fy,fz);this.scene.add(fire);
+  for(let k=0;k<4;k++){const a=k/4*6.283;const log=mesh(G.box,P('#5a3a22'),Math.cos(a)*.5,.15,Math.sin(a)*.5,[.9,.25,.25]);log.rotation.y=a;fire.add(log)}
+  for(let k=0;k<5;k++){const a=k/5*6.283+.3;fire.add(mesh(new THREE.CylinderGeometry(.35,.35,.5,8),P('#7a4e2b'),Math.cos(a)*2.4,.25,Math.sin(a)*2.4))}
   for(let k=0;k<3;k++){const f=mesh(G.flame,P(k%2?'#ffd23d':'#ff7a1a','#ff8a00'),(k-1)*.2,.6,(k%2)*.15-.05,[1,1,1]);fire.add(f);this.flames.push({m:f,k})}
-  // shop huts with striped awnings and signs
-  this.hut(26,8,-Math.PI/2,'#e8d9b8','#8a4b3a','ITEM SHOP','#ffd23d');
-  this.hut(26,-3,-Math.PI/2,'#d9e4ee','#3f5f8a','LOCKERS','#7fe0ff');
-  // crates and barrels by the runway
-  for(const[x,z]of[[-6,-27],[-5,-24.5],[5.5,-27],[6,-22]]){const y=islandH(x,z);this.scene.add(mesh(G.box,P('#b7874e'),x,y+.5,z,[1.2,1.0,1.2]))}
-  for(const[x,z]of[[-5.8,-25.8]])this.scene.add(mesh(G.box,P('#b7874e'),x,islandH(x,z)+1.5,z,[1.1,1,1.1]));
-  // training dummies, with targets
-  for(const[x,z]of[[12,-14],[14.5,-12],[16.5,-16]]){const y=islandH(x,z);
+  // market stalls on the south side
+  this.hut(-8,27,Math.PI,'#e6cf9a','#c9a25a','ITEM SHOP','#ffd23d');
+  this.hut(8,27,Math.PI,'#d8b878','#b8914a','LOCKERS','#7fe0ff');
+  for(const[x,z]of[[-6.5,-20],[-5.5,-18],[6.5,-20],[7,-17.5]]){this.scene.add(mesh(G.box,P('#a8713a'),x,islandH(x,z)+.5,z,[1.2,1.0,1.2]))}
+  this.scene.add(mesh(G.box,P('#a8713a'),-6.3,islandH(-6,-19)+1.5,-19.3,[1,1,1]));
+  for(const[x,z]of[[-15,-13],[-18,-10],[-12,-10]]){const y=islandH(x,z);
    this.scene.add(mesh(new THREE.CylinderGeometry(.4,.4,1.7,10),P('#e8d9b8'),x,y+.85,z));
    const tg=new THREE.Mesh(new THREE.CircleGeometry(.36,24),new THREE.MeshBasicMaterial({color:'#e2432b'}));tg.position.set(x,y+1.3,z+.41);this.scene.add(tg)}
+  // beach umbrellas and surfboards on the sand
+  const ucols=['#ff5a5f','#ffd23d','#3ae8d4','#ff8a2e','#ffffff'];
+  for(let i=0;i<9;i++){const a=hash(i,110)*6.283,r=37+hash(i,111)*6;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<8&&z<-18)continue;if(Math.hypot(x-LIGHT.x,z-LIGHT.z)<8)continue;const y=islandH(x,z);if(y<.2)continue;
+   const u=new THREE.Group();u.position.set(x,y,z);u.rotation.z=(hash(i,112)-.5)*.3;this.scene.add(u);
+   u.add(mesh(G.pole,P('#e8e0d0'),0,1.3,0,[1.4,2.6,1.4]));
+   const cn=mesh(new THREE.ConeGeometry(1.8,.9,10),P(ucols[i%5]),0,2.8,0);u.add(cn);
+   u.add(mesh(G.box,P('#ffffff'),2.2,.08,.4,[1.5,.12,.7]))}
+  for(let i=0;i<5;i++){const a=hash(i,120)*6.283,r=34+hash(i,121)*8;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<8&&z<-18)continue;if(Math.hypot(x-LIGHT.x,z-LIGHT.z)<8)continue;const y=islandH(x,z);if(y<.2)continue;
+   const sb=mesh(G.box,P(ucols[(i+2)%5]),x,y+1.1,z,[.12,2.2,.5]);sb.rotation.set((hash(i,122)-.5)*.3,hash(i,123)*6,.1);this.scene.add(sb)}
+  // a hot-air balloon drifting off the south-west
+  const bal=new THREE.Group();bal.position.set(-34,16,-26);this.scene.add(bal);
+  const bt=canvasTex(128,64,(x,w,h)=>{const cs=['#ff5a7a','#ffd23d','#5ad0ff','#ffffff'];for(let i=0;i<8;i++){x.fillStyle=cs[i%4];x.fillRect(i*w/8,0,w/8+1,h)}});
+  const env=new THREE.Mesh(new THREE.SphereGeometry(4.2,16,12),new THREE.MeshLambertMaterial({map:bt}));env.scale.y=1.2;env.position.y=5.5;bal.add(env);
+  bal.add(mesh(G.box,P('#8a5a3a'),0,-.4,0,[1.6,1.1,1.6]));
+  for(const[sx,sz]of[[-.7,-.7],[.7,.7],[-.7,.7],[.7,-.7]]){const r=new THREE.Mesh(G.pole,P('#3a3050'));r.scale.set(.5,5,.5);r.position.set(sx*.7,2.2,sz*.7);bal.add(r)}
+  this.balloon=bal;
+  // fireflies
+  const N=this.lowQ?20:70,pa=new Float32Array(N*3);this.ffBase=[];
+  for(let i=0;i<N;i++){const a=hash(i,100)*6.283,r=6+hash(i,101)*36;const x=Math.cos(a)*r,z=Math.sin(a)*r;this.ffBase.push([x,islandH(x,z)+.8+hash(i,102)*2.8,z,hash(i,103)*6.28]);pa[i*3]=x;pa[i*3+1]=this.ffBase[i][1];pa[i*3+2]=z}
+  const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pa,3));
+  this.fireflies=new THREE.Points(fg,new THREE.PointsMaterial({color:'#ffb02e',size:.28,transparent:true,opacity:.9,depthWrite:false}));this.scene.add(this.fireflies);
  }
 
- // a shop hut: walls, a pyramid roof, a striped awning and a sign. rot turns its front to the plaza.
+ // a market stall: walls, a pyramid roof, a striped awning and a sign. rot turns its front to the plaza.
  hut(x,z,rot,wall,roof,label,signCol){
   const y=islandH(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;this.scene.add(g);
   g.add(mesh(G.box,P(wall),0,1.5,0,[5,3,4.4]));
-  const r=new THREE.Mesh(new THREE.ConeGeometry(4.2,2.3,4),P(roof));r.rotation.y=Math.PI/4;r.position.y=4.1;r.castShadow=true;g.add(r);
-  g.add(mesh(G.box,P('#5a3418'),0,1,2.22,[1,2,.12]));
-  g.add(mesh(G.box,P('#bfe8ff'),-1.9,1.9,2.22,[1.2,1,.12]));g.add(mesh(G.box,P('#bfe8ff'),1.9,1.9,2.22,[1.2,1,.12]));
-  for(let k=0;k<6;k++)g.add(mesh(G.box,P(k%2?'#ffffff':'#ff5a5f'),-2.5+k*1,3.2,2.7,[1,.4,.9]));
+  const r=new THREE.Mesh(new THREE.ConeGeometry(4.4,2.6,8),P(roof));r.rotation.y=Math.PI/4;r.position.y=4.1;r.castShadow=true;g.add(r);
+  g.add(mesh(G.box,P('#4a2a3a'),0,1,2.22,[1,2,.12]));
+  g.add(mesh(G.box,P('#ffe9a0','#ffc060'),-1.9,1.9,2.22,[1.2,1,.12]));g.add(mesh(G.box,P('#ffe9a0','#ffc060'),1.9,1.9,2.22,[1.2,1,.12]));
+  for(let k=0;k<6;k++)g.add(mesh(G.box,P(k%2?'#ffffff':'#ff7a2e'),-2.5+k*1,3.2,2.7,[1,.4,.9]));
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),new THREE.MeshBasicMaterial({map:labelTex(label,512,128,signCol,'#2a2a3a','#1b1b26'),transparent:true,side:THREE.DoubleSide}));
   sign.position.set(0,3.8,2.5);g.add(sign);
   return g}
 
+ // the departure pier: a wooden jetty running north over the sea, with the Battle Bus parked at the end
  buildBus(){
   this.bus=makeBusModel();this.busGroup=this.bus.group;this.busProp=this.bus.prop;
   this.busGroup.scale.setScalar(1.05);this.scene.add(this.busGroup);
-  // parked on the north runway, nose towards the sea
-  this.busHome=new THREE.Vector3(0,islandH(0,BUS_Z)+1.9,BUS_Z);
+  const top=PLAZA_H+.05;
+  this.busHome=new THREE.Vector3(0,top+1.9,BUS_Z);
   this.busGroup.rotation.y=Math.PI;
-  // runway with white lane markings and a few chevrons
-  const strip=new THREE.Mesh(G.box,P('#4b4f58'));strip.scale.set(6,.3,18);strip.position.set(0,islandH(0,BUS_Z)+.02,BUS_Z);strip.receiveShadow=true;this.scene.add(strip);
-  for(let k=0;k<5;k++){const d=mesh(G.box,P('#f2f2f2'),0,islandH(0,BUS_Z)+.2,BUS_Z-7.5+k*3.6,[.25,.05,1.4]);this.scene.add(d)}
-  for(const sx of[-3.2,3.2]){const e=mesh(G.box,P('#ffd23d'),sx,islandH(0,BUS_Z)+.2,BUS_Z,[.2,.06,17]);this.scene.add(e)}
+  const wood=canvasTex(64,64,(x)=>{x.fillStyle='#9a6a42';x.fillRect(0,0,64,64);for(let i=0;i<8;i++){x.fillStyle=`rgb(${140+hash(i,1)*30},${96+hash(i,2)*20},${60+hash(i,3)*14})`;x.fillRect(0,i*8+1,64,6)}});
+  wood.wrapS=wood.wrapT=THREE.RepeatWrapping;wood.repeat.set(2,14);
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(7,.3,40),new THREE.MeshLambertMaterial({map:wood}));deck.position.set(0,top-.15,-40);deck.receiveShadow=true;deck.castShadow=true;this.scene.add(deck);
+  for(let z=-26;z>=-58;z-=6)for(const sx of[-3.2,3.2]){this.scene.add(mesh(new THREE.CylinderGeometry(.22,.22,12,6),P('#4a3a30'),sx,top-6,z));}
+  for(let z=-24;z>=-58;z-=4)for(const sx of[-3.4,3.4]){
+   this.scene.add(mesh(G.pole,P('#3a3050'),sx,top+.5,z,[1.4,1,1.4]));
+   const l=new THREE.Mesh(new THREE.SphereGeometry(.17,6,5),P('#7ff0ff','#2ad4ff'));l.position.set(sx,top+1.05,z);this.scene.add(l);this.lamps.push(l)}
+  for(let k=0;k<5;k++)this.scene.add(mesh(G.box,P('#fff4c8','#ffd23d'),0,top+.03,BUS_Z-9+k*3.4,[.25,.04,1.4]));
  }
 
  // the real map, far away on the flight path: a floating island of green hills and a city with a red tower.
@@ -357,8 +423,8 @@ export class StarterIsland{
  }
  // a random spot on the plateau, away from the sea
  spot(){
-  for(let i=0;i<30;i++){const a=Math.random()*6.2832,r=8+Math.sqrt(Math.random())*36,x=Math.cos(a)*r,z=Math.sin(a)*r;if(islandH(x,z)>1)return{x,z}}
-  return{x:0,z:-8}
+  for(let i=0;i<30;i++){const a=Math.random()*6.2832,r=8+Math.sqrt(Math.random())*36,x=Math.cos(a)*r,z=Math.sin(a)*r;if(islandH(x,z)>1&&!(Math.abs(x)<5&&z<-20)&&Math.hypot(x-LIGHT.x,z-LIGHT.z)>5)return{x,z}}
+  return{x:0,z:8}
  }
  updateCrowd(dt){
   if(!this.crowd.length)return;
@@ -378,6 +444,15 @@ export class StarterIsland{
   this.updateCrowd(dt);
   this.water.position.y=SEA_Y+Math.sin(this.t*.8)*.05;
   this.padRing.material.opacity=.55+.25*Math.sin(this.t*3);
+  this.padRing2.rotation.z+=dt*.5;
+  if(this.beam)this.beam.rotation.y+=dt*.9;
+  if(this.balloon){this.balloon.position.y=16+Math.sin(this.t*.6)*1.6;this.balloon.rotation.y+=dt*.1;this.balloon.position.x=-34+Math.sin(this.t*.2)*4}
+  for(const c of this.crystals||[])c.rotation.y+=dt*.6;
+  if(this.palms)for(let i=0;i<this.palms.length;i++)this.palms[i].rotation.z=Math.sin(this.t*1.2+i)*.03;
+  if(this.pond)this.pond.material.opacity=.72+.08*Math.sin(this.t*1.5);
+  if(this.fall)this.fall.material.opacity=.5+.12*Math.sin(this.t*7);
+  if(this.fireflies){const a=this.fireflies.geometry.attributes.position;for(let i=0;i<this.ffBase.length;i++){const b=this.ffBase[i];a.setXYZ(i,b[0]+Math.sin(this.t*.7+b[3])*1.4,b[1]+Math.sin(this.t*1.3+b[3]*2)*.5,b[2]+Math.cos(this.t*.6+b[3])*1.4)}a.needsUpdate=true;this.fireflies.material.opacity=.6+.3*Math.sin(this.t*3)}
+  for(const w of this.woofers||[]){const k=1+.18*Math.max(0,Math.sin(this.t*6));w.scale.set(k,k,k)}
   for(const c of this.clouds){c.position.x+=dt*2.5;if(c.position.x>700)c.position.x=-700}
   // campfire flicker, lamp glow, bunting and the stage strip
   for(const f of this.flames)f.m.scale.set(1,.85+.35*Math.sin(this.t*11+f.k*2)+.1*Math.sin(this.t*23+f.k),1);
@@ -386,9 +461,23 @@ export class StarterIsland{
   if(this.stageStrip)this.stageStrip.material.emissiveIntensity=.5+.4*Math.sin(this.t*6);
  }
 
+ // the island is drawn through the same HDR post pipeline as the match (bloom, tone mapping, grading, AO, sun shafts, AA),
+ // so the graphics settings and shaders apply here too. If post is off or unsupported it falls back to a plain render.
  render(){
-  const c=this.renderer.domElement;const w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;
+  const r=this.renderer,c=r.domElement;const w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;
   if(this.camera.aspect!==w/h){this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
-  this.renderer.shadowMap.autoUpdate=true;this.renderer.render(this.scene,this.camera);
+  r.shadowMap.autoUpdate=false;if(!((this.sn=(this.sn||0)+1)%8)||this.sn<3)r.shadowMap.needsUpdate=true;   // the island is static: redraw its shadows only now and then (and never leave autoUpdate on for the match)
+  const app=this.input.app;
+  if(app&&app.settings){
+   if(!this.post){this.post=app.post||new Post(r);app.post=this.post;this.pcfg=-99}
+   if(this.pcfg===-99||++this.pcfg>45){this.pcfg=0;this.post.configure(app.settings)}
+   if(this.post.enabled){
+    this.camera.updateMatrixWorld();this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert();
+    const keep=SUN_VEC.clone();SUN_VEC.copy(this.sunDir);
+    this.pgame=this.pgame||{scene:this.scene,sky:null,cosmic:null,vmCam:null,setSpriteDepth(){}};this.pgame.app=app;
+    try{this.post.render(this.pgame,this.camera,null)}finally{SUN_VEC.copy(keep)}
+    this.usedPost=true;return}
+  }
+  this.usedPost=false;r.render(this.scene,this.camera);
  }
 }

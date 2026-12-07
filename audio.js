@@ -98,6 +98,8 @@ export class Audio{
    case'titan':this.tone(48,1.3,.8,'sawtooth',dest,28);this.noise(1.1,500,60,.7,'lowpass',dest);this.tone(90,.9,.4,'square',dest,40,.1);break;
    case'click':this.tone(700,.04,.3,'square',dest);break;
    case'ui':this.tone(500,.06,.3,'triangle',dest,800);break;
+   case'popup':this.tone(660,.09,.32,'triangle',dest);this.tone(990,.16,.3,'triangle',dest,0,.1);this.tone(1320,.2,.2,'sine',dest,0,.2);break;
+   case'quest':[523,659,784,1047].forEach((f,i)=>this.tone(f,.14,.3,'triangle',dest,0,i*.09));this.tone(1568,.35,.2,'sine',dest,0,.4);break;
    case'thunder':this.noise(1.8,400,60,.9,'lowpass',dest);this.tone(70,1.4,.35,'sine',dest,35);break;
    case'storm':this.tone(110,1.2,.5,'sawtooth',dest,90);this.tone(165,1.2,.4,'sawtooth',dest,140);break;
    case'drop':this.tone(440,.3,.5,'triangle',dest);this.tone(660,.3,.5,'triangle',dest,null,.25);this.tone(880,.4,.5,'triangle',dest,null,.5);break;

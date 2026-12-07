@@ -9,7 +9,7 @@ import {Game} from './game.js';
 import {Input} from './input.js';
 import {Audio} from './audio.js';
 import {HUD} from './hud.js';
-import {Net,LocalNet} from './net.js';
+import {Net,LocalNet,netErr} from './net.js';
 import {IMG,artKey} from './shared.js';
 import {StarterIsland} from './starter.js';
 import {charArt,abilityIcon,ICON} from './icons.js';
@@ -19,6 +19,9 @@ import {askPlatform,savedPlatform,storePlatform,TouchUI} from './touch.js';
 const INTER_SECS=10; // seconds everyone waits on the starter island before the bus leaves
 import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS} from './teams.js';
 import {historyMethods} from './history.js';
+import {questMethods} from './quests.js';
+import {accountMethods} from './accounts.js';
+import {profileMethods} from './profile.js';
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -38,7 +41,7 @@ class App{
   this.menuT=0;this.last=performance.now();this.mobile=false;this.touch=null;
   addEventListener('resize',()=>this.resize());document.addEventListener('fullscreenchange',()=>this.resize());
   this.applySettings();this.resize();
-  setTimeout(()=>{this.game.ensureWorld();this.buildScreens();this.initPlatform();this.go('title');this.maybeSeasonSummary();requestAnimationFrame(t=>this.loop(t))},60);
+  this.acctInit();setTimeout(()=>{this.game.ensureWorld();this.buildScreens();this.initPlatform();this.go('title');if(this.pendingJoin){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}this.go('online')}this.maybeSeasonSummary();requestAnimationFrame(t=>this.loop(t))},60);
  }
  // ---------- state
  loadSettings(){let s={};try{s=JSON.parse(localStorage.getItem('brg_settings')||'{}')}catch(e){}
@@ -52,11 +55,18 @@ class App{
    s.gfxV=73}
   // v76: the Ultra tab keeps its own full set of values, used whenever the Ultra quality preset is picked
   {const u=s.ultra&&typeof s.ultra==='object'?s.ultra:(s.quality==='Ultra'?Object.fromEntries(GFX_KEYS.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])):{});s.ultra=Object.assign({},GFX_PRESETS.Ultra,u);if(!s.ultraPreset)s.ultraPreset='Realistic'}
-  this.settings=Object.assign({},DEFAULT_SETTINGS,s)}
+  this.settings=Object.assign({},DEFAULT_SETTINGS,s);
+  // v81: first launch on a weak device: start from a lighter preset instead of High
+  if(!localStorage.getItem('brg_settings')){const t=this.deviceTier();if(t<2){Object.assign(this.settings,GFX_PRESETS[t?'Medium':'Low'],{quality:t?'Medium':'Low',scale:t?90:75,particles:t?'Medium':'Low',dist:t?'Medium':'Near',targetFps:t?60:30});this.autoTiered=true;try{localStorage.setItem('brg_settings',JSON.stringify(this.settings))}catch(e){}}}}
+ // 0 = weak, 1 = middling, 2 = fine. Looks at touch, cores, memory and a software/low-end GPU name.
+ deviceTier(){try{const n=navigator,cores=n.hardwareConcurrency||4,mem=n.deviceMemory||4,touch=(n.maxTouchPoints||0)>1&&/Android|iPhone|iPad|Mobile/i.test(n.userAgent);
+  let gpu='';try{const gl=document.createElement('canvas').getContext('webgl'),e=gl.getExtension('WEBGL_debug_renderer_info');gpu=e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}catch(e){}
+  if(/swiftshader|llvmpipe|software|mali-4|mali-t|adreno \(tm\) [2-4]\d\d|powervr/i.test(gpu)||cores<=2||mem<=2)return 0;
+  if(touch||cores<=4||mem<=4||/intel.*(hd|uhd|iris)|mali|adreno/i.test(gpu))return 1;return 2}catch(e){return 2}}
  presetOf(q){return q==='Ultra'?Object.assign({},GFX_PRESETS.Ultra,this.settings.ultra):GFX_PRESETS[q]}
  saveSettings(){try{localStorage.setItem('brg_settings',JSON.stringify(this.settings))}catch(e){}}
  loadProfile(){let p={};try{p=JSON.parse(localStorage.getItem('brg_profile')||'{}')}catch(e){}this.profile=Object.assign({name:'Player'+Math.floor(Math.random()*900+100),char:'coolguy15',nameColor:'#ffffff',trail:'',emote:0,bots:19,gm:'br',diff:'Normal',mode:'solo',fill:true,tokens:0,ownedChars:['coolguy15','zach'],ownedEmotes:[],equipEmote:''},p);const P=this.profile;P.ownedChars=[...new Set(['coolguy15','zach',...(P.ownedChars||[])])];P.ownedEmotes=P.ownedEmotes||[];if(!P.ownedChars.includes(P.char))P.char='coolguy15';if(P.equipEmote&&!P.ownedEmotes.includes(P.equipEmote))P.equipEmote='';this.s2Migrate()}
- saveProfile(){try{localStorage.setItem('brg_profile',JSON.stringify(this.profile))}catch(e){}}
+ saveProfile(){try{localStorage.setItem('brg_profile',JSON.stringify(this.profile))}catch(e){}this.acctTouch&&this.acctTouch()}
  get cos(){return{nameColor:this.profile.nameColor,trail:this.profile.trail,emote:this.profile.emote,skin:(this.profile.skin||{})[this.profile.char]||'',fx:this.cosFx()}}
  applySettings(){
   const s=this.settings;const q=Q_TABLE[s.quality]||Q_TABLE.High;
@@ -120,7 +130,7 @@ class App{
  // ---------- screens
  buildScreens(){
   $('loading').classList.remove('show');
-  this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildCredits();this.buildUpdateLog();this.initBanner();
+  this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildAccount();this.buildCredits();this.buildUpdateLog();this.initBanner();
   $('btnSpec').onclick=()=>this.hud.closeResults();
   $('btnElimMenu').onclick=()=>this.leaveMatch();$('btnAgain').onclick=()=>this.leaveMatch();$('btnPlayAgain').onclick=$('btnPlayAgainV').onclick=()=>this.playAgain();
   document.addEventListener('pointerdown',()=>{this.audio.init();this.audio.resume()},{once:false});
@@ -129,7 +139,7 @@ class App{
  sfx(n){this.audio.play(n)} buildNav(){
   const n=h(`<div id="nav"><div class="nav-logo">PIXEL<span>ROYALE</span></div><div class="nav-tabs" id="navTabs"></div><div class="nav-right"><div class="tok" id="navTok"><i>&#9670;</i><b>0</b></div><div class="nav-me" id="navMe"><img alt=""><span></span></div><button class="nav-ico" id="navInfo" title="Credits">i</button><button class="nav-ico" id="navQuit" title="Quit game">&#x23FB;</button></div></div>`);
   $('ui').appendChild(n);
-  for(const[k,l]of[['shop','Shop'],['title','Lobby'],['pass','Battle Pass'],['online','Online'],['locker','Locker'],['history','Stats'],['updates','News'],['settings','Settings']]){const b=h(`<button data-go="${k}">${l}</button>`);b.onclick=()=>{this.sfx('ui');this.go(k)};b.onmouseenter=()=>this.sfx('click');$('navTabs').appendChild(b)}
+  for(const[k,l]of[['shop','Shop'],['title','Lobby'],['pass','Battle Pass'],['online','Online'],['locker','Locker'],['history','Stats'],['quests','Quests'],['updates','News'],['account','Profile'],['settings','Settings']]){const b=h(`<button data-go="${k}">${l}</button>`);b.onclick=()=>{this.sfx('ui');this.go(k)};b.onmouseenter=()=>this.sfx('click');$('navTabs').appendChild(b)}
   $('navInfo').onclick=()=>{this.sfx('ui');this.go('credits')};$('navQuit').onclick=()=>{this.sfx('ui');this.exit()};
  }
  updateNav(name){
@@ -293,6 +303,27 @@ buildTitle(){
      <li><b>Rift Shifts</b>: places on the map flip between today and Imperial China. In a Dynasty place guns age (slower reloads) and healing mist mends you.</li>
      <li><b>Dynasty weapons and enemies</b>: Twin Flintlock, Jade Crossbow, Repeater Crossbow, Fire Lance, Firework Launcher, Guandao and Jian. Terracotta Soldiers, Rift Wraiths and the Jade Dragon.</li>
      <li><b>Dynasty Siege</b>: a new mode with fast Rift Shifts and Terracotta waves marching on the safe zone. Pick it in Gamemodes.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 9, 2026 · VERSION 2.15</div><h3>Tropical starter island and better lobbies</h3><ul>
+     <li><b>New starter island</b>: the waiting island is completely replaced by a tropical island: turquoise sea, white sand beaches, lots of palm trees, thatched huts, a tiki-torch plaza, a beach DJ booth, a lighthouse, a lagoon with a waterfall, beach umbrellas, surfboards and a hot-air balloon. The Battle Bus waits at the end of a wooden pier.</li><li><b>Shaders on the island</b>: the starter island now uses your graphics settings (bloom, tone mapping, colour grading, ambient occlusion, sun shafts, anti-aliasing), the same as in a match.</li>
+     <li><b>Runs better on weak devices</b>: first launch now picks a lighter preset on slow phones and computers, there is a one-click Performance mode in Settings &gt; Graphics, and the island no longer redraws shadows every frame (this also sped up matches that followed it).</li><li><b>Connection</b>: ping shows next to the FPS counter in online matches, and you get a warning if the host stops answering.</li><li><b>Quests</b>: three daily quests and one weekly quest in the new Quests tab. They fill up as you finish matches and pay small bonus tokens when completed.</li><li><b>Sounds</b>: invites, friend requests and completed quests now have their own sound.</li><li><b>Profiles</b>: upload your own picture with a crop and zoom editor (or drop an image on the preview), pick a banner colour, add a title under your name, earn badges, and see your win rate.</li><li><b>Invites</b>: a party invite now pops up in the corner with a 30 second countdown and Join / Decline buttons. A red dot with a number shows on the Profile tab and Friends tab while you have friend requests.</li><li><b>Lobbies</b>: guests can press I'm ready and the host sees how many are ready on the Board Bus button. Hosts can remove a player with the x button. More open slots are shown.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 8, 2026 · VERSION 2.14</div><h3>New victory and defeat screens</h3><ul>
+     <li>Remade <b>Victory Royale</b>: spinning golden rays, your character with a #1 badge, a shimmering title, climbing stat numbers and richer confetti.</li>
+     <li>Remade <b>Eliminated</b> screen: huge placement number (gold for a top 10 finish), a card showing who got you and with what, and all three buttons on one row.</li>
+     <li>When someone else wins, the screen shows the winner and your placement. Fixed old title styles that clashed with each other.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 8, 2026 · VERSION 2.13</div><h3>Profiles, friends and better online play</h3><ul>
+     <li>The Account tab is now the <b>Profile</b> tab: your picture, name, description and stats, plus Friends and Account &amp; save. Pick a character or skin as your picture, or upload your own.</li>
+     <li><b>Friends</b> (needs a logged-in account): add friends by username, accept requests, see who is online and what they are doing, view their profile card, and join their party in one click.</li>
+     <li><b>Invites</b>: press <b>Invite friends</b> in the party lobby and they get a pop-up with a Join button. Invite links now join automatically when opened.</li>
+     <li><b>Connecting is more reliable</b>: more servers to find a route, a relay for strict networks, automatic retries, plain-language error messages, a Cancel button, a live ping in the lobby, and dropped connections are noticed sooner.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 7, 2026 · VERSION 2.12</div><h3>Accounts and save transfer</h3><ul>
+     <li>New <b>Account</b> tab: create an account or log in to keep your tokens, characters, skins and emotes on any computer. Progress uploads a few seconds after every change and downloads when you log in.</li>
+     <li>If two computers have different progress, the game asks which save to keep instead of overwriting one silently.</li>
+     <li>No server? <b>Download save file</b> / <b>Load save file</b> and <b>Copy save code</b> move your progress by hand.</li>
+     <li>Accounts need the included <code>server/server.mjs</code> running somewhere (see server/README.md). Graphics settings and key bindings stay on each computer.</li>
     </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 6, 2026 · VERSION 2.11</div><h3>New character: Jameson Lee Cooper</h3><ul>
      <li><b>Jameson Lee Cooper</b> (Summoner / Support, 110 HP, 1500 Swag Tokens) fights with his <b>kids</b>: Scout, Gazer (laser eyes), Brawler, Skitter and the Little Medic who heals the family.</li>
@@ -539,6 +570,7 @@ buildTitle(){
    slider('Vignette','vig',0,100,5,'Darkens the screen corners',v=>v?v+'%':'Off');
    slider('Chromatic aberration','ca',0,100,5,'Slight colour fringing at the edges',v=>v?v+'%':'Off');
    slider('Film grain','grain',0,100,5,'',v=>v?v+'%':'Off');
+   {const pm=h(`<div class="set"><label>Performance mode<span class="d">One click for slow devices: Low preset, 75% render scale, fewer particles, near view distance, 30 FPS target</span></label><button class="btn sm">Apply</button></div>`);pm.querySelector('button').onclick=()=>{Object.assign(S,GFX_PRESETS.Low,{quality:'Low',adaptive:true,targetFps:30,scale:75,particles:'Low',dist:'Near',pix:'Medium'});this.saveSettings();this.applySettings();this.renderSettings();this.toast('Performance mode on')};body.appendChild(pm)}
    {const rg=h(`<div class="set"><label>Reset graphics<span class="d">Puts every graphics setting back to the High preset</span></label><button class="btn sm red">Reset</button></div>`);rg.querySelector('button').onclick=()=>{Object.assign(S,GFX_PRESETS.High,{quality:'High',adaptive:true,targetFps:60,scale:100,vib:132,bright:108});this.saveSettings();this.applySettings();this.renderSettings()};body.appendChild(rg)}
    hd('Display');
    const fs=h(`<div class="set"><label>Fullscreen<span class="d">Toggle fullscreen mode</span></label><button class="btn sm sec">${document.fullscreenElement?'Exit Fullscreen':'Go Fullscreen'}</button></div>`);fs.querySelector('button').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>this.toast('Fullscreen blocked by browser'));setTimeout(()=>this.renderSettings(),300)};body.appendChild(fs);
@@ -703,11 +735,14 @@ buildTitle(){
   $('onCode').onkeydown=e=>{if(e.key==='Enter')this.joinLobby($('onCode').value)};
   const m=location.hash.match(/join=([A-Za-z0-9]{5})/);if(m){this.pendingJoin=m[1].toUpperCase()}
  }
- enter_online(){$('onName').value=this.profile.name;$('onErr').textContent='';if(this.pendingJoin){$('onCode').value=this.pendingJoin;this.pendingJoin=null}}
+ // v79: while a connection is being made show what is happening, and let the player cancel
+ onBusy(on,txt){const e=$('onErr');if(!e)return;e.style.color=on?'#ffd84a':'';if(!on){e.textContent='';this.busy=false;return}this.busy=true;e.innerHTML='';const s=document.createElement('span');s.textContent=txt+' ';e.appendChild(s);
+  const b=document.createElement('button');b.className='btn sm sec';b.textContent='Cancel';b.style.marginLeft='10px';b.onclick=()=>{const n=this.net;this.net=null;try{n&&n.close()}catch(x){}this.onBusy(false);e.textContent='Cancelled.'};e.appendChild(b)}
+ enter_online(){$('onName').value=this.profile.name;$('onErr').textContent='';if(this.pendingJoin){const c=this.pendingJoin;this.pendingJoin=null;$('onCode').value=c;setTimeout(()=>{if(this.screen==='online'&&!this.busy&&!this.lobbyActive)this.joinLobby(c)},400)}}   // invite link or friend invite: join straight away
  saveOnName(){const v=$('onName').value.trim();if(v){this.profile.name=v;this.saveProfile()}}
  hostLobby(){
-  this.saveOnName();$('onErr').textContent='Creating lobby…';const net=new Net();this.net=net;
-  net.host((err,code)=>{if(err){$('onErr').textContent='Could not create lobby ('+err+'). Check your internet connection.';return}
+  this.saveOnName();this.onBusy(true,'Creating lobby…');const net=new Net();this.net=net;net.onStatus=t=>this.onBusy(true,t);
+  net.host((err,code)=>{this.onBusy(false);if(err){$('onErr').textContent=netErr(err);this.net=null;return}
    this.lobby={host:true,code,players:[{pid:'host',name:this.profile.name,char:this.profile.char,cos:this.cos}],bots:0,diff:'Normal',mode:this.profile.mode,gm:this.profile.gm||'br',fill:this.profile.fill};this.lobbyActive=true;this.go('lobby')});
   net.onMsg=(pid,m)=>this.lobbyMsgHost(pid,m);this.lobbyOnMsg=net.onMsg;
   net.onLeave=pid=>{if(!this.lobby)return;this.lobby.players=this.lobby.players.filter(p=>p.pid!==pid);if(this.playing)this.game.peerLeft(pid);else this.lobbyUpdate()};
@@ -716,16 +751,18 @@ buildTitle(){
   if(this.playing){this.game.onNetMessage(pid,m);return}
   const L=this.lobby;if(!L)return;
   if(m.t==='hello'){if(L.players.length>=8){this.net.send(pid,{t:'full'});return}L.players.push({pid,name:(m.name||'Player').slice(0,14),char:m.char||'coolguy15',cos:m.cos||{}});this.lobbyUpdate();this.sfx('ui')}
+  else if(m.t==='ready'){const p=L.players.find(x=>x.pid===pid);if(p){p.ready=!!m.v;this.lobbyUpdate()}}
   else if(m.t==='setchar'){const p=L.players.find(x=>x.pid===pid);if(p){p.char=m.char;if(m.cos)p.cos=m.cos;this.lobbyUpdate()}}
  }
  joinLobby(code){
   this.saveOnName();code=(code||'').trim().toUpperCase();if(code.length<4){$('onErr').textContent='Enter the 5-letter room code';return}
-  $('onErr').textContent='Connecting…';const net=new Net();this.net=net;
-  net.join(code,err=>{if(err){$('onErr').textContent=err==='peer-unavailable'?'Room not found – check the code.':err==='timeout'?'Connection timed out.':'Could not connect ('+err+').';this.net=null;return}
+  this.onBusy(true,'Connecting…');const net=new Net();this.net=net;net.onStatus=t=>this.onBusy(true,t);
+  net.join(code,err=>{this.onBusy(false);if(err){if(this.net===net)$('onErr').textContent=netErr(err);this.net=null;return}
    this.lobby={host:false,code,players:[],bots:0,diff:'Normal',mode:'solo',gm:'br',fill:true};this.lobbyActive=true;net.toHost({t:'hello',name:this.profile.name,char:this.profile.char,cos:this.cos});this.go('lobby')});
   net.onMsg=(f,m)=>{
    if(this.playing){this.game.onNetMessage(f,m);return}
    if(m.t==='lobby'){this.lobby.players=m.players;this.lobby.bots=m.bots;this.lobby.diff=m.diff;this.lobby.mode=m.mode||'solo';this.lobby.gm=m.gm||'br';this.lobby.fill=!!m.fill;this.lobby.myPid=m.you;this.lobbyUpdate()}
+   else if(m.t==='kicked'){this.toast('The host removed you from the lobby');this.leaveLobby(true)}
    else if(m.t==='inter'){this.guestInter(m)}else if(m.t==='start'){this.startOnlineClient(m)}
    else if(m.t==='full'){this.toast('Lobby is full');this.leaveLobby()}
    else if(m.t==='toLobby'){this.leaveMatch()}};
@@ -736,7 +773,7 @@ buildLobby(){
   const p=$('lobby');
   p.innerHTML=`<div class="pl-top">
    <div class="pl-tt"><span class="lb-chip">Online Party</span><h2>Party Lobby</h2><div class="sub" id="lbModeTxt">Walk the island while your squad gathers</div></div>
-   <div class="pl-code"><div><div class="sub">Room code</div><div class="code" id="lbCode">-----</div></div><div class="col"><button class="btn sm sec" id="lbCopy">Copy code</button><button class="btn sm sec" id="lbInvite">Invite link</button></div></div>
+   <div class="pl-code"><div><div class="sub">Room code</div><div class="code" id="lbCode">-----</div><div class="sub" id="lbPing"></div></div><div class="col"><button class="btn sm sec" id="lbCopy">Copy code</button><button class="btn sm sec" id="lbInvite">Invite link</button><button class="btn sm sec" id="lbFriends">Invite friends</button></div></div>
    <button class="btn red sm" id="lbLeave">Leave</button>
   </div>
   <div class="pl-main">
@@ -750,19 +787,22 @@ buildLobby(){
      <div class="pl-h"><span class="k">Match settings</span></div>
      <div class="sl-f"><div class="sl-lab"><span>Bots</span><b id="lbBotN">0</b></div><input type="range" id="lbBots" min="0" max="75" value="0"></div>
      <div class="sl-f"><div class="sl-lab"><span>Bot difficulty</span></div><div class="sl-chips" id="lbDiff"></div></div>
-     <button class="btn play" id="lbStart">Board Bus</button>
+     <div class="sub" id="lbRdyTxt" style="margin:6px 0;text-align:center"></div><button class="btn play" id="lbStart">Board Bus</button>
     </div>
-    <div id="lbWait" class="pl-wait">Waiting for the host to start…</div>
+    <div id="lbWait" class="pl-wait"><button class="btn play" id="lbReady">I'm ready</button><div style="margin-top:10px">Waiting for the host to start…</div></div>
    </aside>
   </div>
   <div class="pl-foot"><span class="lb-keys"><span>WASD walk</span><span>&larr; &rarr; turn</span><span>G dance</span></span></div>`;
   $('lbLeave').onclick=()=>this.leaveLobby();
+  setInterval(()=>{const e=$('lbPing'),n=this.net;if(e)e.textContent=!n||!this.lobby?'':n.isHost?(n.conns.size+' connected'):(n.rtt?'Ping '+n.rtt+' ms':'')},2000);
   $('lbCopy').onclick=()=>{this.copy(this.lobby.code);this.toast('Room code copied!')};
+  $('lbFriends').onclick=()=>this.inviteFriends();
   $('lbInvite').onclick=()=>{const u=location.href.split('#')[0]+'#join='+this.lobby.code;this.copy(u);this.toast('Invite link copied!')};
   $('lbBots').oninput=e=>{this.lobby.bots=+e.target.value;$('lbBotN').textContent=e.target.value;this.lobbyUpdate(true)};
   const dd=$('lbDiff');for(const d of ['Easy','Normal','Hard']){const c=h(`<span class="chip">${d}</span>`);c.onclick=()=>{this.lobby.diff=d;this.lobbyUpdate()};dd.appendChild(c)}
   $('lbGm').onclick=()=>this.openGamemodes('party');
   $('lbStart').onclick=()=>this.hostStart();
+  $('lbReady').onclick=()=>{const L=this.lobby,me=L&&L.players.find(p=>p.pid===(this.net&&this.net.myPeer||L.myPid));if(!me||!this.net)return;me.ready=!me.ready;this.net.toHost({t:'ready',v:me.ready});this.lobbyUpdate(true)};
  }
  copy(t){try{navigator.clipboard.writeText(t)}catch(e){const i=document.createElement('input');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}}
  enter_lobby(){this.lobbyUpdate(false,true)}
@@ -774,10 +814,14 @@ lobbyUpdate(noBroadcast,full){
   $('lbCount').textContent=L.players.length+' / 8';
   const n=L.players.length+(L.bots?1:0);
   let html=L.players.map(p=>{const host=p.pid==='host',col=(p.cos&&p.cos.nameColor)||'#fff';
-   return `<div class="pl-slot${host?' host':''}"><img src="${IMG[p.char]?IMG[artKey(p.char,p.cos)].front:''}" alt=""><div class="pl-who"><div class="pn${p.cos&&p.cos.fx&&FX_SLOT[p.cos.fx.fr]==='fr'?' '+npClass(p.cos.fx.fr):''}" style="color:${esc(col)}">${esc(p.name)}</div><div class="ps">${host?'Party leader':'Party member'}</div></div>${host?'<span class="badge">HOST</span>':''}</div>`}).join('');
+   return `<div class="pl-slot${host?' host':''}"><img src="${IMG[p.char]?IMG[artKey(p.char,p.cos)].front:''}" alt=""><div class="pl-who"><div class="pn${p.cos&&p.cos.fx&&FX_SLOT[p.cos.fx.fr]==='fr'?' '+npClass(p.cos.fx.fr):''}" style="color:${esc(col)}">${esc(p.name)}</div><div class="ps">${host?'Party leader':'Party member'}</div></div>${host?'<span class="badge">HOST</span>':`<span class="pl-rdy${p.ready?' on':''}">${p.ready?'READY':'...'}</span>`}${L.host&&!host?`<button class="pl-kick" data-pid="${esc(p.pid)}" title="Remove from lobby">&times;</button>`:''}</div>`}).join('');
   if(L.bots)html+=`<div class="pl-slot"><span class="bi">&#129302;</span><div class="pl-who"><div class="pn">${L.bots} bot${L.bots>1?'s':''}</div><div class="ps">${esc(L.diff)} bots</div></div></div>`;
-  for(let i=n;i<4;i++)html+=`<div class="pl-slot empty"><span class="bi">+</span><div class="pl-who"><div class="pn">Open slot</div><div class="ps">Invite a friend</div></div></div>`;
+  for(let i=n;i<Math.max(4,Math.min(8,n+1));i++)html+=`<div class="pl-slot empty"><span class="bi">+</span><div class="pl-who"><div class="pn">Open slot</div><div class="ps">Invite a friend</div></div></div>`;
   $('lbPlayers').innerHTML=html;
+  for(const b of $('lbPlayers').querySelectorAll('.pl-kick'))b.onclick=()=>{const pid=b.dataset.pid;this.net.send(pid,{t:'kicked'});setTimeout(()=>{const c=this.net.conns.get(pid);try{c&&c.close()}catch(e){}},200);L.players=L.players.filter(p=>p.pid!==pid);this.lobbyUpdate()};
+  const guests=L.players.filter(p=>p.pid!=='host'),rd=guests.filter(p=>p.ready).length;
+  if(L.host){$('lbRdyTxt').textContent=guests.length?`${rd} of ${guests.length} players ready`:'Waiting for friends to join'}
+  else{const me=L.players.find(p=>p.pid===(this.net&&this.net.myPeer||L.myPid));const rb=$('lbReady');rb.textContent=me&&me.ready?'Ready! (tap to undo)':'I\'m ready';rb.classList.toggle('on',!!(me&&me.ready))}
   const box=$('lbChars');box.innerHTML='';box.appendChild(this.charPicker(()=>this.profile.char,id=>{this.profile.char=id;this.saveProfile();if(L.host){const me=L.players.find(x=>x.pid==='host');if(me){me.char=id;me.cos=this.cos}this.lobbyUpdate()}else this.net.toHost({t:'setchar',char:id,cos:this.cos})},true));
   if(L.host)this.net.broadcast({t:'lobby',players:L.players,bots:L.bots,diff:L.diff,mode:L.mode,gm:L.gm,fill:L.fill});
  }
@@ -835,11 +879,11 @@ lobbyUpdate(noBroadcast,full){
     g.render(dt);
     this.hud.update(g,dt);
     this.syncFilter(g.usedPost);
-   }else if(this.screen==='lobby'||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render();this.syncFilter(false)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
+   }else if(this.screen==='lobby'||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render();this.syncFilter(this.starter.usedPost)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
   }catch(e){console.error(e);window.__err=(window.__err||'')+e.stack+'\n'}
   this.input.endFrame();
  }
 }
-Object.assign(App.prototype,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods);
+Object.assign(App.prototype,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,accountMethods,profileMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
 const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={WEAPONS};window.app=app}

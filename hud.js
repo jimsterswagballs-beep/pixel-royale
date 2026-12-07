@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,AMMO,CHARS,FOOD_ICON,KILL_NAMES,keyLabel,clamp,lerp} from './data.js';
 import {abilityIcon} from './icons.js';
 import * as W from './world.js';
-import {wstat,IMG} from './shared.js';
+import {wstat,IMG,artKey} from './shared.js';
 import {MATS,MAT_KEYS} from './materials.js';
 import {REVIVE_T,REVIVE_RANGE,KNOCK_HP,CARD_T,VAN_T,VAN_READY,VAN_ACTIVE} from './knock.js';
 
@@ -113,28 +113,34 @@ export class HUD{
  markSupply(){}
 
  fmtTime(sec){sec=Math.max(0,Math.floor(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
- statTiles(rows){return rows.map(([k,v])=>`<div class="es-st"><small>${k}</small><b>${v}</b></div>`).join('')}
- showElim(place,by,kills,g,how){this.pendingElim={place,by,kills,g,how:how||'',at:performance.now()}}
+ statTiles(rows){return rows.map(([k,v],i)=>`<div class="rs-st" style="animation-delay:${.35+i*.12}s"><small>${k}</small><b${typeof v==='number'?` data-n="${v}"`:''}>${typeof v==='number'?0:v}</b></div>`).join('')}
+ // numbers on the result cards climb up to their value
+ countUp(root){const bs=root.querySelectorAll('b[data-n]');const t0=performance.now()+350;const tick=now=>{let more=false;for(const b of bs){const n=+b.dataset.n,k=Math.min(1,Math.max(0,(now-t0)/900));b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)more=true}if(more)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+ resSprite(img,ent,fallback){const k=ent?artKey(ent.char,ent.cos):fallback;img.style.display=k&&IMG[k]?'block':'none';if(k&&IMG[k])img.src=IMG[k].front}
+ showElim(place,by,kills,g,how,killer){this.pendingElim={place,by,kills,g,how:how||'',killer:killer||null,at:performance.now()}}
  // the elimination card (Play Again, Spectate, Lobby)
  elimCard(p){const g=p.g;if(g.over)return;const e=$('elim');e.style.display='flex';const r=this.app.lastReward||{total:0,why:''};
-   const top10=p.place>0&&p.place<=10;e.classList.toggle('top',top10);
-   $('elimKick').textContent=g.zProxy?'The curse took you':top10?'Top '+(p.place<=3?3:p.place<=5?5:10):'Eliminated';
+   const top10=p.place>0&&p.place<=10;e.classList.toggle('top',top10);e.classList.remove('play');void e.offsetWidth;e.classList.add('play');
+   $('elimKick').textContent=g.zProxy?'The curse took you':top10?'Top '+(p.place<=3?3:p.place<=5?5:10)+' finish':'Eliminated';
    $('elimPlace').textContent='#'+p.place;$('elimOf').textContent='of '+g.list.length+' players';
-   $('elimBy').textContent=p.by?'Eliminated by '+p.by:'Eliminated';$('elimHow').textContent=p.by&&p.how?'with '+p.how:'';
+   const box=$('elimKillerBox');box.style.display=p.by?'flex':'none';
+   $('elimBy').textContent=p.by?'Eliminated by '+p.by:'';$('elimHow').textContent=p.by&&p.how?'with '+p.how:'';
+   this.resSprite($('elimImg'),p.killer&&p.killer.char?p.killer:null,null);
    $('btnSpec').textContent=g.aliveCount()>0?'Keep spectating':'Close';
-   $('elimStats').innerHTML=this.statTiles([['Eliminations',p.kills],['Survived',this.fmtTime(g.deathT||g.t)],['Players left',g.aliveCount()]]);
+   $('elimStats').innerHTML=this.statTiles([['Eliminations',p.kills],['Survived',this.fmtTime(g.deathT||g.t)],['Players left',g.aliveCount()]]);this.countUp($('elimStats'));
    $('elimTok').textContent=this.rewardText(r);this.app.showCursor(true)}
  rewardText(r){const a=r.total?`+${r.total} Swag Tokens · ${r.why}`:'',b=r.xp?`+${r.xp} Battle Pass XP`:'';return [a,b].filter(Boolean).join('   |   ')}
  showVictory(g){}
 
- onEnd(g,ev){this.finished=true;$('elim').style.display='none';const won=g.me.team===ev.tm;const v=$('victory');v.classList.toggle('lose',!won);v.style.display='flex';
-  const r=this.app.lastReward||{total:0,why:''};
-  if(won){$('vicTitle').textContent='Victory Royale';$('vicSub').textContent=g.teamMode?'#1 · Your team is last standing':'#1 · Last one standing'}
-  else{const w=g.ents.get(ev.win);$('vicTitle').textContent=(w?w.name:'Nobody')+' wins';$('vicSub').textContent='You placed #'+g.me.place}
-  $('vicStats').innerHTML=this.statTiles([['Eliminations',g.me.kills],['Survived',this.fmtTime(g.me.alive?g.t:(g.deathT||g.t))],['Placed','#'+(won?1:(g.me.place||'-'))]]);
+ onEnd(g,ev){this.finished=true;$('elim').style.display='none';const won=g.me.team===ev.tm;const v=$('victory');v.classList.toggle('lose',!won);v.style.display='flex';v.classList.remove('play');void v.offsetWidth;v.classList.add('play');
+  const r=this.app.lastReward||{total:0,why:''};const place=won?1:(g.me.place||0);
+  if(won){$('vicTitle').textContent='Victory Royale';$('vicSub').textContent=g.teamMode?'Your team is the last one standing':'You are the last one standing';this.resSprite($('vicImg'),g.me,null)}
+  else{const w=g.ents.get(ev.win);$('vicTitle').textContent=(w?w.name:'Nobody')+' wins';$('vicSub').textContent=place>0?'You placed #'+place+' of '+g.list.length:'Better luck next match';this.resSprite($('vicImg'),w&&w.char?w:null,null)}
+  $('vicBadge').textContent='#'+(place||'-');
+  $('vicStats').innerHTML=this.statTiles([['Eliminations',g.me.kills||0],['Survived',this.fmtTime(g.me.alive?g.t:(g.deathT||g.t))],['Placed','#'+(place||'-')]]);this.countUp($('vicStats'));
   $('vicTok').textContent=this.rewardText(r);
-  if(won)this.confetti();setTimeout(()=>this.app.showCursor(true),800)}
- confetti(){const c=$('confetti');c.innerHTML='';for(let i=0;i<90;i++){const p=el('i');p.style.left=Math.random()*100+'%';p.style.background=`hsl(${Math.random()*360},90%,60%)`;p.style.animationDelay=Math.random()*2+'s';p.style.animationDuration=2.5+Math.random()*2.5+'s';c.appendChild(p)}}
+  if(won)this.confetti();else $('confetti').innerHTML='';setTimeout(()=>this.app.showCursor(true),800)}
+ confetti(){const c=$('confetti');c.innerHTML='';const cols=['#ffd21f','#ff5a7a','#3fe0c0','#7ab8ff','#c46bff','#ffffff'];for(let i=0;i<110;i++){const p=el('i');const w=6+Math.random()*8;p.style.left=Math.random()*100+'%';p.style.width=w+'px';p.style.height=(Math.random()<.4?w:w*1.7)+'px';p.style.borderRadius=Math.random()<.3?'50%':'2px';p.style.background=cols[i%cols.length];p.style.animationDelay=Math.random()*2.5+'s';p.style.animationDuration=2.8+Math.random()*2.6+'s';c.appendChild(p)}}
  update(g,dt){
   const me=g.me,tgt=(g.zProxy&&!g.zSpec)?g.me:g.viewEnt(),I=this.app.input,B=I.binds;
   // bars
@@ -195,7 +201,8 @@ export class HUD{
   // damage numbers
   const cam=g.camera;for(const d of this.dmgNums){d.t+=dt;const v=d.p.clone().project(cam);if(v.z>1){d.n.style.display='none';continue}d.n.style.display='block';const S=this.scale;d.n.style.left=((v.x*.5+.5)*innerWidth+d.dx*d.t)/S+'px';d.n.style.top=((-v.y*.5+.5)*innerHeight-d.t*60)/S+'px';d.n.style.opacity=Math.max(0,1-d.t/.9)}
   // fps
-  if(g.settings.fps){this.fpsAcc=(this.fpsAcc||0)+dt;this.fpsN=(this.fpsN||0)+1;if(this.fpsAcc>.5){{const a=g.app||{};this.q('#fps').textContent=Math.round(this.fpsN/this.fpsAcc)+' FPS'+((a.dynK||1)<1?' · '+Math.round((a.dynK||1)*100)+'% res':'');}this.fpsAcc=0;this.fpsN=0}}
+  if(g.role==='client'&&g.net&&g.net.lastPong){const lag=Date.now()-g.net.lastPong;if(lag>7000&&Date.now()-(this.lagToast||0)>8000){this.lagToast=Date.now();if(g.app&&g.app.toast)g.app.toast('Connection unstable... waiting for the host')}}
+  if(g.settings.fps){this.fpsAcc=(this.fpsAcc||0)+dt;this.fpsN=(this.fpsN||0)+1;if(this.fpsAcc>.5){{const a=g.app||{};this.q('#fps').textContent=Math.round(this.fpsN/this.fpsAcc)+' FPS'+((a.dynK||1)<1?' · '+Math.round((a.dynK||1)*100)+'% res':'')+(g.role==='client'&&g.net&&g.net.rtt?' · '+g.net.rtt+' ms':'');}this.fpsAcc=0;this.fpsN=0}}
   // the minimap redraws about 11 times a second: it is a small picture, and redrawing it every frame is wasted work
   if(!this.mmT||performance.now()-this.mmT>90){this.mmT=performance.now();this.drawMinimap(g,tgt)}if($('bigmap').style.display==='flex')this.drawMinimap(g,tgt,$('bm'));this.drawWorldMarks(g,me);this.drawStructBar(g,dt);
   // scoreboard
