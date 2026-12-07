@@ -741,7 +741,7 @@ buildTitle(){
  enter_online(){$('onName').value=this.profile.name;$('onErr').textContent='';if(this.pendingJoin){const c=this.pendingJoin;this.pendingJoin=null;$('onCode').value=c;setTimeout(()=>{if(this.screen==='online'&&!this.busy&&!this.lobbyActive)this.joinLobby(c)},400)}}   // invite link or friend invite: join straight away
  saveOnName(){const v=$('onName').value.trim();if(v){this.profile.name=v;this.saveProfile()}}
  hostLobby(){
-  this.saveOnName();this.onBusy(true,'Creating lobby…');const net=new Net();this.net=net;net.onStatus=t=>this.onBusy(true,t);
+  this.saveOnName();this.onBusy(true,'Creating lobby…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
   net.host((err,code)=>{this.onBusy(false);if(err){$('onErr').textContent=netErr(err);this.net=null;return}
    this.lobby={host:true,code,players:[{pid:'host',name:this.profile.name,char:this.profile.char,cos:this.cos}],bots:0,diff:'Normal',mode:this.profile.mode,gm:this.profile.gm||'br',fill:this.profile.fill};this.lobbyActive=true;this.go('lobby')});
   net.onMsg=(pid,m)=>this.lobbyMsgHost(pid,m);this.lobbyOnMsg=net.onMsg;
@@ -756,7 +756,7 @@ buildTitle(){
  }
  joinLobby(code){
   this.saveOnName();code=(code||'').trim().toUpperCase();if(code.length<4){$('onErr').textContent='Enter the 5-letter room code';return}
-  this.onBusy(true,'Connecting…');const net=new Net();this.net=net;net.onStatus=t=>this.onBusy(true,t);
+  this.onBusy(true,'Connecting…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
   net.join(code,err=>{this.onBusy(false);if(err){if(this.net===net)$('onErr').textContent=netErr(err);this.net=null;return}
    this.lobby={host:false,code,players:[],bots:0,diff:'Normal',mode:'solo',gm:'br',fill:true};this.lobbyActive=true;net.toHost({t:'hello',name:this.profile.name,char:this.profile.char,cos:this.cos});this.go('lobby')});
   net.onMsg=(f,m)=>{
