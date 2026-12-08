@@ -24,15 +24,15 @@ export const lockerMethods={
  buyCos(id){
   const P=this.profile,d=SHOP_ITEMS[id];if(!d||this.cosOwned(id))return;
   if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
-  P.tokens-=d.price;(P.ownedCos=P.ownedCos||[]).push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker.');this.enter_shop();this.updateNav(this.screen)},
+  P.tokens-=d.price;this.achSpend(d.price);(P.ownedCos=P.ownedCos||[]).push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker.');this.enter_shop();this.updateNav(this.screen)},
  buySkin(id){
   const P=this.profile,d=SKINS[id];if(!d||!d.price||P.ownedSkins.includes(id))return;
   if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
-  P.tokens-=d.price;P.ownedSkins.push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker, under Outfit.');this.enter_shop();this.updateNav(this.screen)},
+  P.tokens-=d.price;this.achSpend(d.price);P.ownedSkins.push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker, under Outfit.');this.enter_shop();this.updateNav(this.screen)},
  buyTrail(id){
   const P=this.profile,d=TRAILS[id];if(!d||!d.price||P.ownedTrails.includes(id))return;
   if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
-  P.tokens-=d.price;P.ownedTrails.push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker.');this.enter_shop();this.updateNav(this.screen)},
+  P.tokens-=d.price;this.achSpend(d.price);P.ownedTrails.push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker.');this.enter_shop();this.updateNav(this.screen)},
  // show previews inside `root` with the player's own character
  pvMount(root,size){const P=this.profile;setPreviewChar(IMG[artKey(P.char,this.cos)].front,P.name,P.nameColor);mountPreviews(root,size)},
  // a locked item sends you to the shop (or says which level unlocks it)

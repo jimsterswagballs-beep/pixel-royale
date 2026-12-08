@@ -18,14 +18,14 @@ export const shopMethods={
   if(kind==='char')return !CHAR_PRICES[id]||P.ownedChars.includes(id);
   return P.ownedEmotes.includes(id)},
  addTokens(n,why){
-  const P=this.profile;P.tokens=(P.tokens||0)+n;this.lastReward={total:n,why:why||''};this.saveProfile();this.updateNav(this.screen);
+  const P=this.profile;P.tokens=(P.tokens||0)+n;if(n>0)this.achAdd('tokensEarned',n);this.lastReward={total:n,why:why||''};this.saveProfile();this.updateNav(this.screen);
   setTimeout(()=>this.toast('+'+n+' Swag Tokens'+(why?' · '+why:'')),1400)},
  buy(kind,id){
   if(kind==='cos')return this.buyCos(id);if(kind==='trail')return this.buyTrail(id);if(kind==='skin')return this.buySkin(id);
   const price=kind==='char'?CHAR_PRICES[id]:(EMOTE_BY[id]||{}).price;const P=this.profile;
   if(!price||this.owns(kind,id))return;
   if((P.tokens||0)<price){this.toast('Not enough Swag Tokens ('+(price-(P.tokens||0))+' short)');this.sfx('empty');return}
-  P.tokens-=price;(kind==='char'?P.ownedChars:P.ownedEmotes).push(id);
+  P.tokens-=price;this.achSpend(price);(kind==='char'?P.ownedChars:P.ownedEmotes).push(id);
   this.saveProfile();this.sfx('ui');this.toast('Unlocked!');this.enter_shop();this.updateNav(this.screen)},
  buildShop(){
   const p=$('shop');

@@ -30,7 +30,7 @@ export const questMethods={
   const Q=this.questRoll(),add={matches:1,kills:m.kills||0,secs:m.secs||0,dmg:m.dmg||0,top10:m.won||(m.place>0&&m.place<=10)?1:0,wins:m.won?1:0};
   const hit=[];
   for(const s of[...Q.d,Q.w]){if(s.done)continue;const q=find(s.id);if(!q)continue;s.p+=add[q.t]||0;if(s.p>=q.n){s.done=true;hit.push(q)}}
-  if(hit.length){const tot=hit.reduce((a,q)=>a+q.r,0);this.addTokens(tot,'Quest complete: '+hit.map(q=>q.txt).join(', ')+' +'+tot);this.sfx('quest')}
+  if(hit.length){this.achAdd('quests',hit.length);const tot=hit.reduce((a,q)=>a+q.r,0);this.addTokens(tot,'Quest complete: '+hit.map(q=>q.txt).join(', ')+' +'+tot);this.sfx('quest')}
   this.saveProfile()},
  enter_quests(){this.renderQuests()},
  renderQuests(){

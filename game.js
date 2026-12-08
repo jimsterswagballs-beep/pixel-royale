@@ -254,6 +254,7 @@ export class Game{
   this.handleEvent(ev);this.outEvents.push(ev)}
  handleEvent(ev){
   const me=this.me;const fx=this.fx,au=this.audio;
+  try{this.app.achEv(ev,this)}catch(e){}   // v83: achievements
   switch(ev.k){
    case'duel':this.duelBegin(ev);break;
    case'sh':{if(this.role==='client'&&ev.i===this.myId)break;const o=new THREE.Vector3(...ev.o);const sh=this.ents.get(ev.i);if(sh){sh.shootT=.12}
@@ -392,6 +393,7 @@ export class Game{
   const me=this.me;
   this.updateBus(dt);this.updateDropPreview(dt);if(this.decor)this.decor.update(this.t);if(this.scenery)this.scenery.update(dt,this.t);if(this.fungus)this.fungus.update(dt,this.t,this.camera.position,this.fx);
   if(me.alive)this.updateLocal(dt);else this.updateSpectate(dt);
+  try{this.app.achTick(this,dt)}catch(e){}
   if(this.role!=='client'){
    this.updateCars(dt);this.updateChaos(dt);this.updateTwisters(dt);this.updateZombies(dt);this.updateCreepHost(dt);this.updateMines(dt);this.updateBots(dt);this.updateProjs(dt);this.updateInfection(dt);this.updateDynWeapons(dt);this.updateSporeTraps(dt);this.updateHero(dt);this.updateTraps(dt);this.updateStorm(dt);this.updateSupplies(dt);this.updateEntTimers(dt);this.tickKnock(dt);this.updateEmotes();this.checkWin()}
   else{this.updateClientSim(dt);this.updateSporeTraps(dt)}

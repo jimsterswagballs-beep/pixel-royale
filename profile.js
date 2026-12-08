@@ -44,17 +44,17 @@ export const profileMethods={
  profCard(){const P=this.profile,S=this.historyStats?this.historyStats():{};
   return{name:P.name,desc:P.desc||'',title:P.title||'',banner:P.banner||'',avatar:P.avatar&&P.avatar.k==='img'?P.avatar:{k:'char',v:P.avatar&&P.avatar.k==='char'?P.avatar.v:artKey(P.char,this.cos)},char:P.char,
    stats:{matches:S.n||0,wins:S.wins||0,top10:S.top10||0,kills:S.kills||0,best:S.best||0,dmg:S.dmg||0,secs:S.secs||0,chars:(P.ownedChars||[]).length,items:(P.ownedEmotes||[]).length+(P.ownedChars||[]).length}}},
- async profPushCard(force){const a=this.acct;if(!a||!a.token)return;const c=this.profCard(),j=JSON.stringify(c);if(!force&&j===a.cardJson)return;
+ async profPushCard(force){const a=this.acct;if(!a||!a.token||this.acctLocal())return;const c=this.profCard(),j=JSON.stringify(c);if(!force&&j===a.cardJson)return;
   try{await this.acctApi('PUT','/api/profile',{card:c});a.cardJson=j;this.acctSave()}catch(e){}},
  // ---------------- friends polling
- friendsStart(){this.friendsStop();if(!this.acct||!this.acct.token)return;this.friendsPoll();this.frTimer=setInterval(()=>this.friendsPoll(),5000);
+ friendsStart(){this.friendsStop();if(!this.acct||!this.acct.token||this.acctLocal())return;this.friendsPoll();this.frTimer=setInterval(()=>this.friendsPoll(),5000);
   this.presTimer=setInterval(()=>this.presenceSend(),20000);this.presenceSend()},
  friendsStop(){clearInterval(this.frTimer);clearInterval(this.presTimer)},
- presenceSend(){if(!this.acct||!this.acct.token)return;const inLobby=this.lobbyActive&&this.lobby;
+ presenceSend(){if(!this.acct||!this.acct.token||this.acctLocal())return;const inLobby=this.lobbyActive&&this.lobby;
   this.acctApi('POST','/api/presence',{status:this.playing?'In match':inLobby?'In lobby':'In menu',room:inLobby&&!this.playing?this.lobby.code:''}).catch(()=>{})},
  async friendsPoll(){
-  if(!this.acct||!this.acct.token)return;
-  try{const r=await this.acctApi('GET','/api/friends');if(r.status!==200)return;const first=!this.fr;this.fr=r;
+  if(!this.acct||!this.acct.token||this.acctLocal())return;
+  try{const r=await this.acctApi('GET','/api/friends');if(r.status!==200)return;const first=!this.fr;this.fr=r;this.achMax('friends',(r.friends||[]).length);
    const seen=this.frSeen=this.frSeen||new Set(first?r.incoming.map(x=>x.user):[]);
    for(const q of r.incoming)if(!seen.has(q.user)){seen.add(q.user);this.sfx('popup');this.toast(q.user+' sent you a friend request (Profile tab)')}
    this.lastInv=this.lastInv||0;const now=r.now||Date.now();
@@ -115,12 +115,12 @@ export const profileMethods={
   prev.ondragover=e=>{e.preventDefault()};prev.ondrop=e=>{e.preventDefault();pick(e.dataTransfer.files[0])};
   f.appendChild(up);f.appendChild(E('small','pf-dim',' or drop an image on the preview'));f.appendChild(fi);f.appendChild(msg);
   const bar=E('div','pf-bar');const ok=E('button','btn','Save'),no=E('button','btn sec','Cancel');
-  ok.onclick=()=>{const nm=n.value.trim();if(!nm){msg.textContent='Name cannot be empty.';return}P.name=nm.slice(0,14);P.desc=d.value.trim().slice(0,140);P.title=ti.value.trim().slice(0,24);P.banner=ban;P.avatar=av;this.profEditing=false;this.saveProfile();this.toast('Profile saved');this.profPaint()};
+  ok.onclick=()=>{const nm=n.value.trim();if(!nm){msg.textContent='Name cannot be empty.';return}P.name=nm.slice(0,14);P.desc=d.value.trim().slice(0,140);if(P.desc)this.achAdd('profileSet');P.title=ti.value.trim().slice(0,24);P.banner=ban;P.avatar=av;this.profEditing=false;this.saveProfile();this.toast('Profile saved');this.profPaint()};
   no.onclick=()=>{this.profEditing=false;this.profPaint()};bar.appendChild(ok);bar.appendChild(no);f.appendChild(bar);root.appendChild(f);
   for(const e of[n,d,ti])e.onkeydown=ev=>ev.stopPropagation()},
  profPaintFriends(){
   const body=document.getElementById('pfBody');if(!body||(this.profTab||'friends')!=='friends')return;
-  if(!this.acct||!this.acct.token){body.innerHTML='';body.appendChild(E('p',null,'Log in or create an account to add friends and invite them to parties.'));const b=E('button','btn','Log in / create account');b.onclick=()=>{this.profTab='account';this.profPaint()};body.appendChild(b);return}
+  if(!this.acct||!this.acct.token||this.acctLocal()){body.innerHTML='';body.appendChild(E('p',null,this.acctLocal()?'Friends and party invites need an online account (the person hosting the game has to run the Pixel Royale server). Your device account still saves your progress.':'Log in or create an account to add friends and invite them to parties.'));const b=E('button','btn','Log in / create account');b.onclick=()=>{this.profTab='account';this.profPaint()};body.appendChild(b);return}
   const keepVal=document.getElementById('frAdd')?document.getElementById('frAdd').value:'';body.innerHTML='';
   const add=E('div','pf-addrow');const inp=E('input');inp.type='text';inp.id='frAdd';inp.placeholder='Add a friend by username';inp.maxLength=20;inp.value=keepVal;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go.onclick()};
   const go=E('button','btn sm','Send request');const msg=E('div','pf-msg');

@@ -20,6 +20,7 @@ const INTER_SECS=10; // seconds everyone waits on the starter island before the 
 import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS} from './teams.js';
 import {historyMethods} from './history.js';
 import {questMethods} from './quests.js';
+import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
 const $=id=>document.getElementById(id);
@@ -65,8 +66,9 @@ class App{
   if(touch||cores<=4||mem<=4||/intel.*(hd|uhd|iris)|mali|adreno/i.test(gpu))return 1;return 2}catch(e){return 2}}
  presetOf(q){return q==='Ultra'?Object.assign({},GFX_PRESETS.Ultra,this.settings.ultra):GFX_PRESETS[q]}
  saveSettings(){try{localStorage.setItem('brg_settings',JSON.stringify(this.settings))}catch(e){}}
- loadProfile(){let p={};try{p=JSON.parse(localStorage.getItem('brg_profile')||'{}')}catch(e){}this.profile=Object.assign({name:'Player'+Math.floor(Math.random()*900+100),char:'coolguy15',nameColor:'#ffffff',trail:'',emote:0,bots:19,gm:'br',diff:'Normal',mode:'solo',fill:true,tokens:0,ownedChars:['coolguy15','zach'],ownedEmotes:[],equipEmote:''},p);const P=this.profile;P.ownedChars=[...new Set(['coolguy15','zach',...(P.ownedChars||[])])];P.ownedEmotes=P.ownedEmotes||[];if(!P.ownedChars.includes(P.char))P.char='coolguy15';if(P.equipEmote&&!P.ownedEmotes.includes(P.equipEmote))P.equipEmote='';this.s2Migrate()}
- saveProfile(){try{localStorage.setItem('brg_profile',JSON.stringify(this.profile))}catch(e){}this.acctTouch&&this.acctTouch()}
+ loadProfile(){let p={};try{p=JSON.parse(localStorage.getItem('brg_profile')||'{}')}catch(e){}this.profile=Object.assign({name:'Player'+Math.floor(Math.random()*900+100),char:'coolguy15',nameColor:'#ffffff',trail:'',emote:0,bots:19,gm:'br',diff:'Normal',mode:'solo',fill:true,tokens:0,ownedChars:['coolguy15','zach'],ownedEmotes:[],equipEmote:''},p);const P=this.profile;P.ownedChars=[...new Set(['coolguy15','zach',...(P.ownedChars||[])])];P.ownedEmotes=P.ownedEmotes||[];if(!P.ownedChars.includes(P.char))P.char='coolguy15';if(P.equipEmote&&!P.ownedEmotes.includes(P.equipEmote))P.equipEmote='';this.s2Migrate();this.achNorm()}
+ saveProfile(){if(this.acctApplying)return;   // v84: a different save is being loaded (account switch, import): the page is about to reload, do not overwrite it
+  try{localStorage.setItem('brg_profile',JSON.stringify(this.profile))}catch(e){}this.acctTouch&&this.acctTouch()}
  get cos(){return{nameColor:this.profile.nameColor,trail:this.profile.trail,emote:this.profile.emote,skin:(this.profile.skin||{})[this.profile.char]||'',fx:this.cosFx()}}
  applySettings(){
   const s=this.settings;const q=Q_TABLE[s.quality]||Q_TABLE.High;
@@ -126,7 +128,7 @@ class App{
   if(name==='chars'){name='locker';this.lkTab='Outfit'}
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');
   const e=$(name);if(e){e.classList.add('show')}this.screen=name;this.audio.mode='menu';
-  if(this['enter_'+name])this['enter_'+name]();this.updateNav(name)}
+  if(this.achGo)this.achGo(name);if(this['enter_'+name])this['enter_'+name]();this.updateNav(name)}
  // ---------- screens
  buildScreens(){
   $('loading').classList.remove('show');
@@ -139,7 +141,7 @@ class App{
  sfx(n){this.audio.play(n)} buildNav(){
   const n=h(`<div id="nav"><div class="nav-logo">PIXEL<span>ROYALE</span></div><div class="nav-tabs" id="navTabs"></div><div class="nav-right"><div class="tok" id="navTok"><i>&#9670;</i><b>0</b></div><div class="nav-me" id="navMe"><img alt=""><span></span></div><button class="nav-ico" id="navInfo" title="Credits">i</button><button class="nav-ico" id="navQuit" title="Quit game">&#x23FB;</button></div></div>`);
   $('ui').appendChild(n);
-  for(const[k,l]of[['shop','Shop'],['title','Lobby'],['pass','Battle Pass'],['online','Online'],['locker','Locker'],['history','Stats'],['quests','Quests'],['updates','News'],['account','Profile'],['settings','Settings']]){const b=h(`<button data-go="${k}">${l}</button>`);b.onclick=()=>{this.sfx('ui');this.go(k)};b.onmouseenter=()=>this.sfx('click');$('navTabs').appendChild(b)}
+  for(const[k,l]of[['shop','Shop'],['title','Lobby'],['pass','Battle Pass'],['online','Online'],['locker','Locker'],['history','Stats'],['quests','Quests'],['achievements','Achievements'],['updates','News'],['account','Profile'],['settings','Settings']]){const b=h(`<button data-go="${k}">${l}</button>`);b.onclick=()=>{this.sfx('ui');this.go(k)};b.onmouseenter=()=>this.sfx('click');$('navTabs').appendChild(b)}
   $('navInfo').onclick=()=>{this.sfx('ui');this.go('credits')};$('navQuit').onclick=()=>{this.sfx('ui');this.exit()};
  }
  updateNav(name){
@@ -743,7 +745,7 @@ buildTitle(){
  hostLobby(){
   this.saveOnName();this.onBusy(true,'Creating lobby…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
   net.host((err,code)=>{this.onBusy(false);if(err){$('onErr').textContent=netErr(err);this.net=null;return}
-   this.lobby={host:true,code,players:[{pid:'host',name:this.profile.name,char:this.profile.char,cos:this.cos}],bots:0,diff:'Normal',mode:this.profile.mode,gm:this.profile.gm||'br',fill:this.profile.fill};this.lobbyActive=true;this.go('lobby')});
+   this.lobby={host:true,code,players:[{pid:'host',name:this.profile.name,char:this.profile.char,cos:this.cos}],bots:0,diff:'Normal',mode:this.profile.mode,gm:this.profile.gm||'br',fill:this.profile.fill};this.lobbyActive=true;this.achAdd('onlineHost');this.go('lobby')});
   net.onMsg=(pid,m)=>this.lobbyMsgHost(pid,m);this.lobbyOnMsg=net.onMsg;
   net.onLeave=pid=>{if(!this.lobby)return;this.lobby.players=this.lobby.players.filter(p=>p.pid!==pid);if(this.playing)this.game.peerLeft(pid);else this.lobbyUpdate()};
  }
@@ -758,7 +760,7 @@ buildTitle(){
   this.saveOnName();code=(code||'').trim().toUpperCase();if(code.length<4){$('onErr').textContent='Enter the 5-letter room code';return}
   this.onBusy(true,'Connecting…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
   net.join(code,err=>{this.onBusy(false);if(err){if(this.net===net)$('onErr').textContent=netErr(err);this.net=null;return}
-   this.lobby={host:false,code,players:[],bots:0,diff:'Normal',mode:'solo',gm:'br',fill:true};this.lobbyActive=true;net.toHost({t:'hello',name:this.profile.name,char:this.profile.char,cos:this.cos});this.go('lobby')});
+   this.lobby={host:false,code,players:[],bots:0,diff:'Normal',mode:'solo',gm:'br',fill:true};this.lobbyActive=true;net.toHost({t:'hello',name:this.profile.name,char:this.profile.char,cos:this.cos});this.achAdd('onlineJoin');this.go('lobby')});
   net.onMsg=(f,m)=>{
    if(this.playing){this.game.onNetMessage(f,m);return}
    if(m.t==='lobby'){this.lobby.players=m.players;this.lobby.bots=m.bots;this.lobby.diff=m.diff;this.lobby.mode=m.mode||'solo';this.lobby.gm=m.gm||'br';this.lobby.fill=!!m.fill;this.lobby.myPid=m.you;this.lobbyUpdate()}
@@ -884,6 +886,6 @@ lobbyUpdate(noBroadcast,full){
   this.input.endFrame();
  }
 }
-Object.assign(App.prototype,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,accountMethods,profileMethods);
+Object.assign(App.prototype,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
 const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={WEAPONS};window.app=app}

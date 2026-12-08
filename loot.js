@@ -238,8 +238,8 @@ export const lootMethods={
   const id=this.nextLootId++;const l={id,x,y:y===undefined?W.H(x,z)+.1:y,z,item};this.loot.set(id,Object.assign(l,{mesh:null}));
   this.outEvents.push({k:'lt+',l:{id,x:l.x,y:l.y,z:l.z,item}});return l},
  spawnChest(x,y,z,supply,id){const l={id:id||this.nextLootId++,x,y,z,chest:1,supply:supply?1:0,q:2};this.loot.set(l.id,Object.assign(l,{mesh:null}));this.outEvents.push({k:'lt+',l:{id:l.id,x,y,z,chest:1,supply:l.supply,q:2}});return l},
- openChest(l){ // host
-  this.emit({k:'cho',id:l.id,pod:l.pod?1:0,imp:l.imp?1:0});const rng=Math.random;const items=[];
+ openChest(l,by){ // host
+  this.emit({k:'cho',id:l.id,pod:l.pod?1:0,imp:l.imp?1:0,sp:l.supply?1:0,by});const rng=Math.random;const items=[];
   if(l.pod){ // Spore Pod: a fungal weapon, a heal and a little extra
    const fw=[];WEAPONS.forEach((w,i)=>{if(w.fungal||w.fgm)fw.push(i)});
    const w=fw[Math.floor(rng()*fw.length)],r=rollRarity(rng,1.6,2);items.push({k:'w',w,r,mag:wstat(w,r).mag,d:1});
@@ -259,7 +259,7 @@ export const lootMethods={
    for(let k=0;k<10;k++){const a=a0+k*.7,r=1.5+(k>>2)*.5;const px=l.x+Math.cos(a)*r,pz=l.z+Math.sin(a)*r;if(W.H(px,pz)<2&&l.y>2.5)continue;if(!W.blocked(px,l.y+.1,pz,.3,1,.05)&&Math.abs(W.groundAt(px,pz,l.y+.5,.3,.6)-l.y)<1.2){x=px;z=pz;break}}
    this.spawnLoot(it,x,z,W.groundAt(x,z,l.y+.5,.3,.6)+.1)});
   this.loot.delete(l.id)},
- openAmmoBox(l){this.emit({k:'cho',id:l.id});for(const t of ['light','med','shells','heavy'])if(Math.random()<.8||t==='light')this.spawnLoot({k:'a',t,n:Math.ceil(AMMO[t].box*.7)},l.x+(Math.random()-.5)*2.5,l.z+(Math.random()-.5)*2.5,l.y+.2);this.loot.delete(l.id)},
+ openAmmoBox(l){this.emit({k:'cho',id:l.id,ab:1});for(const t of ['light','med','shells','heavy'])if(Math.random()<.8||t==='light')this.spawnLoot({k:'a',t,n:Math.ceil(AMMO[t].box*.7)},l.x+(Math.random()-.5)*2.5,l.z+(Math.random()-.5)*2.5,l.y+.2);this.loot.delete(l.id)},
  // ---- picking up
  updateNearLoot(me){
   let best=null,bd=3.4;const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw);
@@ -273,7 +273,7 @@ export const lootMethods={
  hostPick(e,l){
   if(!this.loot.has(l.id)||!e.alive||e.drop)return;
   if(Math.hypot(l.x-e.pos.x,l.z-e.pos.z)>4.8*this.lootReach(e,l)||Math.abs(l.y-e.pos.y)>4)return;
-  if(l.chest){this.openChest(l);return}
+  if(l.chest){this.openChest(l,e.id);return}
   if(l.ammobox){this.openAmmoBox(l);return}
   if(l.item&&l.item.k==='m'){this.removeLoot(l.id);this.emit({k:'lt-',id:l.id});this.structAddMats(e,l.item.t,l.item.n);return}
   this.removeLoot(l.id);this.emit({k:'lt-',id:l.id});

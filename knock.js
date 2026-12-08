@@ -61,11 +61,11 @@ export const knockMethods={
  knockEnt(t,by,wid){
   t.knocked=true;t.hp=KNOCK_HP;t.kT=KNOCK_HP;t.reviver=-1;t.reviveT=0;t.use=null;t.aiming=false;t.holdI=false;
   t.knockBy=by?by.id:-1;t.knockWid=wid;
-  this.emit({k:'ntf',tm:t.team,c:'#ff8a8a',t:`${t.name} is knocked!`});
+  this.emit({k:'ntf',tm:t.team,c:'#ff8a8a',t:`${t.name} is knocked!`,kb:by?by.id:-1});
  },
  reviveEnt(t,r){
   t.knocked=false;t.hp=REVIVE_HP;t.sh=0;t.kT=0;t.reviver=-1;t.reviveT=0;t.lastHit=this.t;
-  this.emit({k:'ntf',tm:t.team,c:'#7bff9a',t:`${r.name} revived ${t.name}`});
+  this.emit({k:'ntf',tm:t.team,c:'#7bff9a',t:`${r.name} revived ${t.name}`,rv:r.id,rvd:t.id});
  },
  // nearest standing teammate holding interact within reach of a knocked player
  nearestReviver(k){

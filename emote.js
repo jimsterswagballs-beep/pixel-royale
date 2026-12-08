@@ -122,6 +122,7 @@ export const emoteMethods={
   // Battle Pass XP is paid with the tokens, from the same events (season2.js has the rates)
   const xp=matchXp({kills:me.kills,minutes:Math.floor(survived/60),won,place:me.place});this.app.addXp(xp.total);
   // v49: the match goes into the Stats tab's history (history.js)
-  this.app.recordMatch({won:!!won,place:won?1:(me.place||0),kills:me.kills,secs:Math.floor(survived),dmg:Math.round(me.dmgDealt||0),char:me.cdef.id,mode:this.app.profile.mode,gm:this.gm});
+  const rec={won:!!won,place:won?1:(me.place||0),kills:me.kills,secs:Math.floor(survived),dmg:Math.round(me.dmgDealt||0),char:me.cdef.id,mode:this.app.profile.mode,gm:this.gm};
+  this.app.recordMatch(rec);try{this.app.achMatchEnd(this,rec)}catch(e){}   // v83: achievements
  }
 };

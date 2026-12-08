@@ -30,7 +30,7 @@ export class Net{
   sigFor(this.base).then(so=>this._host((e,c)=>{if(e&&so&&SIG_FAIL.includes(e)){sigCache.delete(this.base);this._host(cb,0,null)}else cb(e,c)},0,so))}   // own server failed (e.g. proxy without WebSocket): fall back to the PeerJS cloud
  _host(cb,tries,so){
   this.isHost=true;this.code=genCode();let opened=false,finished=false;
-  const fin=e=>{if(finished)return;finished=true;clearTimeout(sig);cb(e,this.code)};
+  const fin=e=>{if(finished)return;finished=true;clearTimeout(sig);if(e){try{p.destroy()}catch(x){}}cb(e,this.code)};   // a failed peer is dropped so it cannot keep reconnecting
   this.onStatus('Contacting matchmaking server...');
   const p=this.peer=new Peer('brg-'+this.code,{config:ICE,debug:0,...(so||{})});
   const sig=setTimeout(()=>{if(!opened){try{p.destroy()}catch(e){}if(tries<2)this._host(cb,tries+1,so);else fin('signal-timeout')}},10000);   // v79: retry instead of hanging
@@ -55,7 +55,7 @@ export class Net{
   sigFor(this.base).then(so=>this._join(code,e=>{if(e&&so&&(SIG_FAIL.includes(e)||e==='peer-unavailable')){sigCache.delete(this.base);this._join(code,e2=>cb(e2&&SIG_FAIL.includes(e2)?e:e2),null)}else cb(e)},so))}   // not found on our server: the host may be on the PeerJS cloud
  _join(code,cb,so){
   this.isHost=false;this.code=code.toUpperCase().trim();let done=false,attempt=0,sigOk=false;
-  const fail=e=>{if(done)return;done=true;clearTimeout(sigTO);cb(e);this.close()};
+  const fail=e=>{if(done)return;done=true;clearTimeout(sigTO);this.close();cb(e)};   // close first: cb may start a fallback join, which must not be closed again
   const p=this.peer=new Peer({config:ICE,debug:0,...(so||{})});
   this.onStatus('Contacting matchmaking server...');
   const sigTO=setTimeout(()=>{if(!sigOk)fail('signal-timeout')},10000);
