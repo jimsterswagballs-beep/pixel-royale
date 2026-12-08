@@ -118,9 +118,23 @@ export const profileMethods={
   ok.onclick=()=>{const nm=n.value.trim();if(!nm){msg.textContent='Name cannot be empty.';return}P.name=nm.slice(0,14);P.desc=d.value.trim().slice(0,140);if(P.desc)this.achAdd('profileSet');P.title=ti.value.trim().slice(0,24);P.banner=ban;P.avatar=av;this.profEditing=false;this.saveProfile();this.toast('Profile saved');this.profPaint()};
   no.onclick=()=>{this.profEditing=false;this.profPaint()};bar.appendChild(ok);bar.appendChild(no);f.appendChild(bar);root.appendChild(f);
   for(const e of[n,d,ti])e.onkeydown=ev=>ev.stopPropagation()},
+ // v87: logged in with a device account (no server was reachable when it was made). Never ask to "create an account" again: say what is going on and offer to move it online.
+ profFriendsLocal(body){
+  body.innerHTML='';const u=String(this.acct.user||'').replace(/[<>&]/g,'');
+  if(!this._upProbed){this._upProbed=true;this.acctProbe().then(()=>{const was=this.acctOnline;if(this.screen==='account'&&(this.profTab||'friends')==='friends')this.profPaint();return was}).finally(()=>setTimeout(()=>{this._upProbed=false},8000))}
+  const on=this.acctOnline===true;
+  const t=E('p');t.innerHTML='You are logged in as <b>'+u+'</b>, but this account is saved on this device only, so it can\u2019t have friends yet.'+(on?' An online Pixel Royale server <b>was found</b> at this address, so you can move this account online now (same username and password, your progress is kept).':' The Pixel Royale server could not be reached from this page. Friends and party invites need it.');body.appendChild(t);
+  const msg=E('div','pf-msg');
+  if(on){
+   const pw=E('input');pw.type='password';pw.placeholder='Your password';pw.autocomplete='current-password';pw.style.cssText='width:100%;max-width:320px;box-sizing:border-box;margin:6px 0;background:rgba(3,6,30,.8);border:2px solid #34407f;border-radius:6px;color:#fff;padding:10px 12px;font-size:16px;font-family:inherit';pw.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go.onclick()};
+   const go=E('button','btn','Move my account online');go.onclick=async()=>{go.disabled=true;msg.style.color='#ff8a8a';msg.textContent='';try{await this.acctUpgrade(pw.value)}catch(e){msg.textContent=e.message;go.disabled=false}};
+   body.appendChild(pw);body.appendChild(E('br'));body.appendChild(go)}
+  else{const re=E('button','btn sec','Check again');re.onclick=async()=>{this._probe=null;re.disabled=true;await this.acctProbe();this.profPaint()};body.appendChild(re)}
+  body.appendChild(msg)},
  profPaintFriends(){
   const body=document.getElementById('pfBody');if(!body||(this.profTab||'friends')!=='friends')return;
-  if(!this.acct||!this.acct.token||this.acctLocal()){body.innerHTML='';body.appendChild(E('p',null,this.acctLocal()?'Friends and party invites need an online account (the person hosting the game has to run the Pixel Royale server). Your device account still saves your progress.':'Log in or create an account to add friends and invite them to parties.'));const b=E('button','btn','Log in / create account');b.onclick=()=>{this.profTab='account';this.profPaint()};body.appendChild(b);return}
+  if(!this.acct||!this.acct.token){body.innerHTML='';body.appendChild(E('p',null,'Log in or create an account to add friends and invite them to parties.'));const b=E('button','btn','Log in / create account');b.onclick=()=>{this.profTab='account';this.profPaint()};body.appendChild(b);return}
+  if(this.acctLocal()){this.profFriendsLocal(body);return}
   const keepVal=document.getElementById('frAdd')?document.getElementById('frAdd').value:'';body.innerHTML='';
   const add=E('div','pf-addrow');const inp=E('input');inp.type='text';inp.id='frAdd';inp.placeholder='Add a friend by username';inp.maxLength=20;inp.value=keepVal;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go.onclick()};
   const go=E('button','btn sm','Send request');const msg=E('div','pf-msg');

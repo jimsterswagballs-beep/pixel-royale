@@ -1222,3 +1222,23 @@ body.mobile #specBar{bottom:96px}
 @media(max-width:1500px){.nav-tabs button{padding:0 12px;font-size:15px}}
 .nav-tabs button{white-space:nowrap}
 @media(max-width:1400px){.nav-tabs button{padding:0 9px;font-size:13.5px;letter-spacing:1px}}
+
+/* v87: the top bar always fits the screen. The interface is laid out in a scaled 1280-wide space, but the media queries above measure the real
+   window, so on a normal 1366 / 1600 / 1920 screen the tabs pushed the profile, info and power buttons off the right edge. The bar is now
+   sized in the scaled space: the logo and the right-hand buttons never shrink, the tab row takes what is left (tighter padding, then it scrolls). */
+#nav{gap:12px!important;padding:0 14px!important;box-sizing:border-box;width:100%}
+#nav .nav-logo{flex:none;font-size:19px!important}
+#nav .nav-right{flex:none;gap:8px}
+#nav .nav-tabs{min-width:0;flex:1 1 0;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#nav .nav-tabs::-webkit-scrollbar{display:none}
+#ui .nav-tabs button{flex:0 0 auto;padding:0 clamp(5px,calc(.62*var(--vw)),9px)!important;font-size:14px!important;letter-spacing:.3px}
+#nav .nav-me{max-width:170px}
+#nav .nav-me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
+#nav .tok{padding-left:10px;padding-right:10px}
+/* party lobby: a full squad scrolls inside its panel instead of being cut off */
+#lobby .pl-side{overflow-y:auto;scrollbar-width:thin}
+#lobby .pl-slots{padding-bottom:4px}
+#lobby .pl-who .ps{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lobby .pl-slot{flex:none}
+#lobby .pl-slot img{width:42px;height:42px}
+#lobby .pl-slot{padding:3px 10px 3px 3px}

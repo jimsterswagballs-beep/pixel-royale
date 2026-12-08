@@ -1,0 +1,5 @@
+# v87: top bar fits, Friends no longer asks you to create an account when you are logged in
+- style.css (end): the top bar is sized in the scaled interface space (the media queries measure the real window, so the profile / info / power buttons were pushed off the right edge on 1280-1920 wide screens). Logo and right buttons never shrink, the tab row takes the rest. Party lobby squad list scrolls inside its panel when it is full.
+- profile.js `profFriendsLocal`: a device account (made when no Pixel Royale server was reachable) now gets an explanation instead of "Log in / create account". If a server is found at this address it offers "Move my account online" (password, same username, progress kept) via accounts.js `acctUpgrade`; otherwise "Check again".
+- accounts.js `acctProbe`: 6 s timeout and one retry on a network error, so a sleeping free host no longer turns a login into a device-only account.
+- Friends only work when the game is opened from the Pixel Royale server (node server/server.mjs, or wherever it is hosted). On a plain website / file they cannot work.

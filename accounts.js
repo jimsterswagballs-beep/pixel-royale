@@ -56,7 +56,7 @@ export const accountMethods={
  async acctProbe(){
   await this.cfgP;const base=this.acctServer();if(!base)return false;
   const c=this._probe;if(c&&c.base===base&&Date.now()-c.t<(c.ok?60000:8000))return c.ok;
-  let ok=false;try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),3000);const r=await fetch(base+'/api/ping',{signal:ctl.signal});clearTimeout(t);if(r.ok){const j=await r.json();ok=!!(j&&j.pixelRoyale)}}catch(e){}
+  let ok=false;for(let i=0;i<2&&!ok;i++){let again=false;try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);const r=await fetch(base+'/api/ping',{signal:ctl.signal});clearTimeout(t);if(r.ok){const j=await r.json();ok=!!(j&&j.pixelRoyale)}}catch(e){again=true}if(!again)break}   // v87: a sleeping free host can take a few seconds to wake; one retry on a network error so a slow start no longer makes a device-only account
   this._probe={base,t:Date.now(),ok};this.acctOnline=ok;return ok},
  async acctApi(method,path,body,keepalive){
   // v84: with no server to talk to, accounts live on this device (see localApi). A logged-in online account never silently falls back.
@@ -100,6 +100,19 @@ export const accountMethods={
  acctConflict(s){
   this.acctModal(`<b style="font-size:22px">Two different saves</b><p>The cloud has progress that this computer doesn't (or the other way round). Which one do you want to keep?</p><p><b>Cloud:</b><br>${summary(s&&s.data&&s.data.profile)}</p><p><b>This computer:</b><br>${summary(this.profile)}</p><p style="opacity:.75;font-size:14px">The one you don't pick is replaced. Export a save file first if you want a backup.</p>`,
    [['Use the cloud save','',()=>this.acctApplyCloud(s)],['Keep this computer','sec',async()=>{this.acct.baseTs=s.ts;await this.acctPush(true);this.toast('Cloud save replaced with this computer')}],['Decide later','sec',null]])},
+ // v87: turn a device account into an online one: same name and password, current progress kept
+ async acctUpgrade(pass){
+  const a=this.acct,user=a.user;if(!pass)throw new Error('Type your password.');
+  await this.localApi('POST','/api/login',{user,pass});   // checks the password against the device account
+  this._probe=null;if(!(await this.acctProbe()))throw new Error('The server could not be reached. Try again in a moment.');
+  const base=this.acctServer();let r;
+  const call=async(path)=>{const x=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,pass})});let j={};try{j=await x.json()}catch(e){}return{ok:x.ok,j}};
+  r=await call('/api/register');
+  if(!r.ok){const l=await call('/api/login');if(!l.ok)throw new Error(/taken|exists/i.test(r.j.error||'')?'That username already exists online with a different password. Log out and log in with the online password.':(r.j.error||l.j.error||'Could not move the account.'));r=l}
+  if(!r.j.token)throw new Error('The server did not return a login. Try again.');
+  a.token=r.j.token;a.user=r.j.user||user;a.owner=a.user;a.baseTs=0;a.dirty=true;a.err='';this.acctSave();
+  this.toast('Account moved online');this.achSet('account',1);
+  await this.acctPull();this.profPushCard&&this.profPushCard(true);this.friendsStart&&this.friendsStart();this.acctPaint()},
  async acctAuth(mode){
   const u=$('acU').value.trim(),p=$('acP').value;
   this.acct.server='';this.acctSave();$('acMsg').textContent='';
