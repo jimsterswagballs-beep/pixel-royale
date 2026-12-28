@@ -18,6 +18,8 @@ export const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 // you are carrying a reboot card (the reboot vans only show then)
 const holdsCard=g=>!!g.cards&&[...g.cards.values()].some(c=>c.carrier===g.me.id);
 const vanCol=s=>s===VAN_READY?'#4dfcff':s===VAN_ACTIVE?'#6dff7a':'#7a7f8c';
+// a little sailing boat, r = half its width (both maps)
+function boatIcon(x,r){x.lineJoin='round';x.strokeStyle='#06223f';x.lineWidth=r*.5;x.fillStyle='#ffffff';const p=()=>{x.beginPath();x.moveTo(-r,r*.25);x.lineTo(r,r*.25);x.lineTo(r*.6,r*.85);x.lineTo(-r*.6,r*.85);x.closePath();x.moveTo(-r*.1,-r);x.lineTo(r*.75,r*.05);x.lineTo(-r*.1,r*.05);x.closePath()};p();x.stroke();p();x.fill()}
 export class HUD{
  constructor(app){this.app=app;this.root=$('hud');this.scope=false;this.toastT=0;this.build();this.mapImg=null;this.dmgNums=[];this.lastSlotKey='';this.matLast={};this.matEls=null;
   this.scale=1;this.fit();window.addEventListener('resize',()=>this.fit());}
@@ -64,8 +66,8 @@ export class HUD{
   const HT=new Float32Array((S+1)*(S+1));for(let j=0;j<=S;j++)for(let i=0;i<=S;i++)HT[j*(S+1)+i]=W.H((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);
   const RV=new Uint8Array(S*S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const r=W.riverAt((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);if(r&&!r.R.level&&r.d<r.R.hw+.6&&r.ws>.02)RV[j*S+i]=1}
   for(let j=0;j<S;j++)for(let i=0;i<S;i++){const o=j*(S+1)+i,h=HT[o],gx=(HT[o+1]-h)/k,gz=(HT[o+S+1]-h)/k,sl=Math.hypot(gx,gz);let q,sh=1;
-   if(h<-.1){const t=clamp(-h/7,0,1);q=t<.3?mix(SHAL,SEA,t/.3):mix(SEA,DEEP,(t-.3)/.7);if(h>-.55)q=[236,250,250]}
-   else if(RV[o-j]){q=[78,176,224];sh=1.04}
+   if(h<-.1){const t=clamp(-h/7,0,1);q=t<.16?mix(SHAL,SEA,t/.16):mix(SEA,DEEP,clamp((t-.45)/.55,0,1));if(h>-.55)q=[236,250,250]}
+   else if(RV[o-j]){q=mix(SHAL,SEA,.75)}
    else{q=h<1.9?SAND:h<3?mix(SAND,G0,(h-1.9)/1.1):h<12?mix(G0,G1,(h-3)/9):h<26?mix(G1,G2,(h-12)/14):h<34?mix(G2,RK,(h-26)/8):SN;if(sl>.6&&h>4)q=mix(q,RK,clamp((sl-.6)*2.2,0,.9));sh=clamp(1-(gx+gz)*.42,.62,1.34);if(h>3&&Math.floor(h/5)!==Math.floor(HT[o+1]/5))sh*=.94}
    const p=o-j;d[p*4]=q[0]*sh;d[p*4+1]=q[1]*sh;d[p*4+2]=q[2]*sh;d[p*4+3]=255}
   x.putImageData(id,0,0);const X=v=>(v+W.HALF)/k;
@@ -435,7 +437,7 @@ export class HUD{
    x.setTransform(1,0,0,1,0,0);
    // storm: the outside of the circle is shaded
    x.save();x.translate(S/2,S/2);if(rot)x.rotate(tgt.yaw);x.scale(k,k);x.translate(-tgt.pos.x,-tgt.pos.z);
-   if(!g.over){x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(tgt.pos.x-400,tgt.pos.z-400,800,800);x.arc(st.cx,st.cz,st.r,0,6.283,true);x.fill('evenodd');
+   if(!g.over){x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(tgt.pos.x-400,tgt.pos.z-400,800,800);x.moveTo(st.cx+st.r,st.cz);x.arc(st.cx,st.cz,st.r,0,Math.PI*2);x.fill('evenodd');
    x.strokeStyle='#d7a6ff';x.lineWidth=2/k;x.beginPath();x.arc(st.cx,st.cz,st.r,0,6.283);x.stroke()}
    if(z){x.setLineDash([6/k,5/k]);x.strokeStyle='#ffffff';x.beginPath();x.arc(z.x,z.z,z.r,0,6.283);x.stroke();x.setLineDash([])}
    // v51: the infected places (purple), the vents, and the dead that walk
@@ -444,6 +446,7 @@ export class HUD{
    if(g.vents&&g.t>25)for(const v of g.vents){x.fillStyle='#ffe14a';x.beginPath();x.arc(v.x,v.z,2.2/k,0,6.283);x.fill()}
    for(const s of g.supplies)if(!s.landed||g.loot.has(s.id)){x.fillStyle='#ff5a5a';x.fillRect(s.x-6/k,s.z-6/k,12/k,12/k)}
    if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;x.fillStyle=z.kid?(g.me&&z.team===g.me.team?'#6aff8a':'#ff7a4a'):z.dyn?(z.ty==='dragon'?'#2f9fff':z.ty==='wraith'?'#c08aff':'#6affc8'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=1.2/k;x.beginPath();x.arc(z.x,z.z,(z.ty==='titan'?9:z.ty==='dragon'?10:z.ty==='hive'?6:3.6)/k,0,6.283);x.fill();x.stroke()}
+   if(g.cars)for(const c of g.cars.values())if(c.spec.boat&&c.seats[0]===-1){x.save();x.translate(c.x,c.z);x.rotate(rot?-tgt.yaw:0);boatIcon(x,(this.app.mobile?8:7)/k);x.restore()}
    if(g.busMesh&&g.busMesh.visible){x.fillStyle='#ffd23d';x.beginPath();x.arc(g.bus.pos.x,g.bus.pos.z,7/k,0,6.283);x.fill()}
    x.restore();
    // teammates and the waypoint (clamped to the rim when they are off the minimap)
@@ -468,7 +471,7 @@ export class HUD{
   // world map
   const k=S/(W.HALF*2),P=(px,pz)=>[(px+W.HALF)*k,(pz+W.HALF)*k];
   x.drawImage(this.mapImg,0,0,S,S);{const fm=g.floodMap();if(fm)x.drawImage(fm,0,0,S,S)}
-  const[c0,c1]=P(st.cx,st.cz);if(!g.over){x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(0,0,S,S);x.arc(c0,c1,st.r*k,0,6.283,true);x.fill('evenodd');
+  const[c0,c1]=P(st.cx,st.cz);if(!g.over){x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(0,0,S,S);x.moveTo(c0+st.r*k,c1);x.arc(c0,c1,st.r*k,0,Math.PI*2);x.fill('evenodd');
   x.strokeStyle='#d7a6ff';x.lineWidth=3;x.beginPath();x.arc(c0,c1,st.r*k,0,6.283);x.stroke()}
   if(z){const[a,b]=P(z.x,z.z);x.setLineDash([12,9]);x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();x.arc(a,b,z.r*k,0,6.283);x.stroke();x.setLineDash([])}
   for(const s of (g.spreadList||W.SITES.map(q=>({x:q.x,z:q.z,R:q.r*q.T.reach})))){const[a,c]=P(s.x,s.z),R=s.R*k;x.fillStyle='rgba(176,90,255,.28)';x.strokeStyle='rgba(215,150,255,.8)';x.lineWidth=2;x.beginPath();x.arc(a,c,R,0,6.283);x.fill();x.stroke()}
@@ -481,6 +484,8 @@ export class HUD{
   const b=g.bus;const[s0,s1]=P(b.sx,b.sz),[e0,e1]=P(b.sx+b.dx*b.len,b.sz+b.dz*b.len);
   x.strokeStyle='#ffd23d';x.setLineDash([10,8]);x.lineWidth=3;x.beginPath();x.moveTo(s0,s1);x.lineTo(e0,e1);x.stroke();x.setLineDash([]);
   const[bp0,bp1]=P(b.pos.x,b.pos.z);if(g.busMesh&&g.busMesh.visible){x.fillStyle='#ffd23d';x.beginPath();x.arc(bp0,bp1,9,0,6.283);x.fill()}
+  if(g.cars)for(const c of g.cars.values())if(c.spec.boat&&c.seats[0]===-1){const[a,b2]=P(c.x,c.z);x.save();x.translate(a,b2);boatIcon(x,10);x.restore()}
+  if(g.flood&&g.flood.on){const t=g.floodLegend();x.save();x.font='800 17px Segoe UI,Arial,sans-serif';x.textAlign='left';x.fillStyle='rgba(6,24,54,.86)';x.fillRect(12,S-70,356,58);x.fillStyle='#2a94dc';x.fillRect(22,S-60,18,16);x.fillStyle='#fff';x.fillText(t[0],50,S-46);x.fillStyle='#8fe6ff';for(let q=0;q<3;q++)x.fillRect(22+q*7,S-36,4,16);x.fillStyle='#fff';x.fillText(t[1],50,S-22);boatIcon((x.translate(318,S-52),x),10);x.fillText('Boat',14,6);x.restore()}
   for(const s of g.supplies){const[a,c]=P(s.x,s.z);x.fillStyle='#ff5a5a';x.fillRect(a-7,c-7,14,14)}
   if(g.teamMode){
    x.font='800 14px Segoe UI,Arial,sans-serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='rgba(0,0,0,.8)';

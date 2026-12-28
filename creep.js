@@ -16,7 +16,7 @@ export const creepMethods={
  creepReset(){
   if(this.ventVis){for(const v of this.ventVis)this.dynamic.remove(v.g)}
   if(this.mineVis){for(const m of this.mineVis.values())this.dynamic.remove(m)}
-  this.vents=null;this.ventVis=null;this.fgMines=[];this.mineVis=new Map();this.crSay=0;this.crT=0;
+  this.vents=null;this.ventVis=null;this.fgMines=[];this.mineVis=new Map();this.crT=0;
   this.spreadReset();
  },
  // ---- everyone: vents, mines, announcements
@@ -24,8 +24,6 @@ export const creepMethods={
   if(!this.dynamic||this.state==='bus'&&this.t<1)return;
   if(!this.vents)this.buildVents();
   this.updateVentVis(dt);this.updateMineVis(dt);this.updateSpreadVis(dt);
-  const say=[[100,'Spore vents are erupting!']];
-  while(this.crSay<say.length&&this.t>=say[this.crSay][0]){this.hud.announce(say[this.crSay][1],'#c58bff');this.audio.play('storm');this.crSay++}
  },
  // the same vents on every machine (from the match seed)
  buildVents(){

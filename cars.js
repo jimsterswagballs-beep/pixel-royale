@@ -199,6 +199,8 @@ export const carMethods={
   return false;
  },
  // host: the first cars at the start of a match
+ // the water came up: a boat near every person who is not in one
+ floodBoats(){if(!this.cars)return;for(const e of this.list){if(!e.alive||e.bot||e.car>=0)continue;let ok=false;for(const c of this.cars.values())if(c.spec.boat&&c.seats[0]===-1&&Math.hypot(c.x-e.pos.x,c.z-e.pos.z)<45){ok=true;break}if(!ok)spawnBoat(this,CAR_TYPES,e.pos)}},
  seedCars(n){this.clearCars();this.carSeq=0;for(let i=0;i<n;i++)this.spawnRoadCar();for(let i=0;i<BOAT_N;i++)spawnBoat(this,CAR_TYPES)},
 
  // ---- seats: the host decides; guests ask. A seat is reserved while its person climbs in.

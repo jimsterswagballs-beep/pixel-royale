@@ -28,7 +28,8 @@ export class Cover{
  open(p){let s=0,n=0;for(const[a,b]of[[0,0],[2.2,0],[-2.2,0],[0,2.2],[0,-2.2]]){const v=this.at(p.x+a,p.z+b);if(v===null)continue;n++;if(v<p.y+.35)s++}return n?s/n:1}
 }
 
-const HEAD=`uniform vec4 uWxK,uWxC;uniform sampler2D tWxCov;uniform float uWxT;uniform vec3 uWxTop,uWxHor,uWxSun,uWxSd;uniform samplerCube tWxCube;uniform float uWxCube;
+export const FLW={value:new THREE.Vector2(0,0)};   // v105: x = is there a flood, y = its level
+const HEAD=`uniform vec2 uFlW;uniform vec4 uWxK,uWxC;uniform sampler2D tWxCov;uniform float uWxT;uniform vec3 uWxTop,uWxHor,uWxSun,uWxSd;uniform samplerCube tWxCube;uniform float uWxCube;
 float wxh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float wxn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wxh(i),wxh(i+vec2(1.,0.)),f.x),mix(wxh(i+vec2(0.,1.)),wxh(i+vec2(1.,1.)),f.x),f.y);}
 // rings from drops: the slope they add to still water
@@ -36,6 +37,8 @@ vec2 wxr(vec2 p,float t){vec2 g=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?1.9
 `;
 const NORM=`#include <normal_fragment_maps>
  float wxW=0.,wxP=0.;
+ if(uFlW.x>.5){mat3 fV=mat3(viewMatrix);vec3 fP=cameraPosition-vViewPosition*fV;float fd=fP.y-uFlW.y;if(fd<1.5&&fd>-14.){float fb=1.-smoothstep(.15,1.05,fd+(wxn(fP.xz*.9)-.5)*.8);diffuseColor.rgb*=1.-.42*fb;
+  if(fd<0.){float ca=1.-abs(wxn(fP.xz*.75+uWxT*.35)*2.-1.),cb=1.-abs(wxn(fP.xz*1.1-uWxT*.28+7.)*2.-1.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.95,1.05),.7)+vec3(.55,.8,.75)*pow(ca*cb,5.)*.5*smoothstep(-9.,-.4,fd);}}}
  if(uWxK.x>.004){mat3 wV=mat3(viewMatrix);vec3 wP=cameraPosition-vViewPosition*wV,wN=normal*wV;
   vec2 wq=wP.xz+(vec2(wxn(wP.xz*1.7),wxn(wP.xz*1.7+9.))-.5)*1.5,wr=abs(wP.xz-uWxC.xy);
   float ins=step(max(wr.x,wr.y),uWxC.z);float open=mix(1.,step(texture2D(tWxCov,wq/uWxC.w).r,wP.y+.75),ins);
@@ -52,7 +55,7 @@ const OUT=`
 #include <opaque_fragment>`;
 export function wetPatch(s,noPuddles){
  if(s.fragmentShader.indexOf('uWxK')>=0||s.fragmentShader.indexOf('#include <normal_fragment_maps>')<0)return s;
- const u=s.uniforms;u.uWxK=WX.k;u.uWxC=WX.c;u.tWxCov=WX.cover;u.uWxT=WX.t;u.uWxTop=WX.top;u.uWxHor=WX.hor;u.uWxSun=WX.sun;u.uWxSd=WX.sd;u.tWxCube=WX.cube;u.uWxCube=WX.cubeOn;
+ const u=s.uniforms;u.uFlW=FLW;u.uWxK=WX.k;u.uWxC=WX.c;u.tWxCov=WX.cover;u.uWxT=WX.t;u.uWxTop=WX.top;u.uWxHor=WX.hor;u.uWxSun=WX.sun;u.uWxSd=WX.sd;u.tWxCube=WX.cube;u.uWxCube=WX.cubeOn;
  // straight behind the common helpers, so everything it uses is known
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+HEAD).replace('#include <normal_fragment_maps>',noPuddles?NORM.replace('up>.93&&','up>9.&&'):NORM).replace('#include <opaque_fragment>',OUT);return s}
 const LP=THREE.MeshLambertMaterial.prototype,OWN=function(s){wetPatch(s)};LP.onBeforeCompile=OWN;LP.customProgramCacheKey=function(){return this.onBeforeCompile===OWN?'wet102':this.onBeforeCompile.toString()};

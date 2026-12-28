@@ -202,10 +202,12 @@ export const movementMethods={
   v.shake=Math.max(0,v.shake-dt*2.2);const sh=v.shake*v.shake*.14*s.shake;
   const yaw=me.yaw+v.recoilY+(Math.random()-.5)*sh,pitch=me.pitch+v.recoilP+(Math.random()-.5)*sh;
   let roll=(me.sliding?-.06:0)+(this.input.down('right')?-.018:0)+(this.input.down('left')?.018:0);if(me.drop==='free')roll*=0;
+  // v105: in the water the view goes with the strokes: a pull forward, a glide, and a roll; in a panic it thrashes
+  let sx=0,sy=0,sp2=0;{const w=me.swim&&me.alive&&!me.drop?1:0;v.swK=(v.swK||0)+(w-(v.swK||0))*Math.min(1,dt*5);if(v.swK>.01){const p=me.panic||0,go=Math.min(1,sp/3),q=me.swP||0,g=Math.min(1,q),t=this.t;roll+=(Math.sin(t*1.3)*.03+Math.sin(me.swN?Math.PI*g:-Math.PI*g)*.055*go+Math.sin(t*9)*.10*p)*v.swK;sy=(Math.sin(t*1.7)*.05*(1-go*.5)+(-.10*Math.sin(Math.PI*g)+.04)*go+Math.sin(t*11)*.05*p)*v.swK;sx=Math.sin(t*7)*.05*p*v.swK;sp2=(-.035*Math.sin(Math.PI*g)*go+p*(.10+Math.sin(t*6)*.05))*v.swK}}
   v.roll=lerp(v.roll,roll,1-Math.exp(-10*dt));
   if(me.drop==='bus'){const b=this.bus;cam.position.set(b.pos.x-b.dx*26,b.pos.y+10,b.pos.z-b.dz*26)}
-  else cam.position.set(me.pos.x+bobX*Math.cos(yaw),me.pos.y+v.eye-v.kick*.08+bob,me.pos.z-bobX*Math.sin(yaw));
-  cam.rotation.set(pitch,yaw,v.roll,'YXZ');
+  else cam.position.set(me.pos.x+(bobX+sx)*Math.cos(yaw),me.pos.y+v.eye-v.kick*.08+bob+sy,me.pos.z-bobX*Math.sin(yaw));
+  cam.rotation.set(clamp(pitch+sp2,-1.55,1.55),yaw,v.roll,'YXZ');
   const cur=me.inv[me.cur];const wd=cur&&cur.k==='w'?wstat(cur.w,cur.r):null;const z=wd&&wd.zoom>1?wd.zoom:1.0;
   let fov=s.fov+(me.sprinting?5:0)+(me.sliding?7:0)+(me.drop==='free'?10:0);
   const adsFov=z>1?s.fov/(1+(z-1)*.95):s.fov*.8;fov=lerp(fov,adsFov,v.adsK);
@@ -224,9 +226,10 @@ export const movementMethods={
   if(!this.vmModel)return;
   const g=this.vmModel,a=v.adsK;v.sway=lerp(v.sway,0,1-Math.exp(-8*dt));
   const bobx=me.grounded&&!me.sliding?Math.cos(v.bobT)*.012*Math.min(1,sp/7):0,boby=me.grounded&&!me.sliding?Math.abs(Math.sin(v.bobT))*.012*Math.min(1,sp/7):0;
-  const lowered=(1-v.equipK)*.35+(me.sprinting?.05:0);
+  const swi=(v.swK||0)*(v.adsK>.1||v.flash>0?0:1);v.swL=(v.swL||0)+(swi-(v.swL||0))*Math.min(1,dt*7);const swg=Math.sin(Math.PI*Math.min(1,me.swP||0))*Math.min(1,sp/3);   // the weapon dips aside with each stroke, and comes up when you use it
+  const lowered=(1-v.equipK)*.35+(me.sprinting?.05:0)+v.swL*(.07+.12*swg);
   g.position.set(lerp(.2,0,a)+bobx,lerp(-.2,-.085,a)-boby-lowered,lerp(-.42,-.3,a)+v.kick*.06+v.recoilKick*.08||0);
-  g.rotation.set(v.recoilKick*.07+(me.sprinting?.25:0)+(me.sliding?.15:0),(me.sprinting?.4:0),0-(me.sliding?.15:0));
+  g.rotation.set(v.recoilKick*.07+(me.sprinting?.25:0)+(me.sliding?.15:0),(me.sprinting?.4:0),0-(me.sliding?.15:0)-v.swL*(.25+.55*swg));
   v.recoilKick=(v.recoilKick||0)*Math.exp(-16*dt);
   {const mw=cur&&cur.k==='w'?WEAPONS[cur.w]:null;if(mw&&mw.melee)this.meleePose(g,dt);else{v.mSwing=null;v.mw=0;v.mwS=0;v.mGuard=0;v.mgK=0}}   // v63: melee swing, charge and guard poses
   if(this.vmA)gunPose(this,this.vmA,dt,sp);   // v94: per-weapon animation and hands (gunanim.js)

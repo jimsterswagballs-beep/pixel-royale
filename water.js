@@ -37,7 +37,7 @@ uniform vec3 uSkyTop;
 uniform samplerCube uSkyCube;uniform float uCubeOn;
 uniform vec3 uSkyHor;
 uniform vec3 uFoam;
-uniform float uLight;uniform float uLevel;uniform vec2 uWx;
+uniform float uLight;uniform float uLevel,uRise;uniform vec2 uWx;
 varying vec3 vWorld;
 float rh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 vec2 rain(vec2 p){vec2 g=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?1.3:2.1)+float(k)*7.3,c=floor(q),f=fract(q)-.5;float r=rh(c),tt=uTime*(1.+r*.5)+r*7.,a=fract(tt),st=floor(tt);vec2 e=f-(vec2(rh(c+st*1.7),rh(c+st*2.3+5.))*.5-.25);float d=length(e)+1e-4,w=d-a*.42;g+=e/d*sin(w*46.)*exp(-w*w*700.)*(1.-a);}return g;}
@@ -74,6 +74,7 @@ void main(){
  float depth=max(uLevel-floorH,0.0);
  float shallow=1.0-smoothstep(0.6,6.0,depth);
  vec3 body=mix(uDeep,uShallow,pow(shallow,1.6));
+ float inland=smoothstep(.3,1.6,floorH)*step(.2,uLevel);
 
  // sky reflection (Fresnel) and sun glitter
  vec3 R=reflect(-V,n);
@@ -88,10 +89,12 @@ void main(){
 
  // shoreline foam: it breaks along the edge of the shallows and churns with the swell
  float wob=0.5+0.5*sin(p.x*0.7+uTime*1.1+sin(p.y*0.5+uTime*0.6)*2.0);
- float edge=1.0-smoothstep(0.0,1.8,depth);
+ float edge=1.0-smoothstep(0.0,1.8+inland*(.5+2.2*uRise),depth);
  float churn=0.5+0.5*sin(depth*9.0-uTime*2.2+wob*2.0);
  float foam=edge*smoothstep(0.35,0.95,0.6*wob+0.4*churn);
- col=mix(col,uFoam,clamp(foam*0.9,0.0,0.9));
+ // the line where the flood meets the ground: always white, and with waves running up behind it while it rises
+ if(uLevel>.2){float rl=1.-smoothstep(.0,.22+.25*uRise,depth+(rh(floor(p*2.))-.5)*.10);float run=smoothstep(.72,1.,sin(depth*4.2+uTime*3.2+wob*2.6))*(1.-smoothstep(.4,4.6,depth))*uRise;foam=max(foam,max(rl*.95,run*.85));}
+ col=mix(col,uFoam,clamp(foam*0.9,0.0,0.92));
 
  // white horses when it blows
  if(uWx.x>1.15){float cr=dot(g,vec2(.77,.64)),cn=rh(floor(p*.9))*.5+.5*rh(floor(p*2.3));foam=max(foam,smoothstep(.17,.34,cr)*smoothstep(.45,.8,cn)*(uWx.x-1.15)*.9*(1.-smoothstep(160.,420.,dist)));col=mix(col,uFoam,clamp(foam*.8,0.,.85));}
@@ -104,57 +107,24 @@ void main(){
  #include <fog_fragment>
 }`;
 
-const RIV_VS=`
-varying vec2 vUv;
-varying vec3 vWorld;
-#include <fog_pars_vertex>
-void main(){
- vUv=uv;
- vec4 wp=modelMatrix*vec4(position,1.0);
- vWorld=wp.xyz;
- vec4 mvPosition=viewMatrix*wp;
- gl_Position=projectionMatrix*mvPosition;
- #include <fog_vertex>
-}`;
-
-const RIV_FS=`
-uniform float uTime;
-uniform vec3 uDeep;
-uniform vec3 uShallow;
-uniform vec3 uFoam;
-uniform float uLight;
-varying vec2 vUv;
-varying vec3 vWorld;
-#include <fog_pars_fragment>
-float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
-void main(){
- // v99: water that runs. vUv.x is metres downstream, vUv.y goes -1..1 from bank to bank
- vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));float steep=clamp((1.-abs(n.y))*3.2,0.,1.);   // 1 on the falls
- float a=abs(vUv.y),sp=mix(2.6,9.,steep);vec2 p=vec2(vUv.x-uTime*sp,vUv.y*5.);
- float w=vn(p*vec2(.35,.6))*2.-1.;
- float l1=vn(vec2(p.x*.55+w,p.y*1.5+w*.8)),l2=vn(vec2(p.x*1.1-w*.7,p.y*3.1+uTime*.3));
- vec3 col=mix(uDeep,uShallow,clamp(.2+.55*l1+.35*a*a,0.,1.));
- float glint=smoothstep(.70,.86,l1*.6+l2*.5);col+=vec3(.75,.9,1.)*glint*.42*(1.-a*.5);
- float edge=smoothstep(.70,1.,a+(l2-.5)*.34);                                                  // ragged foam along the banks
- float white=steep*smoothstep(.30,.72,vn(vec2(p.x*.28,p.y*2.6))+l2*.22);                       // long white strands where it falls
- col=mix(col,uFoam,clamp(edge*(.35+.5*l2)+white*.95,0.,.95));
- float alpha=mix(.82,.96,max(steep,l1*.6))*smoothstep(1.,.93,a+(l2-.5)*.10);
- col*=uLight;
- gl_FragColor=vec4(col,alpha);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- #include <fog_fragment>
-}`;
+// v105: the rivers are drawn with the very same shader as the sea (colours, waves, reflections, foam), so all water looks like one body of water. What is
+// different: the depth comes from the distance to the bank, the waves run downstream, and it turns white where it falls.
+const RIV_VS=SEA_VS.replace('varying vec3 vWorld;','varying vec3 vWorld;varying vec2 vUv;').replace('void main(){','void main(){vUv=uv;');
+const RIV_FS=SEA_FS.replace('varying vec3 vWorld;','varying vec3 vWorld;varying vec2 vUv;')
+ .replace(' vec2 p=vWorld.xz;',' if(vWorld.y<uLevel+.02)discard;   // the sea has taken this part\n vec2 p=vWorld.xz;vec3 fn=normalize(cross(dFdx(vWorld),dFdy(vWorld)));float steep=clamp((1.-abs(fn.y))*3.2,0.,1.);')
+ .replace(' vec2 g=swell(p,dist)*uWx.x;',' vec2 fl=vec2(vUv.x-uTime*mix(2.2,8.,steep),vUv.y*4.);vec2 g=swell(p,dist)*uWx.x+(vec2(rn(fl*vec2(.5,1.)),rn(fl*vec2(.5,1.)+9.))-.5)*.16;')
+ .replace('void main(){','float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1.,0.)),f.x),mix(rh(i+vec2(0.,1.)),rh(i+vec2(1.,1.)),f.x),f.y);}\nvoid main(){')
+ .replace(/ float floorH=[^\n]*\n float depth=[^\n]*\n/,' float a1=abs(vUv.y);float floorH=0.;float depth=(1.-a1*a1)*2.4;\n')
+ .replace(' if(uLevel>.2){',' foam=max(foam,steep*smoothstep(.3,.7,rn(fl*vec2(.6,2.))));\n if(uLevel>99.){');
 
 // the depth map: the ground height of every cell of the island (and the sea around it), read by the sea shader
 export function buildSeaDepth(H,half,n){
- const data=new Uint8Array(n*n);
+ const data=new Uint16Array(n*n);
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
   const x=-half+(i+.5)/n*2*half,z=-half+(j+.5)/n*2*half;
-  data[j*n+i]=Math.round(Math.min(1,Math.max(0,(H(x,z)+20)/60))*255);
+  data[j*n+i]=THREE.DataUtils.toHalfFloat(Math.min(1,Math.max(0,(H(x,z)+20)/60)));
  }
- const tex=new THREE.DataTexture(data,n,n,THREE.RedFormat,THREE.UnsignedByteType);
+ const tex=new THREE.DataTexture(data,n,n,THREE.RedFormat,THREE.HalfFloatType);
  tex.magFilter=tex.minFilter=THREE.LinearFilter;
  tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
  tex.generateMipmaps=false;tex.needsUpdate=true;
@@ -165,13 +135,14 @@ export function makeSeaMaterial(depthTex,half){
  const uniforms=Object.assign({},THREE.UniformsLib.fog,{
   uSun:{value:SUN_DIR},uDepth:{value:depthTex},uHalf:{value:half},
   uDeep:{value:new THREE.Color('#0b4a72')},uShallow:{value:new THREE.Color('#5fd6c6')},
-  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uWx:WATER_WX,uLevel:{value:0},uFoam:{value:new THREE.Color('#f5fbff')},uSkyCube:{value:null},uCubeOn:{value:0}});
+  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uWx:WATER_WX,uLevel:{value:0},uRise:{value:0},uFoam:{value:new THREE.Color('#f5fbff')},uSkyCube:{value:null},uCubeOn:{value:0}});
  uniforms.uTime=TIME;
  return new THREE.ShaderMaterial({uniforms,vertexShader:SEA_VS,fragmentShader:SEA_FS,transparent:true,fog:true,depthWrite:false});
 }
 
+// sea: the sea's material
 // the river: a ribbon along the centreline at the water level, with the sides on the banks
-export function makeRiverMesh(path,ws,halfW){
+export function makeRiverMesh(path,ws,halfW,sea){
  const n=path.length,pos=[],uvs=[],idx=[];let L=0;
  for(let i=0;i<n;i++){
   const a=path[Math.max(0,i-1)],b=path[Math.min(n-1,i+1)];
@@ -187,9 +158,6 @@ export function makeRiverMesh(path,ws,halfW){
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
  geo.setIndex(idx);
- const uniforms=Object.assign({},THREE.UniformsLib.fog,{
-  uDeep:{value:new THREE.Color('#1b6f9c')},uShallow:{value:new THREE.Color('#6fd0e8')},uFoam:{value:new THREE.Color('#eef8fb')},uLight:WATER_LIGHT});
- uniforms.uTime=TIME;
- const mat=new THREE.ShaderMaterial({uniforms,vertexShader:RIV_VS,fragmentShader:RIV_FS,transparent:true,fog:true,depthWrite:false,side:THREE.DoubleSide});
+ const mat=new THREE.ShaderMaterial({uniforms:sea.uniforms,vertexShader:RIV_VS,fragmentShader:RIV_FS,transparent:true,fog:true,depthWrite:false,side:THREE.DoubleSide});   // the same uniforms, so the same sky, light and level
  const m=new THREE.Mesh(geo,mat);m.renderOrder=2;return m;
 }

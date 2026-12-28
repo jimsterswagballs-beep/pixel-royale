@@ -52,7 +52,14 @@ export function squish(e,s,dt,C){
  else if(!gr&&!e.drop&&!e.swim)S+=clamp(q.vy/16,-.12,.26)*A;                                                   // long going up, still long coming down
  if(e.crouch&&!e.sliding)S-=.24;
  if(e.sliding){S-=.33;B-=clamp(lat*.03,-.32,.32);R+=(C.view==='side'?-.34*C.flip:0)}
- if(e.swim){const k=C.t*(3+run*4)+e.id;py+=Math.sin(k)*.07-.12;S+=Math.sin(k*2)*.08*A;R+=Math.sin(k)*.16+(C.view==='side'?-.5*C.flip*run:0);B+=Math.cos(k)*.12*A}
+ // v105: a stroke is a quick pull and a long glide (swP goes 0..1 pull, 1..2.2 glide). On the surface the body lies down when it moves and treads water when it
+ // does not; below it swims like a dolphin; out of air it kicks and claws upwards
+ let px=0,lie=0;{const w=e.swim?1:0;q.sw=(q.sw||0)+(w-(q.sw||0))*Math.min(1,dt*6);if(w){e.swP=(e.swP===undefined?0:e.swP)+dt*(e.swP<1?2.9:1.7)*(run>.15?1:.5);if(e.swP>=2.2){e.swP=0;e.swN=!e.swN}}else e.swP=0;
+  if(q.sw>.02){const g=Math.min(1,e.swP||0),pull=Math.sin(Math.PI*g),go=Math.min(1,sp/2.5),p=e.panic||0,u=e.under?1:0,sd=C.view==='side',n=e.swN?1:-1;
+   lie=sd?(-(u?1.32:1.12)*go*(1-p)-.16*(1-go))*C.flip*q.sw:0;
+   S+=((.20*pull-.06)*go+(1-go)*Math.sin(C.t*3.1+e.id)*.05+u*go*Math.sin(C.t*6.5+e.id)*.07)*A*q.sw;B+=((sd?.10*pull*C.flip:.16*pull*n)*go+u*go*Math.sin(C.t*6.5+e.id+1)*.22*(sd?C.flip:1)+(1-go)*Math.sin(C.t*2.2+e.id)*.09)*A*q.sw;
+   R+=((sd?.10*pull*C.flip:.20*pull*n)*go+(1-go)*Math.sin(C.t*1.9+e.id)*.10)*q.sw;py+=(.10*pull*go+(1-go)*Math.sin(C.t*2.4+e.id)*.08-.06-(sd?0:.32*go*(1-u)))*q.sw;
+   if(p>.02){const k=C.t*15+e.id;S+=(Math.sin(k)*.16+.10)*p;R+=Math.sin(k*.63)*.42*p;B+=Math.sin(k*.8+1)*.32*p;py+=Math.abs(Math.sin(k*.5))*.16*p}}}
  if(e.drop==='free'){S+=(e.vel.y<-50?.24:.1)*A;B+=Math.sin(C.t*17+e.id)*.05;R+=(C.view==='side'?-.5*C.flip:Math.sin(C.t*2.4+e.id)*.12)}
  if(e.drop==='glide'){S+=.09*A;B+=Math.sin(C.t*2.3+e.id)*.1*A-clamp(lat*.012,-.15,.15);R+=Math.sin(C.t*2.3+e.id+.8)*.07}
  if(e.eatT>0||e.use){const k=Math.sin(C.t*13);S+=k*.07*A;B+=Math.sin(C.t*6.5)*.03}
@@ -64,7 +71,8 @@ export function squish(e,s,dt,C){
  spring(q,'s','sv',S,F.k,F.c,dt);spring(q,'b','bv',B,F.k*.55,F.c*.62,dt);spring(q,'r','rv',R,F.k*1.3,F.c*1.5,dt);
  q.kick*=Math.exp(-11*dt);q.swing=Math.max(0,q.swing-dt*3.6);
  const lim=clamp(q.s,-.52,.6),sy=1+lim,sx=Math.pow(sy,-.72);
- return{sx,sy,rz:q.r,py,bend:clamp(q.b,-.55,.55),bulge:clamp(-lim*.55,-.25,.3)}}
+ q.lie=(q.lie||0)+(lie-(q.lie||0))*Math.min(1,dt*7);if(Math.abs(q.lie)>.01){const l=q.lie;px=Math.sin(l)*.88;py+=(.88-Math.cos(l)*.88)*(e.under?1:.95)}
+ return{sx,sy,px,rz:q.r+q.lie,py,bend:clamp(q.b,-.55,.55),bulge:clamp(-lim*.55,-.25,.3)}}
 
 // an emote's own path (emoteAnim) also drives the jelly: fast up is a stretch, landing is a splat, sideways makes the head lag
 export function emoteSquish(s,EA,dt){const q=s.q;if(!q||!dt)return;const vy=(EA.py-q.epy)/dt,vx=(EA.px-q.epx)/dt;q.epy=EA.py;q.epx=EA.px;q.sv+=clamp(vy,-9,9)*5.5*dt*(s.feel?s.feel.amp:1);if(EA.py<.03&&vy<-1.5)q.sv-=2.2;q.bv-=clamp(vx,-8,8)*7*dt}

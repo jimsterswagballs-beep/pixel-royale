@@ -17,6 +17,7 @@ import {Net,LocalNet,netErr} from './net.js';
 import {IMG,artKey} from './shared.js';
 import {cloudWipe} from './busin.js';
 import {meleeStyle} from './melee.js';
+import {CAR_TYPES} from './cars.js';
 import {StarterIsland} from './starter.js';
 import {charArt,abilityIcon,ICON} from './icons.js';
 import {SEASON} from './season2.js';
@@ -31,7 +32,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=104; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=105; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -277,6 +278,14 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 4.9</div><h3>High water</h3><ul>
+     <li><b>A flood you can see</b>: the first water comes in early in the match, foaming at the edge, with crates and logs floating on it. The map shows what is under water and what goes under next, and the purple storm tint no longer covers the whole map.</li>
+     <li><b>A new map</b>: the big island is now seven islands, with channels you can sail right through the middle, eight small green islands inside them, and roads that cross on bridges.</li>
+     <li><b>One kind of water</b>: rivers, lakes, the flood and the sea now have the same colours, waves and foam.</li>
+     <li><b>New boats</b>: the Jet Ski, the Hovercraft (it drives on land too) and the Giant Duck. There are more boats, they are marked on the map, and one turns up near you each time the water rises.</li>
+     <li><b>Swimming and drowning</b> have new animations, on your own screen and for everybody else.</li>
+     <li>The spore vent announcement is gone.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.8</div><h3>Win in style</h3><ul>
      <li><b>Victory scenes</b>: four to choose from. Everybody has the Coronation; Golden Wave, Moon Landing and Main Stage are in the Item Shop. Watch them there before you buy, and pick yours in the Locker under Emotes.</li>
      <li><b>Every melee weapon fights in its own way</b>: its own three strikes and its own heavy attack (hold and let go), with new animations. Batter someone with the pan, spin with the anchor, dash with the cutlass, skewer a line with the trident.</li>
@@ -1051,4 +1060,4 @@ lobbyUpdate(noBroadcast,full){
 }
 Object.assign(App.prototype,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
-startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={meleeStyle,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app}
+startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app}

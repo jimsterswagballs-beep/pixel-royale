@@ -60,7 +60,16 @@ export function podAt(x,z){for(const s of SITES){if(s.tier==='light')continue;co
 
 // Lakes: a bowl that the sea plane fills. `bed` is the depth at the centre (below 0 is under water).
 // `isle`: radius of a small island in the middle (with a chest). `rim`: how far out the ground slopes down to the water (in radii).
-export const LAKES=[{n:'Lake Muffin',x:75,z:85,r:30,bed:-3.5,isle:5},{n:'Twin Pines Lake',x:-150,z:-66,r:21,bed:-3.2,rim:1.9},{n:'Lake Snowmelt',x:-112,z:-262,r:23,bed:-3.6,rim:2,isle:4.5},{n:'Mirror Lake',x:112,z:178,r:20,bed:-3,rim:1.9},{n:'Coral Lagoon',x:286,z:44,r:25,bed:-3,rim:1.8,isle:5}];
+export const LAKES=[{n:'Lake Muffin',x:75,z:85,r:30,bed:-3.5,isle:5},{n:'Twin Pines Lake',x:-150,z:-66,r:21,bed:-3.2,rim:1.9},{n:'Lake Snowmelt',x:-112,z:-262,r:23,bed:-3.6,rim:2,isle:4.5},{n:'Mirror Lake',x:112,z:178,r:20,bed:-3,rim:1.9},{n:'Coral Lagoon',x:286,z:44,r:25,bed:-3,rim:1.8,isle:5},
+ // v105: the inner sea. Wide places in the channels between the islands, each with a green island of its own (`ih`: how high it stands)
+ {n:'Otter Isle',x:-68,z:66,r:31,bed:-3.6,rim:1.35,isle:10.5,ih:8},
+ {n:'Moss Isle',x:-166,z:-233,r:28,bed:-3.6,rim:1.35,isle:9.5,ih:7},
+ {n:'Heron Isle',x:142,z:46,r:27,bed:-3.6,rim:1.35,isle:9,ih:7},
+ {n:'Drift Isle',x:-215,z:50,r:27,bed:-3.6,rim:1.35,isle:9,ih:6.5},
+ {n:'Sandbar Isle',x:240,z:86,r:25,bed:-3.6,rim:1.35,isle:8.5,ih:6.5},
+ {n:'Gull Isle',x:184,z:-233,r:26,bed:-3.6,rim:1.35,isle:9,ih:7},
+ {n:'Fort Isle',x:13,z:-194,r:25,bed:-3.6,rim:1.35,isle:8.5,ih:7},
+ {n:'Rodeo Isle',x:256,z:-192,r:31,bed:-3.6,rim:1.35,isle:11,ih:8}];
 
 // Hills and ridges: [x, z, height, radius]. Negative height would be a dip.
 export const TERRAIN=[
@@ -75,11 +84,9 @@ export const TERRAIN=[
 // v99: the broken coast. Small islands round the main one: [x, z, radius, height, kind]. `green` has grass and trees, `grey` is bare rock,
 // `town` is the drowned village: a shelf just under the sea with houses standing in it. `foot`: a wooden bridge joins it to the main island.
 export const ISLETS=[
- {x:-392,z:-228,r:22,h:6,k:'green',foot:1},{x:-438,z:-140,r:15,h:4,k:'grey'},{x:-424,z:22,r:24,h:7,k:'green',foot:1},{x:-404,z:172,r:19,h:5,k:'grey'},
- {x:-368,z:300,r:17,h:5,k:'green'},{x:-236,z:398,r:24,h:7,k:'green',foot:1},{x:-104,z:432,r:15,h:4,k:'grey'},{x:150,z:404,r:23,h:6,k:'green',foot:1},
- {x:262,z:372,r:17,h:5,k:'grey'},{x:388,z:268,r:24,h:7,k:'green',foot:1},{x:438,z:178,r:14,h:4,k:'grey'},{x:462,z:-62,r:16,h:5,k:'green'},
- {x:420,z:-168,r:21,h:6,k:'grey'},{x:350,z:-318,r:40,h:1.4,k:'town',n:'Drowned Village'},{x:206,z:-392,r:18,h:5,k:'green',foot:1},{x:84,z:-446,r:14,h:4,k:'grey'},
- {x:-36,z:-420,r:23,h:7,k:'green',foot:1},{x:-262,z:-368,r:22,h:6,k:'grey',foot:1},{x:-344,z:-316,r:14,h:4,k:'green'}];
+ {x:-396,z:-214,r:28,h:8,k:'green',foot:1},{x:-428,z:30,r:31,h:9,k:'green',foot:1},{x:-392,z:236,r:20,h:5,k:'grey'},{x:-232,z:396,r:26,h:7,k:'green',foot:1},
+ {x:152,z:408,r:29,h:8,k:'green',foot:1},{x:392,z:252,r:30,h:8,k:'green',foot:1},{x:446,z:-40,r:18,h:5,k:'grey'},{x:350,z:-318,r:40,h:1.4,k:'town',n:'Drowned Village'},
+ {x:196,z:-398,r:20,h:5,k:'grey',foot:1},{x:-60,z:-424,r:28,h:8,k:'green',foot:1},{x:-288,z:-362,r:21,h:6,k:'grey'}];
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 function hash(ix,iz){let h=Math.imul(ix,374761393)^Math.imul(iz,668265263);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967295}
 function vnoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
@@ -125,7 +132,13 @@ export const RIVERS=[
  {n:'Keep Inlet',pts:[[-290,-168],[-306,-178],[-328,-190],[-360,-204]],level:1,hw:9,flare:12,depth:2.4,lip:.3,bank:4,fade:12,seg:40,sea:1},
  {n:'Rodeo Bay',pts:[[238,-172],[256,-188],[280,-206],[306,-228],[332,-250]],level:1,hw:9,flare:14,depth:2.6,lip:.3,bank:4,fade:13,seg:40,sea:1},
  {n:'Fort Inlet',pts:[[74,-300],[74,-318],[76,-340],[78,-376]],level:1,hw:9,flare:12,depth:2.4,lip:.3,bank:4,fade:12,seg:30,sea:1},
- {n:'Quarry Bay',pts:[[-132,248],[-134,268],[-140,292],[-150,320],[-162,356]],level:1,hw:12,flare:14,depth:2.6,lip:.3,bank:4,fade:14,seg:40,sea:1}];
+ {n:'Quarry Bay',pts:[[-132,248],[-134,268],[-140,292],[-150,320],[-162,356]],level:1,hw:12,flare:14,depth:2.6,lip:.3,bank:4,fade:14,seg:40,sea:1},
+ // v105: channels right through the middle, wide enough to sail. They turn the one big island into seven, and roads cross them on bridges
+ {n:'Middle Channel',pts:[[56,100],[36,108],[16,127],[-4,136],[-24,134],[-43,120],[-53,100],[-68,80],[-88,60],[-108,41],[-128,32],[-148,26],[-168,29],[-188,44],[-208,64],[-224,80]],level:1,hw:6.5,depth:3,lip:.3,bank:3,fade:11,seg:144,sea:1},
+ {n:'Lagoon Channel',pts:[[96,76],[116,61],[136,60],[156,60],[176,63],[196,73],[216,75],[236,69],[256,60],[272,44]],level:1,hw:6.5,depth:3,lip:.3,bank:3,fade:11,seg:90,sea:1},
+ {n:'North Channel',pts:[[-100,-248],[-80,-240],[-60,-240],[-40,-239],[-20,-228],[0,-211],[20,-208],[40,-212],[60,-222],[80,-220],[100,-208],[120,-205],[140,-213],[160,-220],[180,-218],[200,-210],[220,-200],[240,-180],[244,-176]],level:1,hw:6.5,depth:3,lip:.3,bank:3,fade:11,seg:171,sea:1},
+ {n:'Lodge Channel',pts:[[-152,-84],[-156,-104],[-168,-124],[-185,-144],[-188,-164],[-184,-184],[-172,-204],[-152,-219],[-132,-220],[-112,-220],[-92,-232],[-92,-232]],level:1,hw:6.5,depth:3,lip:.3,bank:3,fade:11,seg:108,sea:1},
+ {n:'Depot Channel',pts:[[108,-207],[104,-190],[104,-170],[108,-150],[112,-140],[118,-120],[136,-101],[156,-96],[176,-99],[196,-103],[216,-92],[231,-72],[241,-52],[256,-36]],level:1,hw:6.5,depth:3,lip:.3,bank:3,fade:11,seg:126,sea:1}];
 const RCELL=16,RGRID=new Map(),RSEG=[];
 for(const R of RIVERS){
  R.path=new THREE.CatmullRomCurve3(R.pts.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal').getSpacedPoints(R.seg).map(p=>({x:p.x,z:p.z}));
@@ -150,6 +163,7 @@ function riverH(x,z,h){
  for(const f of fordAt){const d=Math.hypot(x-f.x,z-f.z);if(d<8)bed=Math.max(bed,lerp(.34,bed,sstep(3,8,d)))}
  let v;if(r.d<=hw+bank)v=lerp(bed,Math.max(bed,top),sstep(hw,hw+bank,r.d));else v=lerp(h,top,1-sstep(hw+bank,hw+bank+fade,r.d));
  if(raw&&h<.6)v=lerp(Math.min(h,v),v,clamp(h/.6,0,1));   // no banks out in the sea
+ if(!raw&&h<.4)return lerp(h,Math.min(h,v),sstep(-1.4,.4,h));   // out at sea there is no ditch to see
  return raw?v:Math.min(h,v);   // the newer ones only ever cut down, so they never build a dam across a lake
 }
 // ---- bridges: where a road or a footpath crosses a river. The deck follows the road; `deckAt` is its height (null off the bridge).
@@ -162,8 +176,10 @@ export function deckAt(x,z){
 // the height a wheel or a road stripe rests on; `from`: how high you are now (under a bridge you stay under it)
 export function roadH(x,z,from=1e9){const h=H(x,z),d=deckAt(x,z);return d!==null&&d>h&&from>d-1.6?d:h}
 function addBridge(p,w,wood){
- const n=p.length,ya=H(p[0].x,p[0].z),yb=H(p[n-1].x,p[n-1].z);let L=0;const s=[0];for(let i=1;i<n;i++){L+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);s.push(L)}
- p=p.map((q,i)=>{const t=s[i]/L;return{x:q.x,z:q.z,y:Math.max(lerp(ya,yb,t)+Math.sin(t*Math.PI)*(wood?.9:.7),i===0||i===n-1?-9:1.5)}});p[0].y=ya+.04;p[n-1].y=yb+.04;
+ const n=p.length,e0=q=>{const h=H(q.x,q.z);return h<1.5&&!wood?3.3:h},ya=e0(p[0]),yb=e0(p[n-1]);   // an end over water is where two roads meet on the bridge
+let L=0;const s=[0];for(let i=1;i<n;i++){L+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);s.push(L)}
+ let up=wood?.9:.7;p.forEach((q,i)=>{const t=s[i]/L,k=Math.pow(Math.sin(t*Math.PI),.6);if(k>.35&&H(q.x,q.z)<-.9)up=Math.max(up,Math.min(L*.11,(3.3-lerp(ya,yb,t))/k))});   // v105: an arch high enough for a boat
+ p=p.map((q,i)=>{const t=s[i]/L;return{x:q.x,z:q.z,y:Math.max(lerp(ya,yb,t)+Math.pow(Math.sin(t*Math.PI),.6)*up,i===0||i===n-1?-9:1.5)}});p[0].y=ya+.04;p[n-1].y=yb+.04;
  const B={p,w,wood,L,x0:1e9,x1:-1e9,z0:1e9,z1:-1e9};for(const q of p){B.x0=Math.min(B.x0,q.x-w);B.x1=Math.max(B.x1,q.x+w);B.z0=Math.min(B.z0,q.z-w);B.z1=Math.max(B.z1,q.z+w)}BRIDGES.push(B);
  // solid one-metre tiles under the deck, wherever it is clear of the ground
  const e=wood?.5:.5;for(let x=Math.floor(B.x0);x<B.x1;x+=e*2)for(let z=Math.floor(B.z0);z<B.z1;z+=e*2){const y=deckAt(x+e,z+e);if(y===null||y<H(x+e,z+e)+.12)continue;addBox(x,y-.45,z,x+e*2,y,z+e*2,'#888888',false).bridge=true}
@@ -193,7 +209,7 @@ function baseH(x,z){
  let h=rawH(x,z);
  for(let i=0;i<POIS.length;i++){const p=POIS[i];const dx=x-p.x,dz=z-p.z;if(dx>p.r*1.75||dx<-p.r*1.75||dz>p.r*1.75||dz<-p.r*1.75)continue;
   const d=Math.hypot(dx,dz);const w=sstep(p.r*1.7,p.r*.92,d);if(w>0)h=lerp(h,poiY[i],w);}
- for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);const w=sstep(L.r*(L.rim||1.7),L.r*.95,d);if(w>0){const t=Math.min(1,d/L.r);h=lerp(h,L.bed+(1.1-L.bed)*t*t,w);if(L.isle&&d<L.isle*2.2)h=Math.max(h,lerp(2.1,-3.4,sstep(L.isle*.55,L.isle*2.1,d)))}}
+ for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);const w=sstep(L.r*(L.rim||1.7),L.r*.95,d);if(w>0){const t=Math.min(1,d/L.r);h=lerp(h,L.bed+(1.1-L.bed)*t*t,w);if(L.isle&&d<L.isle*2.2)h=Math.max(h,lerp(L.ih||2.1,-3.4,sstep(L.isle*(L.ih?.7:.55),L.isle*(L.ih?2:2.1),d)))}}
  return h;
 }
 export function H(x,z){return riverH(x,z,beachH(x,z,baseH(x,z)))}
@@ -214,13 +230,13 @@ function buildWreck(){
 // what stands on the small islands: trees or bare rock, a chest on each, a cabin on the bigger green ones, and the drowned village
 function isletPlaces(){
  const r=mulberry32(6262);
- for(const I of ISLETS){
+ for(const I of[...ISLETS,...LAKES.filter(L=>L.ih).map(L=>({x:L.x,z:L.z,r:L.isle*1.35,h:L.ih,k:'green',in:1}))]){
   if(I.k==='town'){[[-24,-8,9,8],[-13,19,9,8],[15,20,10,8],[25,-3,8,9],[11,-23,9,8],[-14,-25,8,8]].forEach(([dx,dz,w,d],i)=>buildings.push(makeBuilding(r,I.x+dx,I.z+dz,w,d,4.4,['e','n','n','w','s','s'][i],{style:'home',color:['#c9785a','#6f9fb8','#d8b46a','#8fae7a','#b88aa8','#c9c2b0'][i],q:1.8,props:2,chest:.9})));
    lootSpots.push({x:I.x,z:I.z,y:0,inside:false,chest:true,q:2.2,isle:true});standSign('DROWNED VILLAGE',I.x+3,I.z+4,.6,11,1.9,'#1f7fa8','#fff');continue}
   const cabin=I.k==='green'&&I.r>=22;if(cabin)buildings.push(makeBuilding(r,I.x,I.z,8,7,3.5,Math.abs(I.x)>Math.abs(I.z)?(I.x>0?'w':'e'):(I.z>0?'n':'s'),{style:'cabin',color:'#9a6a40',q:1.8,props:2,chest:.95}));
   const at=(a,d)=>[I.x+Math.cos(a)*d*I.r,I.z+Math.sin(a)*d*I.r],clear=(x,z,q)=>H(x,z)>1.9&&deckAt(x,z)===null&&!(cabin&&Math.hypot(x-I.x,z-I.z)<8)&&circles.every(c=>Math.hypot(c.x-x,c.z-z)>q);
   {const[x,z]=at(r()*6.283,cabin?.62:.15);lootSpots.push({x,z,y:0,inside:false,chest:true,q:2,isle:true})}
-  for(let k=0;k<(I.k==='green'?16:4);k++){const[x,z]=at(r()*6.283,.2+r()*.65);if(!clear(x,z,3.4))continue;const h=H(x,z),sc=.7+r()*.6;const c={x,z,r:.55*sc,y0:h,y1:h+9*sc,tree:true,sc,kind:r()<.6?1:0,pk:'tree',mat:'tree',hp:TREE_HP,maxHp:TREE_HP,idx:treeList.length};treeList.push(c);insertCircle(c);circles.push(c)}
+  for(let k=0;k<(I.in?9:I.k==='green'?18:4);k++){const[x,z]=at(r()*6.283,.2+r()*.65);if(!clear(x,z,3.4))continue;const h=H(x,z),sc=.7+r()*.6;const c={x,z,r:.55*sc,y0:h,y1:h+9*sc,tree:true,sc,kind:r()<.6?1:0,pk:'tree',mat:'tree',hp:TREE_HP,maxHp:TREE_HP,idx:treeList.length};treeList.push(c);insertCircle(c);circles.push(c)}
   for(let k=0;k<(I.k==='grey'?12:4);k++){const[x,z]=at(r()*6.283,.3+r()*.7);if(!clear(x,z,2.6)&&H(x,z)>1.9)continue;const h=H(x,z);if(h<-.8||deckAt(x,z)!==null)continue;const sc=.9+r()*1.9;const c={x,z,r:1.1*sc,y0:h-1,y1:h+1.3*sc,rock:true,sc,rot:r()*6,pk:'rock',mat:'rock',hp:rockHp(sc),maxHp:rockHp(sc),idx:rockList.length};rockList.push(c);insertCircle(c);circles.push(c)}
  }}
 export function poiAt(x,z){for(const p of POIS)if(Math.hypot(x-p.x,z-p.z)<p.r*1.1)return p;return null}
@@ -268,7 +284,7 @@ function buildRoadNetwork(){
   for(const L of LAKES)if(Math.hypot(x-L.x,z-L.z)<L.r*1.45+6){blocked=true;break}
   if(!blocked)for(const p of POIS){const d=Math.hypot(x-p.x,z-p.z);if(d<keepOut(p)){blocked=true;break}if(d<keepOut(p)*1.3)PEN[c]=Math.max(PEN[c],(1.3-d/keepOut(p))*3)}
   if(blocked){BLK[c]=1;continue}
-  if(h<3.4)PEN[c]+=1.2;if(h>32)PEN[c]+=2;{const r=riverAt(x,z);if(r&&!r.R.raw&&r.d<r.R.hw+r.R.bank+r.R.fade*.6)PEN[c]+=9}
+  if(h<3.4)PEN[c]+=1.2;if(h>32)PEN[c]+=2;{const r=riverAt(x,z);if(r&&!r.R.raw&&r.d<r.R.hw+r.R.bank+r.R.fade*.6)PEN[c]+=r.d<r.R.hw+r.R.bank?22:9}
  }
  void 0;
  const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],DK=[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
@@ -845,7 +861,7 @@ export const JETTIES=[];
 function lakePlaces(){
  const r=mulberry32(9091);
  LAKES.forEach((L,i)=>{
-  if(L.isle)lootSpots.push({x:L.x+1.2,z:L.z,y:0,inside:false,chest:true,q:2.2,isle:true});
+  if(L.isle&&!L.ih)lootSpots.push({x:L.x+1.2,z:L.z,y:0,inside:false,chest:true,q:2.2,isle:true});
   if(!i)return;
   // the flattest dry bit of shore, away from creeks and roads
   let best=null;for(let k=0;k<144;k++){const a=k/48*6.283,c=Math.cos(a),n=Math.sin(a),d=L.r*(1.28+.3*((k/48)|0))+6,x=L.x+c*d,z=L.z+n*d,h=H(x,z);if(h<2.2||h>14||roadDist(x,z)<11||riverDist(x,z)<16||POIS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8))continue;let lo=1e9,hi=-1e9;for(let u=-5;u<=5;u+=2.5)for(let v=-4;v<=4;v+=2){const q=H(x+u,z+v);lo=Math.min(lo,q);hi=Math.max(hi,q)}if(!best||hi-lo<best.v)best={x,z,a,v:hi-lo}}
@@ -1180,8 +1196,8 @@ export function buildMeshes(scene,quality={}){
  {const Y=new Float32Array(pos.count);for(let i=0;i<pos.count;i++)Y[i]=pos.getY(i);terrainGrid={Y,col,N,half:HALF}}
  const tt=splitTerrain(geo,N,size,g);const terrain=tt.tiles[0].m0;geo.dispose();
  g.add(buildRoads());
- const water=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),makeSeaMaterial(buildSeaDepth(H,HALF,400),HALF));water.rotation.x=-Math.PI/2;water.position.y=WATER;water.renderOrder=0;g.add(water);
- for(const R of RIVERS){if(R.level)continue;let n=0;while(n<R.ws.length&&R.ws[n]>=.03)n++;g.add(makeRiverMesh(R.path.slice(0,n),R.ws.slice(0,n),R.ribbon))}   // the ribbon stops at the shoreline; the sea covers the rest
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),makeSeaMaterial(buildSeaDepth(H,HALF,520),HALF));water.rotation.x=-Math.PI/2;water.position.y=WATER;water.renderOrder=0;g.add(water);
+ for(const R of RIVERS){if(R.level)continue;let n=0;while(n<R.ws.length&&R.ws[n]>=.03)n++;g.add(makeRiverMesh(R.path.slice(0,n),R.ws.slice(0,n),R.ribbon,water.material))}   // the ribbon stops at the shoreline; the sea covers the rest
  // boxes
  const bg=new THREE.BoxGeometry(1,1,1),bm=surfMat();
  const im=new THREE.InstancedMesh(bg,bm,boxVis.length);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3();
