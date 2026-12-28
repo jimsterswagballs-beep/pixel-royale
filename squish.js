@@ -2,6 +2,7 @@
 // character does (steps, jumps, landings, shots, hits, stops). Volume is kept: squashed is wider, stretched is thinner. The bend and the bulge are done in
 // the sprite's vertex shader (crispMat in shared.js), so heads lag behind feet. Looks only: hit boxes never change.
 import {clamp,WEAPONS} from './data.js';
+import {animAt} from './meleemoves.js';
 
 // k = spring stiffness, c = damping, amp = how far it goes, hop = step height, wad = waddle, step = step speed, br = idle breathing
 const DEF={k:230,c:13,amp:1,hop:.13,wad:.08,step:1.5,br:.022};
@@ -65,14 +66,6 @@ export function squish(e,s,dt,C){
  const lim=clamp(q.s,-.52,.6),sy=1+lim,sx=Math.pow(sy,-.72);
  return{sx,sy,rz:q.r,py,bend:clamp(q.b,-.55,.55),bulge:clamp(-lim*.55,-.25,.3)}}
 
-// eliminated: inhale, get flattened, then pop. Returns null once it is over. popAt = the moment to throw the puff of particles.
-export const POP_AT=.62;
-export function deathSquish(t){
- if(t<.13){const k=t/.13;return{sx:1-.22*k,sy:1+.38*k,op:1,py:.1*k}}
- if(t<.24){const k=(t-.13)/.11;return{sx:.78+1.02*k*k,sy:1.38-1.18*k*k,op:1,py:.1*(1-k)}}
- if(t<POP_AT){const k=(t-.24)/(POP_AT-.24),w=Math.exp(-5*k)*Math.cos(k*20)*.12;return{sx:1.8-w,sy:.2+w*.6,op:1,py:0}}
- const k=clamp((t-POP_AT)/.16,0,1);return{sx:1.8+k*.9,sy:.2+k*.55,op:1-k,py:k*.25}}
-
 // an emote's own path (emoteAnim) also drives the jelly: fast up is a stretch, landing is a splat, sideways makes the head lag
 export function emoteSquish(s,EA,dt){const q=s.q;if(!q||!dt)return;const vy=(EA.py-q.epy)/dt,vx=(EA.px-q.epx)/dt;q.epy=EA.py;q.epx=EA.px;q.sv+=clamp(vy,-9,9)*5.5*dt*(s.feel?s.feel.amp:1);if(EA.py<.03&&vy<-1.5)q.sv-=2.2;q.bv-=clamp(vx,-8,8)*7*dt}
 
@@ -81,4 +74,6 @@ export function heldWeapon(e,s,dt){
  const q=s.q,m=s.wModel;if(!q||!m)return;const w=WEAPONS[Math.floor(e.wi/10)]||{};
  const sw=q.swing>0?Math.sin((1-q.swing)*Math.PI):0,rl=e.reload>0&&e.reloadDur?Math.sin(clamp(1-e.reload/e.reloadDur,0,1)*Math.PI):0,run=Math.min(1,Math.hypot(e.vel.x,e.vel.z)/8);
  m.position.set(.36-sw*.5,Math.sin(e.walkT*2)*.025*run-rl*.12,-.12+q.kick*.16-sw*.3);
- m.rotation.set((w.melee?0:q.kick*.3)+rl*.55-sw*.5+(e.sprinting?.22:0),(w.melee?1.5*sw:0)+(e.sprinting?.35:0),rl*.5-sw*.7+Math.sin(e.walkT)*.05*run)}
+ m.rotation.set((w.melee?0:q.kick*.3)+rl*.55-sw*.5+(e.sprinting?.22:0),(w.melee?1.5*sw:0)+(e.sprinting?.35:0),rl*.5-sw*.7+Math.sin(e.walkT)*.05*run)
+ // v104: every strike has its own movement (meleemoves.js)
+ const M=e.mAnim;if(M&&w.melee){M.t+=dt;const p=animAt(M.a,M.t);if(!p){e.mAnim=null;return}const A=p.A,W=A.w,k=p.k,o=p.on,L=(a,b)=>(a+(b-a)*k)*o;m.position.set(.3-.25*o,.02,-.12-L(-(W[7]||0)*-1,W[6]));m.rotation.set(L(W[2],W[3]),L(W[0],W[1])+(A.sp?-k*6.2832*o:0),L(W[4],W[5]));q.r+=A.b*o*(k<.5?-.03:.05);if(A.sp)q.bv+=Math.sin(k*6.28)*1.5}}

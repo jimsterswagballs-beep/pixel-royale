@@ -6,7 +6,7 @@ import * as W from './world.js';
 import {WEAPONS,clamp,lerp} from './data.js';
 import {charTex,artKey} from './shared.js';
 
-const KEEP=4.4,LEN=6.2,LEN_FIN=3.4,BACK=2.3,STEP=1/45,POP=.62;
+const KEEP=4.4,LEN=6.2,LEN_FIN=3.4,BACK=2.3,STEP=1/45;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),ss=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const CSS=`body.replaying #hud>*:not(#toasts):not(#killfeed),body.replaying #wxTag,body.replaying #riftTag,body.replaying #touch{opacity:0!important}
 #rep{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0;transition:opacity .25s;color:#fff;font-family:var(--disp,Arial),sans-serif}
@@ -62,7 +62,7 @@ export const replayMethods={
   for(const[e,s]of R.st){
    if(on){s.k=[e.yaw,e.pitch,e.wi,e.crouch,e.alive,e.deadT,e.hitT];e.yaw=s.yaw;e.pitch=s.pitch;e.wi=s.wi;e.crouch=!!s.cr;
     if(e===R.victim&&R.dr){e.alive=true;e.crouch=false}
-    else if(e===R.victim){const a=R.tau-R.tD;e.alive=a<0;if(a>=0){e.deadT=R.popped?Math.max(a,POP+.02):Math.min(a,POP+.01);if(a+dt>=POP)R.popped=true}if(Math.abs(a)<.05)e.hitT=.1}
+    else if(e===R.victim){const a=R.tau-R.tD;e.alive=a<0;if(a>=0){e.deadT=Math.max(0,a-dt);if(!R.dk0){R.dk0=1;if(e.dk)e.dk.ev=0}}if(Math.abs(a)<.05)e.hitT=.1}
     else if(!e.alive&&(e.deadAt===undefined||e.deadAt>R.tau)){e.alive=true}}
    else if(s.k){[e.yaw,e.pitch,e.wi,e.crouch,e.alive,e.deadT]=s.k}}},
  // keep the lens out of walls and off the ground: pull it back towards the subject
@@ -82,9 +82,9 @@ export const replayMethods={
   const R=this.replay,el=(performance.now()-R.w0)/1000,T=R.fin?LEN_FIN:LEN;
   if(el>=T||(!R.fin&&el>.35&&this.app.input&&this.app.input.pressed&&this.app.input.pressed('jump'))){this.endReplay();return}
   if(R.fin&&R.tD===undefined)R.tD=R.victim.deadAt||R.tEnd-.35;
-  const u=el/T,A=.40,B=.72,ph=u<A?0:u<B?1:2,q=ph===0?u/A:ph===1?(u-A)/(B-A):(u-B)/(1-B);
+  const u=el/T,A=.36,B=.72,ph=u<A?0:u<B?1:2,q=ph===0?u/A:ph===1?(u-A)/(B-A):(u-B)/(1-B);
   // time: nearly full speed up to the shot, a crawl through the hit, then half speed
-  const tau=R.tau=ph===0?R.tD-BACK+q*(BACK-.30):ph===1?R.tD-.30+q*.40:Math.min(R.tEnd+.8,R.tD+.10+q*.75);
+  const tau=R.tau=ph===0?R.tD-BACK+q*(BACK-.30):ph===1?R.tD+(q<.55?lerp(-.30,.04,q/.55):lerp(.04,.95,(q-.55)/.45)):Math.min(R.tEnd+(R.fin?.8:1.9),R.tD+.95+q*1.0);
   this.applyReplayFrame(Math.min(tau,R.tD));
   const v=R.victim.rpos,k=R.killer?R.killer.rpos:null;
   if(!R.init){R.init=1;const dx=k?v.x-k.x:0,dz=k?v.z-k.z:0;R.dist=k?Math.hypot(dx,dz,v.y-k.y):0;const f=k&&R.dist>.8;R.a=f?Math.atan2(dx,dz):Math.atan2(R.cam0.x-v.x,R.cam0.z-v.z);
@@ -99,7 +99,7 @@ export const replayMethods={
   let pos,look,fov;const a=R.a,s=Math.sin(a),c=Math.cos(a),S=R.side;
   if(k){
    if(ph===0){const e=ss(q),b=lerp(5.4,3.6,e);pos=this.repSafe(V(k.x,k.y+1.7,k.z),V(k.x-s*b+c*1.6*S,k.y+lerp(2.9,2.2,e),k.z-c*b-s*1.6*S));look=V(lerp(k.x,v.x,.75),lerp(k.y,v.y,.75)+1.15,lerp(k.z,v.z,.75));fov=lerp(64,46,e)}
-   else if(ph===1){const g=a+S*lerp(2.35,.95,ss(q)),r=lerp(4.6,3.3,q);pos=this.repSafe(V(v.x,v.y+1.3,v.z),V(v.x+Math.sin(g)*r,v.y+lerp(.75,1.7,q),v.z+Math.cos(g)*r));look=V(v.x-s*(1-q)*1.2,v.y+1.05,v.z-c*(1-q)*1.2);fov=lerp(50,42,q)}
+   else if(ph===1){const g=a+S*lerp(2.35,.95,ss(q)),r=lerp(4.6,3.3,q);pos=this.repSafe(V(v.x,v.y+1.3,v.z),V(v.x+Math.sin(g)*r,v.y+lerp(.75,1.7,q),v.z+Math.cos(g)*r));const G=R.victim.spr&&!R.victim.alive&&tau>R.tD?R.victim.spr.group.position:v,j=R.lk||(R.lk=V(v.x,v.y,v.z));j.lerp(G,.2);look=V(j.x-s*Math.max(0,1-q*2)*1.2,j.y+1.05,j.z-c*Math.max(0,1-q*2)*1.2);fov=lerp(50,46,q)}
    else{const e=ss(q),r=lerp(5.2,3.9,e);pos=this.repSafe(V(k.x,k.y+1.4,k.z),V(k.x+s*r+c*S*lerp(1.7,.5,e),k.y+lerp(1.0,1.45,e),k.z+c*r-s*S*lerp(1.7,.5,e)));look=V(k.x,k.y+1.1,k.z);fov=lerp(52,40,e)}
   }else{const g=a+(u*2.1-.4)*S,r=ph===0?lerp(7.5,5,q):ph===1?lerp(5,3.4,q):lerp(3.4,6,ss(q));pos=this.repSafe(V(v.x,v.y+1.4,v.z),V(v.x+Math.sin(g)*r,v.y+(ph===2?lerp(1.4,4.5,ss(q)):lerp(3.6,1.3,Math.min(1,u/B))),v.z+Math.cos(g)*r));look=V(v.x,v.y+1,v.z);fov=ph===1?44:56}
   if(ph===0){const e=ss(el/.55);if(e<1){pos.lerpVectors(R.cam0,pos,e)}}   // from where you were

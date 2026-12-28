@@ -23,7 +23,7 @@ function rate(x,z){const y=W.H(x,z),w=W.FLOOD.y;if(y<w+1.1)return-1e9;let s=0;
 export function scout(g,S,n){const c=g.storm;for(let i=0;i<n;i++){const a=R()*TAU,r=Math.sqrt(R())*Math.min(300,Math.max(120,c.r*1.3)),x=c.cx+Math.cos(a)*r,z=c.cz+Math.sin(a)*r,s=rate(x,z)-r*.02;if(s>S.s){S.s=s;S.x=x;S.z=z}}S.n+=n}
 
 let crownG=null;
-function crownMesh(){const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:'#ffc93a',emissive:'#8a5200',flatShading:true}),j=['#ff3a5a','#3ac0ff','#5aff8a'].map(c=>new THREE.MeshBasicMaterial({color:c}));put(g,new THREE.CylinderGeometry(.4,.36,.2,20,1,true),Object.assign(m.clone(),{side:THREE.DoubleSide}),0,0,0);put(g,new THREE.TorusGeometry(.38,.035,6,24),m,0,-.1,0,Math.PI/2);for(let i=0;i<7;i++){const a=i/7*TAU,x=Math.cos(a)*.4,z=Math.sin(a)*.4;put(g,new THREE.ConeGeometry(.1,.3,4),m,x,.22,z);put(g,new THREE.SphereGeometry(.045,8,6),m,x,.39,z);put(g,new THREE.OctahedronGeometry(.05),j[i%3],x*1.02,0,z*1.02)}return g}
+export function crownMesh(){const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:'#ffc93a',emissive:'#8a5200',flatShading:true}),j=['#ff3a5a','#3ac0ff','#5aff8a'].map(c=>new THREE.MeshBasicMaterial({color:c}));put(g,new THREE.CylinderGeometry(.4,.36,.2,20,1,true),Object.assign(m.clone(),{side:THREE.DoubleSide}),0,0,0);put(g,new THREE.TorusGeometry(.38,.035,6,24),m,0,-.1,0,Math.PI/2);for(let i=0;i<7;i++){const a=i/7*TAU,x=Math.cos(a)*.4,z=Math.sin(a)*.4;put(g,new THREE.ConeGeometry(.1,.3,4),m,x,.22,z);put(g,new THREE.SphereGeometry(.045,8,6),m,x,.39,z);put(g,new THREE.OctahedronGeometry(.05),j[i%3],x*1.02,0,z*1.02)}return g}
 
 // ---- the film: stand-ins in the real scene, the real camera, letters and flashes on top
 export class MapFilm{

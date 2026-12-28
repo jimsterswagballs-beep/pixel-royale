@@ -10,7 +10,7 @@ import {pvSpan} from './previews.js';
 const $=id=>document.getElementById(id);
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 // shop sections, in order: [title, filter chip, kind]. kind 'char', 'emote', 'trail' or a cosmetic slot key (see cosmetics.js)
-const SECTIONS=[['Characters','Characters','char'],['Skins','Skins','skin'],['Emotes','Emotes','emote'],['Gliders','Gliders','gl'],['Nameplates','Nameplates','fr'],['Hats','Hats','ht'],['Backpacks','Backpacks','pk'],['Sprint Trails','Trails','trail'],['Landing Effects','Landing','ld'],['Elimination Effects','Eliminations','el'],['Weapon Finishes','Weapons','wa']];
+const SECTIONS=[['Characters','Characters','char'],['Skins','Skins','skin'],['Victory Scenes','Victory','vc'],['Emotes','Emotes','emote'],['Gliders','Gliders','gl'],['Nameplates','Nameplates','fr'],['Hats','Hats','ht'],['Backpacks','Backpacks','pk'],['Sprint Trails','Trails','trail'],['Landing Effects','Landing','ld'],['Elimination Effects','Eliminations','el'],['Weapon Finishes','Weapons','wa']];
 const VICTORY_POSES=[['Flip-Flop','&#128378;'],['Victory Hop','&#127942;'],['Spin Cycle','&#127744;']];
 
 export const shopMethods={
@@ -38,13 +38,13 @@ export const shopMethods={
   $('shBack').appendChild(this.back());
   const chips=$('shChips');this.shopFilter=this.shopFilter||'All';
   for(const c of ['All',...SECTIONS.map(x=>x[1])]){const b=h(`<button class="chip">${c}</button>`);b.onclick=()=>{this.shopFilter=c;this.sfx('ui');this.enter_shop()};chips.appendChild(b)}
-  p.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const[k,id]=b.dataset.buy.split(':');this.buy(k,id)});
+  p.addEventListener('click',e=>{const w=e.target.closest('[data-watch]');if(w){this.watchVic(w.dataset.watch);return}const b=e.target.closest('[data-buy]');if(!b)return;const[k,id]=b.dataset.buy.split(':');this.buy(k,id)});
  },
  // one shop card: a preview, the name and what it is, then a price button or "Owned"
  shopCard(o){
   return `<div class="sh-card${o.owned?' owned':''}" data-item="${o.key}"><div class="sh-pic ${o.picCls||''}">${o.pic}</div>
    <div class="sh-info"><b>${o.name}</b><small>${o.desc||''}</small></div>
-   ${o.owned?'<div class="sh-own">&#10003; Owned</div>':`<button class="btn play sm${o.price>(this.profile.tokens||0)?' poor':''}" data-buy="${o.key}">&#9670; ${o.price}${o.price>(this.profile.tokens||0)?`<small>${o.price-(this.profile.tokens||0)} short</small>`:''}</button>`}</div>`},
+   ${o.watch?`<button class="btn sm sh-watch" data-watch="${o.watch}">&#9654; Watch</button>`:''}${o.owned?`<div class="sh-own">&#10003; ${o.price===0?'Free':'Owned'}</div>`:`<button class="btn play sm${o.price>(this.profile.tokens||0)?' poor':''}" data-buy="${o.key}">&#9670; ${o.price}${o.price>(this.profile.tokens||0)?`<small>${o.price-(this.profile.tokens||0)} short</small>`:''}</button>`}</div>`},
  // the big banner: the newest hero until you own him, then the priciest thing you do not have yet
  featured(){const el=$('shFeat'),P=this.profile,c=CHARS.find(x=>x.id==='mason');if(!el)return;const own=this.owns('char',c.id),short=CHAR_PRICES[c.id]-(P.tokens||0);
   el.innerHTML=`<div class="sf-art" style="background-image:url('${charArt(c.id)}')"></div><img src="${IMG[c.id].front}" alt=""><div class="sf-tx"><span class="sf-tag">New hero</span><b>${c.name}</b><p>${c.role} · ${c.hp} HP</p><ul>${c.ab.map(a=>`<li><img src="${ICON[a.ic]}" alt="">${a.n}</li>`).join('')}</ul></div><div class="sf-buy">${own?'<div class="sh-own">&#10003; Owned</div><button class="btn sec sm" data-eq="1">Play as Mason</button>':`<button class="btn play" data-buy="char:${c.id}">&#9670; ${CHAR_PRICES[c.id]}</button>${short>0?`<small>${short} more tokens needed</small>`:'<small>You have enough!</small>'}`}</div>`;
@@ -61,7 +61,7 @@ export const shopMethods={
    else if(kind==='skin')cards=Object.values(SKINS).filter(s=>s.price).map(s=>{const c=CHARS.find(x=>x.id===s.char);return this.shopCard({key:'skin:'+s.id,owned:P.ownedSkins.includes(s.id),price:s.price,name:s.name,desc:(s.desc||'')+' A skin for '+(c?c.name:'a hero')+'. Looks only.',picCls:'char',pic:`<img src="${IMG[s.id].front}" alt="">`})});
    else if(kind==='emote')cards=EMOTE_LIST.filter(d=>!d.bp).map(d=>this.shopCard({key:'emote:'+d.id,owned:this.owns('emote',d.id),price:d.price,name:d.name,desc:d.desc,picCls:'emo-pic',pic:pvSpan('emote:'+d.id)}));
    else if(kind==='trail')cards=Object.values(TRAILS).filter(t=>t.price).map(t=>this.shopCard({key:'trail:'+t.id,owned:P.ownedTrails.includes(t.id),price:t.price,name:t.name,desc:t.desc,pic:pvSpan('trail:'+t.id)}));
-   else cards=Object.entries(SHOP_ITEMS).filter(([,d])=>d.slot===kind).map(([id,d])=>this.shopCard({key:'cos:'+id,owned:this.cosOwned(id),price:d.price,name:d.name,desc:d.desc,pic:pvSpan('cos:'+id)}));
+   else cards=Object.entries(SHOP_ITEMS).filter(([,d])=>d.slot===kind).map(([id,d])=>this.shopCard({key:'cos:'+id,watch:kind==='vc'&&d.price?id:'',owned:this.cosOwned(id),price:d.price,name:d.name,desc:d.desc,pic:pvSpan('cos:'+id)}));
    const isOwn=c=>c.includes('class="sh-card owned"'),own=cards.filter(isOwn).length;cards=[...cards.filter(c=>!isOwn(c)),...cards.filter(isOwn)];   // what you do not have yet comes first
    html.push(`<div class="sh-sec"><div class="k">${title}<span class="cnt">${own}/${cards.length} owned</span></div><div class="sh-grid">${cards.join('')}</div></div>`)}
   $('shSecs').innerHTML=html.join('');

@@ -123,7 +123,7 @@ export const finaleMethods={
   const n=this.aliveCount(),u=this.finUnits();d.track.querySelector('#finLeft').textContent=this.teamMode?(u===1?'Last squad':u+' squads · '+n+' left'):n+' left'},
  // slow motion: a time scale that everyone runs through together. Counted in real frame time.
  finaleSlow(dt){
-  const F=this.finState;if(F&&F.safe>0)F.safe-=dt;if(F&&F.film){const f=F.film;f.t+=dt;f.dt=dt;if(f.t<LEN[f.k])return dt*.004;F.film=null;this.filmOn(false);if(f.done)f.done()}
+  const F=this.finState;if(F&&F.safe>0)F.safe-=dt;if(F&&F.film){const f=F.film;f.t+=dt;f.dt=dt;if(f.t<LEN[f.k])return dt*.004;F.film=null;this.filmOn(false);this.vicSkipOff();if(f.done)f.done()}
   if(!F||!F.slow)return dt;
   F.slow.t+=dt;const s=F.slow,u=s.t/s.d;if(u>=1){F.slow=null;return dt}
   const k=u<.12?u/.12:u>.7?(1-u)/.3:1;return dt*(1-(1-s.k)*k)},
@@ -176,7 +176,7 @@ export const finaleMethods={
    if(v&&this.recBuf&&this.recBuf.length&&!this.replay){this.replayGap=this.t-(v.deadAt||this.t);this.replay={w0:performance.now(),tEnd:Math.min(this.t,(v.deadAt||this.t)+.35),killer:w&&w!==v?w:null,victim:v,cam0:this.camera.position.clone(),fin:true};this.replayBars(true);this.barsEl[0].textContent='FINAL ELIMINATION'}
    later(this.replay?3400:200,()=>{if(this.replay&&this.replay.fin)this.endReplay();if(this.barsEl)this.barsEl[0].textContent='REPLAY';F.gold=1;document.body.classList.remove('fin-on');d.track.classList.remove('on');this.finaleFlash(.6);
     if(w&&w.pos)for(let i=0;i<4;i++)this.fx.burst(w.pos.x,w.pos.y+1.5,w.pos.z,30,6+i*2,i%2?'#ffd23d':'#fff3b0',1.6,4,1);
-    const won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];if(!this.finFilmStart('crown',won,done))done()})});
+    const won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];if(!this.victoryStart(w,won,done))done()})});
   return true},
  // the pictures of these players, loaded before a film needs them
  filmPics(L){for(const e of L)try{const k=artKey(e.char,e.cos);for(const v of['front','side','back'])charTex(k,v)}catch(err){}},
@@ -190,7 +190,7 @@ export const finaleMethods={
  finFilmEnd(){const c=this.finCam;if(c){this.finCam=null;try{c.end()}catch(e){}}},
  // match start and end (cleanup): the finale ends and the normal music comes back
  finaleReset(){
-  this.finFilmEnd();
+  this.finFilmEnd();this.vicStop(false);this.vicSkipOff();
   this.t0id=(this.t0id||0)+1;this.filmOn(false);this.finState=null;this.galK=0;this.finPulse=0;this.lastDead=null;document.body.classList.remove('fin-blue','fin-green','fin-red','fin-on');if(this.duelReset)this.duelReset();
   const d=this.finDom;if(d){for(const k of['tint','beat','blue','flash'])d[k].style.opacity=0;d.card.classList.remove('go');d.track.classList.remove('on')}
   this.finaleSongOff();

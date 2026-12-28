@@ -40,6 +40,9 @@ vec3 sky(vec3 n){
 const skyU=()=>({uT:{value:0},uStar:{value:1},uNeb:{value:1},uStorm:{value:0},uFlash:{value:0},uCrack:{value:0},uGold:{value:0},uMoonR:{value:.2},uTop:{value:new THREE.Color()},uMid:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uNa:{value:new THREE.Color()},uNb:{value:new THREE.Color()},uMoon:{value:V(0,.3,-1).normalize()},uMoonC:{value:new THREE.Color()},uCrackN:{value:V(.3,1,0).normalize()},uMa:{value:Array.from({length:5},()=>new THREE.Vector4())},uMb:{value:Array.from({length:5},()=>new THREE.Vector4())}});
 // the looks of the set. Colours: top, middle, horizon, nebula a and b, moon, deep water, light on people
 export const LOOKS={
+ gold:{t:'#3a2f86',m:'#ff7d62',h:'#ffd486',a:'#ff9a5a',b:'#ffe9b0',mo:'#fff2c0',d:'#0f5f86',lit:[1.08,1,.92],hemi:'#ffe6c8',sun:'#ffd090',star:.1,neb:0,storm:0,mir:.6},
+ day:{t:'#2f86e0',m:'#7cc4ff',h:'#e4f5ff',a:'#ffffff',b:'#ffffff',mo:'#fffbe0',d:'#1a7fb0',lit:[1.05,1.03,1],hemi:'#eaf6ff',sun:'#fff2d8',star:0,neb:0,storm:0,mir:.6},
+ space:{t:'#010108',m:'#05061c',h:'#1a1f55',a:'#6a2ad8',b:'#ff8ad0',mo:'#f2f0e6',d:'#02030c',lit:[1,1,1.06],hemi:'#c8d4ff',sun:'#ffffff',star:1,neb:.8,storm:0,mir:.5},
  star:{t:'#01020c',m:'#090d38',h:'#2a3f9c',a:'#5a2ad0',b:'#3fc8ff',mo:'#dfe9ff',d:'#050a2a',lit:[.86,.92,1.08],hemi:'#8fa8ff',sun:'#cfe0ff',star:1,neb:1,storm:0,mir:.9},
  calm:{t:'#7a86d8',m:'#ffb3a0',h:'#ffe6b0',a:'#ff9ad0',b:'#fff0c0',mo:'#fff3cf',d:'#4a9aa8',lit:[1.06,1,.95],hemi:'#fff0e0',sun:'#ffd8a0',star:.05,neb:.06,storm:0,mir:.78},
  red:{t:'#1a0308',m:'#5a0c12',h:'#ff5a22',a:'#ff3a1a',b:'#ff8a3a',mo:'#ff8a6a',d:'#1c0306',lit:[1.08,.9,.86],hemi:'#ff9a80',sun:'#ff9a5a',star:0,neb:0,storm:1,mir:.45},

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {WEAPONS,RARITY} from './data.js';
+import {SKINS} from './season2.js';
+import {GUNS} from './guns.js';
 import zf from './zach_front.png';import zs from './zach_side.png';import zb from './zach_back.png';
 import cf from './coolguy15_front.png';import cs from './coolguy15_side.png';import cb from './coolguy15_back.png';
 import kf from './chill_guy_front.png';import ks from './chill_guy_side.png';import kb from './chill_guy_back.png';
@@ -17,8 +19,6 @@ import jsf from './jameson_son_front.png';import cdf from './coolguy15_doodle_fr
 import cpf from './cal_pirate_front.png';import cps from './cal_pirate_side.png';import cpb from './cal_pirate_back.png';
 import ddf from './doran_diver_front.png';import dds from './doran_diver_side.png';import ddb from './doran_diver_back.png';
 import msf from './mason_front.png';import mss from './mason_side.png';import msb from './mason_back.png';
-import {SKINS} from './season2.js';
-import {GUNS} from './guns.js';
 // every character needs front / side / back art: updateSprite() picks the view from the camera angle and mirrors the side view
 export const IMG={zach:{front:zf,side:zs,back:zb},coolguy15:{front:cf,side:cs,back:cb},chillguy:{front:kf,side:ks,back:kb},jay:{front:jf,side:js,back:jb},
  jay_fungus:{front:jyf,side:jys,back:jyb},zach_mycelium:{front:zmf,side:zms,back:zmb},
@@ -70,7 +70,7 @@ export function angDiff(a,b){let d=b-a;while(d>Math.PI)d-=6.2832;while(d<-Math.P
 export function lerpAng(a,b,t){return a+angDiff(a,b)*t}
 // ---------- crisp (non-pixelated) billboard material with manual depth test against the low-res world pass
 export function crispMat(map){
- const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{tint:{value:new THREE.Vector3(1,1,1)},addc:{value:new THREE.Vector3(0,0,0)},opac:{value:1},uBend:{value:0},uBulge:{value:0},uRes:{value:new THREE.Vector2(1,1)},uUse:{value:0},uNear:{value:.08},uFar:{value:1600}}]);
+ const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{tint:{value:new THREE.Vector3(1,1,1)},addc:{value:new THREE.Vector3(0,0,0)},opac:{value:1},uBend:{value:0},uBulge:{value:0},uDis:{value:0},uCut:{value:0},uDisC:{value:new THREE.Vector3(1,1,1)},uRes:{value:new THREE.Vector2(1,1)},uUse:{value:0},uNear:{value:.08},uFar:{value:1600}}]);
  u.map={value:map};u.tDepth={value:null};
  const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,side:THREE.DoubleSide,fog:true,
   vertexShader:`varying vec2 vUv;uniform float uBend;uniform float uBulge;
@@ -79,16 +79,24 @@ void main(){vUv=uv;vec3 jp=position;jp.x=jp.x*(1.0+uBulge*(1.0-2.0*uv.y))+uBend*
  vec4 mvPosition=modelViewMatrix*vec4(jp,1.0);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
-  fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform float opac;uniform sampler2D tDepth;uniform vec2 uRes;uniform float uUse;uniform float uNear;uniform float uFar;uniform vec3 addc;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform float opac;uniform sampler2D tDepth;uniform vec2 uRes;uniform float uUse;uniform float uNear;uniform float uFar;uniform vec3 addc,uDisC;uniform float uDis,uCut;varying vec2 vUv;
+float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 #include <fog_pars_fragment>
 float lin(float d){return uNear*uFar/(uFar-d*(uFar-uNear));}
-void main(){vec4 c=texture2D(map,vUv);if(c.a<0.4)discard;
+void main(){vec2 uv=vUv;float ed=0.;
+ if(uCut>0.0001){ // v104: cut in two. Each half is looked up where it came from
+  vec2 dir=normalize(vec2(1.,.62)),nr=vec2(-dir.y,dir.x);vec4 a=vec4(0.);
+  for(int i=0;i<2;i++){float s=i==0?1.:-1.;vec2 q=vUv-dir*s*uCut*.72-nr*s*uCut*.34+vec2(0.,s>0.?uCut*.3:0.);float sd=dot(q-vec2(.5,.47),nr);if(sd*s>=0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 t=texture2D(map,q);if(t.a>=0.4){uv=q;a=t;ed=max(ed,1.-smoothstep(0.,.022,abs(sd)));}}}
+  if(a.a<0.4)discard;}
+ vec4 c=texture2D(map,uv);if(c.a<0.4)discard;
+ if(uDis>0.0001){float k=h2(floor(uv*30.)+3.)*.55+(1.-uv.y)*.45;k=1.-k;float d=uDis*1.12;if(k<d)discard;ed=max(ed,1.-smoothstep(0.,.2,k-d));}
  if(uUse>0.5){float wd=texture2D(tDepth,gl_FragCoord.xy/uRes).r;if(lin(gl_FragCoord.z)-0.8>lin(wd))discard;}
- gl_FragColor=vec4(c.rgb*tint+addc,c.a*opac);
+ gl_FragColor=vec4(mix(c.rgb*tint+addc,uDisC*1.5+.25,ed),c.a*opac);
 #include <fog_fragment>
 #include <colorspace_fragment>
 }`});
  m.color={setRGB(r,g,b){u.tint.value.set(r,g,b)}};
+ m.dissolve=(d,cut,col)=>{u.uDis.value=d;u.uCut.value=cut;if(col){const c=new THREE.Color(col);u.uDisC.value.set(c.r,c.g,c.b)}};
  m.jelly=(b,g)=>{u.uBend.value=b;u.uBulge.value=g};
  m.glow={setRGB(r,g,b){u.addc.value.set(r,g,b)}};   // additive colour: lets pure-black sprites (Chill Guy) flash and glow
  Object.defineProperty(m,'map',{get:()=>u.map.value,set:v=>{u.map.value=v},configurable:true});

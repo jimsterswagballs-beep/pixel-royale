@@ -50,6 +50,12 @@ export class Audio{
  tone(freq,dur,g,type='sine',dest,f1,delay=0){const c=this.ctx,o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(freq,c.currentTime+delay);if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),c.currentTime+delay+dur);const ga=c.createGain();ga.gain.setValueAtTime(g,c.currentTime+delay);ga.gain.exponentialRampToValueAtTime(.001,c.currentTime+delay+dur);o.connect(ga);ga.connect(dest);o.start(c.currentTime+delay);o.stop(c.currentTime+delay+dur+.05)}
  // play a sound; pos optional {x,y,z}. Positional sounds fade with distance from the listener,
  // get muffled as they travel (low-pass), and are dropped entirely past their max range.
+ // v104: the little tunes of the victory scenes. They have their own volume, so skipping a scene stops them
+ tune(n){this.tuneOff();if(!this.ctx||!this.sfxG)return;const g=this.tuneG=this.ctx.createGain();g.gain.value=.55;g.connect(this.sfxG);const T=(f,d,v,ty,at,to)=>this.tone(f,d,v,ty,g,to||null,at),N=(d,a,b,v,ty,at)=>this.noise(d,a,b,v,ty,g,at),m=k=>440*Math.pow(2,(k-69)/12);
+  if(n==='wave'){const b=60/124,ch=[[57,64,69,73],[62,66,69,74],[64,68,71,76],[57,64,69,76]];for(let i=0;i<19;i++){const t=i*b;T(92,.2,.7,'sine',t,38);if(i%2)N(.12,2600,900,.3,'bandpass',t);N(.04,8000,6000,.12,'highpass',t+b/2);const c=ch[(i>>2)%4];for(let k=0;k<4;k++)T(m(c[k%4]+12),.22,.16,'triangle',t+k*b/4);T(m(c[0]-24),.34,.4,'sawtooth',t)}[69,73,76,81,80,76,73,76,78,81,83,81].forEach((k,i)=>T(m(k),.5,.24,'square',i*b*1.5))}
+  if(n==='moon'){[[0,41],[2.4,48],[4.8,45],[7.2,53]].forEach(([t,k])=>{for(const q of[0,7,12,16])T(m(k+q),2.9,.16,'triangle',t);T(m(k-12),2.6,.34,'sine',t)});[72,79,76,84,83,79,76,79,88,86,84,91].forEach((k,i)=>{T(m(k),1.3,.17,'sine',2.6+i*.55);T(m(k),1.1,.07,'sine',2.75+i*.55)})}
+  if(n==='rock'){const b=60/152,R=[40,40,43,45,40,40,47,45];for(let i=0;i<24;i++){const t=.95+i*b,k=R[(i>>1)%8];T(92,.17,.9,'sine',t,38);if(i%2)N(.14,3000,700,.45,'bandpass',t);N(.04,9000,7000,.16,'highpass',t);N(.04,9000,7000,.12,'highpass',t+b/2);for(const h of[0,b/2])for(const q of[0,7,12])T(m(k+q),.2,.11,'sawtooth',t+h)}[76,79,81,83,81,79,76,74,76,79,83,86,88,86,83,81,83,79,76,88].forEach((k,i)=>{T(m(k),.3,.16,'sawtooth',.95+i*b*1.15,m(k)*1.02);T(m(k+12),.2,.05,'square',.95+i*b*1.15)});for(let i=0;i<3;i++)T(180,.1,.6,'square',.25+i*.24,140)}}
+ tuneOff(){const g=this.tuneG;if(!g)return;this.tuneG=null;try{g.gain.setTargetAtTime(0,this.ctx.currentTime,.08);setTimeout(()=>g.disconnect(),700)}catch(e){}}
  play(name,pos,gain=1){
   if(!this.ctx)return;let pan=0,cut=20000;
   if(pos){

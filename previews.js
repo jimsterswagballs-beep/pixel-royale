@@ -12,6 +12,9 @@ import {TRAILS} from './season2.js';
 import {EMOTE_BY,emoteRig} from './emote.js';
 import {FX_SLOT,makeHat,makePack,fungalGlider,finishWeapon,drawNameplate,cosInfo} from './cosmetics.js';
 
+import v1 from './vic_crown.jpg';import v2 from './vic_wave.jpg';import v3 from './vic_moon.jpg';import v4 from './vic_stage.jpg';
+const VIC={vc_crown:v1,vc_wave:v2,vc_moon:v3,vc_stage:v4};
+
 const ctx={img:'',name:'Player',color:'#ffffff'};
 // the preview character: the player's own current look
 export function setPreviewChar(img,name,color){ctx.img=img||ctx.img;ctx.name=name||ctx.name;ctx.color=color||ctx.color}
@@ -209,6 +212,7 @@ export function previewEl(key,size=140){
  if(kind==='emote')return emoteEl(id,size);
  if(kind==='cos'){
   const slot=FX_SLOT[id];
+  if(VIC[id]){const im=document.createElement('img');im.src=VIC[id];im.alt='';im.className='pv-vic';im.draggable=false;return im}
   if(slot==='fr')return plateEl(id);
   if(slot==='ld'||slot==='el')return fxCanvas(id,size);
   const url=staticUrl(id);

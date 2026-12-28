@@ -36,7 +36,10 @@ import {dressWorld} from './dress.js';
 import {Wet,bankDetails} from './wet.js';
 import {floodMethods} from './flood.js';
 import {finaleMethods} from './finale.js';
-import {squish,deathSquish,emoteSquish,heldWeapon,POP_AT} from './squish.js';
+import {squish,emoteSquish,heldWeapon} from './squish.js';
+import {busMethods} from './busin.js';
+import {victoryMethods} from './victory.js';
+import {deathStart,deathPose,deathFx,DEATH_MAX} from './death.js';
 import {duelMethods} from './duel.js';
 import {buildScenery} from './scenery.js';
 import {buildFungus} from './fungus.js';
@@ -130,7 +133,7 @@ export class Game{
   this.ents.clear();this.list=[];this.loot.clear();this.traps.clear();this.strikes=[];this.projs=[];this.pvis.clear();this.outEvents=[];
  }
  start(cfg){
-  this.leaveReset();if(this.lobby3d)this.lobby3d.show(false);this.role=cfg.role;this.net=cfg.net;this.myId=cfg.myId;this.seed=cfg.seed;this.diff=cfg.diff||'Normal';
+  this.mLater=[];  this.leaveReset();if(this.lobby3d)this.lobby3d.show(false);this.role=cfg.role;this.net=cfg.net;this.myId=cfg.myId;this.seed=cfg.seed;this.diff=cfg.diff||'Normal';
   this.botDmg={Easy:.7,Normal:1,Hard:1.12}[this.diff]||1;
   this.ensureWorld();this.camera.fov=this.settings.fov;
   const rng=mulberry32(this.seed);this.rng=rng;
@@ -196,7 +199,7 @@ export class Game{
  updateSprite(e,dt,cam){
   const s=e.spr;const spectating=!this.me.alive;const camTarget=this.viewEnt();
   // someone sitting in a car is hidden (the car is what you see); they reappear when they step out
-  const vis=(e.alive||e.deadT<2)&&e.drop!=='bus'&&!(e.car>=0&&!(this.cars&&this.cars.get(e.car)&&this.cars.get(e.car).spec.boat))&&!(e===camTarget&&!this.replay&&this.fpv&&(this.tpK||0)<.05);
+  const vis=(e.alive||e.deadT<DEATH_MAX)&&e.drop!=='bus'&&!(e.car>=0&&!(this.cars&&this.cars.get(e.car)&&this.cars.get(e.car).spec.boat))&&!(e===camTarget&&!this.replay&&this.fpv&&(this.tpK||0)<.05);
   s.group.visible=vis;if(!vis)return;
   const P=e.rpos;s.group.position.copy(P);
   {const gl=s.glider,gliding=e.drop==='glide';s.gK=gliding?Math.min(1,(s.gK||0)+dt*4):0;gl.visible=gliding;
@@ -213,16 +216,15 @@ export class Game{
   // animation
   // v94: the body is a soft spring (squish.js)
   const J=squish(e,s,dt,{rx,rz,flip,view,t:this.t});
-  let bob=0,tilt=0,sx=J.sx,sy=J.sy,rz2=J.rz,py=J.py;
+  let dpx=0,bob=0,tilt=0,sx=J.sx,sy=J.sy,rz2=J.rz,py=J.py;
   if(e.landT>0)e.landT-=dt;
   if(e.slip>0){rz2+=this.t*14;py=.25}
   if(e.shootT>0)e.shootT-=dt;
   if(e.punch>0)e.punch=Math.max(0,e.punch-dt*7);
   if(e.hitT>0){e.hitT-=dt;if(e.hitT>.09)s.mat.color.setRGB(2.2,2.2,2.2);else s.mat.color.setRGB(1.5,.45,.45)}else if(e.slowT>0)s.mat.color.setRGB(.7,.9,1.35);else if(e.infN>0&&e.alive){const k=Math.min(4,e.infN)*.07;s.mat.color.setRGB(1-k*1.2,1,1-k*.9)}else s.mat.color.setRGB(1,1,1);
   if(e.char==='chillguy'){let gr=0,gg=0,gb=0;if(e.hitT>.09){gr=gg=gb=.7}else if(e.hitT>0){gr=.5}if(e.coldT>0){gg+=.12;gb+=.22}if(e.slowT>0){gg+=.1;gb+=.2}s.mat.glow.setRGB(gr,gg,gb)}
-  if(!e.alive){const a=e.deadT;e.deadT+=dt;const D=deathSquish(e.deadT);sx=D.sx;sy=D.sy;py=D.py;rz2=0;J.bend*=.3;J.bulge=0;s.mat.opacity=D.op;s.mat.transparent=true;
-   if(a<POP_AT&&e.deadT>=POP_AT&&dl<120){const c=(e.cdef&&e.cdef.color)||'#ffffff';this.fx.ring(P,1.7,'#ffffff',.25);for(let i=0;i<10;i++){const an=i*.628;this.fx.puff(P.x+Math.cos(an)*.4,P.y+.3,P.z+Math.sin(an)*.4,Math.cos(an)*2.2,1+Math.random(),Math.sin(an)*2.2,i%2?'#ffffff':c,.6,.5,1.1,.7,0,.9)}this.audio.play('ui',P,.6)}}
-  else{s.mat.opacity=1;if(e.knocked)rz2=(flip>0?-1:1)*1.45}
+  if(!e.alive){e.deadT+=dt;if(!e.dk)deathStart(this,e,null,{w:-9});const D=deathPose(e.dk,e.deadT);sx=D.sx;sy=D.sy;py=D.py;rz2=D.rz;dpx=D.px;J.bend*=.3;J.bulge=0;s.wasDead=true;s.group.position.x+=D.ox;s.group.position.y+=D.oy;s.group.position.z+=D.oz;s.mat.dissolve(D.dis,D.cut,e.dk.col);s.mat.dis=D.dis;if(D.fl>0)s.mat.color.setRGB(1+D.fl*2.4,1+D.fl*2.4,1+D.fl*2.4);deathFx(this,e,e.deadT,dl<120)}
+  else{s.mat.opacity=1;if(s.wasDead){s.wasDead=false;s.mat.dissolve(0,0)}s.wasKn=!!e.knocked;if(e.knocked)rz2=(flip>0?-1:1)*1.45}
   // ragdoll: someone thrown by a car tumbles through the air, and settles upright (to a whole turn) when they land
   if(e.ragT>0){e.ragT-=dt;e.ragA=(e.ragA||0)+(e.ragW||10)*dt}
   else if(e.ragA){const tg=Math.round(e.ragA/6.2832)*6.2832;e.ragA+=(tg-e.ragA)*Math.min(1,dt*6);if(Math.abs(e.ragA-tg)<.01)e.ragA=0}
@@ -246,7 +248,7 @@ export class Game{
     if(e.coldT>0)this.fx.emit(P.x+(rr()-.5),P.y+.4+rr()*1.4,P.z+(rr()-.5),0,.8,0,'#bff4ff',.6,0,.2,-.5,.5);
     if(e.slowT>0)this.fx.emit(P.x+(rr()-.5),P.y+.1+rr()*.6,P.z+(rr()-.5),0,.3,0,'#7fe0ff',.5,0,.18,-.5,.6);
     if(e.cookT>0)this.fx.puff(P.x+(rr()-.5)*.6,P.y+1.9,P.z+(rr()-.5)*.6,0,1.2,0,'#ffffff',.8,.5,1.6,.5,0,.8)}}}
-  const EA=e.emote&&e.spr?this.emoteAnim(e,s):null;if(EA){emoteSquish(s,EA,dt);py+=EA.py;rz2+=EA.rz;sx*=EA.sx;sy*=EA.sy;s.pivot.position.x=EA.px}else s.pivot.position.x=0;
+  const EA=e.emote&&e.spr?this.emoteAnim(e,s):null;if(EA){emoteSquish(s,EA,dt);py+=EA.py;rz2+=EA.rz;sx*=EA.sx;sy*=EA.sy;s.pivot.position.x=EA.px}else s.pivot.position.x=dpx;
   s.pivot.position.y=bob+py;s.pivot.rotation.z=rz2+tilt;s.pivot.scale.set(sx*flip,sy,1);s.mat.jelly(J.bend*(flip<0?-1:1),J.bulge);{const hx=J.bend*(flip<0?-1:1)*.8;if(s.cosHat){s.cosHat.position.x=hx;s.cosHat.rotation.z=-hx*.9}if(s.hat){s.hat.position.x=hx;s.hat.rotation.z=-hx*.9}}if(s.cosG)this.updateCosSprite(e,s,view,dt);
   // aura / buffs
   const aOn=(e.flags&512)||(e.flags&1024)||e.coldT>0;s.aura.visible=!!aOn&&e.alive&&!(s.cloakK>.5);if(aOn){s.aura.material.color.set(e.coldT>0?'#7fe0ff':(e.flags&512)?'#5ab8ff':'#ffd84a');s.aura.scale.setScalar(1+Math.sin(this.t*10)*.06)}
@@ -256,7 +258,7 @@ export class Game{
   const nd=Math.hypot(dx,dz);s.name.visible=e.alive&&!this.replay&&nd<48&&e!==camTarget&&!(s.cloakK>.3);if(s.name.visible)this.drawName(e)
   const ss=clamp(1.1+nd*.012,1,2.2);s.name.scale.set(2.8*ss,.7*ss,1);
   s.shadow.visible=(e.grounded||!!e.drop===false)&&!(s.cloakK>.5);
-  s.shadow.position.y=W.H(P.x,P.z)-P.y+.06;
+  s.shadow.position.y=(e.alive?0:-(s.group.position.y-P.y))+W.H(P.x,P.z)-P.y+.06;s.shadow.material.opacity=.32*(e.alive?1:1-Math.min(1,s.mat.dis||0));
  }
  // what the camera follows: you, your zombie (until you pick a player to watch), or the player you are spectating
  viewEnt(){const me=this.me;if(me&&me.alive)return me;if(this.zProxy&&!this.zSpec)return this.zProxy;let t=this.ents.get(this.spectateId);if(!t||!t.alive||t===me){t=this.list.find(e=>e.alive&&e!==me);if(t)this.spectateId=t.id;else if(this.zProxy){this.zSpec=false;return this.zProxy}}return t||me}
@@ -272,7 +274,7 @@ export class Game{
   const me=this.me;const fx=this.fx,au=this.audio;
   try{this.app.achEv(ev,this)}catch(e){}   // v83: achievements
   switch(ev.k){
-   case'duel':this.duelBegin(ev);break;case'dfin':this.duelToFin(ev);break;
+   case'mv':this.meleeSeen(ev);break;case'duel':this.duelBegin(ev);break;case'dfin':this.duelToFin(ev);break;
    case'sh':{this.recordShot(ev);if(this.role==='client'&&ev.i===this.myId)break;const o=new THREE.Vector3(...ev.o);const sh=this.ents.get(ev.i);if(sh){sh.shootT=.12}
     if(ev.w>=0){const d=WEAPONS[ev.w];const sn=d.snd?d.snd:d.quiet?'quiet':d.laser?'laser':d.melee?'melee':d.t==='ar'?'ar':d.t==='smg'?'smg':d.t==='sg'?'sg':d.t==='sn'?'sn':d.t==='pi'?'pi':d.t==='ex'?'launch':'fun';au.play(sn,o,sn==='quiet'?.8:1);
      const col=d.tc||d.laser&&'#ff3dff'||(d.t==='sn'?'#cfe8ff':'#ffe9a0');if(ev.e)for(const p of ev.e){fx.tracer(o,new THREE.Vector3(...p),col,d.laser?.06:.035)}
@@ -287,7 +289,7 @@ export class Game{
     if(ev.t===this.myId){buzz(this.app,35);this.hud.flashDamage(ev.by>=0&&this.ents.get(ev.by)?this.ents.get(ev.by).pos:null,this);au.play('hurt');this.view.shake=Math.min(1,this.view.shake+Math.min(.6,ev.d/60));if(me.use){me.use=null;this.hud.toast('Interrupted',"#ff7a7a")}}
     break}
    case'kill':{const v=this.ents.get(ev.v),b=ev.by>=0?this.ents.get(ev.by):null;
-    if(v){v.alive=false;v.hp=0;v.deadT=0;v.deadAt=this.t;this.lastDead=v;fx.burst(v.pos.x,v.pos.y+1,v.pos.z,40,9,'#ffd23d',.7,8);fx.burst(v.pos.x,v.pos.y+1,v.pos.z,24,6,'#ff6bd6',.8,6);fx.ring(v.pos,3,'#ffffff',.45);if(b&&b!==v)this.elimFx(v,b)}
+    if(v){v.alive=false;v.hp=0;v.deadT=0;v.deadAt=this.t;this.lastDead=v;deathStart(this,v,b,ev);if(b&&b!==v)this.elimFx(v,b)}
     this.hud.killfeed({code:ev.w,head:!!ev.h,mine:ev.by===this.myId,died:ev.v===this.myId,
      killer:ev.by>=0?(b?{name:b.name,col:b.cdef&&b.cdef.color,me:ev.by===this.myId}:{gone:true}):null,
      victim:{name:v?v.name:'Player',col:v&&v.cdef?v.cdef.color:null,me:ev.v===this.myId}});
@@ -357,7 +359,9 @@ export class Game{
   if(this.over)return;this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;
   const mine=this.me.team===ev.tm;this.awardTokens(mine);
   const show=()=>{if(mine){this.audio.play('win');this.hud.showVictory(this)}else this.hud.announce((w?w.name:'Nobody')+' wins!','#ffd23d');this.hud.onEnd(this,ev)};
-  if(!this.finaleEnd(ev,show))show()}
+  if(this.finaleEnd(ev,show))return;
+  // v104: the winner's victory scene plays in every mode, also when there was no Final Five before it
+  const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();if(!this.victoryStart(w,won,show))show()},900)}
  // ---------- main update
  update(dt){
   if(!this.running)return;const real=Math.min(dt,.05);dt=this.finaleSlow(real);this.t+=dt;this.emoteInput();this.rollInput();
@@ -373,6 +377,7 @@ export class Game{
   this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.seaFxUpdate(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.floodUpdate(dt);this.updateHeroVis(dt);
   this.fx.update(dt);
   this.finaleUpdate(dt);this.duelUpdate(dt);
+  this.meleeTick(dt);this.vicTick();
   this.structUpdateUI(dt);this.bldUpdate(dt);
   this.netTick(this.finState&&this.finState.film?real:dt);   // the film stops the match, never the connection
   this.recordReplay();
@@ -382,6 +387,7 @@ export class Game{
    // the bus mesh length is along z, rotate so z aligned with dir
    this.busMesh.rotation.y=Math.atan2(b.dx,b.dz);if(this.busProp)this.busProp.rotation.z+=dt*30}
   for(const e of this.list)if(e.drop==='bus'){e.pos.copy(b.pos);if(e.local&&b.t*b.speed>b.len-20&&this.role!=='client'){}}
+  this.busWatch(dt);
   if(this.state==='bus'&&b.t*b.speed>b.len*.5)this.state='play';
  }
  updateEntTimers(dt){
@@ -415,7 +421,7 @@ export class Game{
  sunAt(cam){updateSun(this,cam)}
  render(dt){this.syncFieldVis();
   const cam=this.camera,s=this.settings,v=this.view;const tgt=this.viewEnt();if(!tgt)return;
-  if(this.duelFilm()){this.usedPost=true;return}if(this.finalFilm())return;this.filmOn(false);   // v101: a film takes the whole picture (film.js)
+  if(this.duelFilm()){this.usedPost=true;return}if(this.vicFilm(dt)){this.usedPost=true;return}if(this.finalFilm())return;this.filmOn(false);   // v101: a film takes the whole picture (film.js)
   const fpv=this.fpv;
   // third person while diving and gliding; blends back to first person when the player lands
   const me=this.me;if(me)me.rpos.copy(me.pos); // the local hero's sprite is drawn from its live position
@@ -430,6 +436,7 @@ export class Game{
    cam.position.set(cx,Math.max(cyy,W.H(cx,cz)+.5),cz);cam.lookAt(tgt.rpos.x,tgt.rpos.y+1.2,tgt.rpos.z);
    if(this.over&&this.winnerId===tgt.id){const a=this.t*.5;cam.position.set(tgt.rpos.x+Math.sin(a)*5,tgt.rpos.y+2,tgt.rpos.z+Math.cos(a)*5);cam.lookAt(tgt.rpos.x,tgt.rpos.y+1.1,tgt.rpos.z)}
    cam.fov=lerp(cam.fov,s.fov,.1);cam.rotation.z=0}
+  this.busCam(cam,dt);
   if(this.replay)this.replayCam(cam);
   this.duelCam(cam,dt);
   // finale: the camera bounces on every beat (the pulse is set by the beat detector in finale.js)
@@ -496,7 +503,7 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
 // v102: one broken effect or rule must never stop the match. Each of these parts runs on its own: if it fails, it is skipped for that frame, the error is
 // noted once, and everything else goes on. (A mistake in the drawing of other players' duels used to freeze the whole picture until the duel was over.)
 for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis']){

@@ -56,7 +56,12 @@ export const SHOP_ITEMS={
  el_bolt:{slot:'el',name:'Lightning Strike',price:700,desc:'A bolt of lightning strikes where they fell.'},
  wa_frost:{slot:'wa',name:'Frost Finish',price:600,desc:'An icy blue coat for every weapon you hold.'},
  wa_neon:{slot:'wa',name:'Neon Finish',price:600,desc:'A dark coat with glowing neon edges, on every weapon.'},
- wa_gold:{slot:'wa',name:'Gold Finish',price:800,desc:'A shiny gold coat for every weapon you hold.'}
+ wa_gold:{slot:'wa',name:'Gold Finish',price:800,desc:'A shiny gold coat for every weapon you hold.'},
+ // v104: victory scenes, seen by everybody when you win (victory.js)
+ vc_crown:{slot:'vc',name:'Coronation',price:0,desc:'The last one standing gets the crown, right where you won. Everybody has this one.'},
+ vc_wave:{slot:'vc',name:'Golden Wave',price:900,desc:'Surf a giant wave into the sunset and land on a mountain of gold.'},
+ vc_moon:{slot:'vc',name:'Moon Landing',price:1300,desc:'Take a rocket to the moon and plant a flag with your face on it.'},
+ vc_stage:{slot:'vc',name:'Main Stage',price:1800,desc:'Play the solo of your life, then dive into a crowd of everyone you beat.'}
 };
 for(const id in SHOP_ITEMS)FX_SLOT[id]=SHOP_ITEMS[id].slot;
 // name, description and how to get it, for any cosmetic id (Battle Pass ones come from the reward list)
@@ -65,7 +70,7 @@ export function cosInfo(id){
  const r=REWARD_BY_ID[id];if(r)return{id,slot:FX_SLOT[id],name:r.name,desc:r.desc,lvl:r.lvl,icon:r.icon,src:'bp',legacy:r.season<SEASON.id?r.season:0};
  return null}
 // the bots wear some of it too, so a solo match shows it off
-export const BOT_FX=[['ht','hat_snorkel'],['ht','hat_snorkel'],['pk','pk_dive'],['pk','pk_treasure'],['gl','gl_manta'],['gl','gl_boat'],['gl','gl_jelly'],['ld','land_belly'],['ld','land_whirl'],['el','el_splash'],['el','el_tentacle'],['fr','frame_tide'],['wa','wa_barnacle'],['wa','wa_coral'],['ht','hat_puffcap'],['pk','pk_root'],['pk','pk_glow'],['gl','gl_cloud'],['gl','gl_mushroom'],['gl','gl_roots'],['ld','land_ring'],['ld','land_burst'],['el','el_burst'],['el','el_bloom'],['fr','frame_spore'],['fr','np_gold'],['fr','np_neon'],['fr','np_ice'],['ht','hat_crown'],['ht','hat_party'],['ht','hat_tophat'],['pk','pk_wings'],['pk','pk_jet'],['pk','pk_cape'],['gl','gl_stripes'],['gl','gl_flame'],['gl','gl_stars'],['gl','gl_gold'],['gl','gl_legacy'],['ld','land_stars'],['ld','land_confetti'],['el','el_confetti'],['el','el_coins']];
+export const BOT_FX=[['vc','vc_wave'],['vc','vc_moon'],['vc','vc_stage'],['ht','hat_snorkel'],['ht','hat_snorkel'],['pk','pk_dive'],['pk','pk_treasure'],['gl','gl_manta'],['gl','gl_boat'],['gl','gl_jelly'],['ld','land_belly'],['ld','land_whirl'],['el','el_splash'],['el','el_tentacle'],['fr','frame_tide'],['wa','wa_barnacle'],['wa','wa_coral'],['ht','hat_puffcap'],['pk','pk_root'],['pk','pk_glow'],['gl','gl_cloud'],['gl','gl_mushroom'],['gl','gl_roots'],['ld','land_ring'],['ld','land_burst'],['el','el_burst'],['el','el_bloom'],['fr','frame_spore'],['fr','np_gold'],['fr','np_neon'],['fr','np_ice'],['ht','hat_crown'],['ht','hat_party'],['ht','hat_tophat'],['pk','pk_wings'],['pk','pk_jet'],['pk','pk_cape'],['gl','gl_stripes'],['gl','gl_flame'],['gl','gl_stars'],['gl','gl_gold'],['gl','gl_legacy'],['ld','land_stars'],['ld','land_confetti'],['el','el_confetti'],['el','el_coins']];
 const known=(slot,id)=>!!id&&FX_SLOT[id]===slot;
 export const fxOf=cos=>{const f=cos&&cos.fx;return f&&typeof f==='object'?f:{}};
 

@@ -6,6 +6,7 @@ import {TRAILS,SKINS} from './season2.js';
 import {EMOTE_LIST} from './emote.js';
 import {FX_SLOT,SHOP_ITEMS,REWARD_BY_ID,cosInfo} from './cosmetics.js';
 import {pvSpan,mountPreviews,setPreviewChar} from './previews.js';
+import {VicPreview} from './victory.js';
 
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 export const LOCKER_TABS=['Outfit','Emotes','Gliders','Wearables','Name','Effects','Weapons'];
@@ -16,7 +17,7 @@ const lockLine=i=>`<small class="tl">&#128274; ${i.src==='bp'?(i.legacy?'Season 
 
 export const lockerMethods={
  // ---- ownership and equipping
- cosOwned(id){const r=REWARD_BY_ID[id];if(r)return (this.profile.ownedPass||[]).includes(id);return !!SHOP_ITEMS[id]&&(this.profile.ownedCos||[]).includes(id)},
+ cosOwned(id){const r=REWARD_BY_ID[id];if(r)return (this.profile.ownedPass||[]).includes(id);return !!SHOP_ITEMS[id]&&(SHOP_ITEMS[id].price===0||(this.profile.ownedCos||[]).includes(id))},
  equipCos(slot,id){
   const P=this.profile;P.eq=P.eq||{};
   if(id&&(FX_SLOT[id]!==slot||!this.cosOwned(id)))return;
@@ -57,6 +58,13 @@ export const lockerMethods={
    t.title=i.desc+' ('+(own?'owned':how(i))+')';if(!own)t.classList.add('locked');
    box.appendChild(t)}
   wrap.appendChild(box);return wrap},
+ // v104: the scene everybody sees when you win
+ vicSection(){
+  const P=this.profile,wrap=document.createElement('div'),ids=Object.keys(SHOP_ITEMS).filter(id=>SHOP_ITEMS[id].slot==='vc'),cur=(P.eq||{}).vc||'vc_crown';
+  wrap.appendChild(h(`<div class="k lk-sub lk-sec">Victory scene<span class="cnt">${ids.filter(id=>this.cosOwned(id)).length}/${ids.length} owned</span></div>`));const box=h('<div class="tiles"></div>');
+  for(const id of ids){const i=cosInfo(id),own=this.cosOwned(id),t=this.mkTile({rc:'#ffd23d',pic:pvSpan('cos:'+id),label:i.name+(own?'':lockLine(i)),sel:cur===id,fn:()=>{if(!own){this.lockedHint(id);return}this.equipCos('vc',id==='vc_crown'?'':id);this.enter_locker()}});t.title=i.desc;if(!own)t.classList.add('locked');box.appendChild(t)}
+  wrap.appendChild(box);const b=h('<button class="btn sm" style="margin:10px 0 22px">&#9654; Watch</button>');b.onclick=()=>this.watchVic(cur);wrap.appendChild(b);return wrap},
+ watchVic(id){if(this.playing||this.cut)return;this.sfx('ui');this.audio.init();this.audio.resume();const c=new VicPreview(this,id);if(!c.over)this.cut=c},
  trailSection(){
   const P=this.profile,wrap=document.createElement('div'),list=Object.values(TRAILS).filter(t=>!t.legacy||P.ownedTrails.includes(t.id)).sort((a,b)=>(a.price?1:0)-(b.price?1:0)||(a.lvl||a.price)-(b.lvl||b.price));
   const nfree=Math.max(0,(this.lockerColors||[]).length-1),owned=list.filter(t=>P.ownedTrails.includes(t.id)).length+nfree;
@@ -76,7 +84,7 @@ export const lockerMethods={
   // cosmetics from an earlier season's pass are only shown to players who earned them
   const idsOf=slot=>IDS(slot).filter(id=>!(cosInfo(id).legacy&&!this.cosOwned(id)));
   if(tab==='Outfit'){add(this.charPicker(()=>P.char,id=>{P.char=id;this.saveProfile();this.enter_locker()}));add(this.skinPicker())}
-  else if(tab==='Emotes')add(this.emotePicker());
+  else if(tab==='Emotes'){add(this.vicSection());add(this.emotePicker())}
   else if(tab==='Gliders')add(this.cosSection('Glider','gl',idsOf('gl'),'Default'));
   else if(tab==='Wearables'){add(this.cosSection('Hat','ht',idsOf('ht')));add(this.cosSection('Backpack','pk',idsOf('pk')))}
   else if(tab==='Name'){
