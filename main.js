@@ -9,6 +9,7 @@ import {lockerMethods,LOCKER_TABS} from './locker.js';
 import {CHAR_PRICES} from './emote.js';
 import {CHARS,ACTIONS,DEFAULT_SETTINGS,keyLabel,clamp,WEAPONS,RARITY,GFX_KEYS,GFX_PRESETS,ULTRA_PRESETS,Q_TABLE} from './data.js';
 import {Game} from './game.js';
+import {Loading} from './loading.js';
 import {Input} from './input.js';
 import {Audio} from './audio.js';
 import {HUD} from './hud.js';
@@ -21,14 +22,14 @@ import * as W from './world.js';
 import {makeBotRoster} from './botnames.js';
 import {saveSeal,checkSeal,AC} from './anticheat.js';
 import {askPlatform,savedPlatform,storePlatform,TouchUI} from './touch.js';
-const INTER_SECS=10; // seconds everyone waits on the starter island before the bus leaves
+const INTER_SECS=22; // seconds everyone waits on the starter island before the bus leaves
 import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS} from './teams.js';
 import {historyMethods} from './history.js';
 import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=101; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=102; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -39,6 +40,7 @@ class App{
  constructor(){
   this.canvas=$('gl');this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:false,powerPreference:'high-performance'});
   this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+  this.watchGraphics();
   this.loadSettings();this.loadProfile();
   this.input=new Input(this.canvas,this);this.audio=new Audio();this.hud=new HUD(this);
   this.starter=new StarterIsland(this.renderer,this.input);
@@ -48,8 +50,24 @@ class App{
   this.menuT=0;this.last=performance.now();this.mobile=false;this.touch=null;
   addEventListener('resize',()=>this.resize());document.addEventListener('fullscreenchange',()=>this.resize());
   this.applySettings();this.resize();
-  this.acctInit();setTimeout(()=>{this.game.ensureWorld();this.buildScreens();this.initPlatform();this.go('title');if(this.pendingJoin){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}this.go('online')}this.maybeSeasonSummary();requestAnimationFrame(t=>this.loop(t))},60);
+  this.acctInit();this.boot();
  }
+ // ---------- when a phone or laptop takes the graphics away (low memory, sleep, a driver restart) the picture used to stay black for good
+ watchGraphics(){
+  const c=this.canvas,box=()=>{let e=$('gfxLost');if(!e){e=document.createElement('div');e.id='gfxLost';e.innerHTML='<b>Restoring the picture</b><span>Your device paused the graphics. This takes a moment.</span>';document.body.appendChild(e)}return e};let T=0;
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();box().style.display='grid';this.gfxDown=true;this.lighter('graphics lost');clearTimeout(T);T=setTimeout(()=>{if(this.gfxDown){const b=box();b.querySelector('b').textContent='The graphics did not come back';b.querySelector('span').textContent='Tap to reload the game. Your progress is saved.';b.style.pointerEvents='auto';b.onclick=()=>location.reload()}},9000)});
+  c.addEventListener('webglcontextrestored',()=>{clearTimeout(T);this.gfxDown=false;const g=this.game;try{if(g.skyBake){const z=g.skyBake.size;g.skyBake.size=0;g.skyBake.setSize(z);g.skyBake.refresh();g.skyBake.envRT=null;g.skyBake.envT=0}if(g.filmS){g.filmS=null}this.applySettings();this.resize()}catch(e){console.error(e)}box().style.display='none'});
+  // did the page die in the middle of a match last time? then start a little lighter
+  try{if(sessionStorage.getItem('brg_in')||(localStorage.getItem('brg_in')&&Date.now()-localStorage.getItem('brg_in')<9e4)){this.crashed=true}localStorage.removeItem('brg_in');sessionStorage.removeItem('brg_in')}catch(e){}
+  setInterval(()=>{try{if(this.playing&&!document.hidden)localStorage.setItem('brg_in',Date.now());else localStorage.removeItem('brg_in')}catch(e){}},5000);addEventListener('pagehide',()=>{try{localStorage.removeItem('brg_in')}catch(e){}})}
+ // one step down in graphics quality
+ lighter(why){const S=this.settings,o=['Low','Medium','High','Ultra'],i=o.indexOf(S.quality);if(i<1)return false;S.quality=o[i-1];const p=this.presetOf(S.quality);if(p)Object.assign(S,p);try{localStorage.setItem('brg_settings',JSON.stringify(S))}catch(e){}return S.quality}
+ // ---------- starting up: the island is built a piece at a time behind the loading screen (loading.js)
+ async boot(){
+  const L=this.ld=new Loading(this),g=this.game,S=['Raising the island','Building towns and roads','Filling the sea','Planting trees','Furnishing the houses','Checking the weather'],at=[.06,.16,.52,.6,.74,.86];
+  await L.set(.04,'Waking up');const it=g._ws=g.worldSteps();for(let r=it.next();!r.done;r=it.next()){const k=Math.max(0,S.indexOf(r.value));await L.set(at[k],r.value)}
+  await L.set(.92,'Opening the lobby');this.buildScreens();this.initPlatform();this.go('title');if(this.pendingJoin){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}this.go('online')}
+  try{g.resize(innerWidth,innerHeight);g.renderMenu(.016)}catch(e){}this.last=performance.now();requestAnimationFrame(t=>this.loop(t));await L.done();this.maybeSeasonSummary();if(this.crashed){const q=this.lighter('crash');if(q){this.applySettings();this.toast('The game closed during your last match, so graphics are now on '+q+'. You can change it back in Settings.')}}}
  // ---------- state
  loadSettings(){let s={};try{s=JSON.parse(localStorage.getItem('brg_settings')||'{}')}catch(e){}
   // v69: an older save only knows the Low / Medium / High preset: give it that preset's new effect values (so Low stays as cheap as it was)
@@ -141,7 +159,6 @@ class App{
   if(this.achGo)this.achGo(name);if(this['enter_'+name])this['enter_'+name]();this.updateNav(name)}
  // ---------- screens
  buildScreens(){
-  $('loading').classList.remove('show');
   this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildAccount();this.buildCredits();this.buildUpdateLog();this.initBanner();
   $('btnSpec').onclick=()=>this.hud.closeResults();
   $('btnElimMenu').onclick=()=>this.leaveMatch();$('btnAgain').onclick=()=>this.leaveMatch();$('btnPlayAgain').onclick=$('btnPlayAgainV').onclick=()=>this.playAgain();
@@ -160,39 +177,30 @@ class App{
   const c=CHARS.find(x=>x.id===this.profile.char)||CHARS[0];nav.querySelector('.nav-me img').src=IMG[artKey(c.id,this.cos)].front;const sp=nav.querySelector('.nav-me span');sp.textContent=this.profile.name;sp.style.color=this.profile.nameColor;sp.classList.toggle('np-spore',this.nameplateOn());this.updatePassDot()}
 buildTitle(){
   const t=$('title');
-  t.innerHTML=`<div class="lb-bg"></div>
-  <div class="sl">
-   <div class="sl-left">
-    <span class="lb-chip">Season 4 · Solo · Battle Royale</span>
-    <h1 class="sl-h">Battle <span>Royale</span></h1>
-    <p class="sl-p">Drop from the battle bus, loot chests and outlast the storm. Plays fully offline against bots.</p>
-    <div class="glass sl-setup">
-     <div class="k">Match setup</div>
-     <label class="sl-f"><span class="sl-lab">Name</span><input type="text" id="slName" maxlength="14"></label>
-     <div class="sl-f"><div class="sl-lab"><span>Bots</span><b id="slBotN"></b></div><input type="range" id="slBots" min="0" max="75"></div>
-     <div class="sl-f"><div class="sl-lab"><span>Difficulty</span></div><div class="sl-chips" id="slDiff"></div></div><div class="tip">0 bots lets you explore the island alone.</div>
-    </div>
-   </div>
-   <div class="sl-mid">
-    <div class="sl-stage"><div class="sl-art" id="slArt"></div><div class="sl-rays"></div><div class="sl-pad"></div><img id="slImg" alt=""></div>
-    <div class="sl-card"><div class="sl-hero" id="slHero"></div><div class="sl-role" id="slRole"></div><div class="sl-info" id="slInfo"></div>
-     <button class="backbtn" data-go="locker">Change hero &rsaquo;</button></div>
-   </div>
-   <div class="sl-right">
-    <div class="s2-banner" id="s2Banner"></div>
-    <div class="sl-quick" id="slQuick"></div>
-    <div class="sl-actions"><button class="btn sec" data-go="online">Play with friends</button><button class="btn play" id="playBtn">Play</button></div>
-   </div>
-   <div class="glass sl-modes"><button class="gm-open" id="slGm"></button></div>
+  t.innerHTML=`<button class="lx-poke" id="lxPoke" aria-label="Poke your hero"></button>
+  <div class="lx-left">
+   <div class="s2-banner" id="s2Banner"></div>
+   <div class="lx-list" id="slQuick"></div>
+  </div>
+  <div class="lx-me"><b id="slHero"></b><span id="slRole"></span><button data-go="locker">Change hero</button></div>
+  <div class="lx-go">
+   <div class="lx-set" id="lxSet"><label class="sl-f"><span class="sl-lab">Name</span><input type="text" id="slName" maxlength="14"></label>
+    <div class="sl-f"><div class="sl-lab"><span>Bots</span><b id="slBotN"></b></div><input type="range" id="slBots" min="0" max="75"></div>
+    <div class="sl-f"><div class="sl-lab"><span>Difficulty</span></div><div class="sl-chips" id="slDiff"></div></div></div>
+   <div class="lx-two"><button class="lx-b" data-go="online"><span>Play with friends</span></button><button class="lx-b" id="lxOpt"><span id="lxOptT"></span></button></div>
+   <button class="lx-mode gm-open" id="slGm"></button>
+   <button class="lx-play" id="playBtn">Play</button>
   </div>`;
   for(const b of t.querySelectorAll('[data-go]'))b.onclick=()=>{this.sfx('ui');this.go(b.dataset.go)};
-  $('playBtn').onclick=()=>this.soloStart();
-  $('slName').onchange=e=>{this.profile.name=e.target.value.trim()||'Player';this.saveProfile();this.updateStage()};
-  $('slBots').oninput=e=>{this.profile.bots=+e.target.value;$('slBotN').textContent=this.profile.bots;this.saveProfile()};
-  const dd=$('slDiff');for(const d of ['Easy','Normal','Hard']){const c=h(`<span class="chip">${d}</span>`);c.onclick=()=>{this.profile.diff=d;this.saveProfile();this.refreshChips(dd,d);this.sfx('ui')};dd.appendChild(c)}
+  $('playBtn').onclick=()=>this.soloStart();$('lxPoke').onclick=()=>{if(this.game.lobby3d)this.game.lobby3d.poke()};
+  $('lxOpt').onclick=()=>{this.sfx('ui');$('lxSet').classList.toggle('on');$('lxOpt').classList.toggle('on',$('lxSet').classList.contains('on'))};
+  $('slName').onchange=e=>{this.profile.name=e.target.value.trim()||'Player';this.saveProfile();this.updateStage();this.updateNav('title')};
+  $('slBots').oninput=e=>{this.profile.bots=+e.target.value;this.saveProfile();this.setupLine()};
+  const dd=$('slDiff');for(const d of ['Easy','Normal','Hard']){const c=h(`<span class="chip">${d}</span>`);c.onclick=()=>{this.profile.diff=d;this.saveProfile();this.refreshChips(dd,d);this.setupLine();this.sfx('ui')};dd.appendChild(c)}
   $('slGm').onclick=()=>this.openGamemodes('solo');
  }
- enter_title(){const P=this.profile;this.updateStage();$('slName').value=P.name;$('slBots').value=P.bots;$('slBotN').textContent=P.bots;this.refreshChips($('slDiff'),P.diff);this.refreshMode();this.quickCards()}
+ setupLine(){const P=this.profile;$('slBotN').textContent=P.bots;$('lxOptT').textContent=P.bots?P.bots+(P.bots===1?' bot':' bots')+' · '+P.diff:'No bots'}
+ enter_title(){const P=this.profile;this.updateStage();$('slName').value=P.name;$('slBots').value=P.bots;this.setupLine();$('lxSet').classList.remove('on');$('lxOpt').classList.remove('on');this.refreshChips($('slDiff'),P.diff);this.refreshMode();this.quickCards()}
  // three live cards beside Play: today's quests, the Battle Pass and what is new in the shop
  quickCards(){
   const box=$('slQuick');if(!box)return;const P=this.profile,Q=this.questRoll(),all=[...Q.d,Q.w],dn=all.filter(q=>q.done).length,L=this.bpInfo(),cl=this.claimable().length,nw=CHARS.find(c=>c.id==='mason'),own=this.owns('char','mason');
@@ -233,13 +241,7 @@ buildTitle(){
  // the button on the lobby screens shows what is picked
  gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${md} · ${GM[gm||'br'].name}</b><small>Change</small>`}
  markChips(box,key){for(const c of box.children)c.classList.toggle('sel',c.dataset.k===key)}
- updateStage(){
-  const P=this.profile,cd=CHARS.find(x=>x.id===P.char)||CHARS[0];
-  $('slImg').src=IMG[artKey(cd.id,this.cos)].front;$('slArt').style.backgroundImage=`url('${charArt(cd.id)}')`;
-  const n=$('slHero');n.textContent=P.name;n.style.color=P.nameColor||'#fff';
-  $('slRole').textContent=cd.name+' · '+cd.role;
-  $('slInfo').innerHTML=`<div class="stat">HP <i style="width:${cd.hp*1.2}px"></i> ${cd.hp}</div><div class="sl-ab">${cd.ab.map(a=>`<span>${esc(a.n)}</span>`).join('')}</div>`;
- }
+ updateStage(){const P=this.profile,cd=CHARS.find(x=>x.id===P.char)||CHARS[0],n=$('slHero');n.textContent=P.name;n.style.color=P.nameColor||'#fff';$('slRole').textContent=cd.name+' · '+cd.role}
  exit(){try{window.close()}catch(e){}this.toast('You can now close this tab. Thanks for playing!');}
  back(btn){const b=h(`<button class="backbtn">&#9664; Back</button>`);b.onclick=()=>{this.sfx('ui');this.go('title')};return b} mkTile(o){
   const d=h(`<div class="tile ${o.sel?'sel':''}" style="--rc:${o.rc}"><div class="tp">${o.pic}</div><div class="tn">${o.label}</div><div class="tick">&#10003;</div></div>`);
@@ -273,6 +275,20 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.6</div><h3>Weather Report</h3><ul>
+     <li><b>New weather, built from nothing</b>: real clouds that drift with the wind and are lit by the sun. Fair weather clouds over, rain builds into storms, and storms break up again.</li>
+     <li><b>Time of day</b>: every match has its own clock. Play at dawn, at noon, through a sunset or under the moon.</li>
+     <li><b>Rain you can shelter from</b>: it stops at roofs, splashes where it lands, soaks the ground and leaves puddles that mirror the sky. Indoors you hear it drum on the roof.</li>
+     <li><b>Thunderstorms</b>: forked lightning, flashes inside the clouds, and thunder that arrives late when the strike is far away. Sometimes a rainbow follows.</li>
+     <li><b>Wind</b> bends the trees, roughens the sea and carries leaves. Sea fog lies thick on the coast and thins out on high ground.</li>
+     <li><b>New lobby</b>: your hero waits on a dock on the island, at the time of day it is where you are. Tap your hero.</li>
+     <li><b>New loading screen</b>: the tide rises as the island is built.</li>
+     <li><b>The starter island flies</b>: it carries everyone to the real map while players drop in one by one. Jump, dance and throw water balloons while you wait.</li>
+     <li><b>New launch</b>: the bus is shot off the pier with a giant rubber band, dives, and pulls up over the map.</li>
+     <li><b>Bigger floods</b>: the sea comes in as a wave and rises much higher. Currents pull you, and bridges and low houses go under.</li>
+     <li><b>Fixed</b>: the screen froze while two other players had a Starfall Katana duel. The game also survives when your device drops the graphics, and one broken effect can no longer stop a match.</li>
+     <li>Sandstorms are gone, they never fitted this island.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.5</div><h3>Now Showing</h3><ul>
      <li><b>Starfall Katana, refilmed</b>: the whole duel now happens on a mirror sea under a giant moon, with a clash in mid-air, a quiet evening in the middle, and a cut that splits the screen in two.</li>
      <li><b>Final Five, refilmed</b>: the match stops while the camera drops out of the sky and introduces each player with their own weapon, right there on the map.</li>
@@ -777,7 +793,7 @@ buildTitle(){
  soloStart(){
   if(this.boarding||this.inter)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
   const cfg=this.soloConfig();
-  this.beginIntermission({crowd:cfg.crowd,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))});
+  this.beginIntermission({crowd:cfg.crowd,seed:cfg.seed,solo:true,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))});
  }
  // straight into a solo match with no intermission (used by the headless tests)
  startOffline(){this.audio.init();this.audio.resume();this.beginGame(this.soloConfig())}
@@ -791,7 +807,7 @@ buildTitle(){
  }
  beginGame(cfg){
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
-  this.game.teamMode=!!cfg.mode&&cfg.mode!=='solo';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
+  this.starter.hide();this.game.teamMode=!!cfg.mode&&cfg.mode!=='solo';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
   if(this.net)this.net.onMsg=(f,m)=>{
    if(m.t==='toLobby'){this.leaveMatch();return}
    if(m.t==='quit'){if(this.playing&&this.game.peerLeft)this.game.peerLeft(f);return}
@@ -964,9 +980,9 @@ lobbyUpdate(noBroadcast,full){
   const slim=ents.map(e=>({id:e.id,name:e.name,char:e.char,bot:e.bot,cos:e.cos,team:e.team}));
   const me=ents.find(e=>e.hostMe);
   const guests=ents.filter(e=>e.pid&&e.pid!=='host');
-  for(const e of guests)this.net.send(e.pid,{t:'inter',ents:slim,secs:INTER_SECS,you:e.id});
+  for(const e of guests)this.net.send(e.pid,{t:'inter',ents:slim,secs:INTER_SECS,you:e.id,seed});
   const cfg=this.makeCfg('host',this.net,seed,ents,me.id,L.diff);cfg.mode=L.mode;cfg.gm=L.gm||'br';
-  this.beginIntermission({crowd:slim.filter(e=>e.id!==me.id),onEnd:()=>{
+  this.beginIntermission({crowd:slim.filter(e=>e.id!==me.id),seed,onEnd:()=>{
    for(const e of guests){this.net.send(e.pid,{t:'start',seed,diff:L.diff,mode:L.mode,gm:L.gm||'br',ents:slim,you:e.id});const p=L.players.find(x=>x.pid===e.pid);if(p)p.eid=e.id}
    this.endIntermission(()=>this.beginGame(cfg))}});
  }
@@ -974,25 +990,32 @@ lobbyUpdate(noBroadcast,full){
  // ---------- intermission: everyone waits on the starter island, then the bus leaves
  buildInter(){
   const d=document.createElement('div');d.id='inter';
-  d.innerHTML='<div class="int-k">Bus departs in</div><div class="int-n" id="intN">'+INTER_SECS+'</div><div class="int-p" id="intP"></div><div class="int-tip">Walk around and look at the other players. The bus leaves when the timer hits zero.</div>';
-  document.body.appendChild(d);this.interEl=d;
+  d.innerHTML='<div class="in-top"><span class="in-a"><b id="intT">Waiting for players</b><small id="intP"></small></span><span class="in-n" id="intN"></span><i class="in-bar"><i id="intB"></i></i></div><div class="in-feed" id="intF"></div><div class="in-keys" id="intK"></div><div class="in-stick" id="intS"><i></i></div><div class="in-btns"><button id="intJ">Jump</button><button id="intD">Dance</button><button id="intW" class="big">Throw</button></div><button class="in-go" id="intGo">Launch now</button>';
+  document.body.appendChild(d);this.interEl=d;const S=()=>this.starter,on=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();f()});on('intJ',()=>S().jumpNow());on('intD',()=>S().danceNow());on('intW',()=>S().throwNow());$('intGo').onclick=()=>this.skipInter();
+  this.canvas.addEventListener('mousedown',e=>{if(this.inter&&!this.mobile&&e.button===0&&this.input.locked)S().throwNow()});addEventListener('keydown',e=>{if(this.inter&&e.code==='Enter')this.skipInter()});
+  // a thumb stick for phones
+  const st=$('intS'),kn=st.firstChild;let id=null;const mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}S().stick={x,y:-y};kn.style.transform=`translate(${x*36}px,${y*36}px)`};st.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();id=e.pointerId;st.setPointerCapture(id);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const n of['pointerup','pointercancel'])st.addEventListener(n,()=>{id=null;S().stick=null;kn.style.transform=''});
  }
- beginIntermission({crowd,secs=INTER_SECS,onEnd}){
+ skipInter(){const I=this.inter;if(I&&I.onEnd&&!this.net?.conns?.size)I.end=Math.min(I.end,performance.now()+1500)}
+ beginIntermission({crowd,secs=INTER_SECS,onEnd,seed,solo}){
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
-  this.inter={end:performance.now()+secs*1000,shown:-1,onEnd:onEnd||null};
-  this.starter.setCrowd(crowd);this.starter.reset();
-  $('intP').textContent=(crowd.length+1)+' players on the island';
+  const now=performance.now();this.inter={t0:now,secs,end:now+secs*1000,shown:-1,onEnd:onEnd||null,n:crowd.length+1,k:0,last:now};this.game.weatherPreview(seed);
+  this.starter.setCrowd(crowd);this.starter.reset();this.starter.ride=0;this.starter.intro=4.6;$('intF').replaceChildren();$('intGo').style.display=solo?'block':'none';
+  this.starter.onJoin=c=>{const f=$('intF'),e=document.createElement('div');e.textContent=(c.name||'A player')+' joined';f.append(e);while(f.children.length>4)f.firstChild.remove();setTimeout(()=>e.remove(),3200)};
+  $('intK').textContent=this.mobile?'':'WASD move   Space jump   Click throw   G dance';$('intGo').textContent=this.mobile?'Launch now':'Press Enter to launch';
   this.interEl.classList.add('show');this.tickInter();
  }
  tickInter(){
-  const I=this.inter;if(!I)return;
-  const left=Math.max(0,Math.ceil((I.end-performance.now())/1000));
-  if(left!==I.shown){I.shown=left;$('intN').textContent=left}
+  const I=this.inter;if(!I)return;const now=performance.now(),leftS=Math.max(0,(I.end-now)/1000),left=Math.ceil(leftS),dt=Math.min(.1,(now-I.last)/1000);I.last=now;
+  // the island reaches the map when the clock runs out, also when somebody skips
+  I.k=leftS<=0?1:I.k+(1-I.k)*Math.min(1,dt/Math.max(.05,leftS));this.starter.ride=I.k;const n=this.starter.arrive(leftS<3.4?1:I.k*1.0);
+  if(n!==I.sn){I.sn=n;$('intP').textContent=n+' of '+I.n+' players'}const full=n>=I.n;if(full!==I.full){I.full=full;$('intT').textContent=full?'Launching':'Waiting for players'}$('intB').style.transform='scaleX('+(n/I.n)+')';
+  if(left!==I.shown){I.shown=left;$('intN').textContent=left;const hot=left<=5;this.interEl.classList.toggle('hot',hot);if(hot&&left>0){$('intN').classList.remove('b');void $('intN').offsetWidth;$('intN').classList.add('b');this.audio.play(left===1?'horn':'drum',null,.9)}}
   if(left===0&&I.onEnd){const cb=I.onEnd;I.onEnd=null;cb()}
  }
- endIntermission(fn){this.inter=null;this.interEl.classList.remove('show');this.boardThen(fn)}
+ endIntermission(fn){this.inter=null;this.starter.ride=1;this.starter.arrive(1);this.interEl.classList.remove('show','hot');this.boardThen(fn)}
  cancelIntermission(){this.inter=null;if(this.interEl)this.interEl.classList.remove('show');this.starter.clearCrowd()}
- guestInter(m){if(this.inter||this.boarding||this.playing)return;this.beginIntermission({crowd:m.ents.filter(e=>e.id!==m.you),secs:m.secs||INTER_SECS,onEnd:null})}
+ guestInter(m){if(this.inter||this.boarding||this.playing)return;this.beginIntermission({crowd:m.ents.filter(e=>e.id!==m.you),secs:m.secs||INTER_SECS,seed:m.seed,onEnd:null})}
  // ---------- loop
  loop(now){
   requestAnimationFrame(t=>this.loop(t));
@@ -1001,14 +1024,14 @@ lobbyUpdate(noBroadcast,full){
   const g=this.game;
   if(this.cut){try{this.cut.frame(dt)}catch(e){console.error(e);window.__err=(window.__err||'')+e.stack+'\n';if(this.cut)this.cut.finish()}this.input.endFrame();return}
   try{
-   if(this.playing&&g.running){
+   if(this.gfxDown){if(this.playing&&g.running&&!this.paused)g.update(dt)}else if(this.playing&&g.running){
     // abilities & pause when menus
     const act=!this.paused;
     if(act){g.update(dt)}else g.fx.update(dt);
     g.render(dt);
     this.hud.update(g,dt);
     this.syncFilter(g.usedPost);
-   }else if(this.screen==='lobby'||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render();this.syncFilter(this.starter.usedPost)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
+   }else if(this.screen==='lobby'||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render(dt);this.syncFilter(this.starter.usedPost)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
   }catch(e){console.error(e);window.__err=(window.__err||'')+e.stack+'\n'}
   this.input.endFrame();
  }

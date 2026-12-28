@@ -6,10 +6,11 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import {clamp,lerp} from './data.js';
+import {makeWave} from './wavefx.js';
 
 export const FLOOD_MODES=new Set(['br']);
-export const LEVELS=[2.2,5,6.2,7.3,8.7];     // metres above the normal sea, one per storm circle: about 11, 20, 30, 45 and 65 % of the island
-const WARN=7,RISE=13,BREATH=14;
+export const LEVELS=[4,6.6,8.6,10.4,12.4];     // v102, much higher: metres above the normal sea, one per storm circle (about 22, 41, 70, 83 and 88 % of the island)
+const WARN=7,RISE=15,BREATH=14;
 const F=W.FLOOD;
 
 const CSS=`#flUnder{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .18s;background:radial-gradient(ellipse at 50% 20%,rgba(70,190,220,.35),rgba(6,50,96,.82) 85%);backdrop-filter:blur(2px)}
@@ -42,7 +43,7 @@ export const floodMethods={
  // host: a circle has just finished closing
  floodAfterCircle(){
   const f=this.flood,s=this.storm;if(!f.on||f.stage>=LEVELS.length-1||this.over)return;f.stage++;
-  let y=LEVELS[f.stage];while(y>f.to+.4&&this.dryShare(s.cx,s.cz,Math.max(16,s.r),y)<.5)y-=.3;     // never drown the arena
+  let y=LEVELS[f.stage];while(y>f.to+.4&&this.dryShare(s.cx,s.cz,Math.max(16,s.r),y)<.36)y-=.3;     // never drown the arena
   y=Math.max(f.to,y);if(y-f.to<.3)return;
   f.from=F.y;f.to=y;f.st='warn';f.t=WARN;this.emit({k:'fld',s:'warn',to:y})},
  floodHost(dt){
@@ -55,14 +56,20 @@ export const floodMethods={
  onFlood(ev){
   const f=this.flood;if(!f)return;const au=this.audio,near=this.me&&this.me.alive&&this.me.pos.y<ev.to+1.2;
   if(ev.s==='warn'){f.st='warn';f.t=WARN;f.to=ev.to;f.from=F.y;au.play('horn');this.hud.announce(near?'The water is rising! Get to high ground':'The water is about to rise','#7fe4ff')}
-  else{f.st='rise';f.t=RISE;f.from=F.y;f.to=ev.to;au.play('wave');this.view.shake=Math.min(1,this.view.shake+.35)}},
+  else{f.st='rise';f.t=RISE;f.from=F.y;f.to=ev.to;au.play('wave');au.play('boom',null,.8);this.view.shake=Math.min(1,this.view.shake+.6);this.floodSurge();this.hud.announce(near?'Here comes the sea! Get up high':'The sea is coming in','#7fe4ff')}},
+ // a ring of surf rolls in from the open sea, runs up the beaches and breaks
+ floodSurge(){if(!this.flW){this.flW=makeWave({ring:900,h:1,len:900*6.283,seg:240,curl:.8,deep:'#0b4a72',light:'#49c6d8',fog:'#a8cfe0',fogFar:1100,fade:true});this.flW.frustumCulled=false;this.scene.add(this.flW)}this.flWT=0;this.flW.visible=true},
+ // which way the water pulls: inland while it rises, and out to sea for a while after
+ floodPull(x,z){const f=this.flood;if(!f||!f.on)return null;const k=f.st==='rise'?1:f.ebb>0?-.45*Math.min(1,f.ebb/3):0;if(!k)return null;const e=6,a=Math.max(-2,W.H(x+e,z)-W.H(x-e,z)),b=W.H(x,z+e)-W.H(x,z-e),l=Math.hypot(a,b)||1,r=Math.hypot(x,z)||1,i=.45;return[(a/l*(1-i)-x/r*i)*k,(b/l*(1-i)-z/r*i)*k]},
  // everyone, every frame
  floodUpdate(dt){
   const f=this.flood;if(!f)return;const D=this.flDom,me=this.me,cam=this.camera.position;
   if(this.role==='client'&&f.t>0)f.t=Math.max(0,f.t-dt);
   if(f.st==='rise'){const k=clamp(1-f.t/RISE,0,1),q=k*k*(3-2*k);F.y=lerp(f.from,f.to,q);if(this.role==='client'&&f.t<=0)f.st='calm'}
   else if(f.on)F.y+=((f.st==='warn'?f.from:f.to)-F.y)*Math.min(1,dt*2);
-  const wa=this.world&&this.world.water;if(wa){wa.position.y=F.y+Math.sin(this.t*.8)*.08*(f.st==='rise'?2.5:1);if(wa.material.uniforms.uLevel)wa.material.uniforms.uLevel.value=F.y}
+  if(f.ebb>0)f.ebb-=dt;if(f.st!==f.pst){if(f.pst==='rise')f.ebb=9;f.pst=f.st}
+  if(this.flW&&this.flW.visible){const T=this.flWT+=dt,u=this.flW.userData.u,k=clamp(T/9.5,0,1),r=900-470*k*(1.25-.25*k);u.uT.value+=dt;u.uRing.value=r;u.uLen.value=r*6.283;u.uH.value=17*Math.min(1,T/2.5)*(1-Math.pow(clamp((T-7)/3.5,0,1),2))+.05;u.uA.value=.96*(1-clamp((T-8.6)/2,0,1));this.flW.position.y=F.y-.6;if(T>10.8)this.flW.visible=false;else if(T>5&&T<9&&Math.random()<dt*2)this.view.shake=Math.max(this.view.shake,.22)}
+  const wa=this.world&&this.world.water;if(wa){wa.position.y=F.y+Math.sin(this.t*.8)*.08*(f.st==='rise'?4:1);if(wa.material.uniforms.uLevel)wa.material.uniforms.uLevel.value=F.y}
   const under=f.on&&!this.over&&cam.y<F.y-.02;if(under!==this.flU){this.flU=under;D.u.classList.toggle('on',under);if(this.audio.ctx)this.audio.play('splash',null,.5)}
   if(!f.on)return;
   // splashes and the breath bubbles

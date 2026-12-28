@@ -48,6 +48,7 @@ export const riftMethods={
  },
  // build zone layouts for a few milliseconds
  riftWork(ms){
+  if((this.riftF=(this.riftF||0)+1)%7)return;   // v102: one step of this costs a good part of a frame, so it no longer runs on every one
   const t0=performance.now();
   while(performance.now()-t0<ms){
    if(!this.riftGen){

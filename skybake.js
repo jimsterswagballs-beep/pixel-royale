@@ -7,21 +7,20 @@ export class SkyBake{
  constructor(renderer,sky,size,hdr){
   this.r=renderer;this.sky=sky;this.live=sky.material;this.size=0;this.hdr=hdr;this.face=0;this.acc=0;this.last=performance.now();this.on=false;
   const u=Object.assign({},this.live.uniforms,{uFlash:{value:0}});
-  this.bakeMat=new THREE.ShaderMaterial({uniforms:u,vertexShader:this.live.vertexShader,fragmentShader:this.live.fragmentShader,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
+  this.bakeMat=new THREE.ShaderMaterial({uniforms:u,vertexShader:this.live.vertexShader,fragmentShader:this.live.fragmentShader,defines:Object.assign({},this.live.defines),side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
   this.scene=new THREE.Scene();this.mesh=new THREE.Mesh(sky.geometry,this.bakeMat);this.mesh.frustumCulled=false;this.scene.add(this.mesh);
   this.display=null;this.setSize(size)}
  setSize(size){
-  if(size===this.size)return;this.size=size;if(this.rt)this.rt.dispose();
+  if(size===this.size)return;this.size=size;{const n=size<=192?6:size<=256?9:12;if(this.bakeMat.defines.STEPS!==n){this.bakeMat.defines.STEPS=n;this.bakeMat.needsUpdate=true}}if(this.rt)this.rt.dispose();
   this.rt=new THREE.WebGLCubeRenderTarget(size,{type:this.hdr?THREE.HalfFloatType:THREE.UnsignedByteType,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
-  this.cc=new THREE.CubeCamera(.1,3000,this.rt);this.cc.updateMatrixWorld(true);
+  this.cc=new THREE.CubeCamera(.1,3000,this.rt);this.cc.coordinateSystem=this.r.coordinateSystem;this.cc.updateCoordinateSystem();this.cc.updateMatrixWorld(true);   // v102: without this all six sides looked the same way
   if(!this.display){
    const du=Object.assign({},this.live.uniforms,{tCube:{value:this.rt.texture}});
    this.display=new THREE.ShaderMaterial({uniforms:du,side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:this.live.vertexShader,
-    fragmentShader:`varying vec3 vP;uniform samplerCube tCube;uniform float uFlash,uStars,uTime,uCosmic;${HASH}
+    fragmentShader:`varying vec3 vP;uniform samplerCube tCube;uniform float uFlash,uStars,uTime,uCosmic;uniform vec4 uFlashDir;${HASH}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
-void main(){vec4 t=textureCube(tCube,vP);vec3 c=t.rgb+uFlash*(.3+t.a*.55)*vec3(.8,.85,1.);
- vec3 d=normalize(vP);
+void main(){vec4 t=textureCube(tCube,vP);vec3 d=normalize(vP);float fd=max(dot(d,uFlashDir.xyz),0.);vec3 c=t.rgb+uFlash*(.05+t.a*(.10+.62*pow(fd,5.)+1.5*pow(fd,40.))*(.55+t.g))*vec3(.78,.84,1.);
  if(uCosmic>0.&&uStars>.05&&d.y>.02){
   // aurora: slow curtains of green and violet light with vertical rays
   vec2 p=d.xz/(d.y+.25);float tt=uTime*.05;

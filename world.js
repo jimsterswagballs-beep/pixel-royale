@@ -1,6 +1,7 @@
 import {K,surfMat,packKind} from './surf.js';
 import {deco,fillRoom,trimRoom} from './interior.js';
 import * as THREE from 'three';
+import {wetPatch} from './wetness.js';
 import {mulberry32,clamp,lerp} from './data.js';
 import {MATS} from './materials.js';
 import {makeSeaMaterial,buildSeaDepth,makeRiverMesh} from './water.js';
@@ -1116,7 +1117,7 @@ export let terrainGrid=null;
 export function terrainHeight(x,z){const g=terrainGrid;if(!g)return 0;const f=(g.N)/(2*g.half),fx=(x+g.half)*f,fz=(z+g.half)*f;let ix=Math.floor(fx),iz=Math.floor(fz);if(ix<0||iz<0||ix>=g.N||iz>=g.N)return -50;const tx=fx-ix,tz=fz-iz,r=g.N+1,a=g.Y[iz*r+ix],b=g.Y[iz*r+ix+1],c=g.Y[(iz+1)*r+ix],d=g.Y[(iz+1)*r+ix+1];return (a*(1-tx)+b*tx)*(1-tz)+(c*(1-tx)+d*tx)*tz}
 export function terrainColor(x,z,out){const g=terrainGrid;if(!g)return false;const f=g.N/(2*g.half),ix=Math.round((x+g.half)*f),iz=Math.round((z+g.half)*f);if(ix<0||iz<0||ix>g.N||iz>g.N)return false;const i=(iz*(g.N+1)+ix)*3;out[0]=g.col[i];out[1]=g.col[i+1];out[2]=g.col[i+2];return true}
 function sway(mat,base,k){
- mat.onBeforeCompile=sh=>{sh.uniforms.uWindT=WIND.t;sh.uniforms.uWindA=WIND.a;
+ mat.onBeforeCompile=sh=>{wetPatch(sh);sh.uniforms.uWindT=WIND.t;sh.uniforms.uWindA=WIND.a;
   sh.vertexShader='uniform float uWindT;uniform float uWindA;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  {float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;float hh=max(position.y-${base.toFixed(2)},0.);float w=sin(uWindT*1.6+ph)+.5*sin(uWindT*3.1+ph*1.7);transformed.x+=w*hh*${k.toFixed(3)}*uWindA;transformed.z+=cos(uWindT*1.3+ph)*hh*${(k*.6).toFixed(3)}*uWindA;}`)};
  mat.customProgramCacheKey=()=>'sway'+base+'_'+k}
@@ -1202,9 +1203,7 @@ export function buildMeshes(scene,quality={}){
  const rm=new THREE.InstancedMesh(rockShape(),new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,flatShading:true}),rockList.length);
  rockList.forEach((r,i)=>{ps.set(r.x,r.y0+r.sc*.4,r.z);q.setFromEuler(new THREE.Euler(0,r.rot*2,0));sc.set(r.r*1.05,r.sc*.8,r.r*1.05);m4.compose(ps,q,sc);rm.setMatrixAt(i,m4)});q.identity();rm.castShadow=rm.receiveShadow=true;
  decorInst.rock=splitInstanced([rm],160,g);
- // clouds
- const cg=new THREE.BoxGeometry(1,1,1),cmat=new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,fog:false});const clouds=new THREE.InstancedMesh(cg,cmat,24);
- const r2=mulberry32(5);for(let i=0;i<24;i++){ps.set((r2()-.5)*1400,170+r2()*60,(r2()-.5)*1400);sc.set(60+r2()*80,10+r2()*8,30+r2()*40);m4.compose(ps,q,sc);clouds.setMatrixAt(i,m4)}g.add(clouds);
+ const clouds=null;   // v102: the clouds are in the sky now (weather.js)
  return {group:g,water,terrain,updateLod:(x,z)=>{tt.update(x,z);for(const t of treeLod){const g=Math.hypot(t.x-x,t.z-z)>TREE_LOD?t.f:t.n;if(t.m.geometry!==g)t.m.geometry=g}}};
 }
 export {treeList,rockList};

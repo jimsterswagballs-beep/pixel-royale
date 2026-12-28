@@ -2,6 +2,7 @@
 // colour in the shader (boards, bricks, logs, tiles, planks...), so the detail costs no geometry and no textures.
 // The kind of surface travels inside the instance colour: red = red + 2 * kind.
 import * as THREE from 'three';
+import {wetPatch} from './wetness.js';
 export const K={none:0,board:1,brick:2,rib:3,panel:4,shingle:5,plank:6,tile:7,paper:8,block:9,straw:10,grain:11,log:12,fabric:13,glass:14};
 export const packKind=(col,k)=>{col.r=Math.min(1.99,col.r)+2*(k||0);return col};
 // v98 (Ultra): the pattern also becomes relief: mortar, board edges and tile seams catch the light, and hard surfaces shine in the sun
@@ -43,7 +44,7 @@ const RELIEF=`#include <normal_fragment_maps>
 export function surfMat(opts={}){
  const m=new THREE.MeshLambertMaterial(Object.assign({color:0xffffff},opts));
  m.onBeforeCompile=s=>{
-  s.uniforms.uHQ=HQ;
+  wetPatch(s);s.uniforms.uHQ=HQ;
   s.vertexShader='varying vec2 vSu;flat varying float vSk;varying float vSd;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING
  {vec3 cx=instanceMatrix[0].xyz,cy=instanceMatrix[1].xyz,cz=instanceMatrix[2].xyz;vec3 q=position*vec3(length(cx),length(cy),length(cz));vec3 n=abs(normal);

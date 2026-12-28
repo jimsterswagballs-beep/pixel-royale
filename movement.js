@@ -90,6 +90,7 @@ export const movementMethods={
   const surf=W.FLOOD.y-.9;let sub=false;
   if(gnd<surf){const floor=gnd;gnd=surf;swim=P.y<=surf+.15;if(swim&&!e.dash&&!e.grap){const top=W.ceilingAt(P.x,P.z,P.y+h,R)-h,lim=Math.min(surf,top),deep=!e.bot&&floor<W.FLOOD.y-DEEP,spent=!e.bot&&e.tire>=TIRE,dive=!e.bot&&(inp.crouch||spent)&&!stunned;if(!e.bot)e.tire=deep?Math.min(TIRE,(e.tire||0)+dt*(inp.f||inp.s?1:.6)):Math.max(0,(e.tire||0)-dt*3);
     if(dive||P.y<lim-.12||surf>top){sub=true;P.y=dive?Math.max(floor,P.y-(spent&&!inp.crouch?(inp.jump?.35:1.15):3.6)*dt):Math.min(lim,P.y+(inp.jump?4.6:2.6)*dt);if(P.y<floor)P.y=floor;V.y=0;if(!dive&&P.y>=surf-.05)sub=false;else gnd=P.y}}}
+  if((swim||W.FLOOD.y-P.y>.7)&&!e.car&&this.floodPull){const q=this.floodPull(P.x,P.z);if(q){const k=(swim?3.4:1.5);V.x+=q[0]*k*dt*4;V.z+=q[1]*k*dt*4;P.x+=q[0]*k*dt;P.z+=q[1]*k*dt}}
   if(!swim&&e.tire>0)e.tire=Math.max(0,e.tire-dt*6);
   e.swim=swim;const wade=!swim&&W.FLOOD.y-P.y>.35;
   const wasG=e.grounded;const onG=P.y<=gnd+.07&&V.y<=.5;e.grounded=onG;

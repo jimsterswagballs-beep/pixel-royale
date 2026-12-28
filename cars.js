@@ -496,7 +496,7 @@ export const carMethods={
    c.braking=acc<-2.5;for(const m of c.tails)m.color.set(c.braking?'#ff4a3a':'#7a1c1c');
    c.group.visible=true;     // the car body is always drawn (you are in third person while driving)
    c.flame.visible=c.burn;
-   if(c.beams)c.beams.visible=this.weather==='night';
+   if(c.beams)c.beams.visible=(this.night||(this.wx&&this.wx.see<.7));
    if(c.burn){c.flame.scale.set(1,.7+Math.random()*.6,1);c.flame.rotation.y+=dt*3}
    c.dustT-=dt;if(Math.abs(c.v)>8&&c.dustT<=0){c.dustT=.09;const r=right(c.yaw);this.fx.emit(c.x-r[0]*1.1,c.y+.2,c.z-r[1]*1.1,(Math.random()-.5)*2,.6,(Math.random()-.5)*2,'#cfc3a4',.8,0,.4,1.4,.6,.5)}
    // ---- car effects: exhaust while the engine works, tyre smoke when the car slides or brakes hard, smoke from a wrecked car

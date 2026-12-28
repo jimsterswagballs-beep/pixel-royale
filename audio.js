@@ -30,6 +30,20 @@ export class Audio{
    const lfo2=c.createOscillator();lfo2.frequency.value=.09;const lg2=c.createGain();lg2.gain.value=140;lfo2.connect(lg2);lg2.connect(lp.frequency);lfo2.start();
    this.hum={out,nodes:[a,b,d,lfo,lfo2]}}
   this.hum.out.gain.setTargetAtTime(Math.max(0,Math.min(1,g))*.22,c.currentTime,.6)}
+ // v102: the weather you hear. rain and wind are 0..1, open is 1 under the sky and 0 indoors (then the rain turns into a dull drumming on the roof)
+ setWeather(rain,wind,open){
+  const c=this.ctx;if(!c||!this.sfxG)return;
+  if(!this.wxA){if(rain<.02&&wind<.08)return;
+   const L=c.sampleRate*5,mk=(col)=>{const b=c.createBuffer(1,L,c.sampleRate),d=b.getChannelData(0);let l=0,p=0;for(let i=0;i<L;i++){const w=Math.random()*2-1;l=l*.97+w*.03;p=.6*p+w*.4;d[i]=col?l*9:p*.8+(Math.random()<.0011?(Math.random()*2-1)*1.7:0)}for(let i=0;i<4000;i++){const k=i/4000;d[i]=d[i]*k+d[L-4000+i]*(1-k)}const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopEnd=(L-4000)/c.sampleRate;return s};
+   const out=c.createGain();out.gain.value=.9;out.connect(this.sfxG);const F=(t,f,q)=>{const x=c.createBiquadFilter();x.type=t;x.frequency.value=f;if(q)x.Q.value=q;return x},G=()=>{const g=c.createGain();g.gain.value=0;return g};
+   const hiss=mk(0),low=mk(1),hp=F('highpass',900),lp=F('lowpass',9000),gr=G(),dl=F('lowpass',420),gd=G(),bw=F('bandpass',380,.7),gw=G(),ww=F('bandpass',1150,5),gh=G();
+   hiss.connect(hp);hp.connect(lp);lp.connect(gr);gr.connect(out);low.connect(dl);dl.connect(gd);gd.connect(out);low.connect(bw);bw.connect(gw);gw.connect(out);hiss.connect(ww);ww.connect(gh);gh.connect(out);hiss.start();low.start();this.wxA={gr,gd,gw,gh,lp,bw,ww}}
+  const A=this.wxA,t=c.currentTime,S=(p,v,k=.35)=>p.setTargetAtTime(v,t,k),o=.12+.88*open;
+  S(A.gr.gain,rain*.15*o);S(A.lp.frequency,1400+7600*open);S(A.gd.gain,rain*(.30*(1-open)+.10));S(A.gw.gain,wind*.55*(.35+.65*open),.6);S(A.bw.frequency,240+wind*520,.5);S(A.gh.gain,Math.max(0,wind-.35)*.10*(1.2-open*.5),.5);S(A.ww.frequency,700+wind*900,.7)}
+ // thunder from d metres away: close by it cracks, far off only the rolling is left
+ thunder(d,k=1){const c=this.ctx;if(!c||!this.sfxG)return;const g=c.createGain();g.gain.value=k*Math.max(.16,1.1-d/1900);g.connect(this.sfxG);const near=Math.max(0,1-d/420);
+  if(near>0){this.noise(.18,9000,1200,1.1*near,'highpass',g);this.noise(.5,5200,240,1.1*near,'lowpass',g,.03);this.tone(64,.7,.7*near,'sine',g,26)}
+  const n=4+(Math.random()*4|0);let t=near>0?.1:0;for(let i=0;i<n;i++){this.noise(1.1+Math.random()*1.5,(520-Math.min(330,d*.2))*(.6+Math.random()*.7),42,(.95-i*.09)*(.55+Math.random()*.5),'lowpass',g,t);t+=.16+Math.random()*.55}}
  setVol(m,s,mu){this.vol={master:m/100,sfx:s/100,music:mu/100};this.apply()}
  resume(){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume();this.resumeMusic()}
  noise(dur,f0,f1,g,type='lowpass',dest,delay=0){const c=this.ctx,s=c.createBufferSource();s.buffer=this.noiseBuf;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,c.currentTime+delay);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),c.currentTime+delay+dur);const ga=c.createGain();ga.gain.setValueAtTime(g,c.currentTime+delay);ga.gain.exponentialRampToValueAtTime(.001,c.currentTime+delay+dur);s.connect(f);f.connect(ga);ga.connect(dest);s.start(c.currentTime+delay,Math.random()*.5,dur+.05)}

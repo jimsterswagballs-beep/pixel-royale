@@ -117,7 +117,7 @@ const LIST=[
  ['imp','Explorer',S,'🏮','Imperial Treasure','Open an Imperial Chest','impChests',1],
  ['pod','Explorer',S,'🍄','Spore Collector','Open a Spore Pod','pods',1],
  ['wst','Explorer',S,'🌧️','Singing in the Rain','Spend a minute in a thunderstorm','stormSecs',60],
- ['wsd','Explorer',S,'🏜️','Sand in My Boots','Spend a minute in a sandstorm','sandSecs',60],
+ ['wsd','Explorer',S,'🌧️','Soaked','Spend a minute out in the rain','sandSecs',60],
  ['wfg','Explorer',S,'🌫️','Lost in the Mist','Spend a minute in coastal fog','fogSecs',60],
  ['whu','Explorer',G,'🌀','Eye of the Storm','Spend 45 seconds in a hurricane','hurrSecs',45],
  ['nov','Explorer',S,'🌠','Stargazer','Watch a supernova (Graphics: Space effects set to Full)','novaSecs',10],
@@ -266,7 +266,7 @@ export const achMethods={
   if(L&&!me.drop){const d=Math.hypot(p.x-L.x,p.z-L.z);if(d<30){c.dist=(c.dist||0)+d;if(me.car>=0)c.carDist=(c.carDist||0)+d}}
   const inCar=me.car>=0;if(inCar&&!g.achCar)this.achAdd('carsEntered');g.achCar=inCar;
   const gl=me.drop==='glide';if(gl){c.glideSecs=(c.glideSecs||0)+dt;if(!g.achGl)this.achAdd('glides')}g.achGl=gl;
-  const wx=g.weather;if(me.drop===null||me.drop===undefined){const k=wx==='storm'?'stormSecs':wx==='sandstorm'?'sandSecs':wx==='fog'?'fogSecs':wx==='hurricane'?'hurrSecs':'';if(k)c[k]=(c[k]||0)+dt}
+  const wx=g.weather;if(me.drop===null||me.drop===undefined){const k=wx==='storm'?'stormSecs':wx==='rain'?'sandSecs':wx==='fog'?'fogSecs':wx==='hurricane'?'hurrSecs':'';if(k)c[k]=(c[k]||0)+dt}
   if(g.cosmic&&g.cosmic.nova&&g.cosmic.nova.on)c.novaSecs=(c.novaSecs||0)+dt;
   const rw=g.riftWarned|0;if(rw>(g.achRift|0)){this.achAdd('riftShifts',rw-(g.achRift|0));g.achRift=rw}
   g.achT=(g.achT||0)+dt;if(g.achT>=1){g.achT=0;this.achCheck()}

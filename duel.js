@@ -175,8 +175,8 @@ export const duelMethods={
    const {a,b,u,t,d0}=d;const h=d0/2,A=h-.35,A2=h-.15;
    const sa=kf([[0,0],[.6,-2],[2.7,-2],[3.1,A],[3.4,A],[3.6,A-.5],[3.75,A],[3.92,A-.5],[4.05,A],[4.25,A-.4],[5,A2],[5.4,A2],[5.9,-2],[8.9,-2],[9.1,d0+1.8],[10.9,d0+1.8],[11.35,0]],t);
    const sb=kf([[0,0],[.6,-2],[2.7,-2],[3.1,A],[3.4,A],[3.6,A-.3],[3.75,A],[3.92,A-.3],[4.05,A],[4.25,A-.2],[5,A2],[5.4,A2-.4],[5.9,-2],[10.1,-2],[10.3,-4.4],[10.9,-4.4],[11.35,0]],t);
-   a.rpos.set(a.pos.x+u.x*sa,a.pos.y+air,a.pos.z+u.z*sa);
    const hop=Math.sin(Math.PI*clamp((t-10.12)/.7,0,1))*1.4,air=Math.sin(Math.PI*clamp((t-4.25)/.75,0,1))*3;
+   a.rpos.set(a.pos.x+u.x*sa,a.pos.y+air,a.pos.z+u.z*sa);
    b.rpos.set(b.pos.x-u.x*sb,b.pos.y+hop+air,b.pos.z-u.z*sb);
    // speed trails behind a lunge or the final dash, a pulsing rune circle on the ground, a light pillar, drifting star dust
    const fxr=this.fx;

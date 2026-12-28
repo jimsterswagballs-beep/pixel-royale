@@ -19,7 +19,7 @@ import {twisterMethods} from './twister.js';
 import {creepMethods} from './creep.js';
 import {zombieMethods,fungalCause} from './zombie.js';
 import {deathMethods} from './deathscreen.js';
-import {weatherMethods,makeWeatherSky} from './weather.js';
+import {weatherMethods,makeWeatherSky,weatherSchedule,weatherAt} from './weather.js';
 import {SUN_VEC} from './sunvec.js';
 import {Post,hdrSupported} from './post.js';
 import {SkyBake} from './skybake.js';
@@ -27,7 +27,9 @@ import {GrassField} from './grass.js';
 import {Ambient} from './ambient.js';
 import {Cosmic} from './cosmic.js';
 import {anticheatMethods} from './anticheat.js';
-import {makePrecip} from './precip.js';
+import {makePrecip,makeSheets,makeSplash} from './precip.js';
+import {dry} from './wetness.js';
+import {LobbyScene} from './lobbyscene.js';
 import {buzz} from './touch.js';
 import {replayMethods} from './replay.js';
 import {dressWorld} from './dress.js';
@@ -85,13 +87,28 @@ export class Game{
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);{const sc=sun.shadow.camera;sc.left=-90;sc.right=90;sc.top=90;sc.bottom=-90;sc.near=1;sc.far=700;sc.updateProjectionMatrix()}sun.shadow.bias=-.0005;sun.shadow.normalBias=.5;sun.shadow.radius=1.8;
   this.vmScene=new THREE.Scene();this.vmCam=new THREE.PerspectiveCamera(58,1,.02,10);this.vmScene.add(new THREE.HemisphereLight('#fff','#778',1.4));const vs=new THREE.DirectionalLight('#fff',1.2);vs.position.set(1,2,1);this.vmScene.add(vs);
   this.fx=new FX(this.scene);this.fx.cam=this.camera;
-  this.rainFx=makePrecip({count:3600,box:[50,32,50],yOff:6,len:1.15,width:.022,col:[.82,.88,1],alpha:.42});this.sandFx=makePrecip({count:1500,box:[44,14,44],yOff:2,len:1.5,width:.032,col:[.89,.77,.54],alpha:.3});this.scene.add(this.rainFx.mesh,this.sandFx.mesh);this.worldBuilt=false;this.running=false;this.dynamic=new THREE.Group();this.scene.add(this.dynamic);
+  // rain in three depths, splashes and leaves (precip.js); weather.js drives them
+  this.rainFx=makePrecip({count:4200,box:[46,30,46],yOff:5,len:1.1,width:.012,col:[.82,.88,1],alpha:.5,cover:true});this.sheetFx=makeSheets();this.splashFx=makeSplash();this.leafFx=makePrecip({count:110,box:[44,12,44],yOff:2,len:.17,width:.07,col:[.36,.52,.18],col2:[.62,.44,.18],alpha:1,cover:true,flake:true});
+  for(const f of[this.rainFx,this.sheetFx,this.splashFx,this.leafFx])this.scene.add(f.mesh);this.worldBuilt=false;this.running=false;this.dynamic=new THREE.Group();this.scene.add(this.dynamic);
   this.ents=new Map();this.list=[];this.loot=new Map();this.traps=new Map();this.strikes=[];this.projs=[];this.pvis=new Map();this.outEvents=[];this.tmpV=new THREE.Vector3();
   this.view={recoilP:0,recoilY:0,kick:0,shake:0,bobT:0,eye:EYE,roll:0,fov:92,adsK:0,equipK:1,reloadK:0,sway:0,flash:0,hitK:0,burgerT:0};
   this.vfxInit();this.accum={net:0,snap:0,think:0,loot:0,hud:0,ev:0};this.kills=[];this.spectateId=-1;this.winnerId=null;
  }
- ensureWorld(){if(!this.worldBuilt){W.buildMap();this.world=W.buildMeshes(this.scene);this.scenery=buildScenery(this.scene,this.world.water);this.fungus=buildFungus(this.scene);this.sporeTrapVis=buildSporeTrapVis(this.scene);this.decor=W.addDecor(this.scene);bankDetails();this.dress=dressWorld(this.scene,(this.app.settings||{}).quality==='Low');this.wet=new Wet(this.scene,(this.app.settings||{}).quality==='Low');this.worldBuilt=true}}
- renderMenu(dt){this.menuT=(this.menuT||0)+dt;if(this.fgK||this.fgTintV)this.fungusMenu();if(this.decor)this.decor.update(this.menuT);if(this.scenery)this.scenery.update(dt,this.menuT);if(this.fungus)this.fungus.update(dt,this.menuT,this.camera.position,null);if(this.sporeFx)this.sporeFx.update(dt,0);const a=this.menuT*.06,cam=this.camera;cam.position.set(Math.cos(a)*270,95+Math.sin(a*2)*15,Math.sin(a)*270);cam.lookAt(0,8,0);cam.fov=60;cam.updateProjectionMatrix();this.sky.position.copy(cam.position);updateSun(this,{position:{x:0,y:8,z:0}});this.scene.fog.color.set('#b9dcf5');if(this.worldBuilt)this.world.water.position.y=Math.sin(this.menuT*.8)*.08;this.renderWorld(cam)}
+ // the island is made in steps, so the loading screen can show real progress (main.js boot)
+ *worldSteps(){
+  if(this.worldBuilt)return;const lo=(this.app.settings||{}).quality==='Low';
+  yield'Raising the island';W.buildMap();
+  yield'Building towns and roads';this.world=W.buildMeshes(this.scene);
+  yield'Filling the sea';this.scenery=buildScenery(this.scene,this.world.water);
+  yield'Planting trees';this.fungus=buildFungus(this.scene);this.sporeTrapVis=buildSporeTrapVis(this.scene);this.decor=W.addDecor(this.scene);bankDetails();
+  yield'Furnishing the houses';this.dress=dressWorld(this.scene,lo);this.wet=new Wet(this.scene,lo);
+  yield'Checking the weather';this.worldBuilt=true;this.weatherMenuReset()}
+ ensureWorld(){if(!this.worldBuilt){const g=this._ws||this.worldSteps();while(!g.next().done);}}
+ renderMenu(dt){this.menuT=(this.menuT||0)+dt;if(this.fgK||this.fgTintV)this.fungusMenu();if(this.decor)this.decor.update(this.menuT);if(this.scenery)this.scenery.update(dt,this.menuT);if(this.fungus)this.fungus.update(dt,this.menuT,this.camera.position,null);if(this.sporeFx)this.sporeFx.update(dt,0);const cam=this.camera;if(!this.lobby3d)this.lobby3d=new LobbyScene(this);this.app.starter.hide();this.lobby3d.frame(dt);if((this.mSkyT=(this.mSkyT||0)-dt)<=0){this.mSkyT=60;this.menuSky()}else this.weatherLight(this.wx,dt);this.sky.material.uniforms.uTime.value=this.menuT;this.sky.position.copy(cam.position);updateSun(this,cam);if(this.wxFog)this.scene.fog.color.setRGB(...this.wxFog);if(this.worldBuilt)this.world.water.position.y=Math.sin(this.menuT*.8)*.08;this.renderWorld(cam)}
+ // the world seen from the flying starter island: everything that moves in the menu, but the camera is somebody else's
+ aerial(dt){this.menuT=(this.menuT||0)+dt;if(this.decor)this.decor.update(this.menuT);if(this.scenery)this.scenery.update(dt,this.menuT);if(this.wx)this.weatherLight(this.wx,dt);this.sky.material.uniforms.uTime.value=this.menuT;if(this.world)this.world.water.position.y=W.FLOOD.y+Math.sin(this.menuT*.8)*.08;this.fx.update(dt)}
+ // the hour and the weather the match will start with
+ weatherPreview(seed){if(seed===undefined)return;const S=weatherSchedule(seed);this.wxS=S;this.wxDr=[S.moon*90,S.windA*20,0,0];this.wx=weatherAt(S,0);this.weatherLight(this.wx,0);if(this.skyBake)this.skyBake.refresh()}
  // a human left mid-match: their team is told (team modes), then a bot takes over if they were still alive
  peerLeft(pid){const e=this.list.find(x=>x.peer===pid);if(!e)return;e.peer=undefined;
   if(this.teamMode&&e.alive)this.emit({k:'ntf',tm:e.team,c:'#ffd27a',t:`${e.name} left the match, a bot is taking over`});
@@ -113,7 +130,7 @@ export class Game{
   this.ents.clear();this.list=[];this.loot.clear();this.traps.clear();this.strikes=[];this.projs=[];this.pvis.clear();this.outEvents=[];
  }
  start(cfg){
-  this.leaveReset();this.role=cfg.role;this.net=cfg.net;this.myId=cfg.myId;this.seed=cfg.seed;this.diff=cfg.diff||'Normal';
+  this.leaveReset();if(this.lobby3d)this.lobby3d.show(false);this.role=cfg.role;this.net=cfg.net;this.myId=cfg.myId;this.seed=cfg.seed;this.diff=cfg.diff||'Normal';
   this.botDmg={Easy:.7,Normal:1,Hard:1.12}[this.diff]||1;
   this.ensureWorld();this.camera.fov=this.settings.fov;
   const rng=mulberry32(this.seed);this.rng=rng;
@@ -425,7 +442,7 @@ export class Game{
   const st=this.storm;const inStorm=!this.over&&this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
   const wantVm=fpv&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow;
   if(wantVm)this.updateViewmodel(dt);
-  this.renderWorld(cam,wantVm?(this.drawVmFn||(this.drawVmFn=()=>this.renderer.render(this.vmScene,this.vmCam))):null);
+  this.renderWorld(cam,wantVm?(this.drawVmFn||(this.drawVmFn=()=>dry(()=>this.renderer.render(this.vmScene,this.vmCam)))):null);
  }
  setSpriteDepth(use,db,depthTex,cam){
   for(const e of this.list){for(const m of[e.spr.mat,e.spr.nmat]){const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}
@@ -444,7 +461,7 @@ export class Game{
   if(this.world&&this.world.updateLod)this.world.updateLod(cam.position.x,cam.position.z);
   if(this.skyBake)this.skyBake.tick();
   {const S=this.app.settings,rf=S.reflect||'Off',wt=this.t||this.menuT||0;W.WIND.t.value=wt;
-   W.WIND.a.value=S.sway?Math.max(.15,.85+.45*Math.sin(wt*.31)+.25*Math.sin(wt*.83+1.7)):0;   // the wind comes and goes in gusts
+   W.WIND.a.value=S.sway?(W.WIND.g||.8)*Math.max(.35,.85+.3*Math.sin(wt*.31)+.2*Math.sin(wt*.83+1.7)):0;   // the wind comes and goes in gusts
    if(this.me&&this.me.pos)W.WIND.p.value.copy(this.me.pos);else W.WIND.p.value.set(0,-999,0);
    const gm=S.grass||'Off';
    if(gm!=='Off'&&this.world&&W.terrainGrid){const d=gm==='High'?2.6:1.3;if(!this.grass)this.grass=new GrassField(this.scene,d);else if(this.grass.density!==d)this.grass.setDensity(d);this.grass.update(cam.position.x,cam.position.y,cam.position.z)}
@@ -480,3 +497,9 @@ export class Game{
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
 Object.assign(Game.prototype,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+// v102: one broken effect or rule must never stop the match. Each of these parts runs on its own: if it fails, it is skipped for that frame, the error is
+// noted once, and everything else goes on. (A mistake in the drawing of other players' duels used to freeze the whole picture until the duel was over.)
+for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis']){
+ const f=Game.prototype[n];if(typeof f!=='function'){console.warn('no part called',n);continue}
+ Game.prototype[n]=function(...a){try{return f.apply(this,a)}catch(e){noteError(n,e)}}}
+const noted={};function noteError(n,e){const k=n+': '+(e&&e.message);if(noted[k])return;noted[k]=1;console.error(n,e);try{const L=JSON.parse(localStorage.getItem('brg_errs')||'[]');L.push(new Date().toISOString().slice(0,16)+' '+k+' '+String(e&&e.stack).split('\n').slice(1,3).join(' ').slice(0,200));localStorage.setItem('brg_errs',JSON.stringify(L.slice(-8)))}catch(q){}}

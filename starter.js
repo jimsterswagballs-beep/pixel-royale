@@ -7,8 +7,7 @@
 import * as THREE from 'three';
 import {Departure} from './departure.js';
 import {charTex,artKey,makeBusModel} from './shared.js';
-import {Post} from './post.js';
-import {SUN_VEC} from './sunvec.js';
+import {skyportMethods} from './skyport.js';
 
 const ISLAND_R=50;               // walkable radius (the land and its floating base reach a little further)
 const SEA_Y=-24;                 // the sea sits well below, so the island floats above it
@@ -74,41 +73,18 @@ const G={
 };
 const GREENS=['#2fae5a','#3fc06a','#22964f','#6fd26a'];
 
+const clampS=v=>Math.max(-.12,Math.min(.18,v));
 export class StarterIsland{
  constructor(renderer,input){
   this.renderer=renderer;this.input=input;
   try{this.lowQ=(JSON.parse(localStorage.getItem('brg_settings')||'{}').quality)==='Low'}catch(e){this.lowQ=false}
-  this.scene=new THREE.Scene();
-  this.scene.fog=new THREE.Fog('#c4eef2',130,760);
+  this.scene=new THREE.Group();this.scene.visible=false;   // v102: a piece of the game's own world (skyport.js)
   this.camera=new THREE.PerspectiveCamera(50,1,.35,1400);
   this.camYaw=0;this.camPos=new THREE.Vector3(0,6,12);
   this.t=0;this.heroYaw=Math.PI;this.dance=0;this.char=null;this.view='front';this.dep=null;
   this.sunDir=new THREE.Vector3(-330,330,-560).normalize();this.crowd=[];this.flames=[];this.lamps=[];this.flags=[];this.hero=new THREE.Group();this.scene.add(this.hero);
-  this.buildLights();this.buildSky();this.buildIsland();this.buildPlaza();this.buildTrees();this.buildDecor();this.buildBus();this.buildBackdrop();this.buildHero();
+  this.sky=new THREE.Object3D();this.clouds=[];this.landH=islandH;this.buildIsland();this.buildPlaza();this.buildTrees();this.buildDecor();this.buildBus();this.buildEngines();this.buildHero();
   this.reset();
- }
-
- buildLights(){
-  this.scene.add(new THREE.HemisphereLight('#d2f0ff','#6ac49a',1.25));
-  const sun=new THREE.DirectionalLight('#fff0cc',2.2);sun.position.set(-70,95,45);sun.castShadow=!this.lowQ;
-  sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-60;sc.right=60;sc.top=60;sc.bottom=-60;sc.near=1;sc.far=400;sc.updateProjectionMatrix();
-  sun.shadow.bias=-5e-4;sun.shadow.normalBias=.4;this.scene.add(sun);this.scene.add(sun.target);
- }
-
- // a dusk sky: violet overhead, rose and gold at the horizon, a low sun, early stars, pink clouds
- buildSky(){
-  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:'varying vec3 vP;void main(){vec3 d=normalize(vP);float h=d.y;vec3 top=vec3(.10,.46,.92),mid=vec3(.36,.72,.95),hz=vec3(.80,.94,.96),bot=vec3(.55,.85,.9);vec3 c=h>0.?mix(hz,mid,smoothstep(0.,.28,h)):mix(hz,bot,min(1.,-h*3.));c=mix(c,top,smoothstep(.25,.85,h));vec2 g=floor(d.xz/(d.y+1.3)*170.);float s=step(.993,fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453));c+=vec3(s)*0.;gl_FragColor=vec4(c,1.);}'});
-  this.sky=new THREE.Mesh(new THREE.SphereGeometry(1000,24,16),mat);this.scene.add(this.sky);
-  const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(75,36),new THREE.MeshBasicMaterial({color:'#fffbe0',fog:false,transparent:true,opacity:.95}));
-  sunDisc.position.set(-330,330,-560);sunDisc.lookAt(0,0,0);this.scene.add(sunDisc);
-  const halo=new THREE.Mesh(new THREE.CircleGeometry(170,36),new THREE.MeshBasicMaterial({color:'#fff2b0',fog:false,transparent:true,opacity:.25,depthWrite:false}));
-  halo.position.set(-330,330,-559);halo.lookAt(0,0,0);this.scene.add(halo);
-  this.clouds=[];const cm=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,fog:false});
-  for(let i=0;i<14;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),cm);
-   const a=i/14*6.283+hash(i,3),d=240+hash(i,5)*240;c.position.set(Math.cos(a)*d,-20+hash(i,9)*80,Math.sin(a)*d);
-   c.scale.set(60+hash(i,1)*90,9+hash(i,2)*8,26+hash(i,4)*40);this.scene.add(c);this.clouds.push(c)}
  }
 
  // the ground, its floating rock base, the sea, a pond with a waterfall, and a glowing spawn pad
@@ -118,7 +94,7 @@ export class StarterIsland{
   const sand=new THREE.Color('#fbefc8'),sand2=new THREE.Color('#ecd7a0'),rock=new THREE.Color('#9a9484'),rock2=new THREE.Color('#6e6a5e');
   const g1=new THREE.Color('#3fc06a'),g2=new THREE.Color('#1f9a55'),g3=new THREE.Color('#9aea6a');
   for(let i=0;i<pos.count;i++){
-   const x=pos.getX(i),z=pos.getZ(i),h=islandH(x,z);pos.setY(i,h);
+   let x=pos.getX(i),z=pos.getZ(i);const r0=Math.hypot(x,z);if(r0>53){const k=53/r0;x*=k;z*=k;pos.setX(i,x);pos.setZ(i,z)}const h=islandH(x,z)-(r0>53?3.2:0);pos.setY(i,h);
    const sl=Math.hypot(islandH(x+.6,z)-islandH(x-.6,z),islandH(x,z+.6)-islandH(x,z-.6))/1.2;
    if(h<1.7)c.copy(sand).lerp(sand2,vnoise(x*.3,z*.3));
    else if(sl>.6)c.copy(rock).lerp(rock2,vnoise(x*.3,z*.3));
@@ -133,8 +109,6 @@ export class StarterIsland{
   // glowing crystals poking out of the underside
   for(let i=0;i<7;i++){const a=i/7*6.283+.4,d=30+hash(i,26)*8;const cr=new THREE.Mesh(new THREE.OctahedronGeometry(1.4,0),P('#7ff0ff','#2ad4ff'));
    cr.scale.set(.7,1.8,.7);cr.position.set(Math.cos(a)*d,-12-hash(i,27)*4,Math.sin(a)*d);cr.rotation.z=hash(i,28)-.5;this.scene.add(cr);(this.crystals||(this.crystals=[])).push(cr)}
-  const water=new THREE.Mesh(new THREE.CircleGeometry(700,48),new THREE.MeshPhongMaterial({color:'#14b4cc',transparent:true,opacity:.93,shininess:100,specular:'#ffffff'}));
-  water.rotation.x=-Math.PI/2;water.position.y=SEA_Y;this.scene.add(water);this.water=water;
   // the pond
   const pond=new THREE.Mesh(new THREE.CircleGeometry(POND_R,28),new THREE.MeshPhongMaterial({color:'#3ae8d4',transparent:true,opacity:.8,shininess:80,specular:'#ffffff'}));
   pond.rotation.x=-Math.PI/2;pond.position.set(POND.x,1.55,POND.z);this.scene.add(pond);this.pond=pond;
@@ -298,24 +272,6 @@ export class StarterIsland{
   for(let k=0;k<5;k++)this.scene.add(mesh(G.box,P('#fff4c8','#ffd23d'),0,top+.19,BUS_Z-9+k*3.4,[.25,.04,1.4]));
  }
 
- // the real map, far away on the flight path: a floating island of green hills and a city with a red tower.
- // The bus flies at it when Play is pressed, so the trip has a destination.
- buildBackdrop(){
-  const g=new THREE.Group();g.position.set(0,0,-420);this.scene.add(g);
-  const top=new THREE.Mesh(new THREE.CylinderGeometry(120,118,3,40),P('#6cc24a'));top.position.y=1.5;top.receiveShadow=true;g.add(top);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(60,66,48),P('#4b4f58'));ring.rotation.x=-Math.PI/2;ring.position.y=3.7;g.add(ring);
-  const base=new THREE.Mesh(new THREE.ConeGeometry(118,60,24),P('#7a6650'));base.rotation.x=Math.PI;base.position.y=3-30;g.add(base);
-  for(let i=0;i<16;i++){const a=hash(i,80)*6.283,d=30+hash(i,81)*70;const h=new THREE.Mesh(G.canopy,P(GREENS[i%GREENS.length]));h.scale.set(18,8,18);h.position.set(Math.cos(a)*d,3,Math.sin(a)*d);g.add(h)}
-  const cols=['#e9e4d6','#cfd6dd','#9aa6b2','#f2c46b','#ffffff'];
-  for(let i=0;i<70;i++){const a=hash(i,90)*6.283,d=hash(i,91)*60;const w=4+hash(i,92)*4,hh=6+hash(i,93)*20;
-   const b=new THREE.Mesh(G.box,P(cols[i%cols.length]));b.scale.set(w,hh,w);b.position.set(Math.cos(a)*d,3+hh/2,Math.sin(a)*d);b.castShadow=true;g.add(b)}
-  const tower=new THREE.Mesh(G.box,P('#ff5a5f','#ff2a3a'));tower.scale.set(12,64,12);tower.position.set(0,35,0);tower.castShadow=true;g.add(tower);
-  // two small islands further out
-  for(const[x,z,s]of[[-200,-120,1],[150,-170,.7]]){const m=new THREE.Group();m.position.set(x,0,z);m.scale.setScalar(s);this.scene.add(m);
-   const t=new THREE.Mesh(new THREE.CylinderGeometry(40,38,3,24),P('#6cc24a'));t.position.y=1.5;m.add(t);
-   const b=new THREE.Mesh(new THREE.ConeGeometry(38,22,16),P('#7a6650'));b.rotation.x=Math.PI;b.position.y=3-11;m.add(b)}
- }
-
  buildHero(){
   this.heroSprite=new THREE.Group();this.hero.add(this.heroSprite);
   this.heroMat=new THREE.MeshBasicMaterial({transparent:true,alphaTest:.35,side:THREE.DoubleSide});
@@ -334,7 +290,7 @@ export class StarterIsland{
  reset(){
   if(this.dep){this.dep.end();this.dep=null}this.hero.visible=true;this.busGroup.visible=true;
   this.busGroup.position.copy(this.busHome);this.busGroup.position.y=this.busHome.y;
-  this.hero.position.set(0,islandH(0,0),0);this.heroYaw=Math.PI;
+  this.hero.position.set(0,islandH(0,0),0);this.heroYaw=0;this.camYaw=0;this.hy=this.hv=0;this.sq=0;this.stick=null;for(const s of this.shots||[])this.scene.remove(s.m);this.shots=[];this.camera.fov=62;
  }
 
  // Play pressed: the departure scene (departure.js); onDone runs when it is over
@@ -350,8 +306,8 @@ export class StarterIsland{
   this.camYaw-=(look.dx+drag)*.0022*sens;
   if(this.dep){this.dep.update();this.animateWorld(dt);return}
   // walk relative to the camera
-  const f=(this.input.down('fwd')?1:0)-(this.input.down('back')?1:0);
-  const s=(this.input.down('right')?1:0)-(this.input.down('left')?1:0);
+  const st=this.stick||{x:0,y:0},f=(this.input.down('fwd')?1:0)-(this.input.down('back')?1:0)+st.y;
+  const s=(this.input.down('right')?1:0)-(this.input.down('left')?1:0)+st.x;if(this.input.pressed&&this.input.pressed('jump'))this.jumpNow();
   let dx=-Math.sin(this.camYaw)*f+Math.cos(this.camYaw)*s,dz=-Math.cos(this.camYaw)*f-Math.sin(this.camYaw)*s;
   const len=Math.hypot(dx,dz);
   if(len>.01){
@@ -369,7 +325,8 @@ export class StarterIsland{
   const hx=this.hero.position.x,hz=this.hero.position.z;
   const groundY=islandH(hx,hz);
   const bob=len>.01?Math.abs(Math.sin(this.t*9))*.12:Math.sin(this.t*2)*.03;
-  const hop=this.dance>0?Math.abs(Math.sin(this.t*9))*.6:0;
+  this.hv=(this.hv||0)-24*dt;this.hy=Math.max(0,(this.hy||0)+this.hv*dt);if(this.hy===0){if(this.hv<-6)this.sq=.32;this.hv=0}this.sq=(this.sq||0)*Math.exp(-dt*7);
+  const hop=this.hy+(this.dance>0?Math.abs(Math.sin(this.t*9))*.6:0);
   this.hero.position.y=groundY+hop;
   this.heroSprite.position.y=bob;
   this.hero.rotation.y=0;
@@ -383,12 +340,14 @@ export class StarterIsland{
   const facing=fx*tcx+fz*tcz;
   const view=facing>.55?'front':facing<-.55?'back':'side';
   this.setView(view);
-  this.heroPlane.scale.x=(view==='side'&&fx*tcz-fz*tcx<0)?-1:1;
+  {const e=1-this.sq*Math.cos(this.t*22)+clampS((this.hv||0)*.02)+(this.dance>0?Math.sin(this.t*18)*.12:len>.01?Math.sin(this.t*18)*.05:Math.sin(this.t*2.2)*.02);this.heroPlane.scale.set(((view==='side'&&fx*tcz-fz*tcx<0)?-1:1)*Math.pow(e,-.7),e,1);this.heroPlane.position.y=.88+(e-1)*1.05;this.heroPlane.rotation.z=this.dance>0?Math.sin(this.t*9)*.25:0}
   // third-person camera behind the hero
   const want=new THREE.Vector3(hx+Math.sin(this.camYaw)*7,groundY+3.2,hz+Math.cos(this.camYaw)*7);
   this.camPos.lerp(want,Math.min(1,dt*8));
   this.camera.position.copy(this.camPos);
   this.camera.lookAt(hx,groundY+1.5,hz);
+  // the wait opens with a look from outside: the island under way, and where it is going
+  if(this.intro>0){this.intro-=dt;const k=1-Math.max(0,this.intro)/4.6,w=sstep(.62,1,k),a=.95-.55*k,P=new THREE.Vector3(Math.sin(a)*118,lerp1(46,34,k),Math.cos(a)*132),q0=this.camera.quaternion.clone();this.camera.position.copy(P).lerp(this.camPos,w);const c=this.camera.position.clone();this.camera.lookAt(-20,-26,-190);this.camera.quaternion.slerp(q0,sstep(.55,1,k));this.camera.position.copy(c)}
   this.sky.position.copy(this.camera.position);
   this.animateWorld(dt);
  }
@@ -403,8 +362,9 @@ export class StarterIsland{
    const plane=new THREE.Mesh(geo,mat);plane.position.y=.88;g.add(plane);
    const tag=nameTag(p.name,p.nameColor||(p.cos&&p.cos.nameColor));g.add(tag);
    const s=this.spot();g.position.set(s.x,islandH(s.x,s.z),s.z);this.scene.add(g);
-   this.crowd.push({g,plane,tag,mat,x:s.x,z:s.z,tx:s.x,tz:s.z,wait:Math.random()*2,speed:1.6+Math.random()*1.2,ph:Math.random()*6.28})}
- }
+   this.crowd.push({name:p.name,g,plane,tag,mat,x:s.x,z:s.z,tx:s.x,tz:s.z,wait:Math.random()*2,speed:1.6+Math.random()*1.2,ph:Math.random()*6.28,at:0,in:true,vy:0,h:0,sq:0,mad:0,dn:0})}
+  this.crowd.forEach((c,i)=>{c.at=.02+.5*(i/Math.max(1,this.crowd.length))+Math.random()*.03;c.in=false;c.g.visible=false});this.hits=0}
+
  clearCrowd(){
   for(const c of this.crowd){this.scene.remove(c.g);c.mat.dispose();c.tag.material.map.dispose();c.tag.material.dispose()}
   this.crowd=[];
@@ -417,21 +377,26 @@ export class StarterIsland{
  updateCrowd(dt){
   if(!this.crowd.length)return;
   const cam=this.camera.position;
-  for(const c of this.crowd){
+  for(const c of this.crowd){if(!c.in)continue;
+   // a drop from above when they join, jumps, a dance now and then, and a balloon back at you when you hit them
+   if(c.drop>0){c.drop=Math.max(0,c.drop-dt*(9+13-c.drop));if(c.drop===0){c.sq=.6;c.wait=.6}}
+   c.h=Math.max(0,c.h+c.vy*dt);c.vy=c.h>0||c.vy>0?c.vy-22*dt:0;if(c.h===0&&c.vy<0){c.vy=0;c.sq=.3}c.sq*=Math.exp(-dt*6);
+   if(c.mad>0&&(c.mad-=dt)<=0){const h=this.hero.position;this.lob(new THREE.Vector3(c.x,c.g.position.y,c.z),{x:h.x+(Math.random()-.5)*1.6,y:h.y,z:h.z+(Math.random()-.5)*1.6},false)}
+   if(c.dn>0)c.dn-=dt;else if(c.wait>0&&Math.random()<dt*.10)c.dn=1.6+Math.random()*2;if(Math.random()<dt*.07&&c.h===0)c.vy=6+Math.random()*2.5;
    if(c.wait>0)c.wait-=dt;
    else{const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);
     if(d<.3){c.wait=1+Math.random()*3;const s=this.spot();c.tx=s.x;c.tz=s.z}
     else{const st=Math.min(d,c.speed*dt);c.x+=dx/d*st;c.z+=dz/d*st}}
    const walking=c.wait<=0;
-   c.g.position.set(c.x,islandH(c.x,c.z),c.z);
+   c.g.position.set(c.x,islandH(c.x,c.z)+c.h+c.drop,c.z);
    c.plane.position.y=.88+(walking?Math.abs(Math.sin(this.t*9+c.ph))*.12:Math.sin(this.t*2+c.ph)*.03);
-   {const st=walking?Math.abs(Math.sin(this.t*9+c.ph)):.5+Math.sin(this.t*2.1+c.ph)*.18,sy=1+(st-.5)*.2;c.plane.scale.set(Math.pow(sy,-.72),sy,1);c.plane.position.y+=(sy-1)*1.05;c.plane.rotation.z=walking?Math.sin(this.t*9+c.ph)*.09:Math.sin(this.t*.9+c.ph)*.02}   // v94: squishy, like in a match
+   {const st=walking?Math.abs(Math.sin(this.t*9+c.ph)):.5+Math.sin(this.t*2.1+c.ph)*.18,sy=(1+(st-.5)*.2)*(1-c.sq*Math.cos(this.t*20))*(c.dn>0?1+Math.sin(this.t*16+c.ph)*.16:1)*(c.drop>0?1.22:1);c.plane.scale.set(Math.pow(sy,-.72),sy,1);c.plane.position.y+=(sy-1)*1.05;c.plane.rotation.z=c.dn>0?Math.sin(this.t*8+c.ph)*.3:walking?Math.sin(this.t*9+c.ph)*.09:Math.sin(this.t*.9+c.ph)*.02}   // v94: squishy, like in a match
    c.plane.rotation.y=Math.atan2(cam.x-c.x,cam.z-c.z);
   }
  }
  animateWorld(dt){
   if(!this.dep)this.updateCrowd(dt);
-  this.water.position.y=SEA_Y+Math.sin(this.t*.8)*.05;
+  this.skyTick(dt);
   this.padRing.material.opacity=.55+.25*Math.sin(this.t*3);
   this.padRing2.rotation.z+=dt*.5;
   if(this.beam)this.beam.rotation.y+=dt*.9;
@@ -449,24 +414,5 @@ export class StarterIsland{
   for(let i=0;i<this.flags.length;i++)this.flags[i].rotation.z=Math.sin(this.t*3+i*.7)*.18;
   if(this.stageStrip)this.stageStrip.material.emissiveIntensity=.5+.4*Math.sin(this.t*6);
  }
-
- // the island is drawn through the same HDR post pipeline as the match (bloom, tone mapping, grading, AO, sun shafts, AA),
- // so the graphics settings and shaders apply here too. If post is off or unsupported it falls back to a plain render.
- render(){
-  const r=this.renderer,c=r.domElement;const w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;
-  if(this.camera.aspect!==w/h){this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
-  r.shadowMap.autoUpdate=false;if(!((this.sn=(this.sn||0)+1)%8)||this.sn<3)r.shadowMap.needsUpdate=true;   // the island is static: redraw its shadows only now and then (and never leave autoUpdate on for the match)
-  const app=this.input.app;
-  if(app&&app.settings){
-   if(!this.post){this.post=app.post||new Post(r);app.post=this.post;this.pcfg=-99}
-   if(this.pcfg===-99||++this.pcfg>45){this.pcfg=0;this.post.configure(app.settings)}
-   if(this.post.enabled){
-    this.camera.updateMatrixWorld();this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert();
-    const keep=SUN_VEC.clone();SUN_VEC.copy(this.sunDir);
-    this.pgame=this.pgame||{scene:this.scene,sky:null,cosmic:null,vmCam:null,setSpriteDepth(){}};this.pgame.app=app;
-    try{this.post.render(this.pgame,this.camera,null)}finally{SUN_VEC.copy(keep)}
-    this.usedPost=true;return}
-  }
-  this.usedPost=false;r.render(this.scene,this.camera);
- }
 }
+Object.assign(StarterIsland.prototype,skyportMethods);

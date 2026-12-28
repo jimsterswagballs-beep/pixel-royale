@@ -2,6 +2,7 @@
 // surface and only on green ground (roads, sand, rock, snow and water stay clear). The wind is done on the GPU: every blade bends by height,
 // gusts travel across the field, blades lean away from your feet, and they shrink away with distance so nothing pops.
 import * as THREE from 'three';
+import {wetPatch} from './wetness.js';
 import * as W from './world.js';
 import {mulberry32} from './data.js';
 const CELL=14,RING=58,PER_FRAME=4;
@@ -18,7 +19,7 @@ export class GrassField{
  constructor(scene,density){
   this.scene=scene;this.density=density;this.cells=new Map();this.pool=[];this.root=new THREE.Group();scene.add(this.root);this.geo=bladeGeo();
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uWindT=W.WIND.t;sh.uniforms.uWindA=W.WIND.a;sh.uniforms.uPlayer=W.WIND.p;
+  mat.onBeforeCompile=sh=>{wetPatch(sh,true);sh.uniforms.uWindT=W.WIND.t;sh.uniforms.uWindA=W.WIND.a;sh.uniforms.uPlayer=W.WIND.p;
    sh.vertexShader='uniform float uWindT;uniform float uWindA;uniform vec3 uPlayer;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  {vec3 ip=instanceMatrix[3].xyz;float hh=position.y;float ph=ip.x*.35+ip.z*.29;
   float gust=sin(uWindT*1.3+ip.x*.045+ip.z*.03)*.5+.5;

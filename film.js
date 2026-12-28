@@ -4,6 +4,7 @@
 //  - the picture is kept in high range, then finished with bloom, radial blur, colour fringes, speed lines, live ink frames and the split screen
 // The shots themselves are in duelfilm.js and finalfilm.js. Everything is built once and reused; `lo` is the lighter version for slow devices.
 import * as THREE from 'three';
+import {dry} from './wetness.js';
 import {FX} from './fx.js';
 import {Actor} from './cutset.js';
 import {artKey} from './shared.js';
@@ -186,7 +187,8 @@ export class Film{
   for(let i=this.bolts.length-1;i>=0;i--){const b=this.bolts[i];b.t-=dt;b.m.opacity=clamp(b.t/.2,0,1);if(b.t<=0){this.sc.remove(b.g);b.g.traverse(o=>o.geometry&&o.geometry.dispose());b.m.dispose();this.bolts.splice(i,1)}}
   this.fx.cam=c;if(dt>0)this.fx.update(dt);this.sky.position.copy(c.position);
   this.draw()}
- draw(){
+draw(){return dry(()=>this.draw1())}
+ draw1(){
   const r=this.r,c=this.cam,sm0=r.shadowMap.enabled,ac=r.autoClear,tm=r.toneMapping,cc=r.getClearColor(this._cc||(this._cc=new THREE.Color())).clone(),ca=r.getClearAlpha();r.shadowMap.enabled=false;r.autoClear=true;r.toneMapping=THREE.NoToneMapping;r.setClearColor(0,0);c.layers.enableAll();
   if(!this.lo&&this.sea.visible&&this.P.uBlack.value<.99){                      // the mirror: the same set seen from under the water
    const m=this.mc||(this.mc=new THREE.PerspectiveCamera()),p=c.position,f=V(0,0,-1).applyQuaternion(c.quaternion),up=V(0,1,0).applyQuaternion(c.quaternion);m.layers.enableAll();m.position.set(p.x,-p.y,p.z);m.up.set(up.x,-up.y,up.z);m.lookAt(p.x+f.x,-(p.y+f.y),p.z+f.z);m.projectionMatrix.copy(c.projectionMatrix);m.projectionMatrixInverse.copy(c.projectionMatrixInverse);m.updateMatrixWorld();

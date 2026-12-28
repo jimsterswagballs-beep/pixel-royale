@@ -11,6 +11,8 @@ export const TIME={value:0};
 import {SUN_VEC as SUN_DIR} from './sunvec.js';
 // v66: the sea and rivers follow the weather: weather.js sets how bright the day is and tints the sky they reflect
 export const WATER_LIGHT={value:1};
+// v102: x = how rough the wind makes the sea (1 = a light breeze), y = how hard it rains on it
+export const WATER_WX={value:new THREE.Vector2(1,0)};
 export const WATER_SKY={top:new THREE.Color('#5a9ad4'),hor:new THREE.Color('#d4ecf9')};   // v66: the shared sun direction, it moves during a match
 
 const SEA_VS=`
@@ -35,8 +37,10 @@ uniform vec3 uSkyTop;
 uniform samplerCube uSkyCube;uniform float uCubeOn;
 uniform vec3 uSkyHor;
 uniform vec3 uFoam;
-uniform float uLight;uniform float uLevel;
+uniform float uLight;uniform float uLevel;uniform vec2 uWx;
 varying vec3 vWorld;
+float rh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+vec2 rain(vec2 p){vec2 g=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?1.3:2.1)+float(k)*7.3,c=floor(q),f=fract(q)-.5;float r=rh(c),tt=uTime*(1.+r*.5)+r*7.,a=fract(tt),st=floor(tt);vec2 e=f-(vec2(rh(c+st*1.7),rh(c+st*2.3+5.))*.5-.25);float d=length(e)+1e-4,w=d-a*.42;g+=e/d*sin(w*46.)*exp(-w*w*700.)*(1.-a);}return g;}
 #include <fog_pars_fragment>
 
 // slope (dh/dx, dh/dz) of the swell: six directional waves, shorter and weaker each step.
@@ -49,7 +53,7 @@ vec2 swell(vec2 p,float dist){
   float ang=fi*2.39996+0.4;
   vec2 d=vec2(cos(ang),sin(ang));
   float k=0.05*pow(1.75,fi);
-  float s=0.11*pow(0.72,fi)*(i<3?1.0:fadeHi);
+  float s=0.11*pow(0.72,fi)*(i<3?1.0-0.9*smoothstep(260.0,900.0,dist):fadeHi);
   float ph=dot(d,p)*k+uTime*(0.6+0.22*fi)*sqrt(k)*2.4;
   g+=d*s*cos(ph);
  }
@@ -61,7 +65,8 @@ void main(){
  vec3 V=normalize(cameraPosition-vWorld);
  float dist=length(cameraPosition-vWorld);
 
- vec2 g=swell(p,dist);
+ vec2 g=swell(p,dist)*uWx.x;
+ if(uWx.y>.02)g+=rain(p)*.5*min(uWx.y,1.)*(1.-smoothstep(18.,46.,dist))+(rh(floor(p*3.)+floor(uTime*9.))-.5)*.10*uWx.y*(1.-smoothstep(30.,120.,dist));
  vec3 n=normalize(vec3(-g.x,1.0,-g.y));
 
  // depth from the ground height map (encoded 0..1 over -20..40 m)
@@ -88,6 +93,8 @@ void main(){
  float foam=edge*smoothstep(0.35,0.95,0.6*wob+0.4*churn);
  col=mix(col,uFoam,clamp(foam*0.9,0.0,0.9));
 
+ // white horses when it blows
+ if(uWx.x>1.15){float cr=dot(g,vec2(.77,.64)),cn=rh(floor(p*.9))*.5+.5*rh(floor(p*2.3));foam=max(foam,smoothstep(.17,.34,cr)*smoothstep(.45,.8,cn)*(uWx.x-1.15)*.9*(1.-smoothstep(160.,420.,dist)));col=mix(col,uFoam,clamp(foam*.8,0.,.85));}
  col*=uLight;
  float alpha=mix(0.97,0.7,shallow);
  alpha=max(alpha,foam);
@@ -158,7 +165,7 @@ export function makeSeaMaterial(depthTex,half){
  const uniforms=Object.assign({},THREE.UniformsLib.fog,{
   uSun:{value:SUN_DIR},uDepth:{value:depthTex},uHalf:{value:half},
   uDeep:{value:new THREE.Color('#0b4a72')},uShallow:{value:new THREE.Color('#5fd6c6')},
-  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uLevel:{value:0},uFoam:{value:new THREE.Color('#f5fbff')},uSkyCube:{value:null},uCubeOn:{value:0}});
+  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uWx:WATER_WX,uLevel:{value:0},uFoam:{value:new THREE.Color('#f5fbff')},uSkyCube:{value:null},uCubeOn:{value:0}});
  uniforms.uTime=TIME;
  return new THREE.ShaderMaterial({uniforms,vertexShader:SEA_VS,fragmentShader:SEA_FS,transparent:true,fog:true,depthWrite:false});
 }
