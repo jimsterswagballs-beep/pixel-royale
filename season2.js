@@ -210,21 +210,17 @@ export const TRAP={trigger:4,radius:6,life:5,rearm:20,count:{heavy:10,medium:5,l
 export const AMBIENCE={fogNear:.55,fogFar:.62,sky:.55,light:.4,hum:.5,rate:1.6};
 
 
-// Season 3 Rift Shifts. Every named place is a zone that is either Modern or Dynasty. A shift is announced `warn` s ahead, then each
-// changing zone swaps over inside a `swap` s window. The plan (which zones flip when) comes from the match seed, so every machine agrees.
-export const RIFT={first:30,every:30,warn:8,swap:10,flip:.45,epochs:60,minD:4,maxD:14,reloadMul:1.3,regen:1.5,reach:1.1,push:1,pushBack:1,pushV:24,pushUp:9};   // v68: push = everyone inside a changing place is swept out (pushBack: when it changes back too)
-// Dynasty Siege (v59) runs the same Rift Shifts faster and with more Dynasty ground: these values replace the matching ones in RIFT for that mode.
-export const RIFT_SIEGE={first:30,every:30,swap:8,flip:.5,epochs:60,minD:10,maxD:20};
-
-// Dynasty content (v59). Terracotta Soldiers stand as statues in a zone that has turned Dynasty and wake when a player comes near or they are hurt.
-// Rift Wraiths tear out of a zone while it changes era. The Jade Dragon is the boss. Dynasty weapons keep full reload speed and hit
-// `dmgIn` times harder inside a Dynasty zone. All numbers live here.
+export const RIFT={first:45,every:60,warn:8,swap:9,epochs:30,min:3,max:5,regen:1.5,reach:1.1,push:1,pushV:17,pushUp:9,vent:15};
+// v99, Reef Rise (it replaces the Rift Shifts): every minute the sea claims a few places. Coral, a sunken temple and treasure push up out of the ground there for
+// one round, then sink again. push: the wave sweeps people off the spot first. vent: how hard a bubble vent throws you up. Pirate Siege: more places at once.
+export const RIFT_SIEGE={first:30,every:45,min:6,max:9};
+// The Drowned Crew sleeps as coral statues in a risen reef; ghost jellyfish drift out when it rises and sinks. The Leviathan is the boss.
 export const DYN={
- cap:16,capSiege:30,                                  // Terracotta and Wraiths alive at once (the dragon does not count)
+ cap:16,capSiege:30,                                  // crew and jellyfish alive at once (the Leviathan does not count)
  wake:24,                                             // a statue wakes when a player gets this close (m) or it is hurt
- perZone:{tsword:3,tarcher:2},general:.35,generalMax:2,
+ perZone:{tsword:3,tarcher:2},general:.45,generalMax:2,
  wraith:{max:5,maxSiege:8,life:26,per:1},
- dmgIn:1.2,                                           // Dynasty weapons inside a Dynasty zone
+ dmgIn:1.2,                                           // sea weapons inside a risen reef
  dmg:{slash:20,genSlash:32,genSlam:38,genCharge:28,arrow:13,touch:14,orb:16,breath:38,swoop:42,fire:7},
  dragon:{t:420,tSiege:200,hover:10,orbit:26},
  siege:{waveFirst:50,waveEvery:55,base:4,step:2,max:14,generalEvery:4}
@@ -235,6 +231,6 @@ export const SLIDES=[
  {id:'trailer',icon:'\u{1F3AC}',tag:'WATCH',title:'Season 4: High Tide',text:'The sea has come through the rift. Watch how it happened.',live:true,go:'@cut',art:'wave',ch:['cal_pirate','doran_diver']},
  {id:'pass',icon:'\u{1F3C6}',tag:'FREE',title:'New Battle Pass',text:'20 free rewards, up to Deep Diver Doran and Captain Cal.',live:true,go:'pass',art:'pass',ch:['doran_diver']},
  {id:'flood',icon:'\u{1F30A}',tag:'NEW',title:'The island is flooding',text:'Every closed storm circle brings the water up. Swim, dive, get to high ground.',live:true,go:'play',art:'flood',ch:['zach']},
- {id:'final5',icon:'\u{1F525}',tag:'NEW',title:'The new Final Five',text:'Blood-red sky, tidal waves and a last duel in the lightning.',live:true,go:'play',art:'fire',ch:['coolguy15','jay']},
+ {id:'final5',icon:'\u{1F525}',tag:'NEW',title:'The new Final Five',text:'Meet the last five up close, then fight it out in the Final Duel.',live:true,go:'play',art:'fire',ch:['coolguy15','jay']},
  {id:'kraken',icon:'\u{1F419}',tag:'RUMOUR',title:'Something is down there',text:'Sailors keep reporting one very big eye.',live:true,go:'@cut',art:'kraken',ch:[]}
 ];

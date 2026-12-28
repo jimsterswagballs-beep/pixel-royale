@@ -38,29 +38,29 @@ export const WEAPONS=[
  w({n:'Fish Slapper',t:'melee',dmg:42,rps:2,range:3,melee:true,kb:8,col:'#5ab0d0',lw:8,auto:true}),
  w({n:'Pirate Blunderbuss',t:'sg',ammo:'shells',dmg:14,pellets:14,rps:.6,mag:1,reload:2.2,sp:.1,rc:4,range:30,kb:10,auto:false,col:'#6a3d1a',lw:5}),
   w({n:'Homing Missile Launcher',t:'ex',ammo:'rockets',dmg:62,splash:4.5,speed:30,grav:0,homing:1,rps:1.1,mag:4,reload:3,rc:1.2,auto:false,col:'#5a7a4a',lw:5}),
-  // v59 (Season 3 part 3): Dynasty weapons. They never turn up in ordinary loot: Terracotta Soldiers, Rift relics and the Jade Dragon drop them.
-  // `dyn` weapons do not age in a Dynasty zone (full reload speed) and hit 20% harder there (DYN.dmgIn in season2.js).
-  w({n:'Twin Flintlock',t:'pi',dyn:1,ammo:'light',dmg:62,rps:2.4,mag:2,reload:2.6,sp:.008,rc:3,range:120,auto:false,head:2.2,col:'#8a5a2a',lw:8}),
-  w({n:'Jade Crossbow',t:'sn',dyn:1,ammo:'heavy',dmg:88,speed:130,grav:5,rps:1,mag:1,reload:1.9,sp:.002,rc:2.5,life:3,zoom:2.5,auto:false,quiet:1,sp2:'bolt',col:'#2fb37a',lw:5}),
-  w({n:'Repeater Crossbow',t:'smg',dyn:1,ammo:'light',dmg:19,speed:95,grav:3,rps:6,mag:20,reload:2.2,sp:.02,rc:.8,life:2.5,quiet:1,sp2:'bolt',col:'#6a8a3a',lw:10}),
-  w({n:'Fire Lance',t:'sg',dyn:1,ammo:'shells',dmg:7,pellets:7,rps:5,mag:14,reload:2.8,sp:.07,rc:1.4,range:22,col:'#c8322a',lw:8}),
-  w({n:'Firework Launcher',t:'ex',dyn:1,ammo:'rockets',dmg:72,splash:4.8,speed:42,grav:7,rps:1.4,mag:3,reload:3,rc:1.6,auto:false,life:4,sp2:'firework',col:'#ff4a8a',lw:5}),
-  w({n:'Guandao',t:'melee',dyn:1,melee:true,dmg:62,rps:1,range:4.6,kb:13,col:'#9aa0a6',lw:5,auto:false}),
-  w({n:'Jian',t:'melee',dyn:1,melee:true,dmg:30,rps:2.6,range:3.3,kb:4,col:'#c9d2d8',lw:7,auto:true}),
-  w({n:'Bamboo Blowgun',t:'pi',dyn:1,ammo:'light',dmg:30,speed:150,grav:3,rps:2.6,mag:12,reload:1.5,sp:.004,rc:.5,life:2.4,head:2.6,auto:false,quiet:1,sp2:'dart',col:'#7ab843',lw:6}),
-  // v61: Dynasty kitchen and festival weapons (same rules as the other `dyn` weapons: never in ordinary loot, no aging in Dynasty zones, +20% there)
-  w({n:'Hot Dumpling Launcher',t:'ex',dyn:1,ammo:'rockets',dmg:55,splash:4,speed:30,grav:10,bounce:.35,fuse:1.4,rps:1.3,mag:3,reload:3,rc:1.5,auto:false,life:3,sp2:'dumpling',col:'#d9b46a',lw:5}),
-  w({n:'Chopstick Volley',t:'smg',dyn:1,ammo:'light',dmg:11,pellets:2,rps:5,mag:24,reload:2,sp:.012,rc:.6,range:110,quiet:1,col:'#c8322a',lw:9}),
-  w({n:'Twin Chopsticks',t:'melee',dyn:1,melee:true,dmg:24,rps:2.8,range:3,kb:3,combo:1.8,col:'#3a2a1a',lw:6,auto:true}),
-  w({n:'Wok',t:'melee',dyn:1,melee:true,dmg:70,rps:1,range:3.2,kb:14,block:.8,col:'#1f2024',lw:5,auto:false}),
-  w({n:'Noodle Lasso',t:'melee',dyn:1,melee:true,dmg:28,rps:1.4,range:6,kb:-12,col:'#f1d98a',lw:6,auto:false}),
-  w({n:'Chili Oil Flamethrower',t:'fun',dyn:1,ammo:'med',dmg:5,rps:18,mag:40,reload:3,sp:.05,rc:.3,range:20,burn:3,col:'#c8322a',lw:7}),
-  w({n:'Abacus Gatling',t:'ar',dyn:1,ammo:'med',dmg:14,rps:15,spin:1,mag:60,reload:3.4,sp:.03,rc:.5,range:130,col:'#6a4a2a',lw:12}),
-  w({n:'Mahjong Tile Thrower',t:'smg',dyn:1,ammo:'light',dmg:16,speed:70,grav:0,bounce:.7,bn:1,rps:8,mag:24,reload:2,sp:.015,rc:.7,life:1.6,sp2:'tile',col:'#2f7a4a',lw:9}),
-  w({n:'Sky Lantern Launcher',t:'ex',dyn:1,ammo:'rockets',dmg:60,splash:5,speed:16,grav:0,homing:1,rps:1,mag:3,reload:3,rc:1,life:6,auto:false,sp2:'lantern',col:'#ffb02a',lw:5}),
-  w({n:'Gong Hammer',t:'melee',dyn:1,melee:true,dmg:80,rps:.7,range:3.6,kb:10,stun:4,col:'#d8a82a',lw:4,auto:false}),
-  w({n:'Firecracker Belt',t:'ex',dyn:1,ammo:'rockets',dmg:8,splash:3,speed:26,grav:14,bounce:.3,fuse:.8,rps:1,mag:2,reload:2.6,rc:1.2,life:3,auto:false,pops:10,sp2:'cracker',col:'#d4342a',lw:6}),
-  w({n:'Fortune Cookie Launcher',t:'fun',dyn:1,ammo:'shells',dmg:30,speed:40,grav:5,rps:1.4,mag:4,reload:2.6,rc:1.5,life:3,auto:false,sp2:'cookie',col:'#e8b04a',lw:7}),
+  // v99 (Season 4): the sea weapons. They replace the Time Rift ones. Reef chests and the Drowned Crew drop them, and now and then ordinary loot does too.
+  // `dyn` marks them (the name is from the season the system was built in): they hit 20% harder inside a risen reef (DYN.dmgIn in season2.js).
+  w({n:'Harpoon Gun',t:'sn',dyn:1,ammo:'heavy',dmg:82,speed:120,grav:4,kb:-17,rps:.9,mag:1,reload:2,sp:.002,rc:3,life:3,zoom:2.5,auto:false,sp2:'harpoon',col:'#c8782a',lw:5}),
+  w({n:'Bubble Blaster',t:'smg',dyn:1,ammo:'light',dmg:17,speed:36,grav:-.6,homing:1,kb:4,rps:7,mag:28,reload:2,sp:.05,rc:.35,life:2.2,quiet:1,sp2:'bubble',col:'#4ac8f0',lw:9}),
+  w({n:'Water Cannon',t:'fun',dyn:1,ammo:'med',dmg:5,rps:18,mag:60,reload:2.8,sp:.03,rc:.25,range:32,kb:3,col:'#2f8fe0',lw:7}),
+  w({n:'Deck Cannon',t:'ex',dyn:1,ammo:'rockets',dmg:95,splash:5.5,speed:46,grav:11,rps:.7,mag:1,reload:2.9,rc:4.5,auto:false,life:5,sp2:'cball',col:'#4a4f5c',lw:5}),
+  w({n:'Pufferfish Launcher',t:'ex',dyn:1,ammo:'rockets',dmg:64,splash:4.6,speed:30,grav:13,bounce:.6,fuse:1.7,rps:1.4,mag:4,reload:3,rc:1.5,auto:false,life:4,sp2:'puffer',col:'#f0b83a',lw:6}),
+  w({n:'Jellyfish Launcher',t:'fun',dyn:1,ammo:'rockets',dmg:50,splash:4,speed:28,grav:9,bounce:.3,fuse:1.4,rps:1.2,mag:3,reload:3,rc:1.4,auto:false,life:3,sp2:'jelly',col:'#c070f0',lw:5}),
+  w({n:'Angry Seagull Launcher',t:'fun',dyn:1,ammo:'rockets',dmg:58,splash:3.6,speed:24,grav:0,homing:1,rps:1,mag:3,reload:3,rc:1.2,life:5,auto:false,sp2:'gull',col:'#e8eef4',lw:5}),
+  w({n:'Coral Shotgun',t:'sg',dyn:1,ammo:'shells',dmg:9,pellets:10,rps:1.5,mag:6,reload:3,sp:.055,rc:2.8,range:36,kb:4,auto:false,col:'#ff7a6a',lw:7}),
+  w({n:'Trident',t:'melee',dyn:1,melee:true,dmg:58,rps:1.15,range:4.6,kb:11,col:'#e0b040',lw:5,auto:false}),
+  w({n:'Cutlass',t:'melee',dyn:1,melee:true,dmg:31,rps:2.6,range:3.3,kb:4,col:'#cfd8e2',lw:7,auto:true}),
+  w({n:'Anchor Hammer',t:'melee',dyn:1,melee:true,dmg:84,rps:.7,range:3.8,kb:12,stun:4,col:'#5a6476',lw:4,auto:false}),
+  w({n:'Fishing Rod',t:'melee',dyn:1,melee:true,dmg:28,rps:1.4,range:6.5,kb:-13,col:'#a86a3a',lw:6,auto:false}),
+  w({n:'Crab Claws',t:'melee',dyn:1,melee:true,dmg:25,rps:2.8,range:3,kb:3,combo:1.8,col:'#e8452a',lw:6,auto:true}),
+  // v100: the deep-water set. Each has its own trick (see dynweapons.js): torpedoes dive into water and hunt, the conch blows people away, the eel's
+  // spark jumps to others nearby, the whirlpool drags everyone in, and the blunderbuss turns hits into shield.
+  w({n:'Torpedo Launcher',t:'ex',dyn:1,ammo:'rockets',dmg:88,splash:5,speed:34,grav:9,rps:.8,mag:2,reload:3.2,rc:2.6,auto:false,life:6,sp2:'torp',col:'#d8a020',lw:5}),
+  w({n:'Whirlpool Launcher',t:'fun',dyn:1,ammo:'rockets',dmg:24,splash:3,speed:30,grav:12,rps:.7,mag:2,reload:3.4,rc:2,auto:false,life:5,sp2:'whirl',col:'#2aa8d8',lw:4}),
+  w({n:'Conch Horn',t:'sg',dyn:1,ammo:'shells',dmg:34,sonic:13,kb:20,rps:.85,mag:4,reload:2.6,rc:2.2,range:13,auto:false,snd:'conch',col:'#f4b8a0',lw:6}),
+  w({n:'Electric Eel',t:'smg',dyn:1,ammo:'light',dmg:13,rps:9,mag:36,reload:2.2,sp:.02,rc:.2,range:26,chain:7,tc:'#8affff',snd:'zapp',col:'#e8d020',lw:6}),
+  w({n:'Treasure Blunderbuss',t:'sg',dyn:1,ammo:'shells',dmg:8,pellets:14,rps:.9,mag:2,reload:2.6,sp:.075,rc:3.4,range:26,kb:7,loot:2,tc:'#ffd23d',auto:false,col:'#8a4a24',lw:5}),
+  w({n:'Swordfish Rapier',t:'melee',dyn:1,melee:true,dmg:37,rps:2,range:4.8,kb:3,col:'#5a7aa8',lw:6,auto:true}),
   // v74: Steel Eclipse exclusive. Only in that mode; a clean hit starts the duel cutscene.
   w({n:'Starfall Katana',t:'melee',xcl:1,duel:1,melee:true,dmg:62,rps:1.5,range:3.8,kb:7,col:'#2a3fa8',lw:5,auto:false}),
 ];
@@ -142,13 +142,18 @@ export const CHARS=[
   ab:[{n:'Brace',cd:14,d:'Brace for 4 seconds: gain a 30 point shield that soaks up damage.'},
       {n:'Stomp Shock',cd:10,d:'Stomp the ground. Enemies within 5 m take 16 damage and are knocked back.'},
       {n:'Rage',cd:16,d:'Roar for 5 seconds: your attacks deal 50% more damage.'}]},
+ {id:'mason',name:'Mason',role:'Foodie / Bruiser',hp:125,color:'#1ea4e8',hero:true,
+  passive:{n:'Second Helping',ic:'second',d:'Healing items give Mason 25% more health, and he can grab them from further away.'},
+  ab:[{n:'Snack Attack',cd:16,ic:'snack',d:'Wolf down a snack: heal 30 HP and run 15% faster for 4 seconds.'},
+      {n:'Belly Bounce',cd:11,ic:'belly',d:'Leap forward belly first. The landing hits enemies within 4.5 m for 22 damage and bounces them into the air.'},
+      {n:'Mega Burp',cd:17,ic:'burp',d:'A colossal burp that blasts everyone in front of you up to 10 m away: 18 damage, a big shove and 2 seconds of slowness.'}]},
  {id:'jameson',name:'Jameson Lee Cooper',role:'Summoner / Support',hp:110,color:'#f0c070',hero:true,
   passive:{n:'Proud Dad',ic:'proud',d:'Takes 15% less damage while at least one of his kids is alive.'},
   ab:[{n:'Summon Kids',cd:16,ic:'kids',d:'Call 3 random kids (up to 8 at once): a Scout, a laser-eyed Gazer, a Brawler, a fast Skitter or a Little Medic who heals the family. Kids fade after 38 seconds.'},
       {n:'Rally!',cd:14,ic:'rally',d:'Send the kids after the enemy you are facing for 7 seconds: they run 25% faster and hit 25% harder.'},
       {n:'Family Reunion',cd:30,ic:'reunion',d:'All kids teleport to you and heal fully, 2 more join (up to 10), you heal 25 and the family gets the Rally boost for 8 seconds.'}]},
 ];
-export const KILL_NAMES={'-46':'Drowning','-45':"Jameson's Kid",'-44':'Jade Orb','-43':'Dragon Strike','-42':'Dragon Breath','-41':'Wraith Touch','-40':'Terracotta Arrow','-39':'Terracotta Blade','-38':'Spore Grenade','-37':'Zombie Blast','-36':'Zombie Spit','-35':'Zombie Bite','-34':'Fungal Contagion','-33':'Mycelium Mine','-32':'Spore Vent','-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};
+export const KILL_NAMES={'-48':'Mega Burp','-47':'Belly Bounce','-46':'Drowning','-45':"Jameson's Kid",'-44':'Water Orb','-43':'Leviathan Charge','-42':'Leviathan Breath','-41':'Jellyfish Sting','-40':'Drowned Harpoon','-39':'Drowned Cutlass','-38':'Spore Grenade','-37':'Zombie Blast','-36':'Zombie Spit','-35':'Zombie Bite','-34':'Fungal Contagion','-33':'Mycelium Mine','-32':'Spore Vent','-31':'Hurricane','-30':'Tornado','-29':'Stomp Shock','-28':'Honk Blast','-27':'Fall Damage','-26':'Spore Trap','-1':'Ground Slam','-2':'Energy Burst','-3':'Shockwave','-4':'Chomp','-5':'Frag Grenade','-9':'The Storm','-10':'Sneaky Strike','-11':'Pan Boomerang','-12':'Food Fight','-13':'Chilli Blast','-14':'Recon Drone','-15':'Air Strike','-16':'Frost Grenade','-17':'Boogie Bomb','-20':'Run Over','-21':'Car Crash','-22':'Car Explosion','-23':'Lightning','-24':'Meteor','-25':'Building Collapse'};
 export const ACTIONS=[
  ['fwd','Move Forward','KeyW'],['back','Move Back','KeyS'],['left','Move Left','KeyA'],['right','Move Right','KeyD'],
  ['jump','Jump / Leave Bus','Space'],['sprint','Sprint','ShiftLeft'],['crouch','Crouch / Slide','KeyC'],
@@ -158,13 +163,13 @@ export const ACTIONS=[
  ['next','Next Slot','WheelDown'],['prev','Previous Slot','WheelUp'],['drop','Drop Item','KeyX'],['lastw','Quick Swap Last Slot','KeyH'],['emote','Emote / Cancel','KeyG'],['roll','Roll (when knocked)','KeyZ'],['build','Build Mode','KeyB'],['rotate','Rotate Piece','KeyT'],['matcycle','Cycle Material','KeyY'],['map','Big Map','KeyM'],['score','Scoreboard','Tab'],['spec','Next Spectate Target','Mouse0'],
  ['carSeat','Swap Car Seat','KeyO'],['kidhold','Jameson: Kids Hold / Follow','KeyK'],
 ];
-export const DEFAULT_SETTINGS={reduceFlash:false,quality:'High',scale:100,res:'native',fov:92,fps:false,master:80,sfx:90,music:40,sens:1,camSens:1,touchSens:1.2,touchAds:.7,aimAssist:60,autoFire:false,autoPickup:true,touchAccel:true,touchFire2:true,touchLeft:false,haptics:true,touchSize:100,touchOpacity:80,adsSens:.7,invertY:false,crouchToggle:false,aimToggle:false,autoSprint:false,hitmarkers:true,dmgNumbers:true,shake:1,bob:1,mapRotate:true,dist:'Far',particles:'High',pix:'Slight',vib:132,bright:108,xcol:'#ffffff',xsize:1,sporeFx:100,hudScale:100,uiAuto:true,uiScale:100,wxLabel:true,lowHpPulse:true,pickupLog:true,gfxV:73,adaptive:true,targetFps:60,aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Soft',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,skyBake:true,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0,novaRate:'Normal',ultraPreset:'Realistic',bounce:0,contact:false,relief:false,ssr:false};
+export const DEFAULT_SETTINGS={reduceFlash:false,quality:'High',scale:100,res:'native',fov:92,fps:false,master:80,sfx:90,music:40,sens:1,camSens:1,touchSens:1.2,touchAds:.7,aimAssist:60,autoFire:false,autoPickup:true,touchAccel:true,touchFire2:true,touchLeft:false,haptics:true,touchSize:100,touchOpacity:80,adsSens:.7,invertY:false,crouchToggle:false,aimToggle:false,autoSprint:false,hitmarkers:true,dmgNumbers:true,shake:1,bob:1,mapRotate:true,dist:'Far',particles:'High',pix:'Slight',vib:132,bright:108,xcol:'#ffffff',xsize:1,sporeFx:100,hudScale:100,uiAuto:true,uiScale:100,wxLabel:true,lowHpPulse:true,pickupLog:true,gfxV:73,adaptive:true,targetFps:60,aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Filmic',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,skyBake:true,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0,novaRate:'Normal',ultraPreset:'Realistic',bounce:0,contact:false,relief:false,ssr:false};
 // v69: graphics presets. Picking one fills in every effect below; changing any single effect switches the preset to Custom.
 export const GFX_KEYS=['aa','bloom','bloomRad','flare','flareInt','shafts','tone','exposure','ao','aoInt','mblur','vig','ca','grain','sharp','grade','shadowRes','shadowDist','shadowRate','skyRes','autoExp','reflect','sway','grass','life','night','cosmic','atmo','novaRate','bounce','contact','relief','ssr'];
 export const GFX_PRESETS={
  Low:{aa:'Off',bloom:0,bloomRad:50,flare:'Off',flareInt:60,shafts:0,tone:'Off',exposure:100,ao:'Off',aoInt:60,mblur:0,vig:0,ca:0,grain:0,sharp:0,grade:'Default',shadowRes:0,shadowDist:64,shadowRate:1,skyRes:192,autoExp:false,reflect:'Off',sway:false,grass:'Off',life:false,night:false,cosmic:'Off',atmo:0},
  Medium:{aa:'FXAA',bloom:45,bloomRad:50,flare:'Off',flareInt:60,shafts:0,tone:'Soft',exposure:100,ao:'Off',aoInt:60,mblur:0,vig:20,ca:0,grain:0,sharp:15,grade:'Default',shadowRes:1024,shadowDist:64,shadowRate:2,skyRes:256,autoExp:false,reflect:'Off',sway:false,grass:'Off',life:false,night:false,cosmic:'Off',atmo:0},
- High:{aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Soft',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0},
+ High:{aa:'MSAA 4x',bloom:60,bloomRad:55,flare:'Low',flareInt:60,shafts:40,tone:'Filmic',exposure:100,ao:'Low',aoInt:55,mblur:0,vig:25,ca:10,grain:5,sharp:20,grade:'Default',shadowRes:2048,shadowDist:110,shadowRate:1,skyRes:384,autoExp:true,reflect:'Water + objects',sway:true,grass:'Medium',life:true,night:false,cosmic:'Off',atmo:0},
  Ultra:{aa:'TAA',bloom:75,bloomRad:65,flare:'High',flareInt:70,shafts:60,tone:'Filmic',exposure:100,ao:'High',aoInt:65,mblur:40,vig:30,ca:15,grain:6,sharp:25,grade:'Realistic',shadowRes:4096,shadowDist:130,shadowRate:1,skyRes:512,autoExp:true,reflect:'Water + objects',sway:true,grass:'High',life:true,night:true,cosmic:'Full',atmo:45,bounce:60,contact:true,relief:true,ssr:true}};
 for(const k of['Low','Medium','High'])Object.assign(GFX_PRESETS[k],{bounce:0,contact:false,relief:false,ssr:false});
 for(const k in GFX_PRESETS)GFX_PRESETS[k].novaRate='Normal';

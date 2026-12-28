@@ -36,9 +36,10 @@ export const questMethods={
  renderQuests(){
   const root=document.getElementById('quests');if(!root)return;const Q=this.questRoll();
   const card=(s,tag)=>{const q=find(s.id);if(!q)return'';const pc=Math.min(100,Math.round(100*s.p/q.n));
-   return`<div class="qs-card${s.done?' done':''}"><div class="qs-top"><span class="qs-tag">${tag}</span><b>${q.txt}</b><span class="qs-rw">${s.done?'Done':'+'+q.r+' tokens'}</span></div><div class="qs-bar"><i style="width:${s.done?100:pc}%"></i></div><div class="qs-prog">${s.done?'Completed':fmt(q,s.p)}</div></div>`};
+   return`<div class="qs-card${s.done?' done':''}${tag==='Weekly'?' wk':''}"><div class="qs-ring" style="--p:${s.done?100:pc}"><span>${s.done?'✓':pc+'%'}</span></div><div class="qs-in"><div class="qs-top"><span class="qs-tag">${tag}</span><b>${q.txt}</b><span class="qs-rw">${s.done?'Done':'+'+q.r+' tokens'}</span></div><div class="qs-bar"><i style="width:${s.done?100:pc}%"></i></div><div class="qs-prog">${s.done?'Completed':fmt(q,s.p)}</div></div></div>`};
   const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),hrs=Math.max(1,Math.ceil((mid-now)/36e5));
   const dleft=7-((dayNum()+3)%7);
-  root.innerHTML=`<div class="panel"><div class="head"><h2>Quests</h2></div><p class="qs-note">Finish matches to complete quests. Daily quests reset in about ${hrs} hour${hrs>1?'s':''}, the weekly quest in ${dleft} day${dleft>1?'s':''}. Rewards are small bonus tokens.</p>${Q.d.map(s=>card(s,'Daily')).join('')}${card(Q.w,'Weekly')}</div>`;
+  const all=[...Q.d,Q.w],left=all.filter(s=>!s.done).reduce((a,s)=>a+((find(s.id)||{}).r||0),0),dn=all.filter(s=>s.done).length;
+  root.innerHTML=`<div class="pg"><div class="pg-head"><h2>Quests</h2></div><div class="tiles3"><div><b>${dn}/${all.length}</b><span>done</span></div><div><b class="yl">+${left}</b><span>tokens left to earn</span></div><div><b>${hrs}h</b><span>until new daily quests</span></div></div><h3 class="sec">Daily</h3><div class="qs-grid">${Q.d.map(s=>card(s,'Daily')).join('')}</div><h3 class="sec">Weekly <small>${dleft} day${dleft>1?'s':''} left</small></h3><div class="qs-grid one">${card(Q.w,'Weekly')}</div><p class="qs-note">Quests move forward when you finish a match, in any mode.</p></div>`;
  }
 };

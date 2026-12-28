@@ -14,6 +14,11 @@ const F=W.FLOOD;
 
 const CSS=`#flUnder{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .18s;background:radial-gradient(ellipse at 50% 20%,rgba(70,190,220,.35),rgba(6,50,96,.82) 85%);backdrop-filter:blur(2px)}
 #flUnder.on{opacity:1}
+#flDrown{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,transparent calc(52% - var(--k,0)*44%),rgba(2,20,48,.72) calc(80% - var(--k,0)*38%),rgba(0,4,16,.97) calc(112% - var(--k,0)*40%))}
+#flDrown i{position:absolute;bottom:-40px;border-radius:50%;border:2px solid rgba(220,250,255,.75);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),rgba(140,220,255,.12) 60%);animation:flb linear infinite;animation-play-state:paused}#flDrown.on i{animation-play-state:running}
+@keyframes flb{from{transform:translate(0,0) scale(.6)}50%{transform:translate(18px,-55vh) scale(1)}to{transform:translate(-10px,-112vh) scale(1.25)}}
+#flWarn{position:absolute;left:50%;top:55%;transform:translateX(-50%);display:none;white-space:nowrap;padding:5px 14px;border-radius:8px;background:rgba(6,34,70,.86);color:#d8f6ff;font:800 clamp(13px,1.8vw,17px) var(--disp,Arial)}#flWarn.bad{background:#b3202a;color:#fff;animation:flp .3s infinite alternate}
+#flStam{position:absolute;left:50%;top:calc(62% + 26px);transform:translateX(-50%);width:140px;height:7px;border-radius:4px;background:rgba(4,20,44,.7);display:none;overflow:hidden}#flStam i{display:block;height:100%;background:#7fe4ff}#flStam.low i{background:#ff6a4a}
 #flBreath{position:absolute;left:50%;top:62%;transform:translateX(-50%);display:none;gap:5px;pointer-events:none}
 #flBreath i{width:17px;height:17px;border-radius:50%;border:2px solid #eafcff;background:radial-gradient(circle at 35% 30%,#fff,#7fdcff 60%,#3aa8e0);transition:transform .2s,opacity .2s}
 #flBreath i.gone{transform:scale(1.7);opacity:0}#flBreath.low i{animation:flp .35s infinite alternate}@keyframes flp{to{transform:translateY(-4px)}}
@@ -24,7 +29,8 @@ export const floodMethods={
  floodSetup(){
   F.y=0;this.flood={on:FLOOD_MODES.has(this.gm),stage:-1,st:'calm',t:0,from:0,to:0};this.breath=BREATH;this.floodMapK='';
   if(!this.flDom){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);const u=document.createElement('div');u.id='flUnder';document.body.appendChild(u);
-   const b=document.createElement('div');b.id='flBreath';b.innerHTML='<i></i>'.repeat(7);this.hud.root.appendChild(b);const t=document.createElement('div');t.id='flTag';this.hud.root.querySelector('#stormbox').after(t);this.flDom={u,b,t}}
+   const b=document.createElement('div');b.id='flBreath';b.innerHTML='<i></i>'.repeat(7);this.hud.root.appendChild(b);const t=document.createElement('div');t.id='flTag';this.hud.root.querySelector('#stormbox').after(t);const w=document.createElement('div');w.id='flDrown';w.innerHTML=Array.from({length:14},(_,i)=>{const z=8+((i*37)%22);return`<i style="left:${(i*61)%98}%;width:${z}px;height:${z}px;animation-duration:${1.7+((i*29)%13)/7}s;animation-delay:-${(i*.37).toFixed(2)}s"></i>`}).join('');document.body.appendChild(w);const wr=document.createElement('div');wr.id='flWarn';this.hud.root.appendChild(wr);const sm=document.createElement('div');sm.id='flStam';sm.innerHTML='<i></i>';this.hud.root.appendChild(sm);this.flDom={u,b,t,w,wr,sm}}
+  this.flDom.w.style.opacity=0;this.flDom.wr.style.display=this.flDom.sm.style.display='none';this.drK=0;
   this.flDom.u.classList.remove('on');this.flDom.b.style.display='none';this.flDom.t.style.display='none'},
  // how much of a circle would stay dry at a water level (0..1)
  dryShare(x,z,r,y){let n=0,d=0;for(let i=0;i<70;i++){const a=i*2.39996,q=Math.sqrt((i+.5)/70)*r;n++;if(W.H(x+Math.cos(a)*q,z+Math.sin(a)*q)>y+.5)d++}return d/n},
@@ -64,6 +70,13 @@ export const floodMethods={
    const head=me.pos.y+(me.crouch||me.sliding?1:1.55);this.breath=head<F.y?this.breath-dt:Math.min(BREATH,this.breath+dt*5);
    const show=this.breath<BREATH-.4;D.b.style.display=show?'flex':'none';if(show){const n=Math.ceil(clamp(this.breath/BREATH,0,1)*7),c=D.b.children;for(let i=0;i<7;i++)c[i].classList.toggle('gone',i>=n);D.b.classList.toggle('low',n<=2)}}
   else D.b.style.display='none';
+  // drowning: the dark closes in with the last five seconds of air, with a heartbeat, a blur and a swaying view
+  {const on=me&&me.alive&&!me.drop&&!this.over,sub=on&&this.breath<BREATH-.4,want=sub?clamp((5-this.breath)/5.5,0,1):0;this.drK+=(want-this.drK)*Math.min(1,dt*(want>this.drK?3:6));if(this.drK<.004)this.drK=0;
+   if(this.drK!==this.drP){this.drP=this.drK;D.w.style.opacity=clamp(this.drK*1.6,0,1).toFixed(3);D.w.style.setProperty('--k',this.drK.toFixed(3));D.w.style.visibility=this.drK?'visible':'hidden';D.w.classList.toggle('on',this.drK>0);D.w.style.backdropFilter=this.drK>.08&&this.app.settings.quality!=='Low'?`blur(${(this.drK*3.5).toFixed(1)}px) saturate(${(1-this.drK*.6).toFixed(2)})`:''}
+   if(this.drK>.1){this.view.shake=Math.max(this.view.shake,this.drK*.12);this.drH=(this.drH||0)-dt;if(this.drH<=0){this.drH=1.05-.5*this.drK;this.audio.play('heart',null,.5+.6*this.drK)}}
+   const tired=on&&me.swim?me.tire||0:0,left=26-tired,deep=on&&me.swim&&W.H(me.pos.x,me.pos.z)<F.y-6,msg=this.breath<=0&&sub?'You are drowning!':tired>=26?'Exhausted! You are sinking':tired>15?'Getting tired! Find a boat or shallow water':deep&&tired>1&&tired<5?'Deep water: you can only swim here for a while':'';
+   if(D.wr.textContent!==msg){D.wr.textContent=msg;D.wr.style.display=msg?'block':'none';D.wr.classList.toggle('bad',tired>=26||this.breath<=0&&sub)}
+   D.sm.style.display=tired>.6?'block':'none';if(tired>.6){D.sm.firstChild.style.width=clamp(left/26,0,1)*100+'%';D.sm.classList.toggle('low',left<9)}}
   for(const e of this.list){if(!e.alive||e.drop||e.car>=0)continue;const was=e.flIn,wet=e.rpos.y<F.y-.25&&W.H(e.rpos.x,e.rpos.z)<F.y;e.flIn=wet;const dx=e.rpos.x-cam.x,dz=e.rpos.z-cam.z;if(dx*dx+dz*dz>3600)continue;
    if(wet&&was===false){this.fx.ring(new THREE.Vector3(e.rpos.x,F.y+.05,e.rpos.z),1.8,'#e8fbff',.6);this.fx.burst(e.rpos.x,F.y+.1,e.rpos.z,16,5,'#d8f6ff',.6,9);this.audio.play('splash',e.rpos,.8)}
    else if(wet){e.flT=(e.flT||0)-dt;if(e.flT<=0&&Math.hypot(e.vel.x,e.vel.z)>1.2){e.flT=.16;this.fx.emit(e.rpos.x+(Math.random()-.5)*.7,F.y+.05,e.rpos.z+(Math.random()-.5)*.7,(Math.random()-.5)*1.2,1.2+Math.random(),(Math.random()-.5)*1.2,'#eafcff',.5,5,.16,-.1,0,.8)}}}

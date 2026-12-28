@@ -352,6 +352,7 @@ export const botMethods={
     if(id==='coolguy15'){if(look.d<11&&e.cd[0]<=0&&e.grounded)this.useAbility(e,0);else if(look.d<45&&e.cd[1]<=0&&e.fireCd<.3)this.useAbility(e,1);else if(look.d<12&&e.cd[2]<=0&&(e.hp<e.maxHp*.5||mode==='flee'))this.useAbility(e,2)}
     else if(id==='chillguy')this.botChill(e,look.d);
     else if(id==='jay')this.botJay(e,look.d);
+    else if(id==='mason'){if(e.cd[0]<=0&&e.hp<e.maxHp*.6)this.useAbility(e,0);else if(ai.fight&&look.d<8&&e.cd[2]<=0)this.useAbility(e,2);else if(ai.fight&&look.d>4&&look.d<9&&e.cd[1]<=0&&e.grounded)this.useAbility(e,1)}
     else if(id==='jameson'){if(e.cd[0]<=0&&(ai.fight||look.d<45)&&this.kidCount(e)<4)this.useAbility(e,0);else if(ai.fight&&look.d<45&&e.cd[1]<=0&&this.kidCount(e)>=2)this.useAbility(e,1);else if(e.cd[2]<=0&&(e.hp<e.maxHp*.5||this.kidCount(e)>=3&&ai.fight))this.useAbility(e,2)}
     else if(id==='cal'){if((this.foesNear(e,5)>=2||ai.fight&&look.d<4)&&e.cd[1]<=0&&e.grounded)this.useAbility(e,1);else if(ai.fight&&look.d<25&&e.cd[2]<=0&&e.hp>e.maxHp*.5)this.useAbility(e,2);else if(ai.fight&&e.hp<e.maxHp*.5&&e.cd[0]<=0)this.useAbility(e,0)}
     else if(id==='doran'){if((this.foesNear(e,7)>=2||ai.fight&&look.d<6)&&e.cd[0]<=0)this.useAbility(e,0);else if(e.hp<e.maxHp*.5&&e.cd[1]<=0&&!ai.fight)this.useAbility(e,1);else if(look.d>6&&look.d<16&&e.cd[2]<=0&&e.grounded)this.useAbility(e,2)}

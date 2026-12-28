@@ -5,6 +5,7 @@
 // The party's Battle Bus is parked on a runway at the north edge. "Play" flies it north towards the real map,
 // which is drawn as a distant floating island so the flight has a destination (see App.boardThen).
 import * as THREE from 'three';
+import {Departure} from './departure.js';
 import {charTex,artKey,makeBusModel} from './shared.js';
 import {Post} from './post.js';
 import {SUN_VEC} from './sunvec.js';
@@ -14,6 +15,7 @@ const SEA_Y=-24;                 // the sea sits well below, so the island float
 const PLAZA_H=3.2;               // height of the flat plaza
 const BUS_Z=-38;                 // the bus waits on the runway at the north edge
 const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const lerp1=(a,b,t)=>a+(b-a)*t;
 const hash=(i,j)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967295};
 const vnoise=(x,z)=>{const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
  const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
@@ -25,8 +27,8 @@ export function islandH(x,z){
  let h=PLAZA_H-3.6*sstep(36,52,r);
  h+=3.4*(1-sstep(5,14,Math.hypot(x-LIGHT.x,z-LIGHT.z)));
  h-=2.7*(1-sstep(POND_R-3,POND_R+4,Math.hypot(x-POND.x,z-POND.z)));
- h+=(vnoise(x*.09+3,z*.09+7)-.5)*.9*sstep(10,22,r)*(1-sstep(40,50,r));
- if(Math.abs(x)<3.6&&z<-23)h=PLAZA_H+.05;
+ h+=(vnoise(x*.09+3,z*.09+7)-.5)*.9*sstep(17,27,r)*(1-sstep(40,50,r));
+ if(z<-20)h=lerp1(h,Math.min(h,PLAZA_H-.35),1-sstep(3.4,5.2,Math.abs(x)));   // always clearly below the pier, so the two never share a surface
  return h}
 
 // ---------- materials and little textures
@@ -78,9 +80,9 @@ export class StarterIsland{
   try{this.lowQ=(JSON.parse(localStorage.getItem('brg_settings')||'{}').quality)==='Low'}catch(e){this.lowQ=false}
   this.scene=new THREE.Scene();
   this.scene.fog=new THREE.Fog('#c4eef2',130,760);
-  this.camera=new THREE.PerspectiveCamera(50,1,.1,1400);
+  this.camera=new THREE.PerspectiveCamera(50,1,.35,1400);
   this.camYaw=0;this.camPos=new THREE.Vector3(0,6,12);
-  this.t=0;this.heroYaw=Math.PI;this.dance=0;this.char=null;this.view='front';this.boardT=null;this.onBoard=null;
+  this.t=0;this.heroYaw=Math.PI;this.dance=0;this.char=null;this.view='front';this.dep=null;
   this.sunDir=new THREE.Vector3(-330,330,-560).normalize();this.crowd=[];this.flames=[];this.lamps=[];this.flags=[];this.hero=new THREE.Group();this.scene.add(this.hero);
   this.buildLights();this.buildSky();this.buildIsland();this.buildPlaza();this.buildTrees();this.buildDecor();this.buildBus();this.buildBackdrop();this.buildHero();
   this.reset();
@@ -150,9 +152,9 @@ export class StarterIsland{
  buildPlaza(){
   const tex=hexTex();
   const plaza=new THREE.Mesh(new THREE.CircleGeometry(15,6),new THREE.MeshLambertMaterial({map:tex}));
-  plaza.rotation.x=-Math.PI/2;plaza.rotation.z=Math.PI/6;plaza.position.y=PLAZA_H+.05;plaza.receiveShadow=true;this.scene.add(plaza);
+  plaza.rotation.x=-Math.PI/2;plaza.rotation.z=Math.PI/6;plaza.position.y=PLAZA_H+.1;plaza.receiveShadow=true;this.scene.add(plaza);
   const rim=new THREE.Mesh(new THREE.RingGeometry(15,15.5,6),new THREE.MeshBasicMaterial({color:'#ffb02e'}));
-  rim.rotation.x=-Math.PI/2;rim.rotation.z=Math.PI/6;rim.position.y=PLAZA_H+.07;this.scene.add(rim);
+  rim.rotation.x=-Math.PI/2;rim.rotation.z=Math.PI/6;rim.position.y=PLAZA_H+.13;this.scene.add(rim);
   // the gate where the pier begins
   const gz=-22,gy=PLAZA_H;
   for(const sx of[-5,5]){this.scene.add(mesh(G.box,P('#b88a4a'),sx,gy+2.6,gz,[.9,5.2,.9]));
@@ -288,12 +290,12 @@ export class StarterIsland{
   this.busGroup.rotation.y=Math.PI;
   const wood=canvasTex(64,64,(x)=>{x.fillStyle='#9a6a42';x.fillRect(0,0,64,64);for(let i=0;i<8;i++){x.fillStyle=`rgb(${140+hash(i,1)*30},${96+hash(i,2)*20},${60+hash(i,3)*14})`;x.fillRect(0,i*8+1,64,6)}});
   wood.wrapS=wood.wrapT=THREE.RepeatWrapping;wood.repeat.set(2,14);
-  const deck=new THREE.Mesh(new THREE.BoxGeometry(7,.3,40),new THREE.MeshLambertMaterial({map:wood}));deck.position.set(0,top-.15,-40);deck.receiveShadow=true;deck.castShadow=true;this.scene.add(deck);
+  this.deckY=top+.16;const deck=new THREE.Mesh(new THREE.BoxGeometry(7,.3,40),new THREE.MeshLambertMaterial({map:wood}));deck.position.set(0,top+.01,-40);deck.receiveShadow=true;deck.castShadow=true;this.scene.add(deck);
   for(let z=-26;z>=-58;z-=6)for(const sx of[-3.2,3.2]){this.scene.add(mesh(new THREE.CylinderGeometry(.22,.22,12,6),P('#4a3a30'),sx,top-6,z));}
   for(let z=-24;z>=-58;z-=4)for(const sx of[-3.4,3.4]){
    this.scene.add(mesh(G.pole,P('#3a3050'),sx,top+.5,z,[1.4,1,1.4]));
    const l=new THREE.Mesh(new THREE.SphereGeometry(.17,6,5),P('#7ff0ff','#2ad4ff'));l.position.set(sx,top+1.05,z);this.scene.add(l);this.lamps.push(l)}
-  for(let k=0;k<5;k++)this.scene.add(mesh(G.box,P('#fff4c8','#ffd23d'),0,top+.03,BUS_Z-9+k*3.4,[.25,.04,1.4]));
+  for(let k=0;k<5;k++)this.scene.add(mesh(G.box,P('#fff4c8','#ffd23d'),0,top+.19,BUS_Z-9+k*3.4,[.25,.04,1.4]));
  }
 
  // the real map, far away on the flight path: a floating island of green hills and a city with a red tower.
@@ -301,7 +303,7 @@ export class StarterIsland{
  buildBackdrop(){
   const g=new THREE.Group();g.position.set(0,0,-420);this.scene.add(g);
   const top=new THREE.Mesh(new THREE.CylinderGeometry(120,118,3,40),P('#6cc24a'));top.position.y=1.5;top.receiveShadow=true;g.add(top);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(60,66,48),P('#4b4f58'));ring.rotation.x=-Math.PI/2;ring.position.y=3.05;g.add(ring);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(60,66,48),P('#4b4f58'));ring.rotation.x=-Math.PI/2;ring.position.y=3.7;g.add(ring);
   const base=new THREE.Mesh(new THREE.ConeGeometry(118,60,24),P('#7a6650'));base.rotation.x=Math.PI;base.position.y=3-30;g.add(base);
   for(let i=0;i<16;i++){const a=hash(i,80)*6.283,d=30+hash(i,81)*70;const h=new THREE.Mesh(G.canopy,P(GREENS[i%GREENS.length]));h.scale.set(18,8,18);h.position.set(Math.cos(a)*d,3,Math.sin(a)*d);g.add(h)}
   const cols=['#e9e4d6','#cfd6dd','#9aa6b2','#f2c46b','#ffffff'];
@@ -330,15 +332,13 @@ export class StarterIsland{
  }
 
  reset(){
-  this.boardT=null;this.onBoard=null;this.hero.visible=true;this.busGroup.visible=true;
+  if(this.dep){this.dep.end();this.dep=null}this.hero.visible=true;this.busGroup.visible=true;
   this.busGroup.position.copy(this.busHome);this.busGroup.position.y=this.busHome.y;
   this.hero.position.set(0,islandH(0,0),0);this.heroYaw=Math.PI;
  }
 
- // Play pressed: the bus drives off with the hero aboard; onDone runs when the animation is over
- board(onDone){
-  this.boardT=0;this.onBoard=onDone;this.busGroup.position.copy(this.busHome);this.busGroup.visible=true;
- }
+ // Play pressed: the departure scene (departure.js); onDone runs when it is over
+ board(onDone,o){if(this.dep)this.dep.end();this.dep=new Departure(this,()=>{this.dep=null;if(onDone)onDone()},o)}
 
  update(dt,charId){
   if(charId!==this.char)this.setChar(charId);
@@ -348,19 +348,7 @@ export class StarterIsland{
   const look=this.input.takeLook(),drag=this.input.takeDrag();
   const sens=(this.input.app&&this.input.app.settings&&this.input.app.settings.sens)||1;
   this.camYaw-=(look.dx+drag)*.0022*sens;
-  // boarding animation (unchanged): the bus runs north along the runway, lifts off and flies towards the real map
-  if(this.boardT!==null){
-   this.boardT+=dt;const p=this.boardT;
-   const v=4+p*p*16;
-   this.busGroup.position.z-=v*dt;this.busGroup.position.y+=dt*p*1.2;
-   if(p>.9)this.hero.visible=false;
-   const bp=this.busGroup.position;
-   this.camPos.lerp(new THREE.Vector3(bp.x,bp.y+6,bp.z+18),Math.min(1,dt*3));
-   this.camera.position.copy(this.camPos);this.camera.lookAt(bp.x,bp.y+1.5,bp.z);
-   this.sky.position.copy(this.camera.position);
-   if(p>2.4){const cb=this.onBoard;this.boardT=null;this.onBoard=null;if(cb)cb()}
-   this.animateWorld(dt);return;
-  }
+  if(this.dep){this.dep.update();this.animateWorld(dt);return}
   // walk relative to the camera
   const f=(this.input.down('fwd')?1:0)-(this.input.down('back')?1:0);
   const s=(this.input.down('right')?1:0)-(this.input.down('left')?1:0);
@@ -442,7 +430,7 @@ export class StarterIsland{
   }
  }
  animateWorld(dt){
-  this.updateCrowd(dt);
+  if(!this.dep)this.updateCrowd(dt);
   this.water.position.y=SEA_Y+Math.sin(this.t*.8)*.05;
   this.padRing.material.opacity=.55+.25*Math.sin(this.t*3);
   this.padRing2.rotation.z+=dt*.5;

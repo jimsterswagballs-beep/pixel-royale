@@ -5,9 +5,9 @@ import {bakeGroup} from './bake.js';
 import {wstat,makeWeaponModel,mat} from './shared.js';
 import {MATS,rollMatItem} from './materials.js';
 const NW=WEAPONS.length;
-const WEAPON_W=WEAPONS.map((w,i)=>i===0||w.fungal||w.fgm||w.dyn||w.xcl?0:(w.t==='ar'?10:w.t==='smg'?8:w.t==='sg'?8:w.t==='sn'?4:w.t==='pi'?7:w.t==='ex'?3.5:w.t==='melee'?1.5:5));
-// v74 Steel Eclipse: only melee weapons (the Dynasty ones too) turn up, and there is no ammo
-const WEAPON_WM=WEAPONS.map((w,i)=>i===0||!w.melee||w.xcl?0:(w.dyn?1.3:3));
+const WEAPON_W=WEAPONS.map((w,i)=>i===0||w.fungal||w.fgm||w.xcl?0:w.dyn?1.1:(w.t==='ar'?10:w.t==='smg'?8:w.t==='sg'?8:w.t==='sn'?4:w.t==='pi'?7:w.t==='ex'?3.5:w.t==='melee'?1.5:5));
+// v74 Steel Eclipse: only melee weapons (the sea ones too) turn up, and there is no ammo
+const WEAPON_WM=WEAPONS.map((w,i)=>i===0||!w.melee||w.xcl?0:(w.dyn?2.4:3));
 const XCL=WEAPONS.findIndex(w=>w.xcl);
 let MO=false;export const setLootMode=gm=>{MO=gm==='melee'};
 const WW=()=>MO?WEAPON_WM:WEAPON_W;
@@ -246,7 +246,7 @@ export const lootMethods={
    items.push({k:'i',id:rng()<.5?'bandage':'minishield',n:rng()<.5?3:2});if(rng()<.5)items.push(rollItem(rng,1.2));if(rng()<.7)items.push(rollMatItem(rng,1));
    items.forEach((it,i)=>{const a=i/items.length*6.283+rng(),x=l.x+Math.cos(a)*1.6,z=l.z+Math.sin(a)*1.6;this.spawnLoot(it,W.blocked(x,l.y+.1,z,.3,1,.05)?l.x:x,W.blocked(x,l.y+.1,z,.3,1,.05)?l.z:z,W.groundAt(x,z,l.y+.5,.3,.6)+.1)});
    this.loot.delete(l.id);return}
-  if(l.imp){ // v68: an Imperial Chest (Time Rift): a Dynasty weapon with ammo, healing and more. The one in the upper chamber is the better one.
+  if(l.imp){ // a Sunken Treasure chest: a sea weapon with ammo, healing and more. The one on the temple roof is the better one.
    const dyn=[];WEAPONS.forEach((w,i)=>{if(w.dyn&&(!MO||w.melee))dyn.push(i)});const up=l.tier===2;
    const w=dyn[Math.floor(rng()*dyn.length)],r=rollRarity(rng,up?2.2:1.6,up?2:1);
    items.push({k:'w',w,r,mag:wstat(w,r).mag});if(!MO)items.push({k:'a',t:WEAPONS[w].ammo||'light',n:AMMO[WEAPONS[w].ammo||'light'].box});

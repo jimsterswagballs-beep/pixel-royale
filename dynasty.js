@@ -1,11 +1,5 @@
-// Season 3 (v59): Dynasty enemies and Dynasty Siege.
-//   - Terracotta Soldiers (Warrior, Archer, General) stand as clay statues in a zone that has turned Dynasty and wake when a player comes close
-//     or one of them is hurt. When the zone turns Modern again the survivors crumble.
-//   - Rift Wraiths tear out of a zone while it changes era (either way), drift through walls and lunge at the nearest player.
-//   - The Jade Dragon is the boss: it circles its target and breathes fire, dives, sends jade orbs and calls reinforcements.
-//   - Dynasty Siege (game mode 'siege') runs Rift Shifts faster, sends the Terracotta Army at the safe zone in waves and brings the dragon early.
-// They all live in this.zombies (zombie.js) so every weapon, the bots, snapshots and the minimaps already treat them as targets.
-// The host thinks; everybody gets zsp / za / zfx / zs+ / zh / zd events and the usual position snapshot, and animates locally (dynVis).
+// v99: the Drowned Crew. Coral statues that wake in a risen reef, ghost jellyfish, and the Leviathan. The host runs the brains; everyone draws the same thing.
+// (The names in the code, tsword, tgen, wraith, dragon, are from the season this system was built in.)
 import * as THREE from 'three';
 import * as W from './world.js';
 import {WEAPONS,clamp,lerp} from './data.js';
@@ -25,7 +19,7 @@ let DYN_MO=false;export const dynMeleeOnly=v=>{DYN_MO=!!v};
 const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
-// a random Dynasty weapon item at or above rarity `min`
+// a random sea weapon item at or above rarity `min`
 export function dynWeaponItem(min=0,boost=1){
  const w=pick(DYN_MO?DYN_MELEE:DYN_WEAPONS),r=rollRarity(Math.random,boost,min);
  return{k:'w',w,r,mag:wstat(w,r).mag};
@@ -36,7 +30,7 @@ export const dynastyMethods={
  dynReset(){
   this.dynEra=null;this.dynWaveN=0;this.dragonDone=false;this.dynPatches=[];this.dynSpot_=null;
  },
- // Dynasty weapons: no aging and extra damage inside a Dynasty zone (combat.js dmgMulOf)
+ // sea weapons: no aging and extra damage inside a reef (combat.js dmgMulOf)
  dynDmgMul(e){
   const s=e&&e.inv&&e.inv[e.cur];if(!s||s.k!=='w'||!WEAPONS[s.w]||!WEAPONS[s.w].dyn)return 1;
   return this.riftDynastyAt&&this.riftDynastyAt(e.pos)?DYN.dmgIn:1;
@@ -54,7 +48,7 @@ export const dynastyMethods={
   return null;
  },
  dynSpawn(ty,x,y,z,o){
-  o=o||{};this.emit({k:'zsp',id:this.nextZid++,ty,x,y,z,o:-1,tm:-5,c:'#c0714f',n:ZT[ty].name,dz:o.dz?1:0,hm:o.hm===undefined?-1:o.hm,yw:o.yw||0,lf:o.lf||0,mc:o.march?1:0});
+  o=o||{};this.emit({k:'zsp',id:this.nextZid++,ty,x,y,z,o:-1,tm:-5,c:'#6fc2a4',n:ZT[ty].name,dz:o.dz?1:0,hm:o.hm===undefined?-1:o.hm,yw:o.yw||0,lf:o.lf||0,mc:o.march?1:0});
  },
 
  // ---------------------------------------------------------------- the host director
@@ -62,7 +56,7 @@ export const dynastyMethods={
   if(this.role==='client'||this.over||!this.zombies||!this.riftPlanV||!this.running)return;
   const U=this.riftU,n=U.length,siege=this.gm==='siege';
   if(!this.dynEra||this.dynEra.length!==n)this.dynEra=new Array(n).fill(false);
-  // 1) zones turning over: statues and a relic appear in a Dynasty zone, the survivors crumble in a Modern one, and a wraith tears out of either
+  // 1) zones turning over: statues and a relic appear in a reef, the survivors crumble in dry land, and a wraith tears out of either
   for(let i=0;i<n;i++){
    const now=U[i]>=.5;if(now===this.dynEra[i])continue;this.dynEra[i]=now;
    if(this.t<1)continue;
@@ -71,13 +65,13 @@ export const dynastyMethods={
    for(let k=0;k<DYN.wraith.per*(siege?2:1)&&this.dynCount('wraith')<wmax&&this.dynLive()<this.dynCap()+4;k++){
     const sp=this.dynSpot(i,.05,.6);if(sp)this.dynSpawn('wraith',sp[0],sp[1]+1.8,sp[2],{hm:i,lf:DYN.wraith.life})}
   }
-  // 2) Dynasty Siege: the army marches on the safe zone in waves
+  // 2) Pirate Siege: the army marches on the safe zone in waves
   if(siege){const SG=DYN.siege;
    if(this.t>=SG.waveFirst+this.dynWaveN*SG.waveEvery){this.dynWaveN++;this.dynWave(this.dynWaveN)}}
-  // 3) the Jade Dragon
+  // 3) the Leviathan
   if(!this.dragonDone&&this.t>=(siege?DYN.dragon.tSiege:DYN.dragon.t))this.dynDragonSpawn();
  },
- // zone i has turned Dynasty: terracotta statues stand up out of the ground (asleep), and a relic weapon is left lying about
+ // zone i has become a reef: coral statues stand up out of the ground (asleep), and a relic weapon is left lying about
  dynAwaken(i){
   const P=DYN.perZone,siege=this.gm==='siege';
   const roster=[];for(let k=0;k<P.tsword;k++)roster.push('tsword');for(let k=0;k<P.tarcher;k++)roster.push('tarcher');
@@ -89,12 +83,12 @@ export const dynastyMethods={
   }
   if(Math.random()<(siege?.85:.55)){const sp=this.dynSpot(i,.1,.7);if(sp)this.spawnLoot(dynWeaponItem(1,1.4),sp[0],sp[2],sp[1]+.2)}
  },
- // the zone is Modern again: whatever is left of its army turns to dust
+ // the zone sinks again: whatever is left of its army turns to dust
  dynCrumbleZone(i){
   for(const z of [...this.zombies.values()])if(z.dyn&&z.home===i&&z.ty!=='dragon')this.dynCrumble(z);
  },
  dynCrumble(z){z.noDrop=1;this.zombieKill(z,null,false)},
- // ---- Dynasty Siege waves
+ // ---- Pirate Siege waves
  dynWave(n){
   const SG=DYN.siege,s=this.storm,cx=s.cx,cz=s.cz,R=Math.min(s.r*.9,W.ISL*.9),count=Math.min(SG.max,SG.base+SG.step*(n-1)),a0=Math.random()*6.2832;
   let made=0;const gen=n%SG.generalEvery===0&&this.dynCount('tgen')<DYN.generalMax;
@@ -105,17 +99,17 @@ export const dynastyMethods={
     if(Math.hypot(x,z)>W.ISL*.94)continue;const h=W.H(x,z);if(h<1.9||h>40||W.blocked(x,h+.1,z,.7,2.1,.7))continue;
     this.dynSpawn(ty,x,h,z,{march:1,yw:Math.atan2(cx-x,cz-z)+Math.PI});made++;break}
   }
-  if(made)this.emit({k:'storm',m:'SIEGE WAVE '+n+': the Terracotta Army marches!'});
+  if(made)this.emit({k:'storm',m:'PIRATE WAVE '+n+': the Drowned Crew comes ashore!'});
  },
- // ---- the Jade Dragon
+ // ---- the Leviathan
  dynDragonSpawn(){
   this.dragonDone=true;const s=this.storm;let bi=-1,bd=1e9;
   for(let i=0;i<W.POIS.length;i++){const p=W.POIS[i],d=Math.hypot(p.x-s.cx,p.z-s.cz)-(this.riftU[i]>=.5?60:0);if(d<bd){bd=d;bi=i}}
   const p=W.POIS[Math.max(0,bi)];
   this.dynSpawn('dragon',p.x,W.H(p.x,p.z)+46,p.z,{hm:-1});
-  this.emit({k:'storm',m:'THE JADE DRAGON DESCENDS ON '+String(p.n).toUpperCase()});
+  this.emit({k:'storm',m:'THE LEVIATHAN RISES OVER '+String(p.n).toUpperCase()});
  },
- // the host has told everyone a Dynasty enemy exists: set it up (called from zombieAdd)
+ // the host has told everyone a crew member exists: set it up (called from zombieAdd)
  dynAdd(z,ev){
   const P=z.P;z.dyn=1;z.home=ev.hm===undefined?-1:ev.hm;z.march=!!ev.mc;z.life=ev.lf||0;z.awk=false;z.wkT=WAKE[z.ty]||1.6;z.orb=Math.random()*6.28;z.orbDir=Math.random()<.5?-1:1;z.atkCd=3;z.fl=false;z.sumN=0;z.bx=0;z.bz=1;z.yawRate=0;
   if(ev.yw)z.yaw=ev.yw;
@@ -224,7 +218,7 @@ export const dynastyMethods={
     if(h<1.9||W.blocked(x,h+.1,zz,.7,2.1,.7))continue;this.dynSpawn(i%3===2&&z.ty==='dragon'?'tarcher':'tsword',x,h,zz,{march:1});break}}
   for(let i=0;i<nWraiths&&this.dynCount('wraith')<DYN.wraith.maxSiege;i++){const a=Math.random()*6.283,x=z.x+Math.cos(a)*8,zz=z.z+Math.sin(a)*8;this.dynSpawn('wraith',x,W.H(x,zz)+2,zz,{lf:DYN.wraith.life})}
  },
- // an arrow (Terracotta Archer) or a jade orb (dragon): a lobbed projectile that hurts the first player it meets. It never infects.
+ // an arrow (Harpooner) or a water orb (dragon): a lobbed projectile that hurts the first player it meets. It never infects.
  dynArrow(z,t,fan,kind){
   const sc=ZT[z.ty].sc,orb=kind==='orb',ox=z.x-(orb?Math.sin(z.yaw)*3.4:0),oy=orb?z.y+2:z.y+1.6*sc,oz=z.z-(orb?Math.cos(z.yaw)*3.4:0);
   const tx=t.pos.x+(t.vel?t.vel.x*.45:0),ty=t.pos.y+1.1,tz=t.pos.z+(t.vel?t.vel.z*.45:0),g=orb?3:6,sp=orb?32:42;
@@ -234,7 +228,7 @@ export const dynastyMethods={
   this.emit({k:'zs+',id:this.nextZsId=(this.nextZsId||1)+1,x:ox,y:oy,z:oz,vx,vy,vz,zi:z.id,kd:kind,g});
  },
 
- // the Rift Wraith: weightless, ignores walls, drifts at the nearest player and lunges
+ // the Ghost Jellyfish: weightless, ignores walls, drifts at the nearest player and lunges
  wraithThink(z,dt,targets,t,dx,dz,d){
   const D=ZT.wraith,gy=W.H(z.x,z.z);
   const fly=(tx,ty,tz,sp)=>{const ax=tx-z.x,az=tz-z.z,l=Math.hypot(ax,az)||1;let nx=z.x+ax/l*sp*dt,nz=z.z+az/l*sp*dt;if(Math.hypot(nx,nz)>W.ISL*.97){nx=z.x;nz=z.z}z.x=nx;z.z=nz;z.y+=(ty-z.y)*Math.min(1,dt*3)};
@@ -257,7 +251,7 @@ export const dynastyMethods={
   }
  },
 
- // the Jade Dragon
+ // the Leviathan
  dragonThink(z,dt,targets,t,dx,dz,d){
   const D=ZT.dragon,DR=DYN.dragon,gy=W.H(z.x,z.z),frac=z.hp/z.maxHp,time=this.t;
   z.atkCd-=dt;
@@ -313,7 +307,7 @@ export const dynastyMethods={
   }
  },
  // the fire: a line from the dragon's mouth to the ground in front of it. Players inside the line are burnt and shoved, and patches of
- // jade fire are left behind along it.
+ // boiling water are left behind along it.
  dragonBreath(z,targets){
   const hd=3.6,dxn=-Math.sin(z.yaw),dzn=-Math.cos(z.yaw),ox=z.x+dxn*hd,oz=z.z+dzn*hd,L=46;
   z.bx=dxn;z.bz=dzn;
@@ -345,32 +339,32 @@ export const dynastyMethods={
   }
  },
 
- // ---------------------------------------------------------------- everyone: arrows and jade orbs, fire patches, events and animation
+ // ---------------------------------------------------------------- everyone: arrows and water orbs, fire patches, events and animation
  // the visual of an arrow or an orb (zombie.js addSpit calls this for kind-tagged projectiles)
  dynProjMesh(kd){
-  if(kd==='orb'){const m=new THREE.Group();m.add(new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),new THREE.MeshBasicMaterial({color:'#7affc0'})));m.add(new THREE.Mesh(new THREE.SphereGeometry(.75,10,8),new THREE.MeshBasicMaterial({color:'#2fe08a',transparent:true,opacity:.3,depthWrite:false})));return m}
+  if(kd==='orb'){const m=new THREE.Group();m.add(new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),new THREE.MeshBasicMaterial({color:'#7ae6ff'})));m.add(new THREE.Mesh(new THREE.SphereGeometry(.75,10,8),new THREE.MeshBasicMaterial({color:'#2f9fff',transparent:true,opacity:.3,depthWrite:false})));return m}
   const m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.05,.05,1.1),new THREE.MeshLambertMaterial({color:'#8a6a3a'})));
   const tp=new THREE.Mesh(new THREE.ConeGeometry(.09,.26,5),new THREE.MeshBasicMaterial({color:'#dfe6ea'}));tp.rotation.x=Math.PI/2;tp.position.z=.65;m.add(tp);
-  const fl=new THREE.Mesh(new THREE.BoxGeometry(.24,.02,.24),new THREE.MeshBasicMaterial({color:'#c8322a'}));fl.position.z=-.5;m.add(fl);return m;
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(.24,.02,.24),new THREE.MeshBasicMaterial({color:'#ff7a5a'}));fl.position.z=-.5;m.add(fl);return m;
  },
- // patches of jade fire left by the dragon: damage ticks on the host, flames drawn everywhere
+ // patches of boiling water left by the dragon: damage ticks on the host, flames drawn everywhere
  dynPatchStep(dt){
   const ps=this.dynPatches;if(!ps||!ps.length)return;
   const host=this.role!=='client',cam=this.camera.position;
   for(let i=ps.length-1;i>=0;i--){const p=ps[i];p.t-=dt;p.acc+=dt;
-   if(Math.hypot(p.x-cam.x,p.z-cam.z)<110&&Math.random()<dt*16)this.fx.puff(p.x+(Math.random()-.5)*p.r*1.5,p.y+.3,p.z+(Math.random()-.5)*p.r*1.5,0,1.5+Math.random()*2,0,Math.random()<.5?'#2fe08a':'#d8ff7a',.9,.5,.7,.5,-.2,.5);
+   if(Math.hypot(p.x-cam.x,p.z-cam.z)<110&&Math.random()<dt*16)this.fx.puff(p.x+(Math.random()-.5)*p.r*1.5,p.y+.3,p.z+(Math.random()-.5)*p.r*1.5,0,1.5+Math.random()*2,0,Math.random()<.5?'#2f9fff':'#c8f6ff',.9,.5,.7,.5,-.2,.5);
    if(host&&p.acc>=.5){p.acc=0;for(const e of this.list){if(!e.alive||e.drop)continue;const dx=e.pos.x-p.x,dz=e.pos.z-p.z;if(dx*dx+dz*dz<p.r*p.r&&Math.abs(e.pos.y-p.y)<3)this.damage(e,DYN.dmg.fire,null,BREATH,false,[e.pos.x,e.pos.y+1,e.pos.z],true)}}
    if(p.t<=0)ps.splice(i,1)}
  },
  dynWakeFx(z){
   const p=new THREE.Vector3(z.x,z.y+.1,z.z);
-  if(z.ty==='wraith'){this.fx.ring(p.setY(z.y),3,'#7ff0ff',.6);this.fx.burst(z.x,z.y+1,z.z,30,6,'#7ff0ff',.9,-1);return}
+  if(z.ty==='wraith'){this.fx.ring(p.setY(z.y),3,'#c08aff',.6);this.fx.burst(z.x,z.y+1,z.z,30,6,'#c08aff',.9,-1);return}
   if(z.ty==='dragon')return;
-  this.fx.ring(p,z.ty==='tgen'?5:3,'#ffd23d',.7);this.fx.burst(z.x,z.y+.6,z.z,36,5,'#b08a6a',.9,6);
-  for(let i=0;i<8;i++)this.fx.puff(z.x+(Math.random()-.5)*1.4,z.y+.4,z.z+(Math.random()-.5)*1.4,(Math.random()-.5)*2,1+Math.random()*2,(Math.random()-.5)*2,i%2?'#b09070':'#8a7a6a',1.2,1.4,1.2,.5,-.3,.6);
+  this.fx.ring(p,z.ty==='tgen'?5:3,'#ffd23d',.7);this.fx.burst(z.x,z.y+.6,z.z,36,5,'#8fc0b8',.9,6);
+  for(let i=0;i<8;i++)this.fx.puff(z.x+(Math.random()-.5)*1.4,z.y+.4,z.z+(Math.random()-.5)*1.4,(Math.random()-.5)*2,1+Math.random()*2,(Math.random()-.5)*2,i%2?'#9fd0c8':'#6f9a98',1.2,1.4,1.2,.5,-.3,.6);
   this.audio.play('bell',p,.9);
  },
- // zfx events that belong to Dynasty enemies (and the fire patches, which have no owner)
+ // zfx events that belong to the crew (and the fire patches, which have no owner)
  dynFx(z,ev){
   const fx=this.fx,cam=this.camera.position;
   if(ev.w==='fire'){(this.dynPatches||(this.dynPatches=[])).push({x:ev.x,y:ev.y,z:ev.z,r:ev.r,t:ev.life,acc:0});if(this.dynPatches.length>16)this.dynPatches.shift();return}
@@ -378,30 +372,30 @@ export const dynastyMethods={
   const p=new THREE.Vector3(z.x,z.y+.2,z.z),dd=Math.hypot(z.x-cam.x,z.z-cam.z);
   const shake=k=>{this.view.shake=Math.min(1.6,this.view.shake+Math.max(0,k-dd/45))};
   if(ev.w==='wake'){this.dynWakeFx(z)}
-  else if(ev.w==='slam'){fx.ring(p,7,'#ffd23d',.6);fx.ring(p,4,'#e0322a',.4);fx.burst(z.x,z.y+.5,z.z,50,10,'#8a6a4a',.9,10);this.audio.play('titan',p,1.1);shake(1.3)}
-  else if(ev.w==='roar'){fx.ring(p,16,'#2fe08a',1);fx.ring(p,9,'#ffd23d',.7);this.audio.play('titan',p,1.6);shake(2);for(let i=0;i<24;i++)fx.puff(z.x+(Math.random()-.5)*10,z.y-4+Math.random()*4,z.z+(Math.random()-.5)*10,0,2,0,i%2?'#2fe08a':'#ffd23d',1.6,1,1.2,.5,-.3,.6)}
+  else if(ev.w==='slam'){fx.ring(p,7,'#ffd23d',.6);fx.ring(p,4,'#2f9fe0',.4);fx.burst(z.x,z.y+.5,z.z,50,10,'#7ac0c8',.9,10);this.audio.play('titan',p,1.1);shake(1.3)}
+  else if(ev.w==='roar'){fx.ring(p,16,'#2f9fff',1);fx.ring(p,9,'#ffd23d',.7);this.audio.play('titan',p,1.6);shake(2);for(let i=0;i<24;i++)fx.puff(z.x+(Math.random()-.5)*10,z.y-4+Math.random()*4,z.z+(Math.random()-.5)*10,0,2,0,i%2?'#2f9fff':'#ffd23d',1.6,1,1.2,.5,-.3,.6)}
   else if(ev.w==='breath'){
-   const o=new THREE.Vector3(ev.ox,ev.oy,ev.oz);fx.ring(o,5,'#d8ff7a',.5);this.audio.play('launch',o,1.5);shake(1.1);
+   const o=new THREE.Vector3(ev.ox,ev.oy,ev.oz);fx.ring(o,5,'#c8f6ff',.5);this.audio.play('launch',o,1.5);shake(1.1);
    for(let s=0;s<=ev.L;s+=2.2){const x=ev.ox+ev.dx*s,zz=ev.oz+ev.dz*s,y=ev.oy+(W.H(x,zz)+1-ev.oy)*Math.min(1,s/24);
-    fx.puff(x,y,zz,ev.dx*6,0,ev.dz*6,s%4<2?'#2fe08a':'#d8ff7a',2.2,2,.7,.7,0,.4);fx.burst(x,y,zz,4,4,'#ffd23d',.5,0)}}
+    fx.puff(x,y,zz,ev.dx*6,0,ev.dz*6,s%4<2?'#2f9fff':'#c8f6ff',2.2,2,.7,.7,0,.4);fx.burst(x,y,zz,4,4,'#ffd23d',.5,0)}}
  },
- // a Dynasty enemy dies (or crumbles): clay shards, jade sparks or a ghost's last wail, then the model goes
+ // a crew member dies (or crumbles): clay shards, sparks or a ghost's last wail, then the model goes
  dynDeathFx(z,ev){
   const fx=this.fx,p=new THREE.Vector3(ev.x,ev.y+1,ev.z);
   if(ev.cr){ // crumbled to dust when its zone changed back
-   fx.burst(p.x,p.y,p.z,30,4,'#b09070',1,6);for(let i=0;i<6;i++)fx.puff(ev.x+(Math.random()-.5),ev.y+.6,ev.z+(Math.random()-.5),(Math.random()-.5)*2,.8+Math.random(),(Math.random()-.5)*2,'#9a8a7a',1.4,1.6,1.4,.5,-.2,.6);
-  }else if(z.ty==='wraith'){fx.burst(p.x,p.y,p.z,50,8,'#7ff0ff',1,-2);fx.ring(new THREE.Vector3(ev.x,ev.y+.2,ev.z),4,'#7ff0ff',.6);this.audio.play('zgroan',p,1)}
+   fx.burst(p.x,p.y,p.z,30,4,'#9fd0c8',1,6);for(let i=0;i<6;i++)fx.puff(ev.x+(Math.random()-.5),ev.y+.6,ev.z+(Math.random()-.5),(Math.random()-.5)*2,.8+Math.random(),(Math.random()-.5)*2,'#8ab0ac',1.4,1.6,1.4,.5,-.2,.6);
+  }else if(z.ty==='wraith'){fx.burst(p.x,p.y,p.z,50,8,'#c08aff',1,-2);fx.ring(new THREE.Vector3(ev.x,ev.y+.2,ev.z),4,'#c08aff',.6);this.audio.play('zgroan',p,1)}
   else if(z.ty==='dragon'){
-   fx.burst(p.x,p.y+2,p.z,200,18,'#2fe08a',1.6,4);fx.burst(p.x,p.y+2,p.z,120,14,'#ffd23d',1.4,4);fx.ring(new THREE.Vector3(ev.x,ev.y,ev.z),20,'#ffd23d',1.2);fx.ring(new THREE.Vector3(ev.x,ev.y,ev.z),12,'#2fe08a',1);
-   this.hud.announce('THE JADE DRAGON HAS FALLEN','#7affc0');this.audio.play('win');this.view.shake=Math.min(1.8,this.view.shake+1.2);
-  }else{fx.burst(p.x,p.y,p.z,46,8,'#c0714f',.9,8);fx.burst(p.x,p.y,p.z,22,6,'#ffd23d',.7,4);fx.ring(new THREE.Vector3(ev.x,ev.y+.1,ev.z),3,'#ffd23d',.5);this.audio.play('hurt',p,1)}
-  if(ev.by===this.myId&&!ev.cr){this.hud.hitmarker(true,false);this.audio.play('kill');this.hud.toast(z.ty==='dragon'?'Jade Dragon slain':z.ty==='wraith'?'Wraith banished':'Terracotta down','#ffd23d')}
+   fx.burst(p.x,p.y+2,p.z,200,18,'#2f9fff',1.6,4);fx.burst(p.x,p.y+2,p.z,120,14,'#ffd23d',1.4,4);fx.ring(new THREE.Vector3(ev.x,ev.y,ev.z),20,'#ffd23d',1.2);fx.ring(new THREE.Vector3(ev.x,ev.y,ev.z),12,'#2f9fff',1);
+   this.hud.announce('THE LEVIATHAN IS SLAIN','#7ae6ff');this.audio.play('win');this.view.shake=Math.min(1.8,this.view.shake+1.2);
+  }else{fx.burst(p.x,p.y,p.z,46,8,'#6fc2a4',.9,8);fx.burst(p.x,p.y,p.z,22,6,'#ffd23d',.7,4);fx.ring(new THREE.Vector3(ev.x,ev.y+.1,ev.z),3,'#ffd23d',.5);this.audio.play('hurt',p,1)}
+  if(ev.by===this.myId&&!ev.cr){this.hud.hitmarker(true,false);this.audio.play('kill');this.hud.toast(z.ty==='dragon'?'Leviathan slain':z.ty==='wraith'?'Jellyfish popped':'Back to the deep!','#ffd23d')}
   this.dynamic.remove(z.P.root);this.zombies.delete(z.id);
  },
- // hit sparks for a Dynasty enemy (zombie.js onZombieEvent 'zh')
+ // hit sparks for a crew member (zombie.js onZombieEvent 'zh')
  dynHurtFx(z,ev){
   const wr=z.ty==='wraith';
-  this.fx.burst(ev.x,ev.y,ev.z,ev.h?16:9,5,ev.h?'#ffd23d':wr?'#7ff0ff':'#c0714f',.4,8);this.fx.burst(ev.x,ev.y,ev.z,5,4,'#ffffff',.2,6);
+  this.fx.burst(ev.x,ev.y,ev.z,ev.h?16:9,5,ev.h?'#ffd23d':wr?'#c08aff':'#6fc2a4',.4,8);this.fx.burst(ev.x,ev.y,ev.z,5,4,'#ffffff',.2,6);
   z.hitT=.15;
   if(ev.by===this.myId){this.me.dmgDealt=(this.me.dmgDealt||0)+(ev.d||0);this.hud.hitmarker(false,!!ev.h,false);this.audio.play(ev.h?'head':'hit')}
  },
@@ -427,7 +421,7 @@ export const dynastyMethods={
   if(st==='dorm'){roll=0;if(arch){al=-.5;ar=-.2}else ar=-.3}
   else if(st==='wake'){
    const u=clamp(z.stT/z.wkT,0,1);roll=Math.sin(z.stT*46)*.06*(1-u);head=-.3*(1-u);lean=-.1*(1-u);al=-.1-u*.3;ar=-.2-u*.6;
-   if(z.stT>0&&Math.random()<dt*14&&dist<70)this.fx.puff(z.x+(Math.random()-.5)*1.2,z.y+1+Math.random(),z.z+(Math.random()-.5)*1.2,(Math.random()-.5)*1.5,.5,(Math.random()-.5)*1.5,'#b09070',.7,.8,.6,.5,-.2,.6)}
+   if(z.stT>0&&Math.random()<dt*14&&dist<70)this.fx.puff(z.x+(Math.random()-.5)*1.2,z.y+1+Math.random(),z.z+(Math.random()-.5)*1.2,(Math.random()-.5)*1.5,.5,(Math.random()-.5)*1.5,'#9fd0c8',.7,.8,.6,.5,-.2,.6)}
   else{
    lean=.12+run*.2;by=Math.abs(sw)*.05*run;legK=1;
    al=-.4+sw*.7*run;ar=-.6-sw*.7*run;if(arch){al=-1.2;ar=-.5-sw*.2*run}else ar=Math.min(ar,-.9);
@@ -457,7 +451,7 @@ export const dynastyMethods={
   const swoop=st==='swoop';P.body.rotation.x=swoop?-1.0:.15;
   P.armL.rotation.x=swoop?-2.2:-.5+Math.sin(time*3)*.2;P.armR.rotation.x=swoop?-2.2:-.5-Math.sin(time*3)*.2;
   for(let i=0;i<P.tail.length;i++){P.tail[i].position.x=Math.sin(time*3-i*.8)*.14*(i+1)*.55;P.tail[i].position.z=Math.cos(time*2.4-i*.7)*.1*(i+1)*.4+(swoop?.3*i:0)}
-  if(Math.random()<dt*10&&Math.hypot(z.x-this.camera.position.x,z.z-this.camera.position.z)<60)this.fx.puff(z.x+(Math.random()-.5)*.8,z.y+1+Math.random(),z.z+(Math.random()-.5)*.8,(Math.random()-.5)*.4,.2,(Math.random()-.5)*.4,'#7ff0ff',.7,.3,.9,.3*k,0,.4);
+  if(Math.random()<dt*10&&Math.hypot(z.x-this.camera.position.x,z.z-this.camera.position.z)<60)this.fx.puff(z.x+(Math.random()-.5)*.8,z.y+1+Math.random(),z.z+(Math.random()-.5)*.8,(Math.random()-.5)*.4,.2,(Math.random()-.5)*.4,'#c08aff',.7,.3,.9,.3*k,0,.4);
  },
  dragonVis(z,dt){
   const P=z.P,time=this.t,st=z.st,N=DYN_SEG;
@@ -474,8 +468,8 @@ export const dynastyMethods={
   P.jaw.rotation.x=st==='breath'?.2+u*.7:st==='roar'?.9:.1+Math.sin(time*2)*.05;
   P.glow.material.opacity=st==='breath'&&z.stT<1.6?(z.stT<1.2?u*.55:.7):0;P.glow.scale.setScalar(1.4+u*1.6);
   P.skin.emissiveIntensity=z.hitT>0?1.1:.4+(st==='breath'?u*.5:0);
-  P.pearl.position.y=-.8+Math.sin(time*3)*.12;
-  if(Math.random()<dt*14&&Math.hypot(z.x-this.camera.position.x,z.z-this.camera.position.z)<200){const a=Math.random()*N|0;this.fx.puff(z.x+Math.sin(z.yaw)*(a*2.1)+Math.random()*2,z.y+1.5,z.z+Math.cos(z.yaw)*(a*2.1)+Math.random()*2,(Math.random()-.5),-.5,(Math.random()-.5),Math.random()<.5?'#2fe08a':'#ffd23d',1.2,.8,1,.5,-.1,.4)}
+  P.pearl.position.y=(P.pearlY||-.8)+Math.sin(time*3)*.12;
+  if(Math.random()<dt*14&&Math.hypot(z.x-this.camera.position.x,z.z-this.camera.position.z)<200){const a=Math.random()*N|0;this.fx.puff(z.x+Math.sin(z.yaw)*(a*2.1)+Math.random()*2,z.y+1.5,z.z+Math.cos(z.yaw)*(a*2.1)+Math.random()*2,(Math.random()-.5),-.5,(Math.random()-.5),Math.random()<.5?'#2f9fff':'#ffd23d',1.2,.8,1,.5,-.1,.4)}
   if(st==='roar'&&z.stT<1&&Math.random()<dt*20)this.fx.puff(z.x+(Math.random()-.5)*8,z.y,z.z+(Math.random()-.5)*8,0,2,0,'#ffd23d',1.2,1,1,.5,-.3,.5);
  }
 };

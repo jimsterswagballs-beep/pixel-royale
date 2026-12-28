@@ -222,7 +222,6 @@ export const weatherMethods={
    if(this.hemi){this.hemi.intensity=lerp(this.hemi.intensity,.7,gk);this.hemi.color.lerp(GAL_HEMI,gk);this.hemi.groundColor.lerp(GAL_GND,gk)}
    this.scene.fog.color.lerp(GAL_FOG,gk);this.scene.fog.far*=1-.2*gk;
    WATER_LIGHT.value*=1-.5*gk;WATER_SKY.top.lerp(GAL_HEMI,gk);WATER_SKY.hor.lerp(GAL_FOG,gk)}
-  {const q=this.finaleSky(u,lerp);if(q){WATER_LIGHT.value=lerp(WATER_LIGHT.value,.55+.4*q.pu,q.k);WATER_SKY.top.lerp(q.col,q.k*.8);WATER_SKY.hor.lerp(q.fog,q.k)}}   // v95: the Final Five sky
   this.updateWeatherTag(dt,i);
   this.updateTwisterVis(dt);
   // rain and sand, falling around the camera and driven by the wind

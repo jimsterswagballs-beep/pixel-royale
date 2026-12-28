@@ -83,6 +83,14 @@ export class Audio{
    case'chest':this.tone(300,.15,.4,'triangle',dest,600);this.tone(600,.2,.5,'triangle',dest,1200,.1);this.tone(1200,.3,.4,'sine',dest,null,.2);break;
    case'ab':this.tone(200,.35,.5,'sawtooth',dest,900);this.noise(.3,300,3000,.3,'bandpass',dest);break;
    case'slam':this.tone(120,.5,.9,'sine',dest,30);this.noise(.5,2500,100,.8,'lowpass',dest);break;
+   case'burn':this.noise(.7,300,2600,.6,'bandpass',dest);this.noise(.9,900,200,.5,'lowpass',dest,.05);break;
+   case'dlDraw':this.noise(.34,2600,9500,.42,'bandpass',dest);this.tone(2900,.55,.12,'sine',dest,3900,.05);this.tone(4350,.5,.07,'sine',dest,5200,.07);break;
+   case'dlSheath':this.noise(.3,5200,1500,.3,'bandpass',dest);this.tone(1750,.09,.4,'square',dest,900,.27);this.noise(.05,6000,2500,.8,'highpass',dest,.27);break;
+   case'dlCut':this.noise(.09,11000,3000,1.2,'highpass',dest);this.tone(5200,1.5,.16,'sine',dest,2600);this.tone(3470,1.7,.12,'sine',dest,2900);this.tone(48,1.2,1.1,'sine',dest,24,.03);break;
+   case'dlPiano':[[523,0],[784,.22],[1047,.44],[1319,.66],[1175,.98],[988,1.2],[784,1.42]].forEach(([f,t],i)=>{this.tone(f,1.5,.26,'sine',dest,f,t);this.tone(f*2,.9,.09,'sine',dest,f*2,t);if(i%3===0)this.tone(f/4,1.9,.24,'triangle',dest,f/4,t)});break;
+   case'conch':{for(const[f,g0]of[[196,.55],[294,.3],[98,.4]])this.tone(f*.85,.75,g0,'sawtooth',dest,f*1.02);this.noise(.5,900,300,.5,'bandpass',dest);break}
+   case'zapp':this.tone(1900+Math.random()*900,.06,.16,'square',dest,500);this.noise(.05,5000,2500,.22,'highpass',dest);break;
+   case'burp':{const c=this.ctx,t=c.currentTime;for(const[f,g0]of[[82,.5],[123,.22]]){const o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*1.25,t);o.frequency.linearRampToValueAtTime(f*.62,t+.95);l.frequency.value=27;lg.gain.value=f*.22;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.05);g.gain.setValueAtTime(g0,t+.65);g.gain.linearRampToValueAtTime(0,t+1);const q=c.createBiquadFilter();q.type='lowpass';q.frequency.value=900;o.connect(q);q.connect(g);g.connect(dest);o.start(t);l.start(t);o.stop(t+1.05);l.stop(t+1.05)}break}
    case'eat':for(let i=0;i<4;i++)this.noise(.08,1500,400,.5,'bandpass',dest,i*.22);break;
    case'bite':this.noise(.15,3000,600,.7,'bandpass',dest);this.tone(150,.15,.6,'square',dest,70);break;
    case'jump':this.noise(.12,800,2000,.12,'bandpass',dest);break;

@@ -58,7 +58,8 @@ export function fungusAt(x,z){
 export function podAt(x,z){for(const s of SITES){if(s.tier==='light')continue;const dx=x-s.x,dz=z-s.z,R=s.r*1.05;if(dx*dx+dz*dz<R*R)return s}return null}
 
 // Lakes: a bowl that the sea plane fills. `bed` is the depth at the centre (below 0 is under water).
-export const LAKES=[{n:'Lake Muffin',x:75,z:85,r:30,bed:-3.5}];
+// `isle`: radius of a small island in the middle (with a chest). `rim`: how far out the ground slopes down to the water (in radii).
+export const LAKES=[{n:'Lake Muffin',x:75,z:85,r:30,bed:-3.5,isle:5},{n:'Twin Pines Lake',x:-150,z:-66,r:21,bed:-3.2,rim:1.9},{n:'Lake Snowmelt',x:-112,z:-262,r:23,bed:-3.6,rim:2,isle:4.5},{n:'Mirror Lake',x:112,z:178,r:20,bed:-3,rim:1.9},{n:'Coral Lagoon',x:286,z:44,r:25,bed:-3,rim:1.8,isle:5}];
 
 // Hills and ridges: [x, z, height, radius]. Negative height would be a dip.
 export const TERRAIN=[
@@ -70,6 +71,14 @@ export const TERRAIN=[
  [-250,-15,15,40],   // western hills under Radar Ridge
 ];
 
+// v99: the broken coast. Small islands round the main one: [x, z, radius, height, kind]. `green` has grass and trees, `grey` is bare rock,
+// `town` is the drowned village: a shelf just under the sea with houses standing in it. `foot`: a wooden bridge joins it to the main island.
+export const ISLETS=[
+ {x:-392,z:-228,r:22,h:6,k:'green',foot:1},{x:-438,z:-140,r:15,h:4,k:'grey'},{x:-424,z:22,r:24,h:7,k:'green',foot:1},{x:-404,z:172,r:19,h:5,k:'grey'},
+ {x:-368,z:300,r:17,h:5,k:'green'},{x:-236,z:398,r:24,h:7,k:'green',foot:1},{x:-104,z:432,r:15,h:4,k:'grey'},{x:150,z:404,r:23,h:6,k:'green',foot:1},
+ {x:262,z:372,r:17,h:5,k:'grey'},{x:388,z:268,r:24,h:7,k:'green',foot:1},{x:438,z:178,r:14,h:4,k:'grey'},{x:462,z:-62,r:16,h:5,k:'green'},
+ {x:420,z:-168,r:21,h:6,k:'grey'},{x:350,z:-318,r:40,h:1.4,k:'town',n:'Drowned Village'},{x:206,z:-392,r:18,h:5,k:'green',foot:1},{x:84,z:-446,r:14,h:4,k:'grey'},
+ {x:-36,z:-420,r:23,h:7,k:'green',foot:1},{x:-262,z:-368,r:22,h:6,k:'grey',foot:1},{x:-344,z:-316,r:14,h:4,k:'green'}];
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 function hash(ix,iz){let h=Math.imul(ix,374761393)^Math.imul(iz,668265263);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967295}
 function vnoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
@@ -77,7 +86,7 @@ function fbm(x,z){return vnoise(x,z)*.5+vnoise(x*2.1+7,z*2.1+3)*.25+vnoise(x*4.3
 
 export function rawH(x,z){
  const r=Math.hypot(x,z),ang=Math.atan2(z,x);
- const edge=ISL*(.8+.22*vnoise(Math.cos(ang)*1.7+10,Math.sin(ang)*1.7+10)+.08*vnoise(ang*4+50,3));
+ const edge=ISL*(.8+.22*vnoise(Math.cos(ang)*1.7+10,Math.sin(ang)*1.7+10)+.08*vnoise(ang*4+50,3)+.1*(vnoise(x*.021+5,z*.021+8)-.5)+.05*(vnoise(x*.06+15,z*.06+2)-.5));
  const L=clamp((edge-r)/60,-1,1);
  let h;
  if(L>0){
@@ -87,36 +96,94 @@ export function rawH(x,z){
   // east coast dunes: low, sandy ripples
   const dn=sstep(170,240,x)*s*(1-sstep(.6*ISL,.85*ISL,r));
   h+=dn*.9*Math.sin(x*.21+z*.09)*(.5+.5*Math.sin(z*.05));
- }else h=L*14;
+ }else{   // a wide teal shelf with deeper holes in it, then the drop to the open sea
+  const q=(r-edge)/118+(vnoise(x*.016+31,z*.016+12)-.5)*.75;h=-Math.min(1,-L*4.5)*2-12*sstep(.42,1.15,q);
+  for(const I of ISLETS){const dx=x-I.x,dz=z-I.z,D=Math.hypot(dx,dz);if(D>I.r*2.6)continue;const d=D/I.r+(vnoise(x*.07+I.r,z*.07)-.5)*.55*sstep(.2,.7,D/I.r);
+   if(I.k==='town'){h=Math.max(h,lerp(-1.5,-14,sstep(1,1.9,d)));if(d<.45)h=Math.max(h,lerp(I.h,-1.5,sstep(.1,.42,d)));continue}
+   h=Math.max(h,d<1?lerp(1.2,I.h,sstep(1,.35,d)):lerp(1.2,-2.4,sstep(1,1.35,d))-11*sstep(1.45,2.4,d))}}
  return h;
 }
 const poiY=POIS.map(p=>{let s=0,n=0;for(let a=0;a<6.283;a+=.785)for(let r=0;r<=p.r*.9;r+=p.r*.3){s+=rawH(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r);n++}return clamp(s/n,3.4,28)});
-// ---- the river and the beach ------------------------------------------------
-// A river rises on Radio Hill and winds down the south-west hills into the sea. The water never climbs: each point's
-// surface is at most the ground level of every point upstream (minus a margin), so it always runs downhill.
+// ---- rivers -----------------------------------------------------------------
+// Two kinds. Running rivers come down from the hills in a ribbon of water; the water never climbs, so each point's surface is at most the ground level of
+// every point upstream. Creeks (`level`) lie at sea level: the sea plane fills them, so they join the lakes to the coast and swell when the flood comes.
+// `fords` are gravel shallows you can walk across, `foot` are places for a wooden footbridge (0..1 along the river).
 export const RIVER={hw:4.6,depth:1.1,lip:.35,bank:2.6,fade:6.5,ribbon:6.3};
-const RIVER_PTS=[[-156,172],[-170,190],[-188,204],[-204,222],[-222,236],[-240,246],[-252,258],[-266,276],[-278,288],[-292,302]];
-export const RIVER_PATH=new THREE.CatmullRomCurve3(RIVER_PTS.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal').getSpacedPoints(90).map(p=>({x:p.x,z:p.z}));
-export const RIVER_WS=(()=>{let pm=1e9;return RIVER_PATH.map(p=>{pm=Math.min(pm,rawH(p.x,p.z)-.6);return Math.max(pm,-.25)})})();
-const RB={x0:-290,x1:-130,z0:150,z1:300},RIVER_REACH=RIVER.hw+RIVER.bank+RIVER.fade+1;
-// the nearest point on the river: its distance from the centreline and the water level there (null when far away)
+export const RIVERS=[
+ Object.assign({n:'Radio River',pts:[[-156,172],[-170,190],[-188,204],[-204,222],[-222,236],[-240,246],[-252,258],[-266,276],[-278,288],[-292,302]],raw:1,seg:90},RIVER),
+ {n:'Muffin River',pts:[[-56,-98],[-46,-90],[-33,-84],[-16,-84],[2,-88],[20,-84],[36,-70],[52,-56],[66,-44],[73,-28],[72,-8],[68,14],[70,36],[73,60]],hw:3.4,depth:.9,lip:.3,bank:2.2,fade:5.5,ribbon:4.9,seg:110,foot:[.34,.72]},
+ {n:'Twin Pines Creek',pts:[[-160,-66],[-178,-62],[-196,-57],[-216,-60],[-240,-66],[-262,-63],[-288,-70],[-312,-84],[-338,-90],[-372,-94]],level:1,hw:4.6,depth:1.7,lip:.3,bank:3,fade:13,seg:90,fords:[.2,.62]},
+ {n:'Snowmelt Creek',pts:[[-116,-276],[-122,-292],[-134,-308],[-138,-326],[-146,-346],[-152,-374]],level:1,hw:4.8,depth:1.7,lip:.3,bank:3,fade:13,seg:50,fords:[.42]},
+ {n:'Mirror Creek',pts:[[88,100],[96,114],[108,126],[104,142],[110,160]],level:1,hw:4.2,depth:1.6,lip:.3,bank:3,fade:11,seg:40},
+ {n:'Lagoon Mouth',pts:[[296,54],[312,66],[330,72],[350,86],[376,96]],level:1,hw:6,depth:1.8,lip:.3,bank:3,fade:11,seg:40,fords:[.35]},
+ // v99: arms of the sea. They cut the island into pieces; `flare` is how much wider they get towards the open water.
+ {n:'West Sound',pts:[[-160,-52],[-170,-34],[-173,-8],[-181,20],[-202,50],[-222,78],[-243,106],[-276,122],[-314,120],[-350,124],[-392,120]],level:1,hw:7,flare:13,depth:2.6,lip:.3,bank:3,fade:12,seg:120,sea:1},
+ {n:'East Sound',pts:[[278,24],[262,2],[254,-22],[260,-44],[284,-58],[312,-66],[344,-72],[392,-80]],level:1,hw:7,flare:14,depth:2.6,lip:.3,bank:3,fade:12,seg:80,sea:1},
+ {n:'Mirror Strait',pts:[[108,192],[92,209],[71,223],[55,247],[49,278],[52,306],[58,336],[66,388]],level:1,hw:5.5,flare:15,depth:2.4,lip:.3,bank:3,fade:11,seg:90,sea:1},
+ {n:'Windmill Bay',pts:[[238,212],[262,222],[290,232],[320,242]],level:1,hw:12,flare:10,depth:2.6,lip:.3,bank:4,fade:14,seg:50,sea:1},
+ {n:'Keep Inlet',pts:[[-290,-168],[-306,-178],[-328,-190],[-360,-204]],level:1,hw:9,flare:12,depth:2.4,lip:.3,bank:4,fade:12,seg:40,sea:1},
+ {n:'Rodeo Bay',pts:[[238,-172],[256,-188],[280,-206],[306,-228],[332,-250]],level:1,hw:9,flare:14,depth:2.6,lip:.3,bank:4,fade:13,seg:40,sea:1},
+ {n:'Fort Inlet',pts:[[74,-300],[74,-318],[76,-340],[78,-376]],level:1,hw:9,flare:12,depth:2.4,lip:.3,bank:4,fade:12,seg:30,sea:1},
+ {n:'Quarry Bay',pts:[[-132,248],[-134,268],[-140,292],[-150,320],[-162,356]],level:1,hw:12,flare:14,depth:2.6,lip:.3,bank:4,fade:14,seg:40,sea:1}];
+const RCELL=16,RGRID=new Map(),RSEG=[];
+for(const R of RIVERS){
+ R.path=new THREE.CatmullRomCurve3(R.pts.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal').getSpacedPoints(R.seg).map(p=>({x:p.x,z:p.z}));
+ if(R.raw){const k=R.path.findIndex((p,i)=>i>8&&rawH(p.x,p.z)<-.25);if(k>0)R.path.length=k+1}   // it ends at the shore
+ let pm=1e9;R.ws=R.path.map(p=>{if(R.level)return 0;pm=Math.min(pm,(R.raw?rawH:baseH)(p.x,p.z)-(R.raw?.6:.5));return Math.max(pm,-.25)});
+ R.wid=R.path.map((p,i)=>(R.flare||0)*sstep(.35,1,i/(R.path.length-1)));R.reach=R.hw+R.bank+R.fade+1+(R.flare||0);R.fordAt=(R.fords||[]).map(t=>R.path[Math.round(t*(R.path.length-1))]);
+ for(let i=0;i+1<R.path.length;i++){const a=R.path[i],b=R.path[i+1],id=RSEG.length;RSEG.push([R,i]);
+  for(let u=Math.floor((Math.min(a.x,b.x)-R.reach)/RCELL);u<=Math.floor((Math.max(a.x,b.x)+R.reach)/RCELL);u++)for(let v=Math.floor((Math.min(a.z,b.z)-R.reach)/RCELL);v<=Math.floor((Math.max(a.z,b.z)+R.reach)/RCELL);v++){const k=(u+512)*1024+v+512;let l=RGRID.get(k);if(!l)RGRID.set(k,l=[]);l.push(id)}}}
+// the nearest river: its distance from the centreline, the water level there and the river itself (null when far away)
 export function riverAt(x,z){
- if(x<RB.x0||x>RB.x1||z<RB.z0||z>RB.z1)return null;
- let best=1e9,ws=0;
- for(let i=0;i+1<RIVER_PATH.length;i++){
-  const a=RIVER_PATH[i],b=RIVER_PATH[i+1];const dx=b.x-a.x,dz=b.z-a.z;const L2=dx*dx+dz*dz||1;
-  const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/L2,0,1);const d=Math.hypot(a.x+dx*t-x,a.z+dz*t-z);
-  if(d<best){best=d;ws=RIVER_WS[i]+(RIVER_WS[i+1]-RIVER_WS[i])*t}
- }
- return best<RIVER_REACH?{d:best,ws}:null;
+ const l=RGRID.get((Math.floor(x/RCELL)+512)*1024+Math.floor(z/RCELL)+512);if(!l)return null;
+ let best=1e9,ws=0,R0=null;
+ for(const id of l){const[R,i]=RSEG[id],a=R.path[i],b=R.path[i+1],dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/L2,0,1),d=Math.hypot(a.x+dx*t-x,a.z+dz*t-z)-R.wid[i];
+  if(d<best){best=d;ws=R.ws[i]+(R.ws[i+1]-R.ws[i])*t;R0=R}}
+ return R0&&best<R0.reach?{d:best,ws,R:R0}:null;
 }
-export function riverDist(x,z){const r=riverAt(x,z);return r?r.d:1e9}
+export function riverDist(x,z){const r=riverAt(x,z);return r?r.d-(r.R.hw-RIVER.hw):1e9}
 // the channel: a flat bed below the water, banks that rise to a small lip, then the natural ground
 function riverH(x,z,h){
  const r=riverAt(x,z);if(!r)return h;
- const {hw,depth,lip,bank,fade}=RIVER;const bed=r.ws-depth,top=r.ws+lip;
- if(r.d<=hw+bank)return lerp(bed,top,sstep(hw,hw+bank,r.d));
- return lerp(h,top,1-sstep(hw+bank,hw+bank+fade,r.d));
+ const{hw,depth,lip,bank,fade,raw,fordAt}=r.R,top=r.ws+lip;let bed=r.ws-depth;
+ for(const f of fordAt){const d=Math.hypot(x-f.x,z-f.z);if(d<8)bed=Math.max(bed,lerp(.34,bed,sstep(3,8,d)))}
+ let v;if(r.d<=hw+bank)v=lerp(bed,Math.max(bed,top),sstep(hw,hw+bank,r.d));else v=lerp(h,top,1-sstep(hw+bank,hw+bank+fade,r.d));
+ if(raw&&h<.6)v=lerp(Math.min(h,v),v,clamp(h/.6,0,1));   // no banks out in the sea
+ return raw?v:Math.min(h,v);   // the newer ones only ever cut down, so they never build a dam across a lake
+}
+// ---- bridges: where a road or a footpath crosses a river. The deck follows the road; `deckAt` is its height (null off the bridge).
+export const BRIDGES=[];
+export function deckAt(x,z){
+ for(const B of BRIDGES){if(x<B.x0||x>B.x1||z<B.z0||z>B.z1)continue;let bd=B.w,y=null;
+  for(let i=0;i+1<B.p.length;i++){const a=B.p[i],b=B.p[i+1],dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1,q=((x-a.x)*dx+(z-a.z)*dz)/L2;if(q<-.02||q>1.02)continue;const t=clamp(q,0,1),d=Math.hypot(a.x+dx*t-x,a.z+dz*t-z);if(d<bd){bd=d;y=a.y+(b.y-a.y)*t}}
+  if(y!==null)return y}
+ return null}
+// the height a wheel or a road stripe rests on; `from`: how high you are now (under a bridge you stay under it)
+export function roadH(x,z,from=1e9){const h=H(x,z),d=deckAt(x,z);return d!==null&&d>h&&from>d-1.6?d:h}
+function addBridge(p,w,wood){
+ const n=p.length,ya=H(p[0].x,p[0].z),yb=H(p[n-1].x,p[n-1].z);let L=0;const s=[0];for(let i=1;i<n;i++){L+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);s.push(L)}
+ p=p.map((q,i)=>{const t=s[i]/L;return{x:q.x,z:q.z,y:Math.max(lerp(ya,yb,t)+Math.sin(t*Math.PI)*(wood?.9:.7),i===0||i===n-1?-9:1.5)}});p[0].y=ya+.04;p[n-1].y=yb+.04;
+ const B={p,w,wood,L,x0:1e9,x1:-1e9,z0:1e9,z1:-1e9};for(const q of p){B.x0=Math.min(B.x0,q.x-w);B.x1=Math.max(B.x1,q.x+w);B.z0=Math.min(B.z0,q.z-w);B.z1=Math.max(B.z1,q.z+w)}BRIDGES.push(B);
+ // solid one-metre tiles under the deck, wherever it is clear of the ground
+ const e=wood?.5:.5;for(let x=Math.floor(B.x0);x<B.x1;x+=e*2)for(let z=Math.floor(B.z0);z<B.z1;z+=e*2){const y=deckAt(x+e,z+e);if(y===null||y<H(x+e,z+e)+.12)continue;addBox(x,y-.45,z,x+e*2,y,z+e*2,'#888888',false).bridge=true}
+ // what you see: slabs or planks, rails, posts and piers
+ const step=wood?.55:2;let k=0;for(let d=0;d<L;d+=step,k++){let i=1;while(i<n-1&&s[i]<d+step/2)i++;const a=p[i-1],b=p[i],t=clamp((d+step/2-s[i-1])/((s[i]-s[i-1])||1),0,1),x=lerp(a.x,b.x,t),z=lerp(a.z,b.z,t),y=lerp(a.y,b.y,t),dx=(b.x-a.x),dz=(b.z-a.z),l=Math.hypot(dx,dz)||1,ry=-Math.atan2(dz,dx),rz=Math.atan2(b.y-a.y,l),nx=-dz/l,nz=dx/l,O=(u,yy,sx,sy,sz,c,kk=0,zz=0)=>deco('b',x+nx*u,y+yy,z+nz*u,sx,sy,sz,c,{ry,rz:zz,k:kk});
+  if(wood){O(0,-.06,step*.86,.1,w*2,k%2?'#a5764a':'#96693f',0,rz);for(const q of[-1,1]){O(q*(w-.1),.95,step+.05,.09,.1,'#7a5230',0,rz);if(k%4===0){O(q*(w-.1),.45,.13,1.15,.13,'#6a4527');if(k%8===0)O(q*(w-.25),-1.7,.22,3.4,.22,'#5a3a20')}else if(k%4===2)O(q*(w-.1),.5,.07,.85,.07,'#7a5230')}}
+  else{O(0,-.24,step+.06,.44,w*2,'#9a9fa8',K.panel,rz);for(const q of[-1,1]){O(q*(w-.14),.3,step+.08,.66,.28,'#c9ccd2',K.block,rz);O(q*(w-.14),.66,step+.08,.1,.38,'#e4e6ea',0,rz);if(k%4===1){O(q*(w-.14),.95,.4,.6,.4,'#b4b8c0');deco('s',x+nx*q*(w-.14),y+1.42,z+nz*q*(w-.14),.42,.42,.42,'#ffe9a8')}}
+   if(k%4===2){const g=H(x,z);if(y-g>1.6){const h=y-g+1;for(const q of[-.55,.55])deco('b',x+nx*q*w,y-.45-h/2,z+nz*q*w,1.1,h,1.3,'#a8adb6',{ry,k:K.block});O(0,-.62,1.3,.36,w*1.8,'#8d929c')}}}}
+}
+const landH=(x,z)=>beachH(x,z,baseH(x,z));
+function buildBridges(){
+ BRIDGES.length=0;
+ const wet=(x,z)=>{const r=riverAt(x,z);return r&&!r.R.raw&&r.d<r.R.hw+r.R.bank*.5};
+ for(const P of PATH.values()){const n=Math.ceil(P.len/1.5),pt=k=>{const L=P.len*k/n;let i=1;while(i<P.cum.length-1&&P.cum[i]<L)i++;const t=clamp((L-P.cum[i-1])/((P.cum[i]-P.cum[i-1])||1),0,1);return{x:lerp(P.pts[i-1].x,P.pts[i].x,t),z:lerp(P.pts[i-1].z,P.pts[i].z,t)}};
+  for(let k=0;k<=n;k++){const c=pt(k);if(!wet(c.x,c.z))continue;let a=k,b=k;while(b<n&&wet(pt(b+1).x,pt(b+1).z))b++;
+   const dry=q=>H(q.x,q.z)>Math.min(landH(q.x,q.z)-.3,7)&&H(q.x,q.z)>1.9;let g=0;while(a>0&&!dry(pt(a))&&g++<30)a--;g=0;while(b<n&&!dry(pt(b))&&g++<30)b++;
+   if(b-a>=2){const l=[];for(let i=a;i<=b;i++)l.push(pt(i));addBridge(l,4.1,false)}k=b}}
+ for(const I of ISLETS)if(I.foot){   // plank bridges out to some of the small islands
+  const l=Math.hypot(I.x,I.z),ux=-I.x/l,uz=-I.z/l,h=d=>H(I.x+ux*d,I.z+uz*d);let a=0,b;while(a<I.r*1.5&&h(a+1)>1.7)a++;b=a+6;while(b<130&&h(b)<2)b++;if(b>=130)continue;const n=Math.ceil((b-a)/4),p=[];for(let k=0;k<=n;k++){const d=lerp(a,b,k/n);p.push({x:I.x+ux*d,z:I.z+uz*d})}addBridge(p,1.6,true)}
+ for(const R of RIVERS)for(const t of R.foot||[]){const i=Math.round(t*(R.path.length-1)),c=R.path[i],a=R.path[Math.max(0,i-2)],b=R.path[Math.min(R.path.length-1,i+2)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/l,nz=(b.x-a.x)/l;
+  const out=s=>{let d=R.hw+R.bank;while(d<18&&(H(c.x+nx*s*d,c.z+nz*s*d)<2||H(c.x+nx*s*d,c.z+nz*s*d)<landH(c.x+nx*s*d,c.z+nz*s*d)-.4))d+=.6;return d*s},d0=out(-1),d1=out(1),p=[];for(let k=0;k<=12;k++){const d=lerp(d0,d1,k/12);p.push({x:c.x+nx*d,z:c.z+nz*d})}addBridge(p,1.5,true)}
 }
 // the beach landmark: a flattened sandy cove on the north shore, the sea edge running into it
 export const BEACH={x:0,z:352,r:22,h:1.05};
@@ -125,7 +192,7 @@ function baseH(x,z){
  let h=rawH(x,z);
  for(let i=0;i<POIS.length;i++){const p=POIS[i];const dx=x-p.x,dz=z-p.z;if(dx>p.r*1.75||dx<-p.r*1.75||dz>p.r*1.75||dz<-p.r*1.75)continue;
   const d=Math.hypot(dx,dz);const w=sstep(p.r*1.7,p.r*.92,d);if(w>0)h=lerp(h,poiY[i],w);}
- for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);const w=sstep(L.r*1.7,L.r*.95,d);if(w>0){const t=Math.min(1,d/L.r);h=lerp(h,L.bed+4.6*t*t,w)}}
+ for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);const w=sstep(L.r*(L.rim||1.7),L.r*.95,d);if(w>0){const t=Math.min(1,d/L.r);h=lerp(h,L.bed+(1.1-L.bed)*t*t,w);if(L.isle&&d<L.isle*2.2)h=Math.max(h,lerp(2.1,-3.4,sstep(L.isle*.55,L.isle*2.1,d)))}}
  return h;
 }
 export function H(x,z){return riverH(x,z,beachH(x,z,baseH(x,z)))}
@@ -143,6 +210,18 @@ function buildWreck(){
  L(S.x,S.z-10.5,y+4,true,2.4);L(S.x+1.8,S.z+6.5,y+2.5,true,2);L(S.x-1.5,S.z+3,y+2.5,false,1.8);L(S.x+1.5,S.z-3,y+2.5,false,1.8);L(S.x+28,S.z+27,1.5,true,1.8);
  lootSpots.push({x:S.x-15,z:S.z+9,y:0,inside:false,chest:true,q:2});
 }
+// what stands on the small islands: trees or bare rock, a chest on each, a cabin on the bigger green ones, and the drowned village
+function isletPlaces(){
+ const r=mulberry32(6262);
+ for(const I of ISLETS){
+  if(I.k==='town'){[[-24,-8,9,8],[-13,19,9,8],[15,20,10,8],[25,-3,8,9],[11,-23,9,8],[-14,-25,8,8]].forEach(([dx,dz,w,d],i)=>buildings.push(makeBuilding(r,I.x+dx,I.z+dz,w,d,4.4,['e','n','n','w','s','s'][i],{style:'home',color:['#c9785a','#6f9fb8','#d8b46a','#8fae7a','#b88aa8','#c9c2b0'][i],q:1.8,props:2,chest:.9})));
+   lootSpots.push({x:I.x,z:I.z,y:0,inside:false,chest:true,q:2.2,isle:true});standSign('DROWNED VILLAGE',I.x+3,I.z+4,.6,11,1.9,'#1f7fa8','#fff');continue}
+  const cabin=I.k==='green'&&I.r>=22;if(cabin)buildings.push(makeBuilding(r,I.x,I.z,8,7,3.5,Math.abs(I.x)>Math.abs(I.z)?(I.x>0?'w':'e'):(I.z>0?'n':'s'),{style:'cabin',color:'#9a6a40',q:1.8,props:2,chest:.95}));
+  const at=(a,d)=>[I.x+Math.cos(a)*d*I.r,I.z+Math.sin(a)*d*I.r],clear=(x,z,q)=>H(x,z)>1.9&&deckAt(x,z)===null&&!(cabin&&Math.hypot(x-I.x,z-I.z)<8)&&circles.every(c=>Math.hypot(c.x-x,c.z-z)>q);
+  {const[x,z]=at(r()*6.283,cabin?.62:.15);lootSpots.push({x,z,y:0,inside:false,chest:true,q:2,isle:true})}
+  for(let k=0;k<(I.k==='green'?16:4);k++){const[x,z]=at(r()*6.283,.2+r()*.65);if(!clear(x,z,3.4))continue;const h=H(x,z),sc=.7+r()*.6;const c={x,z,r:.55*sc,y0:h,y1:h+9*sc,tree:true,sc,kind:r()<.6?1:0,pk:'tree',mat:'tree',hp:TREE_HP,maxHp:TREE_HP,idx:treeList.length};treeList.push(c);insertCircle(c);circles.push(c)}
+  for(let k=0;k<(I.k==='grey'?12:4);k++){const[x,z]=at(r()*6.283,.3+r()*.7);if(!clear(x,z,2.6)&&H(x,z)>1.9)continue;const h=H(x,z);if(h<-.8||deckAt(x,z)!==null)continue;const sc=.9+r()*1.9;const c={x,z,r:1.1*sc,y0:h-1,y1:h+1.3*sc,rock:true,sc,rot:r()*6,pk:'rock',mat:'rock',hp:rockHp(sc),maxHp:rockHp(sc),idx:rockList.length};rockList.push(c);insertCircle(c);circles.push(c)}
+ }}
 export function poiAt(x,z){for(const p of POIS)if(Math.hypot(x-p.x,z-p.z)<p.r*1.1)return p;return null}
 export const placeAt=(x,z)=>poiAt(x,z)||(Math.hypot(x-WRECK.x,z-WRECK.z)<WRECK.r*1.2?WRECK:null);
 
@@ -155,7 +234,7 @@ export const ROADS=[];            // [a,b,k]: node ids (see ROAD_NODES) and the 
 export const ROAD_NODES=[];       // {id,x,z,deg,gate}: gates (district edge) and junctions
 const GS=6,GMIN=-ISL-40,GN=Math.ceil((2*ISL+80)/GS);
 const GH=new Float32Array(GN*GN);
-for(let j=0;j<GN;j++)for(let i=0;i<GN;i++)GH[j*GN+i]=H(GMIN+i*GS,GMIN+j*GS);
+for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=GMIN+i*GS,z=GMIN+j*GS,r=riverAt(x,z);GH[j*GN+i]=r&&!r.R.raw?landH(x,z):H(x,z)}
 const POI_EXT={stadium:12,fort:6,mall:4};
 const keepOut=p=>p.r*1.06+(POI_EXT[p.type]||0);   // roads never enter this circle
 export const ringR=p=>keepOut(p)+4.5;               // the ring road around a district
@@ -188,7 +267,7 @@ function buildRoadNetwork(){
   for(const L of LAKES)if(Math.hypot(x-L.x,z-L.z)<L.r*1.45+6){blocked=true;break}
   if(!blocked)for(const p of POIS){const d=Math.hypot(x-p.x,z-p.z);if(d<keepOut(p)){blocked=true;break}if(d<keepOut(p)*1.3)PEN[c]=Math.max(PEN[c],(1.3-d/keepOut(p))*3)}
   if(blocked){BLK[c]=1;continue}
-  if(h<3.4)PEN[c]+=1.2;if(h>32)PEN[c]+=2;
+  if(h<3.4)PEN[c]+=1.2;if(h>32)PEN[c]+=2;{const r=riverAt(x,z);if(r&&!r.R.raw&&r.d<r.R.hw+r.R.bank+r.R.fade*.6)PEN[c]+=9}
  }
  void 0;
  const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],DK=[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
@@ -687,7 +766,7 @@ function stadium(rng,p){
    addBox(x-1.3,Y,z-1.3,x+1.3,top,z+1.3,k%2?'#4f5b6b':'#c9d1da');for(const s of[-.8,0,.8]){const ry=-a+Math.PI/2,cx=x+Math.cos(ry)*s,cz=z-Math.sin(ry)*s,cc=['#2f6fd0','#ffd23d','#d8432f','#ffffff','#2f6fd0'][k];deco('b',cx,top+.22,cz,.62,.1,.5,cc,{ry});deco('b',cx+Math.cos(a)*.27,top+.5,cz+Math.sin(a)*.27,.62,.55,.08,cc,{ry})}}
  }
  addBox(p.x-rx+2,Y,p.z-rz+2,p.x+rx-2,Y+.05,p.z+rz-2,'#3fa34d');     // the pitch
- addBox(p.x-.15,Y+.05,p.z-rz+2,p.x+.15,Y+.05,p.z+rz-2,'#ffffff');  // halfway line
+ addBox(p.x-.15,Y+.05,p.z-rz+2,p.x+.15,Y+.09,p.z+rz-2,'#ffffff');  // halfway line
  for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){                    // floodlight masts
   const mx=p.x+sx*(rx+14),mz=p.z+sz*(rz+12);
   addBox(mx-.5,Y,mz-.5,mx+.5,Y+22,mz+.5,'#8e96a0');addBox(mx-1.6,Y+22,mz-.5,mx+1.6,Y+23,mz+.5,'#fff6c8')}
@@ -760,6 +839,21 @@ function lakeside(rng,p){
  lootSpots.push({x:ex-dz*3,z:ez+dx*3,y:deck+.1,inside:false,chest:true,q:1.7});
  standSign('LAKE MUFFIN',p.x+dx*(p.r*.4)+(-dz)*-4,p.z+dz*(p.r*.4)+dx*-4,0,11,2.2,'#2a7fb8','#fff');
 }
+// the lakes: a chest on each island, a jetty, and a fishing cabin on the shore of the new ones
+export const JETTIES=[];
+function lakePlaces(){
+ const r=mulberry32(9091);
+ LAKES.forEach((L,i)=>{
+  if(L.isle)lootSpots.push({x:L.x+1.2,z:L.z,y:0,inside:false,chest:true,q:2.2,isle:true});
+  if(!i)return;
+  // the flattest dry bit of shore, away from creeks and roads
+  let best=null;for(let k=0;k<144;k++){const a=k/48*6.283,c=Math.cos(a),n=Math.sin(a),d=L.r*(1.28+.3*((k/48)|0))+6,x=L.x+c*d,z=L.z+n*d,h=H(x,z);if(h<2.2||h>14||roadDist(x,z)<11||riverDist(x,z)<16||POIS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8))continue;let lo=1e9,hi=-1e9;for(let u=-5;u<=5;u+=2.5)for(let v=-4;v<=4;v+=2){const q=H(x+u,z+v);lo=Math.min(lo,q);hi=Math.max(hi,q)}if(!best||hi-lo<best.v)best={x,z,a,v:hi-lo}}
+  if(best&&best.v<3.6){const c=Math.cos(best.a),n=Math.sin(best.a),side=Math.abs(c)>Math.abs(n)?(c>0?'w':'e'):(n>0?'n':'s');buildings.push(makeBuilding(r,best.x,best.z,10,8,3.6,side,{style:'cabin',color:'#9a6a40',q:1.7,props:2,chest:.95}))}
+  const ja=best?best.a+.55:r()*6.283,al=Math.abs(Math.cos(ja))>Math.abs(Math.sin(ja)),dx=al?Math.sign(Math.cos(ja)):0,dz=al?0:Math.sign(Math.sin(ja)),ox=al?0:Math.cos(ja)*L.r*.35,oz=al?Math.sin(ja)*L.r*.35:0;   // a jetty from the shore towards the middle
+  for(let u=L.r*1.08;u>L.r*.5;u-=1.6){const x=L.x+ox+dx*u,z=L.z+oz+dz*u,t=Math.max(.95,H(x,z)+.15);addBox(x-(al?.8:1.1),t-.22,z-(al?1.1:.8),x+(al?.8:1.1),t,z+(al?1.1:.8),'#9b7653');if(Math.round(u/1.6)%2)for(const q of[-1,1])addBox(x+(al?0:q)-.13,-3,z+(al?q:0)-.13,x+(al?0:q)+.13,t+.5,z+(al?q:0)+.13,'#5b4530')}
+  JETTIES.push({x:L.x+ox+dx*L.r*.45,z:L.z+oz+dz*L.r*.45});
+  const s=findSpot(L.x+Math.cos(ja-.9)*(L.r*1.25+9),L.z+Math.sin(ja-.9)*(L.r*1.25+9),14,2,14);if(s)standSign(L.n.toUpperCase(),s.x,s.z,Math.atan2(s.x-L.x,s.z-L.z),11,1.9,'#1f7fa8','#fff')})
+}
 // Church (in the town districts): a nave with a steeple
 function church(rng,p){
  const x=p.x-12,z=p.z+10,Y=H(x,z);
@@ -824,11 +918,11 @@ function buildLandmarks(rng){
 function crateTrim(x,y,z,s){const c='#5f4526',h=s/2;for(const a of[-1,1])for(const b of[-1,1]){deco('b',x+a*h,y+h,z+b*h,.14,s+.04,.14,c);deco('b',x+a*h,y+s,z,.14,.14,s,c,{});deco('b',x,y+s,z+b*h,s,.14,.14,c)}}
 export function buildMap(){
  if(built)return;built=true;const rng=mulberry32(1337);
- buildRoadNetwork();
+ buildRoadNetwork();buildBridges();
  POIS.forEach((p,i)=>genPOI(rng,p,i));lootSpots.push(...upstairs);
  // rubble piles around each district (not in forts)
  POIS.forEach(p=>{if(p.type==='fort')return; for(let i=0;i<10;i++){const a=rng()*6.283,r=p.r*(.25+rng()*.7);const cx=p.x+Math.cos(a)*r,cz=p.z+Math.sin(a)*r;if(buildings.some(b=>Math.abs(cx-b.x)<b.w/2+2.5&&Math.abs(cz-b.z)<b.d/2+2.5))continue;const y=H(cx,cz);const sz=1.1+rng()*.9;const col=['#b07d43','#93703f','#a08a6a','#7f8c99'][Math.floor(rng()*4)];crateTrim(cx,y,cz,sz);partMat='stone';partK=K.board;addBox(cx-sz/2,y,cz-sz/2,cx+sz/2,y+sz,cz+sz/2,col);if(rng()<.4)addBox(cx-sz/3,y+sz,cz-sz/3,cx+sz/3,y+sz*1.6,cz+sz/3,col);partMat=null;partK=-1}});
- buildLandmarks(rng);buildWreck();
+ buildLandmarks(rng);buildWreck();lakePlaces();isletPlaces();
  // trees: not in districts, not on roads, not on beaches or the lake shore
  for(let x=-ISL-20;x<ISL+20;x+=8)for(let z=-ISL-20;z<ISL+20;z+=8){
   const tx=x+(rng()-.5)*7,tz=z+(rng()-.5)*7;const h=H(tx,tz);if(h<2.6||h>34)continue;
@@ -870,7 +964,7 @@ function fixLootSpots(){
  const keep=[];
  for(const s of lootSpots){
   if(!s.inside){ // outdoor: not in water, not on steep cliffs, not inside walls/trees/rocks
-   s.y=H(s.x,s.z)+.1;if(s.y<2.4||riverDist(s.x,s.z)<RIVER.ribbon+2)continue;
+   s.y=H(s.x,s.z)+.1;if(!s.isle&&(s.y<2.4||riverDist(s.x,s.z)<RIVER.ribbon+2))continue;
    const[gx,gz]=slope(s.x,s.z);if(Math.hypot(gx,gz)>.9)continue}
   if(!nudgeSpot(s,s.chest?.75:.4))continue; // drop spots that are buried in a wall/prop and can't be moved
   keep.push(s)}
@@ -950,7 +1044,7 @@ function roadSamples(i,step){
 }
 // a band across the road from offset lo to offset hi (metres to the side), on top of the ground
 function roadBand(arr,S,lo,hi,lift,onlyIf){
- const put=(x,z)=>[x,H(x,z)+lift,z];
+ const put=(x,z)=>[x,roadH(x,z)+lift,z];
  for(let i=0;i<S.length-1;i++){
   const A=S[i],B=S[i+1];if(onlyIf&&!(onlyIf(A)&&onlyIf(B)))continue;
   const v=[put(A.x+A.nx*hi,A.z+A.nz*hi),put(A.x+A.nx*lo,A.z+A.nz*lo),put(B.x+B.nx*lo,B.z+B.nz*lo),put(B.x+B.nx*hi,B.z+B.nz*hi)];
@@ -961,7 +1055,7 @@ function roadBand(arr,S,lo,hi,lift,onlyIf){
 // a round patch of road: fills the corners where roads meet and rounds off the end of a road at a district gate
 function roadDisc(arr,x,z,r,lift){
  const n=16;for(let k=0;k<n;k++){const a0=k/n*6.2832,a1=(k+1)/n*6.2832;
-  for(const[px,pz]of[[x,z],[x+Math.cos(a0)*r,z+Math.sin(a0)*r],[x+Math.cos(a1)*r,z+Math.sin(a1)*r]])arr.push(px,H(px,pz)+lift,pz)}
+  for(const[px,pz]of[[x,z],[x+Math.cos(a0)*r,z+Math.sin(a0)*r],[x+Math.cos(a1)*r,z+Math.sin(a1)*r]])arr.push(px,roadH(px,pz)+lift,pz)}
 }
 function buildRoads(){
  const grp=new THREE.Group();
@@ -1069,16 +1163,16 @@ export function buildMeshes(scene,quality={}){
  const pos=geo.attributes.position,col=new Float32Array(pos.count*3);const c=new THREE.Color();
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);const h=H(x,z);pos.setY(i,h);
   const[gx,gz]=slope(x,z);const sl=Math.hypot(gx,gz);const n=fbm(x*.08,z*.08);
-  if(h<-.2)c.set('#2d6a8a').lerp(new THREE.Color('#14304a'),clamp(-h/14,0,1));
+  if(h<-.2)c.set('#c9c08c').lerp(new THREE.Color('#4a9a8a'),clamp(-h/2.2,0,1)*(.45+.55*n)).lerp(new THREE.Color('#14304a'),clamp((-h-2)/9,0,1));
   else if(h<1.8)c.set('#e3d39a').lerp(new THREE.Color('#d6c283'),n);
   else if(h>34)c.set('#f2f5f7').lerp(new THREE.Color('#cfd8de'),n*.5);
-  else if(sl>.75||h>26)c.set('#8b8579').lerp(new THREE.Color('#6f6a60'),n);
+  else if(sl>.75||h>26||(Math.hypot(x,z)>330&&ISLETS.some(I=>I.k==='grey'&&Math.hypot(x-I.x,z-I.z)<I.r*1.4)))c.set('#8b8579').lerp(new THREE.Color('#6f6a60'),n);
   else{const pn=vnoise(x*.035+9,z*.035+4);c.set('#6fc04a').lerp(new THREE.Color('#4a9a38'),n*1.3).lerp(new THREE.Color('#9ad45a'),clamp(.5-n,0,.5)).lerp(new THREE.Color('#3f8a42'),clamp((pn-.5)*2,0,.7)).lerp(new THREE.Color('#b8d860'),clamp((.35-pn)*2,0,.5))}
-  if(h>1.8&&h<34){const rd=roadDist(x,z);if(rd<4.2)c.lerp(new THREE.Color(rd<2.6?'#4b4e55':'#c4b89a'),clamp((4.2-rd)/1.2,0,1)*.95)}
+  {const dk=deckAt(x,z);if(h>1.8&&h<34&&(dk===null||dk-h<.8)){const rd=roadDist(x,z);if(rd<4.2)c.lerp(new THREE.Color(rd<2.6?'#4b4e55':'#c4b89a'),clamp((4.2-rd)/1.2,0,1)*.95)}}
   for(const p of POIS){const d=Math.hypot(x-p.x,z-p.z);if(d<ringR(p)-3&&h>1.8){const pv=/city|mall|warehouse|base|gas|fort|stadium|apartments|tower|diner|hotel/.test(p.type);c.lerp(new THREE.Color(pv?'#a8a79c':p.type==='farm'?'#a9a45a':'#7fbf57').offsetHSL(0,0,(n-.5)*.12),sstep(ringR(p)-3,p.r*.5,d)*(pv?.72:.6))}}
   {const fk=h>1.8&&h<34?fungusAt(x,z):0;if(fk>0){const th=lastSite.theme,gc=new THREE.Color(th.ground).lerp(new THREE.Color(th.glow[0]),clamp((n-.5)*1.6,0,.3)),rdm=clamp((roadDist(x,z)-2.6)/1.6,0,1);c.lerp(gc,fk*.85*rdm)}} // the fungus stains the ground but leaves the roads alone
   for(const nd of ROAD_NODES){if(!nd.gate)continue;const d=Math.hypot(x-nd.x,z-nd.z);if(d<11&&h>1.8)c.lerp(new THREE.Color('#9a9a96'),sstep(11,5,d)*.8)}
-  {const rv=riverAt(x,z);if(rv&&rv.d<RIVER.hw+RIVER.bank+2)c.lerp(new THREE.Color('#5f5b4a'),.7)}
+  {const rv=riverAt(x,z);if(rv&&!rv.R.level&&rv.d<rv.R.hw+rv.R.bank+2)c.lerp(new THREE.Color('#5f5b4a'),.7)}
   {const bd=Math.hypot(x-BEACH.x,z-BEACH.z);if(bd<BEACH.r)c.lerp(new THREE.Color('#f6eccb'),.5*(1-sstep(BEACH.r-6,BEACH.r,bd)))}
   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
@@ -1086,8 +1180,7 @@ export function buildMeshes(scene,quality={}){
  const tt=splitTerrain(geo,N,size,g);const terrain=tt.tiles[0].m0;geo.dispose();
  g.add(buildRoads());
  const water=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),makeSeaMaterial(buildSeaDepth(H,HALF,400),HALF));water.rotation.x=-Math.PI/2;water.position.y=WATER;water.renderOrder=0;g.add(water);
- const riverN=RIVER_WS.filter(w=>w>=.03).length; // the ribbon stops at the shoreline; the sea covers the rest
- g.add(makeRiverMesh(RIVER_PATH.slice(0,riverN),RIVER_WS.slice(0,riverN),RIVER.ribbon));
+ for(const R of RIVERS){if(R.level)continue;let n=0;while(n<R.ws.length&&R.ws[n]>=.03)n++;g.add(makeRiverMesh(R.path.slice(0,n),R.ws.slice(0,n),R.ribbon))}   // the ribbon stops at the shoreline; the sea covers the rest
  // boxes
  const bg=new THREE.BoxGeometry(1,1,1),bm=surfMat();
  const im=new THREE.InstancedMesh(bg,bm,boxVis.length);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3();

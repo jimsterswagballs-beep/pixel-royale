@@ -1,5 +1,5 @@
 // v71: dense waving grass (Ultra). Blades are generated in 14 m cells around the player and recycled as you move, placed on the rendered terrain
-// surface and only on green ground (roads, sand, rock, snow and the Dynasty zones stay clear). The wind is done on the GPU: every blade bends by height,
+// surface and only on green ground (roads, sand, rock, snow and water stay clear). The wind is done on the GPU: every blade bends by height,
 // gusts travel across the field, blades lean away from your feet, and they shrink away with distance so nothing pops.
 import * as THREE from 'three';
 import * as W from './world.js';
@@ -43,6 +43,7 @@ export class GrassField{
   for(let t=0;t<want*1.6&&n<want;t++){
    const x=i*CELL+rng()*CELL,z=j*CELL+rng()*CELL,yaw=rng()*6.2832,sc=.45+rng()*.45,shade=.9+rng()*.35;
    const h=W.terrainHeight(x,z);if(h<2.1||h>26)continue;
+   {const rv=W.riverAt(x,z);if(rv&&rv.d<rv.R.hw+1.1)continue}   // no grass in the rivers
    if(!W.terrainColor(x,z,tmp))continue;
    const r=tmp[0],g=tmp[1],b=tmp[2];if(!(g>=r*.98&&g>b*1.1&&g>.12))continue;
    let skip=false;for(let q=0;q<POIS.length;q++){const p=POIS[q];if(Math.abs(x-p.x)<p.r&&Math.abs(z-p.z)<p.r&&Math.hypot(x-p.x,z-p.z)<p.r*.95){skip=true;break}}

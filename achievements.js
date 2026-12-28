@@ -69,7 +69,7 @@ const LIST=[
  ['bm','Combat',S,'🚀','Boom!','Get 10 eliminations with explosive weapons','boomKills',10],
  ['fun','Combat',S,'🤡','Fun Police','Get 10 eliminations with the silly weapons','funKills',10],
  ['abl','Combat',S,'✨','Power Play','Get 10 eliminations with character abilities','abilityKills',10],
- ['dyn','Combat',S,'🐲','Dynasty Slayer','Get 10 eliminations with Dynasty weapons','dynKills',10],
+ ['dyn','Combat',S,'🔱','Sea Legs','Get 10 eliminations with sea weapons','dynKills',10],
  ['rr1','Combat',S,'🚗','Road Rage','Eliminate someone with a car','roadKills',1],
  ['rr5','Combat',G,'🏁','Hit and Run','Eliminate 5 players with cars','roadKills',5],
  ['kn5','Combat',B,'🤕','Down You Go','Knock 5 players down in team modes','knocks',5],
@@ -80,12 +80,12 @@ const LIST=[
  ['gbr','Game modes',S,'🏝️','Royal Victory','Win a Battle Royale','wins_br',1],
  ['gch','Game modes',S,'🌀','Chaos Champion','Win a Chaos Rising match','wins_chaos',1],
  ['gou','Game modes',S,'🧟','Last Survivor','Win an Outbreak match','wins_outbreak',1],
- ['gsi','Game modes',S,'🏯','Siege Breaker','Win a Dynasty Siege match','wins_siege',1],
+ ['gsi','Game modes',S,'🏴‍☠️','Siege Breaker','Win a Pirate Siege match','wins_siege',1],
  ['gme','Game modes',S,'⚔️','Blade Master','Win a Steel Eclipse match','wins_melee',1],
  ['gbr10','Game modes',G,'🏖️','Royale Master','Win 10 Battle Royales','wins_br',10],
  ['gch5','Game modes',G,'🎲','Chaos Lord','Win 5 Chaos Rising matches','wins_chaos',5],
  ['gou5','Game modes',G,'🧪','Plague Doctor','Win 5 Outbreak matches','wins_outbreak',5],
- ['gsi5','Game modes',G,'🐉','Warlord','Win 5 Dynasty Siege matches','wins_siege',5],
+ ['gsi5','Game modes',G,'🐙','Pirate King','Win 5 Pirate Siege matches','wins_siege',5],
  ['gme5','Game modes',G,'🌌','Eclipse Knight','Win 5 Steel Eclipse matches','wins_melee',5],
  ['gtry','Game modes',S,'🧭','Tourist','Play every game mode at least once','gmPlayed',GM_KEYS.length],
  ['gall','Game modes',L,'🎓','Mode Master','Win a match in every game mode','gmWon',GM_KEYS.length],
@@ -121,8 +121,8 @@ const LIST=[
  ['wfg','Explorer',S,'🌫️','Lost in the Mist','Spend a minute in coastal fog','fogSecs',60],
  ['whu','Explorer',G,'🌀','Eye of the Storm','Spend 45 seconds in a hurricane','hurrSecs',45],
  ['nov','Explorer',S,'🌠','Stargazer','Watch a supernova (Graphics: Space effects set to Full)','novaSecs',10],
- ['rft','Explorer',S,'⏳','Time Traveler','Be in a match when the Time Rift shifts','riftShifts',1],
- ['rft25','Explorer',G,'🕳️','Rift Walker','Live through 25 Rift Shifts','riftShifts',25],
+ ['rft','Explorer',S,'🌊','Beachcomber','Be in a match when a reef rises','riftShifts',1],
+ ['rft25','Explorer',G,'🐠','Reef Keeper','Live through 25 Reef Rises','riftShifts',25],
  ['tab','Explorer',B,'🧰','Menu Explorer','Visit 10 different menu tabs','tabsVisited',10],
  // ---------------------------------------------------------------- Collector
  ['te100','Collector',B,'🪙','Pocket Change','Earn 100 Swag Tokens in total','tokensEarned',100],
@@ -297,11 +297,16 @@ export const achMethods={
   const done=ACH.filter(a=>A.u[a.id]),pts=done.reduce((s,a)=>s+TIER[a.tier].p,0),total=ACH.reduce((s,a)=>s+TIER[a.tier].p,0);
   const list=ACH.filter(a=>(tab==='All'||a.cat===tab)&&(show==='all'||(show==='done')===!!A.u[a.id]));
   const chip=(k,l,cur,attr)=>`<button class="ach-chip${cur===k?' on':''}" data-${attr}="${k}">${l}</button>`;
-  const cards=list.map(a=>{const u=A.u[a.id],v=this.achVal(a.key),pc=u?100:Math.min(100,Math.round(100*v/a.n)),t=TIER[a.tier],secret=a.hid&&!u;
+  const mk=a=>{const u=A.u[a.id],v=this.achVal(a.key),pc=u?100:Math.min(100,Math.round(100*v/a.n)),t=TIER[a.tier],secret=a.hid&&!u;
    return`<div class="ach-card ${a.tier}${u?' done':''}" style="--tc:${t.c}"><div class="ac-ico">${secret?'❓':a.icon}</div><div class="ac-body"><div class="ac-top"><b>${secret?'Secret achievement':a.name}</b><span class="ac-tier">${t.l} · ${t.p}</span></div><div class="ac-desc">${secret?'Keep playing and you might stumble on this one.':a.desc}</div>`+
-    (u?`<div class="ac-when">Unlocked ${new Date(u).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}</div>`:secret?'':`<div class="ac-bar"><i style="width:${pc}%"></i></div><div class="ac-prog">${fmtVal(a,v)}</div>`)+`</div></div>`}).join('');
-  root.innerHTML=`<div class="panel"><div class="head"><h2>Achievements</h2></div>
-   <div class="ach-sum"><div class="as-big"><b>${done.length}</b> / ${ACH.length}<span>unlocked</span></div><div class="as-big"><b>${pts}</b> / ${total}<span>achievement score</span></div><div class="as-bar"><i style="width:${Math.round(100*done.length/ACH.length)}%"></i></div></div>
+    (u?`<div class="ac-when">Unlocked ${new Date(u).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}</div>`:secret?'':`<div class="ac-bar"><i style="width:${pc}%"></i></div><div class="ac-prog">${fmtVal(a,v)}</div>`)+`</div></div>`};
+  const cards=list.map(mk).join('');
+  // the three locked ones you are closest to, and how many of each medal you have
+  const near=ACH.filter(a=>!A.u[a.id]&&!a.hid).map(a=>[a,Math.min(1,this.achVal(a.key)/a.n)]).filter(q=>q[1]>0&&q[1]<1).sort((p,q)=>q[1]-p[1]).slice(0,3).map(q=>q[0]);
+  const medals=Object.entries(TIER).map(([k,t])=>{const of=ACH.filter(a=>a.tier===k);return`<div class="mdl" style="--tc:${t.c}"><i></i><b>${of.filter(a=>A.u[a.id]).length}</b><span>/ ${of.length} ${t.l}</span></div>`}).join('');
+  root.innerHTML=`<div class="pg"><div class="pg-head"><h2>Achievements</h2></div>
+   <div class="ach-top"><div class="ach-ring" style="--p:${100*done.length/ACH.length}"><div><b>${done.length}</b><span>of ${ACH.length}</span></div></div><div class="ach-tx"><b>${pts}</b><span>achievement score · ${total} possible</span><div class="mdls">${medals}</div></div></div>
+   ${near.length?`<h3 class="sec">Almost there</h3><div class="ach-grid near">${near.map(mk).join('')}</div>`:''}
    <div class="ach-chips">${['All',...CATS].map(k=>chip(k,k,tab,'cat')).join('')}</div>
    <div class="ach-chips sm">${chip('all','Everything',show,'show')}${chip('done','Unlocked',show,'show')}${chip('todo','Locked',show,'show')}</div>
    <div class="ach-grid">${cards||'<p class="hist-empty">Nothing here yet.</p>'}</div></div>`;

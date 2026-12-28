@@ -12,6 +12,7 @@ export const FEEL={
  jay:{k:250,c:10,amp:1.1,hop:.17,wad:.1,step:1.65},                     // bouncy
  doran:{k:220,c:8,amp:1.25,hop:.15,wad:.13,step:1.6},                   // the nose has momentum
  cal:{k:280,c:14,amp:.95,hop:.1,wad:.1,step:1.35,br:.03},               // stomps
+ mason:{k:140,c:7,amp:1.4,hop:.12,wad:.12,step:1.3},
  jameson:{k:200,c:9,amp:1.15,hop:.14,wad:.09,step:1.45}};
 export const feelOf=c=>({...DEF,...(FEEL[c]||{})});
 

@@ -23,12 +23,12 @@ export const ZT={
  titan:{name:'Mycelium Titan',hp:1800,spd:3.2,run:3.8,aggro:150,w:0,r:2.4,h:7.6,sc:3.4},
  kid:{name:'Kid',hp:60,spd:6,run:8,aggro:0,w:0,r:.55,h:1.7,sc:1,kid:1},   // v77: Jameson's allied kids (kids.js)
  hive:{name:'Zombie Hive',hp:520,spd:0,run:0,aggro:0,w:0,r:2.0,h:3.4,sc:1},   // v54: never moves, grows crawlers; lives in this.zombies so every weapon already hurts it,
- // v59: Dynasty enemies (dynasty.js). `dyn` ones never infect or spread spores; they are driven by dynThink / dynVis.
- tsword:{name:'Terracotta Warrior',hp:110,spd:4.3,run:6.2,aggro:48,w:0,r:.6,h:2.1,sc:1,dyn:1},
- tarcher:{name:'Terracotta Archer',hp:70,spd:3.6,run:4.6,aggro:62,w:0,r:.55,h:2.05,sc:.97,dyn:1},
- tgen:{name:'Terracotta General',hp:420,spd:3.4,run:5.2,aggro:70,w:0,r:.95,h:3.0,sc:1.5,dyn:1},
- wraith:{name:'Rift Wraith',hp:48,spd:7,run:10,aggro:70,w:0,r:.7,h:2.2,sc:1,dyn:1},
- dragon:{name:'Jade Dragon',hp:2200,spd:11,run:16,aggro:200,w:0,r:3.8,h:6.2,sc:1.3,dyn:1}
+ // v59: the Drowned Crew (dynasty.js). `dyn` ones never infect or spread spores; they are driven by dynThink / dynVis.
+ tsword:{name:'Drowned Sailor',hp:110,spd:4.3,run:6.2,aggro:48,w:0,r:.6,h:2.1,sc:1,dyn:1},
+ tarcher:{name:'Drowned Harpooner',hp:70,spd:3.6,run:4.6,aggro:62,w:0,r:.55,h:2.05,sc:.97,dyn:1},
+ tgen:{name:'Drowned Captain',hp:420,spd:3.4,run:5.2,aggro:70,w:0,r:.95,h:3.0,sc:1.5,dyn:1},
+ wraith:{name:'Ghost Jellyfish',hp:48,spd:7,run:10,aggro:70,w:0,r:.7,h:2.2,sc:1,dyn:1},
+ dragon:{name:'Leviathan',hp:2200,spd:11,run:16,aggro:200,w:0,r:3.8,h:6.2,sc:1.3,dyn:1}
 };
 const RISE=3.4,BITE_DMG=25,SPIT_DMG=12,BLAST_DMG=40,MAXZ=18,BOSS_T=300;
 const BITE={melee:[25,2],crawler:[15,1],brute:[35,2]};   // damage, infection stacks
@@ -175,7 +175,7 @@ export const zombieMethods={
    hv:ev.hv||0,hvCd:2,pulseT:0,path:null,pi:0,pathT:0,pg:null,direct:false,lineT:0,sideT:0,sideDir:1,stkT:0,stx:ev.x,stz:ev.z,stuck:0,flank:Math.random()<.5?-1:1,strafe:1,strafeT:0,losT:0,los:true,mx:0,mz:0,mT:-99,lungeT:2+Math.random()*3,lunge:0,skipT:0};
   this.zombies.set(ev.id,z);P.root.position.set(z.x,z.y-2,z.z);
   if(ev.ty==='kid'){this.kidAdd(z,ev);return}
-  if(D.dyn){this.dynAdd(z,ev);return}   // v59: a Dynasty enemy: no conversion, its own start (statue, wake or descent)
+  if(D.dyn){this.dynAdd(z,ev);return}   // v59: one of the crew: no conversion, its own start (statue, wake or descent)
   if(ev.ty==='hive'){z.st='walk';return}   // hives are already standing: no conversion
   const cam=this.camera.position;
   // the conversion: the ground cracks, spores burst, mushrooms push up, and then it claws its way out
@@ -465,7 +465,7 @@ export const zombieMethods={
  zombieDamage(z,amount,by,wid,head){
   if(this.role==='client'||!this.zombies.has(z.id)||z.st==='rise'&&z.stT<RISE*.6)return;
   if(z.kid&&by&&by.team===z.team)return;   // v77: no friendly fire on Jameson's kids
-  if(z.dyn){if(z.st==='dorm')this.dynWake(z,true);if(z.ty==='wraith'&&wid>=0){const wd=WEAPONS[Math.floor(wid/10)];if(wd&&wd.dyn)amount*=1.6}}   // v59: hurting a statue wakes its squad; Dynasty weapons hurt wraiths more
+  if(z.dyn){if(z.st==='dorm')this.dynWake(z,true);if(z.ty==='wraith'&&wid>=0){const wd=WEAPONS[Math.floor(wid/10)];if(wd&&wd.dyn)amount*=1.6}}   // v59: hurting a statue wakes its squad; sea weapons hurt jellyfish more
   z.hp-=amount;z.hitT=.15;
   this.emit({k:'zh',i:z.id,d:Math.round(amount),h:head?1:0,by:by?by.id:-1,x:z.x,y:z.y+1.3,z:z.z});
   if(z.hp<=0)this.zombieKill(z,by,z.ty==='kami');

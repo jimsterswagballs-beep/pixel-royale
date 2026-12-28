@@ -119,15 +119,20 @@ uniform float uLight;
 varying vec2 vUv;
 varying vec3 vWorld;
 #include <fog_pars_fragment>
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 void main(){
- float a=abs(vUv.y);                       // 0 in the middle of the river, 1 at its edge
- float s1=0.5+0.5*sin(vUv.x*0.9-uTime*2.2+vUv.y*3.0);
- float s2=0.5+0.5*sin(vUv.x*2.3-uTime*3.7-vUv.y*6.0+sin(vUv.x*0.4));
- vec3 col=mix(uDeep,uShallow,0.3+0.35*s1);
- col+=vec3(0.9)*smoothstep(0.85,1.0,s2)*0.22*(1.0-a);
- float bank=smoothstep(0.62,0.98,a)*(0.6+0.4*s2);
- col=mix(col,uFoam,clamp(bank,0.0,0.9));
- float alpha=0.92*smoothstep(1.0,0.9,a);
+ // v99: water that runs. vUv.x is metres downstream, vUv.y goes -1..1 from bank to bank
+ vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));float steep=clamp((1.-abs(n.y))*3.2,0.,1.);   // 1 on the falls
+ float a=abs(vUv.y),sp=mix(2.6,9.,steep);vec2 p=vec2(vUv.x-uTime*sp,vUv.y*5.);
+ float w=vn(p*vec2(.35,.6))*2.-1.;
+ float l1=vn(vec2(p.x*.55+w,p.y*1.5+w*.8)),l2=vn(vec2(p.x*1.1-w*.7,p.y*3.1+uTime*.3));
+ vec3 col=mix(uDeep,uShallow,clamp(.2+.55*l1+.35*a*a,0.,1.));
+ float glint=smoothstep(.70,.86,l1*.6+l2*.5);col+=vec3(.75,.9,1.)*glint*.42*(1.-a*.5);
+ float edge=smoothstep(.70,1.,a+(l2-.5)*.34);                                                  // ragged foam along the banks
+ float white=steep*smoothstep(.30,.72,vn(vec2(p.x*.28,p.y*2.6))+l2*.22);                       // long white strands where it falls
+ col=mix(col,uFoam,clamp(edge*(.35+.5*l2)+white*.95,0.,.95));
+ float alpha=mix(.82,.96,max(steep,l1*.6))*smoothstep(1.,.93,a+(l2-.5)*.10);
  col*=uLight;
  gl_FragColor=vec4(col,alpha);
  #include <tonemapping_fragment>

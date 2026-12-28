@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import {bakeGroup} from './bake.js';
 import * as W from './world.js';
 import {clamp,lerp,mulberry32} from './data.js';
+import {BOATS,makeBoatGroup,driveBoat,boatVis,boatExit,spawnBoat,BOAT_N} from './boats.js';
 
 export const CAR_HP=250;          // sedan health (the reference for the burn point)
 export const CAR_BURN=90;         // the sedan burns at or below this (other cars burn at the same share of their health)
@@ -47,6 +48,7 @@ export const CAR_TYPES=[
  {name:'Van',   body:'van',   hp:330,vmax:22,acc:8.5,turn:1.0, brake:3.2,grip:8,   hw:1.15,L:2.45,by:1.15,bh:1.5, cy:1.75,ch:.5, cz:0,   cl:3.0, wr:.42,ly:.95},
  {name:'Sports',body:'sports',hp:180,vmax:36,acc:18,turn:1.8, brake:5,  grip:10, hw:.98, L:2.05,by:.62, bh:.5, cy:1.05,ch:.42,cz:.1,  cl:1.5, wr:.36,ly:.62},
  {name:'Jeep',  body:'jeep',  hp:290,vmax:24,acc:11,turn:1.3, brake:4.2,grip:10.5,hw:1.12,L:2.1, by:.95,bh:.8, cy:1.7, ch:.6, cz:-.1, cl:1.9, wr:.5, ly:1.0},
+ ...BOATS,
 ];
 
 // shared geometry and materials (one per size and colour, not one per part)
@@ -147,6 +149,7 @@ function doorPos(c,i){const r=right(c.yaw),f=fwd(c.yaw),s=sideOf(i),d=c.spec.hw+
  return{x:c.x+r[0]*s*d+f[0]*SEATS[i][1],y:c.y+.05,z:c.z+r[1]*s*d+f[1]*SEATS[i][1]}}
 // a clear spot beside or behind the car to step out to (the door side first, then the other side, then behind)
 function exitPoint(c,i){
+ if(c.spec.boat)return boatExit(c,i,sideOf(i));
  const r=right(c.yaw),f=fwd(c.yaw),hw=c.spec.hw,L=c.spec.L,s=sideOf(i);
  const tries=[[s,SEATS[i][1]],[-s,SEATS[i][1]],[s,-L-1.2],[-s,-L-1.2]];
  for(const[sd,fo]of tries){const x=c.x+r[0]*sd*(hw+1.1)+f[0]*fo,z=c.z+r[1]*sd*(hw+1.1)+f[1]*fo;
@@ -162,9 +165,9 @@ export const carMethods={
  },
  spawnCar(id,x,z,yaw,type=0){
   const ti=CAR_TYPES[type]?type:0,spec=CAR_TYPES[ti];
-  const built=makeCarGroup(id,spec);
+  const built=spec.boat?makeBoatGroup(id,spec):makeCarGroup(id,spec);
   const c={id,x,y:W.H(x,z),z,yaw,v:0,lat:0,yr:0,type:ti,spec,hp:spec.hp,maxHp:spec.hp,seats:[-1,-1,-1,-1],resv:[-1,-1,-1,-1],inp:{th:0,st:0,br:0},hitT:new Map(),
-   tx:x,ty:W.H(x,z),tz:z,tyaw:yaw,burn:false,group:built.g,flame:built.flame,beams:built.beams,wheels:built.wheels,tails:built.tails,braking:false,
+   tx:x,ty:W.H(x,z),tz:z,tyaw:yaw,burn:false,group:built.g,flame:built.flame,beams:built.beams,boat:built.boat,wheels:built.wheels,tails:built.tails,braking:false,
    dustT:0,fireT:0,lights:false,pitch:0,roll:0,spin:0,sw:0,vyaw:yaw,vv:0};
   built.g.position.set(c.x,c.y,c.z);built.g.rotation.y=yaw;this.dynamic.add(built.g);
   this.cars.set(id,c);return c;
@@ -191,18 +194,18 @@ export const carMethods={
    const [fx,fz]=fwd(yaw);let clear=!W.blocked(x,W.H(x,z)+.2,z,1.3,1.3,.6);
    for(let d=2;d<=(onLot?6:12)&&clear;d+=2){const px=x+fx*d,pz=z+fz*d;if(W.blocked(px,W.H(px,pz)+.2,pz,1.3,1.3,.6))clear=false}
    if(!clear)continue;
-   const type=Math.floor(rng()*CAR_TYPES.length);
+   const type=Math.floor(rng()*(CAR_TYPES.length-BOATS.length));
    this.spawnCar(this.carSeq=(this.carSeq||0)+1,x,z,yaw,type);return true}
   return false;
  },
  // host: the first cars at the start of a match
- seedCars(n){this.clearCars();this.carSeq=0;for(let i=0;i<n;i++)this.spawnRoadCar()},
+ seedCars(n){this.clearCars();this.carSeq=0;for(let i=0;i<n;i++)this.spawnRoadCar();for(let i=0;i<BOAT_N;i++)spawnBoat(this,CAR_TYPES)},
 
  // ---- seats: the host decides; guests ask. A seat is reserved while its person climbs in.
  carOf(e){return e&&e.car>=0&&this.cars?this.cars.get(e.car):null},
  // the free seat whose door is nearest to (x, z), with the distance to that door
  pickSeat(c,x,z){
-  let best=null;
+  let best=null;if(c.spec.boat&&c.seats[0]===-1&&c.resv[0]===-1){const d=Math.max(0,Math.hypot(c.x-x,c.z-z)-c.spec.L*.8);return{s:0,d}}   // the helm first: boats have no doors
   for(let i=0;i<4;i++){if(c.seats[i]!==-1||c.resv[i]!==-1)continue;const d=doorPos(c,i);const dist=Math.hypot(d.x-x,d.z-z);if(!best||dist<best.d)best={s:i,d:dist}}
   return best;
  },
@@ -314,13 +317,13 @@ export const carMethods={
  updateCars(dt){
   if(!this.cars)return;
   this.carRespawnT-=dt;
-  if(this.carRespawnT<=0){this.carRespawnT=CAR_RESPAWN_T;if(this.cars.size<CAR_MAX)this.spawnRoadCar()}
+  if(this.carRespawnT<=0){this.carRespawnT=CAR_RESPAWN_T;let nb=0;for(const c of this.cars.values())if(c.spec.boat)nb++;if(this.cars.size-nb<CAR_MAX)this.spawnRoadCar();if(nb<BOAT_N)spawnBoat(this,CAR_TYPES)}
   for(const e of this.list)if(e.carAnim)this.stepCarAnim(e,dt);
   for(const c of [...this.cars.values()])this.driveCar(c,dt);
   this.carBumps();
  },
  driveCar(c,dt){
-  const spec=c.spec;
+  const spec=c.spec;if(spec.boat){driveBoat(this,c,dt);return}
   const driver=this.ents.get(c.seats[0]);
   let inp=c.inp;if(driver&&driver===this.me&&this.role!=='client')inp=this.carLocalInput();
   const th=clamp(inp.th||0,-1,1),st=clamp(inp.st||0,-1,1),br=!!inp.br;
@@ -350,8 +353,8 @@ export const carMethods={
   c.lat=clamp(c.lat,-spec.vmax*.6,spec.vmax*.6);
   const [fx,fz]=fwd(c.yaw),[rx,rz]=right(c.yaw);
   const nx=c.x+(fx*v+rx*c.lat)*dt,nz=c.z+(fz*v+rz*c.lat)*dt;
-  const lnd=W.H(nx,nz),float=W.FLOOD.y>.5&&lnd<W.FLOOD.y-.55,gnd=float?W.FLOOD.y-.55:lnd,dist=Math.hypot(nx-c.x,nz-c.z),drop=c.y-gnd;
-  const [gx,gz]=W.slope(nx,nz),steep=Math.hypot(gx,gz)>1.2;
+  const lnd=W.roadH(nx,nz,c.y),deck=lnd>W.H(nx,nz)+.05,float=W.FLOOD.y>.5&&lnd<W.FLOOD.y-.55,gnd=float?W.FLOOD.y-.55:lnd,dist=Math.hypot(nx-c.x,nz-c.z),drop=c.y-gnd;
+  const [gx,gz]=deck?[0,0]:W.slope(nx,nz),steep=Math.hypot(gx,gz)>1.2;
   // the car sits on the ground unless it has left it: a drop the wheels cannot follow (a cliff edge, or a drop
   // steeper than the slope limit) sends it over the edge, and it falls under gravity until it lands
   let air=!!c.air,vy=c.vy||0,ny=gnd,impact=0,splash=false;
@@ -412,14 +415,14 @@ export const carMethods={
  carBumps(){
   const cs=[...this.cars.values()];
   for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){
-   const a=cs[i],b=cs[j];const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+   const a=cs[i],b=cs[j];if(!a.spec.boat!==!b.spec.boat)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
    if(d>=2.5||d<.01||Math.abs(a.y-b.y)>2)continue;
    const rel=Math.abs(a.v-b.v)+Math.abs(a.lat-b.lat)*.5,ov=(2.5-d)/2,nx=dx/d,nz=dz/d;
    a.x-=nx*ov;a.z-=nz*ov;b.x+=nx*ov;b.z+=nz*ov;a.v*=.6;b.v*=.6;
    if(rel>CRASH_SPEED*.8){const dmg=Math.min(60,rel*2);a.hp-=dmg;b.hp-=dmg;this.emit({k:'vfx',t:'carcrash',x:(a.x+b.x)/2,y:a.y+.8,z:(a.z+b.z)/2});this.emit({k:'snd',n:'clang',p:[(a.x+b.x)/2,a.y,(a.z+b.z)/2]})}
   }
  },
- seatPos(c,i){const r=right(c.yaw),f=fwd(c.yaw),s=SEATS[i];return[c.x+r[0]*s[0]+f[0]*s[1],c.z+r[1]*s[0]+f[1]*s[1]]},
+ seatPos(c,i){const r=right(c.yaw),f=fwd(c.yaw),s=(c.spec.seats||SEATS)[i];return[c.x+r[0]*s[0]+f[0]*s[1],c.z+r[1]*s[0]+f[1]*s[1]]},
  carExplode(c,driver){
   this.emit({k:'ex',x:c.x,y:c.y+1,z:c.z,r:7,c:'#ff7a2b'});
   for(const t of this.list){
@@ -471,12 +474,13 @@ export const carMethods={
   for(const c of this.cars.values()){
    if(this.role==='client'){
     const k=Math.min(1,dt*14);c.x+=(c.tx-c.x)*k;c.z+=(c.tz-c.z)*k;c.y+=(c.ty-c.y)*k;let dy=c.tyaw-c.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));c.yaw+=dy*k;
-    c.seats.forEach((sid,i)=>{const e=this.ents.get(sid);if(!e||e.carAnim)return;const[px,pz]=this.seatPos(c,i);e.pos.set(px,c.y+.05,pz);if(e.tgt){e.tgt.x=px;e.tgt.y=c.y+.05;e.tgt.z=pz}})
+    c.seats.forEach((sid,i)=>{const e=this.ents.get(sid);if(!e||e.carAnim)return;const[px,pz]=this.seatPos(c,i);const sy=c.y+(c.spec.seatY||.05);e.pos.set(px,sy,pz);if(e.tgt){e.tgt.x=px;e.tgt.y=sy;e.tgt.z=pz}})
    }
    // how fast it is turning and accelerating (measured, so guests see the same lean)
    let dyw=c.yaw-c.vyaw;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
    const yr=dt>0?clamp(dyw/dt,-2,2):0;c.vyaw=c.yaw;
    const acc=dt>0?clamp((c.v-c.vv)/dt,-12,12):0;c.vv=c.v;
+   if(c.spec.boat){boatVis(this,c,dt,yr,acc);continue}
    // tilt: follow the ground (nose up going uphill, right side up on a side slope), plus squat/dip and lean in a turn
    const [gx,gz]=W.slope(c.x,c.z);const [fx,fz]=fwd(c.yaw),[rx,rz]=right(c.yaw);
    const tp=clamp(Math.atan(gx*fx+gz*fz)*.6+acc*.008,-.22,.22);

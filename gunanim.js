@@ -29,16 +29,17 @@ const W={
  'Banana Blaster':{rl:'peel',feed:'banana',fire:[.7,.8,.6,1.2]},'Rubber Chicken Cannon':{rl:'squeeze',eq:'dangle',fire:[1,.8,1.4,2],idle:'dangle'},'Confetti Cannon':{rl:'muzzle',feed:'confetti',fire:[1.3,1.4,.4,1.4]},
  'Bouncy Ball Gun':{feed:'ball',rl:'muzzle'},'Disco Laser':{eq:'spin',rl:'spinup',fire:[.12,.08,.15,.15],idle:'disco'},'Potato Cannon':{rl:'muzzle',feed:'potato',eq:'heave'},
  'Pirate Blunderbuss':{rl:'ram',eq:'heave',fire:[2.5,2.1,.6,.7],after:null,feed:'ball'},
- 'Twin Flintlock':{rl:'ram',eq:'twirl',fire:[1.2,1.6,.9,.3],after:null,feed:'ball'},'Jade Crossbow':{rl:'draw',eq:'unfold',fire:[.9,.3,.2,.3],after:null,feed:'arrow'},'Repeater Crossbow':{rl:'draw',eq:'unfold',after:'lever',fire:[.4,.2,.3,.25],feed:'arrow'},
- 'Fire Lance':{eq:'swipe',rl:'ram',fire:[.35,.25,.7,.4],after:null,feed:'powder'},'Firework Launcher':{rl:'muzzle',feed:'firework',eq:'spin'},'Bamboo Blowgun':{eq:'swipe',rl:'muzzle',fire:[-.7,.1,0,.8],after:null,feed:'dart',idle:'flip'},
- 'Hot Dumpling Launcher':{rl:'lid',eq:'dangle',fire:[1,.8,.5,1.1],feed:'dumpling'},'Chopstick Volley':{eq:'clack',rl:'drawer',fire:[.5,.3,.9,.3],after:'clack',feed:'sticks'},'Chili Oil Flamethrower':{rl:'shake',eq:'heave',fire:[.15,.1,.5,.25],feed:'chili'},
- 'Abacus Gatling':{eq:'heave',rl:'crank',fire:[.4,.2,.8,.3],spin:1},'Mahjong Tile Thrower':{rl:'drawer',eq:'cock',fire:[.8,.4,.7,.4],after:'clack',feed:'tile'},'Sky Lantern Launcher':{rl:'lid',eq:'grow',idle:'breathe',feed:'paper'},
- 'Firecracker Belt':{eq:'dangle',rl:'shake',fire:[.5,.5,1.2,.5],feed:'firework'},'Fortune Cookie Launcher':{rl:'muzzle',feed:'cookie',eq:'boing'},
- 'Pickaxe':{eq:'flip',idle:'toss'},'Frying Pan':{eq:'flip',idle:'toss'},'Fish Slapper':{eq:'dangle',idle:'dangle'},'Guandao':{eq:'spin',idle:'twirl'},'Jian':{eq:'draw',idle:'flip'},'Twin Chopsticks':{eq:'clack',idle:'clack'},
- 'Wok':{eq:'boing',idle:'toss'},'Noodle Lasso':{eq:'lasso',idle:'lasso'},'Gong Hammer':{eq:'heave',idle:'gong'},'Starfall Katana':{eq:'draw',idle:'draw'},'Rot Maul':{eq:'grow',idle:'breathe'}};
+ 'Harpoon Gun':{rl:'draw',eq:'heave',fire:[1.5,1,.2,.4],after:null,feed:'arrow'},'Bubble Blaster':{rl:'shake',eq:'boing',fire:[.25,.15,.6,.4],feed:'bubble'},'Water Cannon':{rl:'shake',eq:'heave',fire:[.15,.1,.5,.25],feed:null},
+ 'Deck Cannon':{rl:'ram',eq:'heave',fire:[2.8,2,.5,.6],after:null,feed:'iron'},'Pufferfish Launcher':{rl:'squeeze',eq:'dangle',fire:[1,.8,1,1.6],idle:'breathe',feed:'puffer'},'Jellyfish Launcher':{rl:'lid',eq:'dangle',fire:[1,.7,.5,1.2],idle:'breathe',feed:'jelly'},
+ 'Torpedo Launcher':{rl:'ram',eq:'heave',fire:[1.8,1.2,.4,.6],after:null,feed:'torp'},'Whirlpool Launcher':{rl:'lid',eq:'spin',fire:[1.3,.9,.6,1],idle:'twirl',feed:'bubble'},'Conch Horn':{rl:'shake',eq:'raise',fire:[1,.6,.6,1.8],after:null,idle:'breathe',feed:'bubble'},'Electric Eel':{rl:'squeeze',eq:'dangle',fire:[.15,.1,.7,.5],idle:'dangle',feed:'shell'},'Treasure Blunderbuss':{rl:'ram',eq:'heave',fire:[2.4,1.8,.4,.5],after:null,feed:'coin'},'Swordfish Rapier':{eq:'dangle',idle:'dangle'},
+ 'Angry Seagull Launcher':{rl:'squeeze',eq:'boing',fire:[1.1,.8,1.4,1.4],idle:'dangle',feed:'gull'},'Coral Shotgun':{eq:'raise',fire:[1.4,1.3,.3,.4],feed:'shell'},
+ 'Pickaxe':{eq:'flip',idle:'toss'},'Frying Pan':{eq:'flip',idle:'toss'},'Fish Slapper':{eq:'dangle',idle:'dangle'},'Trident':{eq:'spin',idle:'twirl'},'Cutlass':{eq:'draw',idle:'flip'},'Crab Claws':{eq:'clack',idle:'clack'},
+ 'Fishing Rod':{eq:'lasso',idle:'lasso'},'Anchor Hammer':{eq:'heave',idle:'gong'},'Starfall Katana':{eq:'draw',idle:'draw'},'Rot Maul':{eq:'grow',idle:'breathe'}};
 export const styleOf=wd=>({...(T[wd.melee?'melee':wd.t]||T.fun),...(W[wd.n]||{})});
 
 const FEED={mag:['b','#2a2d36',.05,.17,.07],shell:['c','#d4342a',.045,.045,.1],rocket:['c','#e0452b',.1,.1,.28],ball:['s','#ff4a8a',.12,.12,.12],goo:['s','#8cff6a',.12,.1,.12],banana:['b','#ffe14a',.05,.05,.22],confetti:['s','#ff6bd6',.13,.13,.13],potato:['s','#b08a55',.12,.1,.15],
+ torp:['c','#d8a020',.1,.1,.32],coin:['c','#ffd23d',.1,.1,.03],
+ bubble:['s','#bff2ff',.12,.12,.12],iron:['s','#2a2d36',.14,.14,.14],puffer:['s','#f0b83a',.14,.13,.14],jelly:['s','#d0a0ff',.13,.1,.13],gull:['s','#ffffff',.12,.11,.16],
  arrow:['b','#d8b04a',.02,.02,.42],powder:['c','#5a4a3a',.07,.07,.12],firework:['c','#ffd23d',.07,.07,.26],dart:['b','#e8dcb0',.02,.02,.16],dumpling:['s','#f6f0e0',.13,.1,.13],sticks:['b','#c8322a',.06,.03,.4],chili:['c','#c8322a',.09,.09,.2],tile:['b','#f4efe0',.08,.1,.05],paper:['b','#ffb02a',.14,.14,.14],cookie:['s','#e8b04a',.15,.08,.12]};
 const GEO={b:new THREE.BoxGeometry(1,1,1),c:new THREE.CylinderGeometry(.5,.5,1,10).rotateX(Math.PI/2),s:new THREE.SphereGeometry(.5,12,9)};
 const MC={},mt=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));

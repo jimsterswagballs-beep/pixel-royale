@@ -11,13 +11,13 @@ const STY={
  'Pickaxe':{wu:.1},
  'Frying Pan':{wu:.16,arc:[1.7,1.7,1],mul:[1,1,1.6],kb:[1,1,2]},
  'Fish Slapper':{wu:.07,arc:[2.4,2.4,1.4],mul:[1,1,1.3]},
- 'Guandao':{wu:.22,arc:[3,3,1.5],mul:[1,1,1.5],rng:[1,1,1.2],lunge:4},
- 'Jian':{wu:.07,arc:[1.8,1.8,.7],mul:[1,1,1.5],rng:[1,1,1.3],lunge:4.5},
- 'Twin Chopsticks':{wu:.06,arc:[1.9,1.9,1.1],mul:[1,1,1.8]},
- 'Wok':{wu:.18,arc:[1.6,1.6,1],mul:[1,1,1.5],kb:[1,1,2],guard:.8},
- 'Noodle Lasso':{wu:.12,arc:[.9,.9,.6],mul:[1,1,1.3],rng:[1,1,1.15]},
+ 'Trident':{wu:.22,arc:[3,3,1.5],mul:[1,1,1.5],rng:[1,1,1.2],lunge:4},
+ 'Cutlass':{wu:.07,arc:[1.8,1.8,.7],mul:[1,1,1.5],rng:[1,1,1.3],lunge:4.5},
+ 'Swordfish Rapier':{wu:.06,arc:[.7,.7,.5],mul:[1,1,1.9],rng:[1,1,1.35],lunge:6.5},
+ 'Crab Claws':{wu:.06,arc:[1.9,1.9,1.1],mul:[1,1,1.8]},
+ 'Fishing Rod':{wu:.12,arc:[.9,.9,.6],mul:[1,1,1.3],rng:[1,1,1.15]},
  'Starfall Katana':{wu:.08,arc:[2.2,2.2,1.5],mul:[1,1.05,1.4],rng:[1,1,1.2],lunge:4.5},
- 'Gong Hammer':{wu:.3,arc:[1.5,1.5,1.4],mul:[1,1,1.5],kb:[1,1,1.8],lunge:2}
+ 'Anchor Hammer':{wu:.3,arc:[1.5,1.5,1.4],mul:[1,1,1.5],kb:[1,1,1.8],lunge:2}
 };
 const sty=wd=>{const o=STY[wd.n]||{};return {wu:o.wu||BASE.wu,arc:o.arc||BASE.arc,mul:o.mul||BASE.mul,rng:o.rng||BASE.rng,kb:o.kb||BASE.kb,lunge:o.lunge!==undefined?o.lunge:BASE.lunge,guard:o.guard||wd.block||.5}};
 export const meleeStyle=sty;

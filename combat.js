@@ -77,12 +77,12 @@ export const combatMethods={
   if(e.local){
    if(this.t-(v.lastShot||-9)>.45)e.shotIdx=0;e.shotIdx=(e.shotIdx||0)+1;v.lastShot=this.t;const ph=Math.sin(e.shotIdx*1.7)*(1-Math.exp(-e.shotIdx*.4));
    v.recoilP+=wd.rc*.0085*(e.aiming?.62:1)*(e.shotIdx<4?1.1:.9);v.recoilY+=ph*wd.rc*.0042*(e.aiming?.6:1);v.kick=Math.min(1,v.kick+wd.rc*.04);v.recoilKick=Math.min(1.6,(v.recoilKick||0)+wd.rc*.35);v.flash=.05;v.shake=Math.min(.5,v.shake+wd.rc*.006);
-   this.audio.play(wd.quiet?'quiet':wd.fungal?'spore':wd.laser?'laser':wd.t==='ar'?'ar':wd.t==='smg'?'smg':wd.t==='sg'?'sg':wd.t==='sn'?'sn':wd.t==='pi'?'pi':wd.t==='ex'?'launch':'fun',{x:o[0],y:o[1],z:o[2]},wd.quiet?.7:1);
+   this.audio.play(wd.snd||(wd.quiet?'quiet':wd.fungal?'spore':wd.laser?'laser':wd.t==='ar'?'ar':wd.t==='smg'?'smg':wd.t==='sg'?'sg':wd.t==='sn'?'sn':wd.t==='pi'?'pi':wd.t==='ex'?'launch':'fun'),{x:o[0],y:o[1],z:o[2]},wd.quiet?.7:1);
    if(slot.mag<=0&&this.settings&&e.ammo[wd.ammo]>0&&e.reload<=0){}}
   e.shootT=.12;this.revealEnt(e);
   if(this.role==='client'&&e.local){this.net.toHost({t:'fire',o,d:dirs,w:e.wi});
    // local tracer prediction
-   if(!wd.speed){const origin=new THREE.Vector3(o[0],o[1]-.15,o[2]);const dir=new THREE.Vector3(dirs[0],dirs[1],dirs[2]);const hit=W.rayWorld(o[0],o[1],o[2],dirs[0],dirs[1],dirs[2],wd.range);const t=hit?hit.t:wd.range;const col=wd.laser?'#ff3dff':'#ffe9a0';const n=Math.min(wd.pellets,6);for(let i=0;i<n;i++)this.fx.tracer(origin.clone().add(new THREE.Vector3(.2*Math.cos(e.yaw),0,-.2*Math.sin(e.yaw))),new THREE.Vector3(o[0]+dirs[i*3]*t,o[1]+dirs[i*3+1]*t,o[2]+dirs[i*3+2]*t),col)}
+   if(!wd.speed){const origin=new THREE.Vector3(o[0],o[1]-.15,o[2]);const dir=new THREE.Vector3(dirs[0],dirs[1],dirs[2]);const hit=W.rayWorld(o[0],o[1],o[2],dirs[0],dirs[1],dirs[2],wd.range);const t=hit?hit.t:wd.range;const col=wd.tc||(wd.laser?'#ff3dff':'#ffe9a0');const n=Math.min(wd.pellets,6);for(let i=0;i<n;i++)this.fx.tracer(origin.clone().add(new THREE.Vector3(.2*Math.cos(e.yaw),0,-.2*Math.sin(e.yaw))),new THREE.Vector3(o[0]+dirs[i*3]*t,o[1]+dirs[i*3+1]*t,o[2]+dirs[i*3+2]*t),col)}
    return}
   this.hostFire(e,o,dirs,wd,e.wi);
  },
@@ -93,6 +93,7 @@ export const combatMethods={
    const cm=this.dmgMulOf(sh),wq=cm===1?wd:Object.assign({},wd,{dmg:wd.dmg*cm});
    for(let q=0;q<(wd.fungal?wd.pellets:1);q++){const ax=dirs[q*3],ay=dirs[q*3+1],az=dirs[q*3+2];this.spawnProj(sh,ox+ax*.6,oy-.12+ay*.6,oz+az*.6,ax*wd.speed,ay*wd.speed,az*wd.speed,wq,wi)}
    this.emit({k:'sh',i:sh.id,w:wi>=0?Math.floor(wi/10):-1,o:[ox,oy-.1,oz]});return}
+  if(wd.sonic){this.sonicBlast(sh,ox,oy,oz,dirs,wd,wi);return}
   const ends=[],imps=[];const n=wd.pellets;let didHit=new Set();
   for(let p=0;p<n;p++){
    const dx=dirs[p*3],dy=dirs[p*3+1],dz=dirs[p*3+2];
@@ -113,6 +114,7 @@ export const combatMethods={
     if(wd.burn&&bestE.isZombie){const zz=this.zombies.get(-5000-bestE.id);if(zz){zz.burnT=wd.burn;zz.burnBy=sh.id;zz.burnWi=wi;zz.burnDps=wd.dmg*2.5}}
     if(wd.burn){bestE.burnT=wd.burn;bestE.burnBy=sh.id;bestE.burnWi=wi;bestE.burnDps=wd.dmg*2.5}   // v61: Chili Oil keeps burning
     if(wd.sp2==='confetti'&&Math.random()<.35)this.emit({k:'st',i:bestE.id,s:'dance',t:1.2},bestE.id);
+    if(wd.chain)this.chainZap(sh,bestE,wd,wi);if(wd.loot&&sh.sh<100)sh.sh=Math.min(100,sh.sh+wd.loot);
     didHit.add(bestE)}
    else if(wh&&p<8)imps.push([ex,ey,ez,-dx,.4,-dz]);
   }
@@ -176,6 +178,7 @@ export const combatMethods={
  // ================= damage
  damage(t,amount,by,wid,head,pos,quiet){
   if(this.role==='client'||!t.alive||t.drop==='bus')return;
+  if(this.finState&&this.finState.safe>0&&!this._duelHit)return;   // v101: nobody is hurt while the Final Five film plays
   if(t.duel&&!this._duelHit)return;   // v74: nobody else can touch the two in a duel
   if(by&&by!==t&&(by.bot)){amount*=this.botDmg}
   if(t.cdef&&t.cdef.id==='jameson'&&this.kidCount(t)>0)amount*=.85;   // v77: Proud Dad
@@ -314,13 +317,14 @@ export const combatMethods={
   if(wd.mine)p.direct=false;
   if(wd.n==='Grenade Launcher'||wd.n==='Sticky Bomb Launcher')p.direct=false;
   if(wd.n==='Potato Cannon'){p.splash=0}
-  if(wd.sp2==='dumpling'||wd.sp2==='cracker')p.direct=true;   // v61: they burst on a direct hit too
+  if(wd.sp2==='jelly'||wd.sp2==='puffer')p.direct=true;   // v61: they burst on a direct hit too
   this.projs.push(p);
-  this.emit({k:'pj',id,x,y,z,vx,vy,vz,g:p.grav,c:wd.col,s:p.sp2,sh:p.shard?1:0,b:p.bounce,r:(wd.n==='Rocket Launcher'||(wd.homing&&wd.sp2!=='lantern'))?1:0});
+  this.emit({k:'pj',id,x,y,z,vx,vy,vz,g:p.grav,c:wd.col,s:p.sp2,sh:p.shard?1:0,b:p.bounce,r:(wd.n==='Rocket Launcher'||(wd.homing&&!wd.sp2))?1:0});
  },
  updateProjs(dt){
   for(let i=this.projs.length-1;i>=0;i--){
    const p=this.projs[i];p.age+=dt;p.life-=dt;let dead=false;
+   if(p.sp2==='torp')this.torpTick(p,dt);
    if(p.homing&&!p.stuck)this.steerHoming(p,dt);
    if(p.stuck){const t=this.ents.get(p.stuck);if(t&&t.alive){p.x=t.pos.x+p.sx;p.y=t.pos.y+p.sy;p.z=t.pos.z+p.sz}}
    else{
@@ -365,22 +369,21 @@ export const combatMethods={
   if(p.shard){this.damage(t,p.dmg,owner,p.wi,false,[p.x,p.y,p.z]);this.emit({k:'st',i:t.id,s:'kb',vx:ux*p.kb,vy:3,vz:uz*p.kb},t.id);return}
   if(p.splash>0)this.projBoom(p,t);
   else{this.damage(t,p.dmg,owner,p.wi,false,[p.x,p.y,p.z]);this.emit({k:'st',i:t.id,s:'kb',vx:ux*(p.kb||3),vy:2,vz:uz*(p.kb||3)},t.id)}
-  if(p.sp2==='cookie')this.cookieFortune(p,t,owner);
   if(p.sp2==='potato')this.emit({k:'snd',n:'hit',p:[p.x,p.y,p.z]})},
  projBoom(p,direct){
   if(p.fg){if(!direct)this.fungalBoom(p);return}
   if(p.food){this.foodLand(p,direct);return}
   if(p.kind==='flare'){this.spawnFlare(p.x,p.y,p.z);return}
   const owner=this.ents.get(p.owner);
-  if(p.sp2==='cracker'){this.crackerStart(p);return}   // v61: Firecracker Belt pops over time
   if(p.splash<=0){return}
   if(p.kind==='sporenade'){ // v51 Spore Grenade: no blast, a thick cloud of spores that infects everyone inside
    this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:'#9bff6a'});this.addZone(p.x,p.y+.6,p.z,5.5,9,owner,.5,-38);
    for(const t of this.list){if(!t.alive||t.drop==='bus')continue;const d=Math.hypot(t.pos.x-p.x,t.pos.z-p.z);if(d<5)this.infect(t,owner,2,-38)}
    return}
-  if(p.sp2==='dumpling')this.steamStart(p);   // v61: Hot Dumpling leaves a scalding steam puddle
+  if(p.sp2==='whirl')this.vortexStart(p);
+  if(p.sp2==='jelly')this.steamStart(p);   // the jellyfish leaves a stinging puddle
   if(this.zombieHurtAt)this.zombieHurtAt(p.x,p.z,p.splash+.5,p.dmg,owner,p.wi);
-  const col=p.sp2==='dumpling'?'#f3e6c8':p.sp2==='lantern'?'#ffb02a':p.sp2==='firework'?'#ff4a8a':p.sp2==='banana'?'#ffe14a':p.sp2==='ball'?'#3cd0ff':p.sp2==='chicken'?'#fff08a':p.kind==='boogie'?'#ff55ff':p.kind==='frost'?'#8fe9ff':'#ff9a3c';
+  const col=p.sp2==='jelly'?'#d08aff':p.sp2==='whirl'?'#7fe4ff':p.sp2==='gull'?'#ffffff':p.sp2==='puffer'?'#ffd23d':p.sp2==='banana'?'#ffe14a':p.sp2==='ball'?'#3cd0ff':p.sp2==='chicken'?'#fff08a':p.kind==='boogie'?'#ff55ff':p.kind==='frost'?'#8fe9ff':'#ff9a3c';
   this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:col});
   this.structBlast(p.x,p.y,p.z,p.splash,p.dmg*1.5);this.carBlast(p.x,p.y,p.z,p.splash,p.dmg*1.5);
   for(const t of this.list){if(!t.alive||t.drop==='bus'||(!p.food&&this.isAlly(this.ents.get(p.owner),t)))continue;
@@ -479,12 +482,14 @@ export const combatMethods={
   else if(ev.r){m=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.7,8),new THREE.MeshLambertMaterial({color:'#ccc'}));b.rotation.x=Math.PI/2;m.add(b);const c=new THREE.Mesh(new THREE.ConeGeometry(.13,.3,8),new THREE.MeshLambertMaterial({color:'#e33'}));c.rotation.x=-Math.PI/2;c.position.z=-.5;m.add(c)}
   else if(ev.s==='dart'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.025,.025,.5),new THREE.MeshLambertMaterial({color:'#b8c86a'})));const tp=new THREE.Mesh(new THREE.ConeGeometry(.04,.14,4),new THREE.MeshBasicMaterial({color:'#e8efe0'}));tp.rotation.x=-Math.PI/2;tp.position.z=-.3;m.add(tp);const tf=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.1),new THREE.MeshBasicMaterial({color:'#ff7a5a'}));tf.position.z=.28;m.add(tf)}
   else if(ev.s==='bolt'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.9),new THREE.MeshLambertMaterial({color:'#8a6a3a'})));const tp=new THREE.Mesh(new THREE.ConeGeometry(.08,.24,5),new THREE.MeshBasicMaterial({color:'#dfe6ea'}));tp.rotation.x=Math.PI/2;tp.position.z=.5;m.add(tp);const fl=new THREE.Mesh(new THREE.BoxGeometry(.2,.02,.2),new THREE.MeshBasicMaterial({color:'#2fb37a'}));fl.position.z=-.4;m.add(fl)}
-  else if(ev.s==='firework'){m=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.7,8),new THREE.MeshLambertMaterial({color:'#ff4a8a'}));b.rotation.x=Math.PI/2;m.add(b);const c=new THREE.Mesh(new THREE.ConeGeometry(.12,.26,8),new THREE.MeshBasicMaterial({color:'#ffd23d'}));c.rotation.x=Math.PI/2;c.position.z=.48;m.add(c)}
-  else if(ev.s==='dumpling'){m=new THREE.Group();const dm=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),new THREE.MeshLambertMaterial({color:'#f3e6c8'}));dm.scale.y=.7;m.add(dm);const pl=new THREE.Mesh(new THREE.BoxGeometry(.5,.06,.08),new THREE.MeshLambertMaterial({color:'#e3d0a4'}));pl.position.y=.12;m.add(pl)}
-  else if(ev.s==='tile'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.1),new THREE.MeshLambertMaterial({color:'#f4efe0'})));const bk=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.04),new THREE.MeshBasicMaterial({color:'#2f7a4a'}));bk.position.z=-.07;m.add(bk);const dt=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.02),new THREE.MeshBasicMaterial({color:'#c8322a'}));dt.position.z=.06;m.add(dt)}
-  else if(ev.s==='lantern'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.4,.5,.4),new THREE.MeshBasicMaterial({color:'#ffb02a'})));const lt=new THREE.Mesh(new THREE.BoxGeometry(.46,.06,.46),new THREE.MeshBasicMaterial({color:'#d8322a'}));lt.position.y=.28;m.add(lt);const lb=lt.clone();lb.position.y=-.28;m.add(lb)}
-  else if(ev.s==='cracker'){m=new THREE.Group();for(const x of[-.08,0,.08]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.5,6),new THREE.MeshLambertMaterial({color:'#d4342a'}));c.rotation.x=Math.PI/2;c.position.x=x;m.add(c)}const sk=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:'#ffd23d'}));sk.position.z=-.3;m.add(sk)}
-  else if(ev.s==='cookie'){m=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshLambertMaterial({color:'#e8b04a'}));m.scale.set(1.4,.6,1)}
+  else if(ev.s==='harpoon'){m=new THREE.Group();const rod=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.3,6),new THREE.MeshLambertMaterial({color:'#c9d2de'}));rod.rotation.x=Math.PI/2;m.add(rod);const tp=new THREE.Mesh(new THREE.ConeGeometry(.1,.34,4),new THREE.MeshLambertMaterial({color:'#f4f8ff'}));tp.rotation.x=Math.PI/2;tp.position.z=.75;m.add(tp);for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.3),new THREE.MeshLambertMaterial({color:'#aab4c2'}));b.position.set(s*.08,0,.5);b.rotation.y=-s*.5;m.add(b)}const r=new THREE.Mesh(new THREE.TorusGeometry(.09,.025,5,10),new THREE.MeshLambertMaterial({color:'#e8b04a'}));r.position.z=-.65;m.add(r)}
+  else if(ev.s==='bubble'){m=new THREE.Group();const r=.17+Math.random()*.1;m.add(new THREE.Mesh(new THREE.SphereGeometry(r,12,9),new THREE.MeshBasicMaterial({color:'#9fecff',transparent:true,opacity:.38,depthWrite:false})));const h=new THREE.Mesh(new THREE.SphereGeometry(r*.28,6,5),new THREE.MeshBasicMaterial({color:'#ffffff'}));h.position.set(r*.4,r*.5,r*.35);m.add(h)}
+  else if(ev.s==='torp'){m=new THREE.Group();const L=c=>new THREE.MeshLambertMaterial({color:c}),b=new THREE.Mesh(new THREE.CylinderGeometry(.13,.11,.8,10),L('#d8a020'));b.rotation.x=Math.PI/2;m.add(b);const n=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),L('#e0452b'));n.scale.z=1.5;n.position.z=.42;m.add(n);for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(.02,.34,.16),L('#3a4a5a'));f.position.z=-.38;f.rotation.z=i*.785;m.add(f)}}
+  else if(ev.s==='whirl'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.SphereGeometry(.26,12,9),new THREE.MeshBasicMaterial({color:'#2aa8d8',transparent:true,opacity:.7})));for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.3-i*.05,.03,5,14,4.6),new THREE.MeshBasicMaterial({color:i%2?'#ffffff':'#bff2ff'}));t.rotation.set(1.2+i*.5,i,0);m.add(t)}}
+  else if(ev.s==='cball'){m=new THREE.Mesh(new THREE.SphereGeometry(.24,12,9),new THREE.MeshLambertMaterial({color:'#2a2d38'}))}
+  else if(ev.s==='puffer'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.SphereGeometry(.28,12,9),new THREE.MeshLambertMaterial({color:'#f0b83a'})));const sg=new THREE.ConeGeometry(.04,.16,4),sm=new THREE.MeshLambertMaterial({color:'#c07f22'});for(let i=0;i<14;i++){const y=1-2*(i+.5)/14,q=Math.sqrt(1-y*y),a=i*2.4,s=new THREE.Mesh(sg,sm),v=new THREE.Vector3(Math.cos(a)*q,y,Math.sin(a)*q);s.position.copy(v).multiplyScalar(.33);s.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);m.add(s)}for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:'#ffffff'}));e.position.set(s*.13,.1,.22);m.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),new THREE.MeshBasicMaterial({color:'#101018'}));p.position.set(s*.14,.1,.28);m.add(p)}}
+  else if(ev.s==='jelly'){m=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,6.283,0,1.7),new THREE.MeshBasicMaterial({color:'#d08aff',transparent:true,opacity:.75}));m.add(b);for(let i=0;i<6;i++){const a=i/6*6.283,t=new THREE.Mesh(new THREE.BoxGeometry(.03,.5,.03),new THREE.MeshBasicMaterial({color:i%2?'#ff9af0':'#b0a0ff'}));t.position.set(Math.cos(a)*.17,-.25,Math.sin(a)*.17);m.add(t)}}
+  else if(ev.s==='gull'){m=new THREE.Group();const wh=new THREE.MeshLambertMaterial({color:'#ffffff'}),gr=new THREE.MeshLambertMaterial({color:'#9aa8b8'});const b=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),wh);b.scale.z=1.7;m.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),wh);h.position.set(0,.12,.38);m.add(h);const k=new THREE.Mesh(new THREE.ConeGeometry(.06,.24,5),new THREE.MeshLambertMaterial({color:'#ffb01e'}));k.rotation.x=Math.PI/2;k.position.set(0,.1,.6);m.add(k);for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.BoxGeometry(.75,.04,.3),gr);w.geometry.translate(s*.375,0,0);w.position.set(s*.14,.08,0);w.name=s<0?'wl':'wr';m.add(w)}}
   else if(ev.s==='spore'){m=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),new THREE.MeshBasicMaterial({color:'#9bff78'}))}
   else if(ev.s==='sporeball'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),new THREE.MeshBasicMaterial({color:'#b078ff'})));const hl=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),new THREE.MeshBasicMaterial({color:'#e0c0ff',transparent:true,opacity:.3,depthWrite:false}));m.add(hl)}
   else if(ev.s==='root'){m=new THREE.Mesh(new THREE.ConeGeometry(.09,.9,6),new THREE.MeshBasicMaterial({color:'#b6e060'}));m.geometry.rotateX(Math.PI/2)}
@@ -499,7 +504,8 @@ export const combatMethods={
   this.pvis.set(ev.id,{mesh:m,x:ev.x,y:ev.y,z:ev.z,vx:ev.vx,vy:ev.vy,vz:ev.vz,g:ev.g||0,rocket:!!ev.r,col,tr:0,shard:!!ev.sh,tumble:!!(ev.s&&ev.s.startsWith('f_'))});
   if(ev.r)this.audio.play('launch',new THREE.Vector3(ev.x,ev.y,ev.z))},
  updateProjVis(dt){
-  for(const p of this.pvis.values()){
+  for(const p of this.pvis.values()){const wl=p.mesh.getObjectByName&&p.wing!==0?p.mesh.getObjectByName('wl'):null;if(wl){const f=Math.sin(this.t*22+p.x)*.7;wl.rotation.z=-f;p.mesh.getObjectByName('wr').rotation.z=f}else p.wing=0;
+
    if(this.role==='client'){p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
    else{const sp=this.projs.find(q=>q.id===undefined)}
    p.mesh.position.set(p.x,p.y,p.z);const sp=Math.hypot(p.vx,p.vy,p.vz);if(p.tumble){p.mesh.rotation.x+=dt*9;p.mesh.rotation.z+=dt*6}else if(p.rocket||p.shard||sp>20){p.mesh.lookAt(p.x+p.vx,p.y+p.vy,p.z+p.vz)}else p.mesh.rotation.x+=dt*8;

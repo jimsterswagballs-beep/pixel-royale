@@ -73,7 +73,7 @@ export function makeTown(){
   const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d');x.fillStyle='#2a7ab0';x.fillRect(0,0,1024,128);x.font='900 92px Arial Black,Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#0c3a5a';x.fillText('SUNNY SANDS',516,72);x.fillStyle='#ffe27a';x.fillText('SUNNY SANDS',512,66);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   for(const q of[-1,1]){const m=put(g,new THREE.PlaneGeometry(17.6,2.15),new THREE.MeshLambertMaterial({map:t}),0,6.6,-1.5+q*.22,0,q<0?Math.PI:0);m.castShadow=false}}
  bakeGroup(g,{flatShading:true});return g}
-export function makeCar(i){const g=new THREE.Group(),c=makeCarGroup(i*7+3,CAR_TYPES[i%CAR_TYPES.length]);g.add(c.g||c.group||c);return g}
+export function makeCar(i){const g=new THREE.Group(),c=makeCarGroup(i*7+3,CAR_TYPES.filter(t=>!t.boat)[i%6]);g.add(c.g||c.group||c);return g}
 
 // ---------------------------------------------------------------- the rift: a jagged tear in the air
 export function makeRift(){

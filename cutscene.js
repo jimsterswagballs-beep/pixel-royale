@@ -61,7 +61,7 @@ export class Cutscene{
   const me=artKey(A.profile.char,A.cos);this.a={zach:new Actor(sc,'zach'),cal:new Actor(sc,'cal_pirate'),doran:new Actor(sc,'doran_diver'),cool:new Actor(sc,'coolguy15'),jay:new Actor(sc,'jay'),me:new Actor(sc,me),jam:new Actor(sc,'jameson')};
   this.gun=(n)=>{const i=Math.max(1,WEAPONS.findIndex(w=>w&&w.n===n));return makeWeaponModel(i,4)};
   this.props={};const hold=(a,n,s,o={})=>{const g=new THREE.Group(),m=this.gun(n);m.scale.setScalar(s);m.rotation.y=o.y===undefined?-Math.PI/2:o.y;g.add(m);g.position.set(o.px||.62,o.py||.72,.12);a.p.add(g);g.visible=false;return g};
-  this.props.cal=hold(this.a.cal,'Jian',1.5,{px:.72,py:.85});this.props.doran=hold(this.a.doran,'Guandao',1.25,{px:.6,py:.8});this.props.zach=hold(this.a.zach,'Starfall Katana',1.4,{px:.7,py:.8});
+  this.props.cal=hold(this.a.cal,'Cutlass',1.5,{px:.72,py:.85});this.props.doran=hold(this.a.doran,'Trident',1.25,{px:.6,py:.8});this.props.zach=hold(this.a.zach,'Starfall Katana',1.4,{px:.7,py:.8});
   this.boltG=new THREE.Group();sc.add(this.boltG);this.flash=0;this.shk=0;this.shot=-1;this.t=0;this.cueI=0;
   // everything is drawn once behind black, so no shot stutters when it first appears
   this.reset();for(const o of[this.town,this.rift,this.fall,this.wave,this.ship,this.roof,this.kr.g,this.dock])o.visible=true;this.q('.bk').style.opacity=1;this.mood('sunset');this.cam.position.set(0,30,120);this.cam.lookAt(0,0,0);A.renderer.setRenderTarget(null);A.renderer.shadowMap.needsUpdate=true;try{A.renderer.render(sc,this.cam)}catch(e){}

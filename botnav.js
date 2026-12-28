@@ -22,13 +22,13 @@ function state(ix,iz){
  if(ix<0||iz<0||ix>=N||iz>=N)return 2;
  const i=iz*N+ix;let s=ST[i];
  if(s===0){
-  const x=ix-OFF+.5,z=iz-OFF+.5,h=W.H(x,z);let ok=h>.2;
+  const x=ix-OFF+.5,z=iz-OFF+.5,dk=W.deckAt(x,z),h=dk===null?W.H(x,z):Math.max(dk,W.H(x,z));let ok=h>.2;   // on a bridge the ground is the deck
   if(ok){const gy=W.groundAt(x,z,h+.05,RN,.65);GY[i]=gy;ok=!W.blocked(x,gy+.03,z,RN,HSTAND,.65)}else GY[i]=h;
   ST[i]=s=ok?1:2}
  if(s===1){const b=bad.get(i);if(b!==undefined){if(b>now)return 2;bad.delete(i)}}
  return s}
 export function walkable(x,z){return state(cellOf(x),cellOf(z))===1}
-export function groundOfCell(x,z){const ix=cellOf(x),iz=cellOf(z);return state(ix,iz)===1?GY[iz*N+ix]:W.H(x,z)}
+export function groundOfCell(x,z){const ix=cellOf(x),iz=cellOf(z);return state(ix,iz)===1?GY[iz*N+ix]:W.roadH(x,z)}
 export function markBad(x,z,secs=12){const ix=cellOf(x),iz=cellOf(z);if(ix<0||iz<0||ix>=N||iz>=N)return;bad.set(iz*N+ix,now+secs)}
 // nearest walkable cell to (x,z) within maxR cells; returns [x,z] or null
 export function nearestWalkable(x,z,maxR=6){
@@ -39,7 +39,7 @@ export function nearestWalkable(x,z,maxR=6){
   if(best)return best}
  return null}
 // real body-radius test used for steering/smoothing (not cached)
-export function clearSpot(x,z,r=.43){r=Math.max(r,.43);const h=W.H(x,z);if(h<.1)return false;const gy=W.groundAt(x,z,h+.05,r,.65);return !W.blocked(x,gy+.03,z,r,HSTAND,.65)}
+export function clearSpot(x,z,r=.43){r=Math.max(r,.43);const dk=W.deckAt(x,z),h=dk===null?W.H(x,z):Math.max(dk,W.H(x,z));if(h<.1)return false;const gy=W.groundAt(x,z,h+.05,r,.65);return !W.blocked(x,gy+.03,z,r,HSTAND,.65)}
 export function lineClear(ax,az,bx,bz,r=.38){
  const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz);if(d<.01)return true;const n=Math.ceil(d/.45);
  for(let i=1;i<=n;i++){const t=i/n;if(!clearSpot(ax+dx*t,az+dz*t,r))return false}return true}

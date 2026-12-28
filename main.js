@@ -16,6 +16,7 @@ import {Net,LocalNet,netErr} from './net.js';
 import {IMG,artKey} from './shared.js';
 import {StarterIsland} from './starter.js';
 import {charArt,abilityIcon,ICON} from './icons.js';
+import {SEASON} from './season2.js';
 import * as W from './world.js';
 import {makeBotRoster} from './botnames.js';
 import {saveSeal,checkSeal,AC} from './anticheat.js';
@@ -27,7 +28,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=97; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=101; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -63,6 +64,7 @@ class App{
   if(s.ultra&&s.ultra.bounce===undefined&&s.ultra.tone==='Soft'&&s.ultraPreset!=='Custom')delete s.ultra.tone,s.quality==='Ultra'&&(s.tone='Filmic');   // v98: the stock Ultra presets move to the new tone curve; custom values stay
   {const u=s.ultra&&typeof s.ultra==='object'?s.ultra:(s.quality==='Ultra'?Object.fromEntries(GFX_KEYS.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])):{});s.ultra=Object.assign({},GFX_PRESETS.Ultra,u);if(!s.ultraPreset)s.ultraPreset='Realistic'}
   if(s.quality==='Ultra')for(const k of['bounce','contact','relief','ssr'])if(s[k]===undefined)s[k]=s.ultra[k];   // v98: someone already on Ultra gets its new effects
+  if(s.quality==='High'&&s.tone==='Soft'&&!s.toneV){s.tone='Filmic'}s.toneV=99;   // v99: High gets the tone curve that keeps white walls from burning out
   this.settings=Object.assign({},DEFAULT_SETTINGS,s);
   // v81: first launch on a weak device: start from a lighter preset instead of High
   if(!localStorage.getItem('brg_settings')){const t=this.deviceTier();if(t<2){Object.assign(this.settings,GFX_PRESETS[t?'Medium':'Low'],{quality:t?'Medium':'Low',scale:t?90:75,particles:t?'Medium':'Low',dist:t?'Medium':'Near',targetFps:t?60:30});this.autoTiered=true;try{localStorage.setItem('brg_settings',JSON.stringify(this.settings))}catch(e){}}}}
@@ -104,7 +106,7 @@ class App{
   k=Math.round(k*100)/100;if(k!==old){this.dynK=k;this.resize()}}
  typing(){const a=document.activeElement;return a&&(a.tagName==='INPUT'&&a.type==='text')}
  gameActive(){return this.playing&&!this.paused}
- inputActive(){return this.playing&&this.input.locked&&!this.paused&&!this.game.over||this.playing&&this.input.locked&&!this.paused&&this.game.over&&false}
+ inputActive(){if(this.game.filming)return false;return this.playing&&this.input.locked&&!this.paused&&!this.game.over||this.playing&&this.input.locked&&!this.paused&&this.game.over&&false}
  onLockChange(l){
   if(!this.playing)return;
   if(!l&&!this.paused&&!this.endCursor&&!this.input.capture){this.setPause(true)}}
@@ -171,19 +173,15 @@ buildTitle(){
      <div class="sl-f"><div class="sl-lab"><span>Difficulty</span></div><div class="sl-chips" id="slDiff"></div></div><div class="tip">0 bots lets you explore the island alone.</div>
     </div>
    </div>
+   <div class="sl-mid">
+    <div class="sl-stage"><div class="sl-art" id="slArt"></div><div class="sl-rays"></div><div class="sl-pad"></div><img id="slImg" alt=""></div>
+    <div class="sl-card"><div class="sl-hero" id="slHero"></div><div class="sl-role" id="slRole"></div><div class="sl-info" id="slInfo"></div>
+     <button class="backbtn" data-go="locker">Change hero &rsaquo;</button></div>
+   </div>
    <div class="sl-right">
-    <div class="sl-stage"><div class="sl-art" id="slArt"></div><div class="sl-pad"></div><img id="slImg" alt=""></div>
-    <div class="glass sl-card">
-     <div class="sl-hero" id="slHero"></div>
-     <div class="sl-role" id="slRole"></div>
-     <div class="sl-info" id="slInfo"></div>
-     <button class="backbtn" data-go="locker">Change hero &rsaquo;</button>
-    </div>
-    <div class="sl-actions">
-     <button class="btn sec" data-go="online">Play with friends</button>
-     <button class="btn play" id="playBtn">Play</button>
-    </div>
     <div class="s2-banner" id="s2Banner"></div>
+    <div class="sl-quick" id="slQuick"></div>
+    <div class="sl-actions"><button class="btn sec" data-go="online">Play with friends</button><button class="btn play" id="playBtn">Play</button></div>
    </div>
    <div class="glass sl-modes"><button class="gm-open" id="slGm"></button></div>
   </div>`;
@@ -194,7 +192,14 @@ buildTitle(){
   const dd=$('slDiff');for(const d of ['Easy','Normal','Hard']){const c=h(`<span class="chip">${d}</span>`);c.onclick=()=>{this.profile.diff=d;this.saveProfile();this.refreshChips(dd,d);this.sfx('ui')};dd.appendChild(c)}
   $('slGm').onclick=()=>this.openGamemodes('solo');
  }
- enter_title(){const P=this.profile;this.updateStage();$('slName').value=P.name;$('slBots').value=P.bots;$('slBotN').textContent=P.bots;this.refreshChips($('slDiff'),P.diff);this.refreshMode()}
+ enter_title(){const P=this.profile;this.updateStage();$('slName').value=P.name;$('slBots').value=P.bots;$('slBotN').textContent=P.bots;this.refreshChips($('slDiff'),P.diff);this.refreshMode();this.quickCards()}
+ // three live cards beside Play: today's quests, the Battle Pass and what is new in the shop
+ quickCards(){
+  const box=$('slQuick');if(!box)return;const P=this.profile,Q=this.questRoll(),all=[...Q.d,Q.w],dn=all.filter(q=>q.done).length,L=this.bpInfo(),cl=this.claimable().length,nw=CHARS.find(c=>c.id==='mason'),own=this.owns('char','mason');
+  const card=(go,ic,t,sub,pc,k='')=>`<button class="qk ${k}" data-q="${go}"><span class="qk-i">${ic}</span><span class="qk-t"><b>${t}</b><small>${sub}</small><span class="qk-b"><i style="width:${Math.round(pc*100)}%"></i></span></span></button>`;
+  box.innerHTML=card('quests',glyph('target'),'Quests',dn===all.length?'All done for today':dn+' of '+all.length+' done',dn/all.length,'q')+card('pass',glyph('star'),'Battle Pass',cl?cl+' reward'+(cl>1?'s':'')+' to claim!':L.max?'Finished!':'Level '+L.lvl+' · '+(L.need-L.into)+' XP to go',L.pct,'p')+card('shop',`<img src="${IMG.mason.front}" alt="">`,own?'Item Shop':'New: '+nw.name,own?(P.tokens||0)+' tokens to spend':'◆ '+CHAR_PRICES.mason+(P.tokens>=CHAR_PRICES.mason?' · You can get him!':' · you have '+(P.tokens||0)),own?1:Math.min(1,(P.tokens||0)/CHAR_PRICES.mason),'s');
+  box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{this.sfx('ui');if(b.dataset.q==='shop'&&!own)this.shopFocus='char:mason';this.go(b.dataset.q)});
+ }
  refreshMode(){this.gmSummary('slGm',this.profile.mode,this.profile.gm)}
  // ---------- gamemodes menu: team size, game mode and bot filling (solo: your profile; party: the host sets it)
  gmTarget(){return this.gmWho==='party'?this.lobby:this.profile}
@@ -240,7 +245,7 @@ buildTitle(){
   const d=h(`<div class="tile ${o.sel?'sel':''}" style="--rc:${o.rc}"><div class="tp">${o.pic}</div><div class="tn">${o.label}</div><div class="tick">&#10003;</div></div>`);
   d.onclick=()=>{o.fn();this.sfx('ui')};d.onmouseenter=()=>this.sfx('click');return d}
  charPicker(sel,onPick,compact){
-  const box=h(`<div class="tiles ${compact?'small':''}"></div>`);const rar={coolguy15:4,zach:3,chillguy:3,jay:4,jameson:4};
+  const box=h(`<div class="tiles ${compact?'small':''}"></div>`);const rar={mason:4,coolguy15:4,zach:3,chillguy:3,jay:4,jameson:4};
   for(const c of CHARS){
    const owned=this.owns('char',c.id),price=CHAR_PRICES[c.id];
    const t=this.mkTile({rc:RARITY[rar[c.id]||3].c,pic:`<div class="cart" style="background-image:url('${charArt(c.id)}')"></div><img src="${IMG[c.id].front}" alt="">`,label:c.name+(owned?'':' &#128274;'),sel:sel()===c.id,fn:()=>{
@@ -266,8 +271,35 @@ buildTitle(){
   g.appendChild(this.lockerContent(tab,COLORS));this.pvMount(g)}
  buildUpdateLog(){
   const root=$('updates');
-  root.innerHTML=`<div class="panel"><div class="head"><h2>Update Log</h2><div id="upBack"></div></div>
+  root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.5</div><h3>Now Showing</h3><ul>
+     <li><b>Starfall Katana, refilmed</b>: the whole duel now happens on a mirror sea under a giant moon, with a clash in mid-air, a quiet evening in the middle, and a cut that splits the screen in two.</li>
+     <li><b>Final Five, refilmed</b>: the match stops while the camera drops out of the sky and introduces each player with their own weapon, right there on the map.</li>
+     <li><b>The map stays the map</b>: the Final Five no longer turns the sky red, lights fires or raises giant waves.</li>
+     <li><b>Final Duel</b> gets its own scene when two players are left, and the winner is crowned.</li>
+     <li>Nobody can move or be hurt while a Final Five scene plays.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.4</div><h3>All Aboard</h3><ul>
+     <li><b>New hero: Mason</b>, who really likes food. Snack Attack heals him, Belly Bounce sends people flying and Mega Burp clears the room. Find him in the Shop.</li>
+     <li><b>Boats</b>: rafts, rowboats, speedboats and pirate skiffs are moored around the coast. Each seats four, and you can ram swimmers.</li>
+     <li><b>Deep water</b>: swim too far out and you tire, then sink. The screen closes in as you run out of air, and drowning has its own scene.</li>
+     <li><b>Six more sea weapons</b>: Torpedo Launcher (hunts under water), Whirlpool Launcher (drags everyone in), Conch Horn (blows them away), Electric Eel (jumps between enemies), Treasure Blunderbuss (hits give you shield) and Swordfish Rapier.</li>
+     <li><b>Starfall Katana</b>: a completely new duel cutscene.</li>
+     <li><b>Final Five</b>: live health, a crown for whoever leads, and new banners.</li>
+     <li><b>New lobby</b> with your hero in the middle, and remade Shop, Locker, Quests, Achievements, Stats and News pages.</li>
+     <li>You can watch the season intro again from Settings, under Gameplay.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.3</div><h3>The Drowned Coast</h3><ul>
+     <li><b>A broken-up island</b>: straits and bays now cut the map into pieces joined by bridges, with nineteen small islands, teal shallows and a Drowned Village off the coast.</li>
+     <li><b>More water everywhere</b>: four new lakes, a mountain river with waterfalls into Lake Muffin, creeks, fords, ducks, rowboats and jumping fish. The big map has a lettered grid for calling out places.</li>
+     <li><b>Reef Rise</b> replaces Rift Shifts: every minute the sea claims a few places. A coral reef and a sunken temple rise there, full of treasure and guarded by a drowned pirate crew.</li>
+     <li><b>13 sea weapons</b> replace the Time Rift ones: Harpoon Gun, Bubble Blaster, Water Cannon, Deck Cannon, Pufferfish Launcher, Jellyfish Launcher, Angry Seagull Launcher, Coral Shotgun, Trident, Cutlass, Anchor Hammer, Fishing Rod and Crab Claws.</li>
+     <li><b>Pirate Siege</b> replaces Dynasty Siege, with the Leviathan as its boss.</li>
+     <li><b>New death replay</b>: over your rival’s shoulder, then bullet time, then who got you, with what and from how far.</li>
+     <li><b>New bus departure</b>: everyone piles in, and something big is waiting under the pier.</li>
+     <li>Fixed flickering ground on the starter island and the white glare in Thunder Dome.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.2</div><h3>Ultra graphics upgrade</h3><ul>
      <li><b>No more white glare</b>: a new Filmic look keeps bright walls, roofs and skies in full colour.</li>
      <li><b>Bounced light</b>: walls, floors and grass throw their colour onto what is next to them.</li>
@@ -692,7 +724,8 @@ buildTitle(){
     tog('Turn faster on quick swipes','touchAccel');tog('Left fire button','touchFire2','A second fire button on the other side');tog('Left-handed','touchLeft','Swaps the stick and the buttons');tog('Vibration','haptics','Android only: iPhone browsers do not allow it');
     slider('Button size','touchSize',70,140,5,'',re(pc));slider('Button opacity','touchOpacity',25,100,5,'',re(pc))}
    slider('Mouse sensitivity','sens',.2,3,.05,'Base look speed',v=>(+v).toFixed(2));slider('Camera sensitivity','camSens',.2,3,.05,'Look speed while not aiming',v=>(+v).toFixed(2));slider('Aim-down-sights sensitivity','adsSens',.2,2,.05,'Multiplier while zoomed',v=>(+v).toFixed(2));tog('Invert Y axis','invertY');tog('Toggle crouch','crouchToggle','Press once to crouch instead of holding');tog('Toggle aim','aimToggle');tog('Auto sprint','autoSprint','Sprint whenever you move forward');{const pr=h(`<div class="set"><label>Control layout<span class="d">Keyboard &amp; mouse, or touch screen with a joystick</span></label><div class="row"><button class="btn sm">${this.mobile?'Use PC controls':'Use mobile controls'}</button></div></div>`);pr.querySelector('button').onclick=()=>{this.setPlatform(this.mobile?'pc':'mobile',true);this.sfx('ui');this.renderSettings()};body.appendChild(pr)}}
-  if(this.stTab==='Gameplay'){sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');tog('Reduce flashing','reduceFlash','Softer flashes, lightning and beat effects');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
+  if(this.stTab==='Gameplay'){{const ri=h(`<div class="set"><label>Season intro<span class="d">Watch the ${SEASON.name} intro again</span></label><button class="btn sm">&#9654; Watch</button></div>`);ri.querySelector('button').onclick=()=>{this.sfx('ui');if(this.playing){this.toast('Leave the match first');return}this.playIntro(false)};body.appendChild(ri)}
+   sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');tog('Reduce flashing','reduceFlash','Softer flashes, lightning and beat effects');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
    {const rs=h(`<div class="set"><label>Reset gameplay settings<span class="d">Puts every setting on this tab back to its default</span></label><button class="btn sm red">Reset</button></div>`);rs.querySelector('button').onclick=()=>{for(const k of ['xcol','xsize','hitmarkers','dmgNumbers','shake','bob','mapRotate','sporeFx','hudScale','wxLabel','lowHpPulse'])S[k]=DEFAULT_SETTINGS[k];set();this.sfx('ui');this.toast('Gameplay settings reset');this.renderSettings()};body.appendChild(rs)}}
   if(this.stTab==='Key Bindings')this.renderBinds(body);
  }
@@ -737,7 +770,8 @@ buildTitle(){
   const finish=()=>{const f=$('boardFade');f.classList.add('show');
    setTimeout(()=>{try{fn()}finally{this.boarding=false;this.starter.reset();this.starter.clearCrowd()}
     requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('show')))},650)};
-  this.starter.board(finish);
+  const gm=(this.lobby&&this.lobby.gm)||this.profile.gm||'br',md=(this.lobby&&this.lobby.mode)||this.profile.mode||'solo',N=this.starter.crowd.length+1;
+  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:md[0].toUpperCase()+md.slice(1)+' · '+N+' players',skip:!this.net,touch:document.body.classList.contains('mobile'),audio:this.audio});
  }
  // Play (solo): everyone in the match is shown on the island, then the countdown ends and the bus leaves.
  soloStart(){

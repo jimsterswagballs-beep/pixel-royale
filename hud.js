@@ -61,10 +61,12 @@ export class HUD{
  // the map picture (v96): shaded relief, shallow water, sand, woods, rocks, the real roads with a pale edge, and buildings in their own roof colours
  makeMapImage(){
   const S=1040,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const id=x.createImageData(S,S);const d=id.data;const k=W.HALF*2/S;
-  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],DEEP=[28,98,158],SEA=[52,150,196],SHAL=[122,214,214],SAND=[243,223,163],G0=[140,196,92],G1=[104,170,84],G2=[84,140,86],RK=[158,152,142],SN=[246,249,252];
+  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],DEEP=[10,92,160],SEA=[18,134,172],SHAL=[62,194,182],SAND=[243,223,163],G0=[140,196,92],G1=[104,170,84],G2=[84,140,86],RK=[158,152,142],SN=[246,249,252];
   const HT=new Float32Array((S+1)*(S+1));for(let j=0;j<=S;j++)for(let i=0;i<=S;i++)HT[j*(S+1)+i]=W.H((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);
+  const RV=new Uint8Array(S*S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const r=W.riverAt((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);if(r&&!r.R.level&&r.d<r.R.hw+.6&&r.ws>.02)RV[j*S+i]=1}
   for(let j=0;j<S;j++)for(let i=0;i<S;i++){const o=j*(S+1)+i,h=HT[o],gx=(HT[o+1]-h)/k,gz=(HT[o+S+1]-h)/k,sl=Math.hypot(gx,gz);let q,sh=1;
    if(h<-.1){const t=clamp(-h/7,0,1);q=t<.3?mix(SHAL,SEA,t/.3):mix(SEA,DEEP,(t-.3)/.7);if(h>-.55)q=[236,250,250]}
+   else if(RV[o-j]){q=[78,176,224];sh=1.04}
    else{q=h<1.9?SAND:h<3?mix(SAND,G0,(h-1.9)/1.1):h<12?mix(G0,G1,(h-3)/9):h<26?mix(G1,G2,(h-12)/14):h<34?mix(G2,RK,(h-26)/8):SN;if(sl>.6&&h>4)q=mix(q,RK,clamp((sl-.6)*2.2,0,.9));sh=clamp(1-(gx+gz)*.42,.62,1.34);if(h>3&&Math.floor(h/5)!==Math.floor(HT[o+1]/5))sh*=.94}
    const p=o-j;d[p*4]=q[0]*sh;d[p*4+1]=q[1]*sh;d[p*4+2]=q[2]*sh;d[p*4+3]=255}
   x.putImageData(id,0,0);const X=v=>(v+W.HALF)/k;
@@ -439,10 +441,10 @@ export class HUD{
    if(z){x.setLineDash([6/k,5/k]);x.strokeStyle='#ffffff';x.beginPath();x.arc(z.x,z.z,z.r,0,6.283);x.stroke();x.setLineDash([])}
    // v51: the infected places (purple), the vents, and the dead that walk
    for(const s of (g.spreadList||W.SITES.map(q=>({x:q.x,z:q.z,R:q.r*q.T.reach})))){const R=s.R;x.fillStyle='rgba(176,90,255,.28)';x.strokeStyle='rgba(215,150,255,.7)';x.lineWidth=1.5/k;x.beginPath();x.arc(s.x,s.z,R,0,6.283);x.fill();x.stroke()}
-   if(g.riftZones)for(const s of g.riftZones){x.fillStyle='rgba(224,50,42,'+(.1+.2*s.u)+')';x.strokeStyle='rgba(255,210,61,'+(.35+.4*s.u)+')';x.lineWidth=1.5/k;x.beginPath();x.arc(s.x,s.z,s.R*.7,0,6.283);x.fill();x.stroke()}
+   if(g.riftZones)for(const s of g.riftZones){x.fillStyle='rgba(60,230,215,'+(.12+.22*s.u)+')';x.strokeStyle='rgba(200,255,248,'+(.35+.45*s.u)+')';x.lineWidth=1.5/k;x.beginPath();x.arc(s.x,s.z,s.R*.7,0,6.283);x.fill();x.stroke()}
    if(g.vents&&g.t>25)for(const v of g.vents){x.fillStyle='#ffe14a';x.beginPath();x.arc(v.x,v.z,2.2/k,0,6.283);x.fill()}
    for(const s of g.supplies)if(!s.landed||g.loot.has(s.id)){x.fillStyle='#ff5a5a';x.fillRect(s.x-6/k,s.z-6/k,12/k,12/k)}
-   if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;x.fillStyle=z.kid?(g.me&&z.team===g.me.team?'#6aff8a':'#ff7a4a'):z.dyn?(z.ty==='dragon'?'#2fe08a':z.ty==='wraith'?'#7ff0ff':'#ffcf3a'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=1.2/k;x.beginPath();x.arc(z.x,z.z,(z.ty==='titan'?9:z.ty==='dragon'?10:z.ty==='hive'?6:3.6)/k,0,6.283);x.fill();x.stroke()}
+   if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;x.fillStyle=z.kid?(g.me&&z.team===g.me.team?'#6aff8a':'#ff7a4a'):z.dyn?(z.ty==='dragon'?'#2f9fff':z.ty==='wraith'?'#c08aff':'#6affc8'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=1.2/k;x.beginPath();x.arc(z.x,z.z,(z.ty==='titan'?9:z.ty==='dragon'?10:z.ty==='hive'?6:3.6)/k,0,6.283);x.fill();x.stroke()}
    if(g.busMesh&&g.busMesh.visible){x.fillStyle='#ffd23d';x.beginPath();x.arc(g.bus.pos.x,g.bus.pos.z,7/k,0,6.283);x.fill()}
    x.restore();
    // teammates and the waypoint (clamped to the rim when they are off the minimap)
@@ -471,10 +473,11 @@ export class HUD{
   x.strokeStyle='#d7a6ff';x.lineWidth=3;x.beginPath();x.arc(c0,c1,st.r*k,0,6.283);x.stroke()}
   if(z){const[a,b]=P(z.x,z.z);x.setLineDash([12,9]);x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();x.arc(a,b,z.r*k,0,6.283);x.stroke();x.setLineDash([])}
   for(const s of (g.spreadList||W.SITES.map(q=>({x:q.x,z:q.z,R:q.r*q.T.reach})))){const[a,c]=P(s.x,s.z),R=s.R*k;x.fillStyle='rgba(176,90,255,.28)';x.strokeStyle='rgba(215,150,255,.8)';x.lineWidth=2;x.beginPath();x.arc(a,c,R,0,6.283);x.fill();x.stroke()}
-  if(g.riftZones)for(const s of g.riftZones){const[a,c]=P(s.x,s.z);x.fillStyle='rgba(224,50,42,'+(.1+.2*s.u)+')';x.strokeStyle='rgba(255,210,61,'+(.35+.4*s.u)+')';x.lineWidth=2;x.beginPath();x.arc(a,c,s.R*.7*k,0,6.283);x.fill();x.stroke()}
-  if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;const[a,c]=P(z.x,z.z);x.fillStyle=z.kid?(g.me&&z.team===g.me.team?'#6aff8a':'#ff7a4a'):z.dyn?(z.ty==='dragon'?'#2fe08a':z.ty==='wraith'?'#7ff0ff':'#ffcf3a'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=2;x.beginPath();x.arc(a,c,z.ty==='titan'?12:z.ty==='dragon'?13:z.ty==='hive'?8:5,0,6.283);x.fill();x.stroke()}
+  if(g.riftZones)for(const s of g.riftZones){const[a,c]=P(s.x,s.z);x.fillStyle='rgba(60,230,215,'+(.12+.22*s.u)+')';x.strokeStyle='rgba(200,255,248,'+(.35+.45*s.u)+')';x.lineWidth=2;x.beginPath();x.arc(a,c,s.R*.7*k,0,6.283);x.fill();x.stroke()}
+  if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;const[a,c]=P(z.x,z.z);x.fillStyle=z.kid?(g.me&&z.team===g.me.team?'#6aff8a':'#ff7a4a'):z.dyn?(z.ty==='dragon'?'#2f9fff':z.ty==='wraith'?'#c08aff':'#6affc8'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=2;x.beginPath();x.arc(a,c,z.ty==='titan'?12:z.ty==='dragon'?13:z.ty==='hive'?8:5,0,6.283);x.fill();x.stroke()}
   x.font='700 17px Segoe UI,Arial,sans-serif';x.textAlign='center';x.lineWidth=5;x.strokeStyle='rgba(0,0,0,.75)';x.fillStyle='#ffffff';
-  if(!this.lblPos){x.font='800 15px Segoe UI,Arial,sans-serif';const put=[];this.lblPos=[...W.POIS,W.WRECK].map(p=>{const[a,b0]=P(p.x,p.z),w=x.measureText(p.n).width/2+5;let b=b0;for(const o of[0,-15,15,-28,28,-41,41]){b=b0+o;if(!put.some(q=>Math.abs(q[0]-a)<q[2]+w&&Math.abs(q[1]-b)<15))break}put.push([a,b,w]);return[p.n,a,b]})}   // names are nudged apart so none covers another
+  if(!this.lblPos){x.font='800 15px Segoe UI,Arial,sans-serif';const put=[];this.lblPos=[...W.POIS,W.WRECK,...W.ISLETS.filter(i=>i.n),...W.LAKES].map(p=>{const[a,b0]=P(p.x,p.z),w=x.measureText(p.n).width/2+5;let b=b0;for(const o of[0,-15,15,-28,28,-41,41]){b=b0+o;if(!put.some(q=>Math.abs(q[0]-a)<q[2]+w&&Math.abs(q[1]-b)<15))break}put.push([a,b,w]);return[p.n,a,b]})}   // names are nudged apart so none covers another
+  {const C=S/8;x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=1.5;x.beginPath();for(let q=1;q<8;q++){x.moveTo(q*C,0);x.lineTo(q*C,S);x.moveTo(0,q*C);x.lineTo(S,q*C)}x.stroke();x.font='italic 800 16px Segoe UI,Arial,sans-serif';x.fillStyle='rgba(255,255,255,.7)';for(let q=0;q<8;q++){x.fillText('ABCDEFGH'[q],(q+.5)*C,18);x.fillText(q+1,13,(q+.5)*C+6)}x.fillStyle='#ffffff'}   // the grid, for calling out places
   x.font='800 15px Segoe UI,Arial,sans-serif';x.lineWidth=4;x.strokeStyle='rgba(10,20,40,.8)';for(const[n,a,b]of this.lblPos){x.strokeText(n,a,b);x.fillText(n,a,b)}
   const b=g.bus;const[s0,s1]=P(b.sx,b.sz),[e0,e1]=P(b.sx+b.dx*b.len,b.sz+b.dz*b.len);
   x.strokeStyle='#ffd23d';x.setLineDash([10,8]);x.lineWidth=3;x.beginPath();x.moveTo(s0,s1);x.lineTo(e0,e1);x.stroke();x.setLineDash([]);

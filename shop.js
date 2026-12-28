@@ -1,7 +1,7 @@
 // Item Shop (characters, emotes, skins), Swag Token balance, and the locker's emote picker.
 import {CHARS,RARITY,keyLabel} from './data.js';
 import {IMG} from './shared.js';
-import {charArt} from './icons.js';
+import {charArt,ICON} from './icons.js';
 import {EMOTE_LIST,EMOTE_BY,CHAR_PRICES,TOKENS} from './emote.js';
 import {SHOP_ITEMS} from './cosmetics.js';
 import {TRAILS,SKINS} from './season2.js';
@@ -30,8 +30,9 @@ export const shopMethods={
  buildShop(){
   const p=$('shop');
   p.innerHTML=`<div class="pg"><div class="pg-head"><h2>Item Shop</h2><div id="shBack"></div></div>
+  <div class="sh-feat" id="shFeat"></div>
   <div class="sh-top"><div class="sh-bal"><span class="sh-coin">&#9670;</span><div><small>Swag Tokens</small><b id="shBal">0</b></div></div>
-   <p class="sh-how">Earn tokens from eliminations, surviving longer, placing in the top 10 and winning. Everything here changes looks only, never abilities or stats.</p></div>
+   <p class="sh-how">Earn tokens from eliminations, surviving longer, placing in the top 10 and winning. Heroes come with their own abilities; everything else changes looks only.</p></div>
   <div class="sh-chips" id="shChips"></div><div id="shSecs"></div>
   <div class="tip">Emotes are played with ${keyLabel(this.input.binds.emote)} (change it in Settings). Equip what you buy in the Locker.</div></div>`;
   $('shBack').appendChild(this.back());
@@ -43,9 +44,13 @@ export const shopMethods={
  shopCard(o){
   return `<div class="sh-card${o.owned?' owned':''}" data-item="${o.key}"><div class="sh-pic ${o.picCls||''}">${o.pic}</div>
    <div class="sh-info"><b>${o.name}</b><small>${o.desc||''}</small></div>
-   ${o.owned?'<div class="sh-own">Owned</div>':`<button class="btn play sm" data-buy="${o.key}">&#9670; ${o.price}</button>`}</div>`},
+   ${o.owned?'<div class="sh-own">&#10003; Owned</div>':`<button class="btn play sm${o.price>(this.profile.tokens||0)?' poor':''}" data-buy="${o.key}">&#9670; ${o.price}${o.price>(this.profile.tokens||0)?`<small>${o.price-(this.profile.tokens||0)} short</small>`:''}</button>`}</div>`},
+ // the big banner: the newest hero until you own him, then the priciest thing you do not have yet
+ featured(){const el=$('shFeat'),P=this.profile,c=CHARS.find(x=>x.id==='mason');if(!el)return;const own=this.owns('char',c.id),short=CHAR_PRICES[c.id]-(P.tokens||0);
+  el.innerHTML=`<div class="sf-art" style="background-image:url('${charArt(c.id)}')"></div><img src="${IMG[c.id].front}" alt=""><div class="sf-tx"><span class="sf-tag">New hero</span><b>${c.name}</b><p>${c.role} · ${c.hp} HP</p><ul>${c.ab.map(a=>`<li><img src="${ICON[a.ic]}" alt="">${a.n}</li>`).join('')}</ul></div><div class="sf-buy">${own?'<div class="sh-own">&#10003; Owned</div><button class="btn sec sm" data-eq="1">Play as Mason</button>':`<button class="btn play" data-buy="char:${c.id}">&#9670; ${CHAR_PRICES[c.id]}</button>${short>0?`<small>${short} more tokens needed</small>`:'<small>You have enough!</small>'}`}</div>`;
+  const q=el.querySelector('[data-eq]');if(q)q.onclick=()=>{this.profile.char=c.id;this.saveProfile();this.sfx('ui');this.toast('Mason is ready to eat');this.go('title')}},
  enter_shop(){
-  const P=this.profile;$('shBal').textContent=P.tokens||0;
+  const P=this.profile;$('shBal').textContent=P.tokens||0;this.featured();$('shFeat').style.display=this.shopFilter==='All'||this.shopFilter==='Characters'?'':'none';
   for(const b of $('shChips').children)b.classList.toggle('sel',b.textContent===this.shopFilter);
   const html=[];
   for(const[title,chip,kind]of SECTIONS){
@@ -57,7 +62,7 @@ export const shopMethods={
    else if(kind==='emote')cards=EMOTE_LIST.filter(d=>!d.bp).map(d=>this.shopCard({key:'emote:'+d.id,owned:this.owns('emote',d.id),price:d.price,name:d.name,desc:d.desc,picCls:'emo-pic',pic:pvSpan('emote:'+d.id)}));
    else if(kind==='trail')cards=Object.values(TRAILS).filter(t=>t.price).map(t=>this.shopCard({key:'trail:'+t.id,owned:P.ownedTrails.includes(t.id),price:t.price,name:t.name,desc:t.desc,pic:pvSpan('trail:'+t.id)}));
    else cards=Object.entries(SHOP_ITEMS).filter(([,d])=>d.slot===kind).map(([id,d])=>this.shopCard({key:'cos:'+id,owned:this.cosOwned(id),price:d.price,name:d.name,desc:d.desc,pic:pvSpan('cos:'+id)}));
-   const own=cards.filter(c=>c.includes('class="sh-card owned"')).length;
+   const isOwn=c=>c.includes('class="sh-card owned"'),own=cards.filter(isOwn).length;cards=[...cards.filter(c=>!isOwn(c)),...cards.filter(isOwn)];   // what you do not have yet comes first
    html.push(`<div class="sh-sec"><div class="k">${title}<span class="cnt">${own}/${cards.length} owned</span></div><div class="sh-grid">${cards.join('')}</div></div>`)}
   $('shSecs').innerHTML=html.join('');
   this.pvMount($('shSecs'),150);
