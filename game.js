@@ -272,7 +272,7 @@ export class Game{
   const me=this.me;const fx=this.fx,au=this.audio;
   try{this.app.achEv(ev,this)}catch(e){}   // v83: achievements
   switch(ev.k){
-   case'duel':this.duelBegin(ev);break;
+   case'duel':this.duelBegin(ev);break;case'dfin':this.duelToFin(ev);break;
    case'sh':{this.recordShot(ev);if(this.role==='client'&&ev.i===this.myId)break;const o=new THREE.Vector3(...ev.o);const sh=this.ents.get(ev.i);if(sh){sh.shootT=.12}
     if(ev.w>=0){const d=WEAPONS[ev.w];const sn=d.snd?d.snd:d.quiet?'quiet':d.laser?'laser':d.melee?'melee':d.t==='ar'?'ar':d.t==='smg'?'smg':d.t==='sg'?'sg':d.t==='sn'?'sn':d.t==='pi'?'pi':d.t==='ex'?'launch':'fun';au.play(sn,o,sn==='quiet'?.8:1);
      const col=d.tc||d.laser&&'#ff3dff'||(d.t==='sn'?'#cfe8ff':'#ffe9a0');if(ev.e)for(const p of ev.e){fx.tracer(o,new THREE.Vector3(...p),col,d.laser?.06:.035)}

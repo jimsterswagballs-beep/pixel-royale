@@ -230,6 +230,7 @@ export const achMethods={
  // ---------------------------------------------------------------- popup
  achQueue(a){this._achPop=this._achPop||[];this._achPop.push(a);if(!this._achBusy)this.achNext()},
  achNext(){
+  if((this._achPop||[]).length&&this.game&&this.game.filming){this._achBusy=true;setTimeout(()=>this.achNext(),400);return}   // not in the middle of a scene
   const a=(this._achPop||[]).shift();if(!a){this._achBusy=false;return}
   this._achBusy=true;const t=TIER[a.tier];
   let box=$('achPop');if(!box){box=document.createElement('div');box.id='achPop';document.body.appendChild(box)}

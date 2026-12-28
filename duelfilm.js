@@ -5,11 +5,12 @@
 import * as THREE from 'three';
 import {clamp,lerp,sm,seg,out,inn,V,TAU,back} from './film.js';
 import {put} from './cutset.js';
+import {finisherFrame,finisherEnd} from './finisher.js';
 const R=Math.random,EA='#7fc8ff',DA='#1b2f9c',EB='#ff6a8a',DB='#7a1030';
 export const FILM_IN=.5,CUT=9.1,FILM_OUT=10.86;
-const MOON=V(.1,.33,-1).normalize();
+export const MOON=V(.1,.33,-1).normalize();
 // shards of dark crystal standing in the water around the ring, with a light inside
-function shards(){const g=new THREE.Group(),m=back(new THREE.MeshLambertMaterial({color:'#141b48',emissive:'#050a26',flatShading:true})),e=back(new THREE.MeshBasicMaterial({color:new THREE.Color('#5fb0ff').multiplyScalar(1.5)}));for(let i=0;i<26;i++){const a=i/26*TAU+Math.sin(i*7)*.1,r=17+((i*53)%17),h=2+((i*31)%11)*.75;const q=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),i%6?m:e);q.scale.set(.5+h*.09,h,.5+h*.09);q.position.set(Math.cos(a)*r,h*.35,Math.sin(a)*r);q.rotation.set(Math.sin(i*3)*.16,i,Math.cos(i*5)*.16);g.add(q)}return g}
+export function shards(){const g=new THREE.Group(),m=back(new THREE.MeshLambertMaterial({color:'#141b48',emissive:'#050a26',flatShading:true})),e=back(new THREE.MeshBasicMaterial({color:new THREE.Color('#5fb0ff').multiplyScalar(1.5)}));for(let i=0;i<26;i++){const a=i/26*TAU+Math.sin(i*7)*.1,r=17+((i*53)%17),h=2+((i*31)%11)*.75;const q=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),i%6?m:e);q.scale.set(.5+h*.09,h,.5+h*.09);q.position.set(Math.cos(a)*r,h*.35,Math.sin(a)*r);q.rotation.set(Math.sin(i*3)*.16,i,Math.cos(i*5)*.16);g.add(q)}return g}
 function pier(){const g=new THREE.Group(),w=['#a8764a','#986840','#b58356'].map(c=>new THREE.MeshLambertMaterial({color:c})),d=new THREE.MeshLambertMaterial({color:'#6a4628'});for(let i=0;i<15;i++)put(g,new THREE.BoxGeometry(6.4,.2,.62),w[i%3],0,.5,3.2+i*.66);for(const x of[-2.9,2.9])for(const z of[3.3,7,10.8])put(g,new THREE.CylinderGeometry(.17,.2,3,8),d,x,-.2,z);
  const bowl=new THREE.MeshLambertMaterial({color:'#fff6e6',side:THREE.DoubleSide});put(g,new THREE.SphereGeometry(.34,18,8,0,TAU,Math.PI/2,Math.PI/2),bowl,0,.95,3.6);[['#ff5a4a',-.13,0],['#ffb02e',.14,.02],['#8ad04a',0,-.13],['#ff8ab8',.02,.13]].forEach(([c,x,z])=>put(g,new THREE.SphereGeometry(.14,12,9),new THREE.MeshLambertMaterial({color:c}),x,1.02,3.6+z));return g}
 function lolly(c){const g=new THREE.Group();const b=put(g,new THREE.CapsuleGeometry(.1,.2,6,12),new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.18}),0,.3,0);b.scale.z=.55;put(g,new THREE.BoxGeometry(.045,.26,.03),new THREE.MeshLambertMaterial({color:'#ecd2a0'}),0,.02,0);return g}
@@ -71,11 +72,12 @@ const SH=[
 
 // one frame of the film at duel time t. `d` is the duel (duel.js)
 export function duelFilmFrame(F,d,t,dt){
- if(F.job!==d){F.job=d;F.i=-1;F.d=d;F.white=0;F.hush();F.whiteV=5;
+ if(F.job!==d){finisherEnd(F);F.job=d;F.i=-1;F.d=d;F.white=0;F.hush();F.whiteV=5;
   F.bang=(x,y,z,k,c,air)=>{F.hit(x,y,z,k,c);F.shake(.35*k+.12);F.rad(.05+.07*k);F.flash(.16*k,c);if(!air){F.ripple(x,z,.8*k);F.spray(x,z,16*k,4+3*k)}};
   F.lab=(e,s,c)=>{const n=F.say('',`nm ${s}`);n.style.setProperty('--c',c);n.textContent=e.name||'?';const q=document.createElement('small');q.textContent=e===F.game.me?'You':e.cdef?e.cdef.role||'':'';n.append(q)};F.unlab=()=>{for(const e of F.el.children)e.classList.add('out');setTimeout(()=>F.el.replaceChildren(),230)};
   F.duck=on=>{const a=F.app.audio;try{a.musG.gain.setTargetAtTime(on?0:a.vol.music*.35,a.ctx.currentTime,on?.04:.3)}catch(e){}}}
  const A=F.who('a',d.a),B=F.who('b',d.b);F.blade(A,EA,DA);F.blade(B,EB,DB);
+ if(d.fin&&t>=d.f0)return finisherFrame(F,d,A,B,t-d.f0,dt);
  let i=0;while(i<SH.length-1&&t>=SH[i+1].t)i++;const S=SH[i],lt=t-S.t,end=(SH[i+1]||{t:FILM_OUT}).t;
  if(i!==F.i){F.i=i;F.last=-1;F.cut();F.acc=0;if(S.in)S.in(F,A,B);F.P.uBars.value=1;if(S.t===5.45)F.P.uBars.value=0}
  F.ev=(x,fn)=>{if(F.last<x&&lt>=x)fn()};

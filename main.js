@@ -29,7 +29,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=102; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=103; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -275,6 +275,11 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.7</div><h3>Finisher</h3><ul>
+     <li><b>Starfall Katana finisher</b>: a killing blow with the katana is now a scene of its own. The lights go out, and all that is left are the two of you, each in the one colour of your character.</li>
+     <li>A katana duel that ends in a death leads straight into it.</li>
+     <li><b>Fixed</b>: empty weapon slots were stretched, and the gliding text ran through the health bar.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 28, 2026 · VERSION 4.6</div><h3>Weather Report</h3><ul>
      <li><b>New weather, built from nothing</b>: real clouds that drift with the wind and are lit by the sun. Fair weather clouds over, rain builds into storms, and storms break up again.</li>
      <li><b>Time of day</b>: every match has its own clock. Play at dawn, at noon, through a sunset or under the moon.</li>

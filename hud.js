@@ -40,9 +40,8 @@ export class HUD{
   <div id="wmarks"></div><div id="team"></div><div id="knock"></div><div id="killfeed"></div><div id="toasts"></div><div id="announce"></div>
   <div id="carhud"></div><div id="rbwait"></div><div id="chaoslbl"></div><div id="prompt"><span class="k"></span><span class="t"></span></div>
   <div id="usebar"><div><i></i></div><span></span></div>
-  <div id="busHint"></div>
   <div id="specBar"><div class="sb-card"><button class="sb-nav" id="sbPrev" title="Previous player">&#9664;</button><div class="sb-mid"><div class="sb-tag" id="sbTag"></div><div class="sb-name" id="sbName"></div><div class="sb-hp" id="sbHp"><i></i></div><div class="sb-keys" id="sbKeys"></div></div><button class="sb-nav" id="sbNext" title="Next player">&#9654;</button></div><div class="sb-btns"><button id="sbZ">My zombie</button><button id="sbRes">Results</button><button id="sbAgain">Play Again</button><button id="sbLobby">Lobby</button></div></div>
-  <div id="bottom">
+  <div id="bottom"><div id="busHint"></div>
    <div id="bl"><div id="mats"></div><div id="buffs"></div><div id="abil"></div></div>
    <div id="bc"><div id="curN"></div><div id="barwrap"><div class="bw">${glyph('shield')}<div id="shbar"><i></i><b></b></div></div><div class="bw">${glyph('plus')}<div id="hpbar"><i></i><b></b></div></div></div><div id="slots"></div></div>
    <div id="br"><div id="ammoBox"><b id="magN">0</b><span id="resN">/ 0</span><em id="ammoT"></em></div></div>

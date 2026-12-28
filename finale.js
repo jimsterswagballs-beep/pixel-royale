@@ -148,7 +148,7 @@ export const finaleMethods={
  // every frame: decide when the finale starts, then run the stages, the beat and the scenery
  finaleUpdate(dt){
   const F=this.finState||(this.finState={on:false,done:false,prev:99,t:0,beat:{avg:0,cool:0,pulse:0,minLevel:14}});
-  const n=this.aliveCount(),busy=!!(this.duelShow&&this.duelShow.t>8.5);   // a katana duel that is about to end may finish first
+  const n=this.aliveCount(),busy=!!(this.duelShow&&(this.duelShow.fin||this.duelShow.t>8.5));   // a katana duel that is about to end may finish first
   if(n<=8&&n>1&&this.state==='play'){if(!F.pre){F.pre=1;F.spot={x:0,z:0,s:-1e8,n:0};this.filmPics(this.list.filter(e=>e.alive))}if(F.spot.n<900)scout(this,F.spot,6)}
   if(!F.done&&!this.over&&n<=FIN_COUNT&&n>1&&this.state!=='bus'&&n<this.list.length&&!busy){F.done=true;this.finaleStart(F)}   // also when two players fall at once and 6 becomes 4; a tiny match waits for its first elimination
   F.prev=n;

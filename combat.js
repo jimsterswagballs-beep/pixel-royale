@@ -185,6 +185,8 @@ export const combatMethods={
   if(t.cdef&&t.cdef.id==='cal')amount*=.9;           // Cal's Thick Skin passive: 10% less damage from everything
   amount=this.meleeGuard(t,by,amount);   // v63: guard and parry
   if(amount<=0)return;
+  // v103: a Starfall Katana never just kills: the last blow becomes a scene of its own (finisher.js)
+  if(!this._duelHit&&by&&by!==t&&wid>=0&&WEAPONS[wid/10|0]&&WEAPONS[wid/10|0].duel&&amount>=t.hp+(t.sh||0)+(t.ts||0)&&!this.canKnock(t)&&this.finisherStart(by,t,wid))return;
   if(t.emote)this.stopEmote(t);
   let rem=amount,shHit=0;
   if(t.ts>0){const a=Math.min(t.ts,rem);t.ts-=a;rem-=a;shHit=1}
