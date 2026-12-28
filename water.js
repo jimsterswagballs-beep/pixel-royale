@@ -35,7 +35,7 @@ uniform vec3 uSkyTop;
 uniform samplerCube uSkyCube;uniform float uCubeOn;
 uniform vec3 uSkyHor;
 uniform vec3 uFoam;
-uniform float uLight;
+uniform float uLight;uniform float uLevel;
 varying vec3 vWorld;
 #include <fog_pars_fragment>
 
@@ -66,7 +66,7 @@ void main(){
 
  // depth from the ground height map (encoded 0..1 over -20..40 m)
  float floorH=texture2D(uDepth,(p+uHalf)/(2.0*uHalf)).r*60.0-20.0;
- float depth=max(-floorH,0.0);
+ float depth=max(uLevel-floorH,0.0);
  float shallow=1.0-smoothstep(0.6,6.0,depth);
  vec3 body=mix(uDeep,uShallow,pow(shallow,1.6));
 
@@ -153,7 +153,7 @@ export function makeSeaMaterial(depthTex,half){
  const uniforms=Object.assign({},THREE.UniformsLib.fog,{
   uSun:{value:SUN_DIR},uDepth:{value:depthTex},uHalf:{value:half},
   uDeep:{value:new THREE.Color('#0b4a72')},uShallow:{value:new THREE.Color('#5fd6c6')},
-  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uFoam:{value:new THREE.Color('#f5fbff')},uSkyCube:{value:null},uCubeOn:{value:0}});
+  uSkyTop:{value:WATER_SKY.top},uSkyHor:{value:WATER_SKY.hor},uLight:WATER_LIGHT,uLevel:{value:0},uFoam:{value:new THREE.Color('#f5fbff')},uSkyCube:{value:null},uCubeOn:{value:0}});
  uniforms.uTime=TIME;
  return new THREE.ShaderMaterial({uniforms,vertexShader:SEA_VS,fragmentShader:SEA_FS,transparent:true,fog:true,depthWrite:false});
 }

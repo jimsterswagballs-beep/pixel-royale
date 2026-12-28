@@ -1,0 +1,121 @@
+{
+ "rules": {
+  ".read": false,
+  ".write": false,
+  "pub": {
+   "$u": {
+    ".read": "auth != null",
+    ".write": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com')",
+    ".validate": "newData.hasChildren(['name','card','ts'])",
+    "name": {
+     ".validate": "newData.isString() && newData.val().length <= 20 && newData.val().toLowerCase() == $u"
+    },
+    "card": {
+     ".validate": "newData.isString() && newData.val().length <= 40000"
+    },
+    "ts": {
+     ".validate": "newData.val() == now"
+    },
+    "$x": {
+     ".validate": false
+    }
+   }
+  },
+  "save": {
+   "$u": {
+    ".read": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com')",
+    ".write": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com')",
+    ".validate": "newData.hasChildren(['ts','data'])",
+    "ts": {
+     ".validate": "newData.isNumber()"
+    },
+    "data": {
+     ".validate": "newData.isString() && newData.val().length <= 500000"
+    },
+    "$x": {
+     ".validate": false
+    }
+   }
+  },
+  "friends": {
+   "$a": {
+    ".read": "(auth != null && auth.token.email == $a + '@pixel-royale-88775.firebaseapp.com')",
+    "$b": {
+     ".write": "(!newData.exists() && ((auth != null && auth.token.email == $a + '@pixel-royale-88775.firebaseapp.com') || (auth != null && auth.token.email == $b + '@pixel-royale-88775.firebaseapp.com'))) || ((auth != null && auth.token.email == $a + '@pixel-royale-88775.firebaseapp.com') && root.child('req').child($a).child($b).exists()) || ((auth != null && auth.token.email == $b + '@pixel-royale-88775.firebaseapp.com') && root.child('req').child($b).child($a).exists())",
+     ".validate": "newData.val() == now && $a != $b"
+    }
+   }
+  },
+  "req": {
+   "$to": {
+    ".read": "(auth != null && auth.token.email == $to + '@pixel-royale-88775.firebaseapp.com')",
+    "$from": {
+     ".write": "((auth != null && auth.token.email == $from + '@pixel-royale-88775.firebaseapp.com') && (!newData.exists() || !root.child('friends').child($to).child($from).exists())) || ((auth != null && auth.token.email == $to + '@pixel-royale-88775.firebaseapp.com') && !newData.exists())",
+     ".validate": "newData.val() == now && $to != $from && root.child('pub').child($to).exists() && root.child('pub').child($from).exists() && !root.child('block').child($to).child($from).exists()"
+    }
+   }
+  },
+  "out": {
+   "$from": {
+    ".read": "(auth != null && auth.token.email == $from + '@pixel-royale-88775.firebaseapp.com')",
+    "$to": {
+     ".write": "(auth != null && auth.token.email == $from + '@pixel-royale-88775.firebaseapp.com') || ((auth != null && auth.token.email == $to + '@pixel-royale-88775.firebaseapp.com') && !newData.exists())",
+     ".validate": "newData.val() == now"
+    }
+   }
+  },
+  "presence": {
+   "$u": {
+    ".read": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com') || (auth != null && root.child('friends').child($u).child(auth.token.email.replace('@pixel-royale-88775.firebaseapp.com', '')).exists())",
+    ".write": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com')",
+    ".validate": "newData.hasChildren(['status','room','ts'])",
+    "status": {
+     ".validate": "newData.isString() && newData.val().length <= 16"
+    },
+    "room": {
+     ".validate": "newData.isString() && newData.val().length <= 6"
+    },
+    "ts": {
+     ".validate": "newData.val() == now"
+    },
+    "$x": {
+     ".validate": false
+    }
+   }
+  },
+  "inv": {
+   "$to": {
+    ".read": "(auth != null && auth.token.email == $to + '@pixel-royale-88775.firebaseapp.com')",
+    "$from": {
+     ".write": "((auth != null && auth.token.email == $to + '@pixel-royale-88775.firebaseapp.com') && !newData.exists()) || ((auth != null && auth.token.email == $from + '@pixel-royale-88775.firebaseapp.com') && root.child('friends').child($to).child($from).exists())",
+     ".validate": "newData.hasChildren(['room','ts']) && !root.child('block').child($to).child($from).exists()",
+     "room": {
+      ".validate": "newData.isString() && newData.val().length <= 6"
+     },
+     "ts": {
+      ".validate": "newData.val() == now"
+     },
+     "$x": {
+      ".validate": false
+     }
+    }
+   }
+  },
+  "block": {
+   "$u": {
+    ".read": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com')",
+    "$o": {
+     ".write": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com')",
+     ".validate": "newData.val() == now && $u != $o"
+    }
+   }
+  },
+  "seen": {
+   "$u": {
+    ".read": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com') || (auth != null && root.child('friends').child($u).child(auth.token.email.replace('@pixel-royale-88775.firebaseapp.com', '')).exists())",
+    ".write": "(auth != null && auth.token.email == $u + '@pixel-royale-88775.firebaseapp.com')",
+    ".validate": "newData.val() == now"
+   }
+  }
+ }
+}

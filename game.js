@@ -28,7 +28,11 @@ import {Ambient} from './ambient.js';
 import {Cosmic} from './cosmic.js';
 import {anticheatMethods} from './anticheat.js';
 import {makePrecip} from './precip.js';
+import {buzz} from './touch.js';
+import {dressWorld} from './dress.js';
+import {floodMethods} from './flood.js';
 import {finaleMethods} from './finale.js';
+import {squish,deathSquish,emoteSquish,heldWeapon,POP_AT} from './squish.js';
 import {duelMethods} from './duel.js';
 import {buildScenery} from './scenery.js';
 import {buildFungus} from './fungus.js';
@@ -41,6 +45,7 @@ import {ambienceMethods} from './ambience.js';
 import {riftMethods} from './rift.js';
 import {dynastyMethods,dynMeleeOnly} from './dynasty.js';
 import {kidMethods} from './kids.js';
+import {HQ} from './surf.js';
 import {makeGlider,updateGlider} from './glider.js';
 import {dropMethods} from './drop.js';
 import {cosGameMethods,fungalGlider,finishWeapon,drawNameplate,fxOf} from './cosmetics.js';
@@ -85,7 +90,7 @@ export class Game{
   this.view={recoilP:0,recoilY:0,kick:0,shake:0,bobT:0,eye:EYE,roll:0,fov:92,adsK:0,equipK:1,reloadK:0,sway:0,flash:0,hitK:0,burgerT:0};
   this.vfxInit();this.accum={net:0,snap:0,think:0,loot:0,hud:0,ev:0};this.kills=[];this.spectateId=-1;this.winnerId=null;
  }
- ensureWorld(){if(!this.worldBuilt){W.buildMap();this.world=W.buildMeshes(this.scene);this.scenery=buildScenery(this.scene,this.world.water);this.fungus=buildFungus(this.scene);this.sporeTrapVis=buildSporeTrapVis(this.scene);this.decor=W.addDecor(this.scene);this.worldBuilt=true}}
+ ensureWorld(){if(!this.worldBuilt){W.buildMap();this.world=W.buildMeshes(this.scene);this.scenery=buildScenery(this.scene,this.world.water);this.fungus=buildFungus(this.scene);this.sporeTrapVis=buildSporeTrapVis(this.scene);this.decor=W.addDecor(this.scene);this.dress=dressWorld(this.scene,(this.app.settings||{}).quality==='Low');this.worldBuilt=true}}
  renderMenu(dt){this.menuT=(this.menuT||0)+dt;if(this.fgK||this.fgTintV)this.fungusMenu();if(this.decor)this.decor.update(this.menuT);if(this.scenery)this.scenery.update(dt,this.menuT);if(this.fungus)this.fungus.update(dt,this.menuT,this.camera.position,null);if(this.sporeFx)this.sporeFx.update(dt,0);const a=this.menuT*.06,cam=this.camera;cam.position.set(Math.cos(a)*270,95+Math.sin(a*2)*15,Math.sin(a)*270);cam.lookAt(0,8,0);cam.fov=60;cam.updateProjectionMatrix();this.sky.position.copy(cam.position);updateSun(this,{position:{x:0,y:8,z:0}});this.scene.fog.color.set('#b9dcf5');if(this.worldBuilt)this.world.water.position.y=Math.sin(this.menuT*.8)*.08;this.renderWorld(cam)}
  // a human left mid-match: their team is told (team modes), then a bot takes over if they were still alive
  peerLeft(pid){const e=this.list.find(x=>x.peer===pid);if(!e)return;e.peer=undefined;
@@ -129,7 +134,7 @@ export class Game{
   // the storm tint (embers, fog) belongs to the last match: start the new one clear
   this.fx.stormy=false;this.fx.stormK=0;
   // game mode and weather: Chaos Rising timers, lightning, rain, fog, night and flare lights
-  this.gm=cfg.gm||'br';this.chaosSetup();
+  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();
   this.me.pos.copy(this.bus.pos);
   this.view.recoilP=this.view.recoilY=0;this.running=true;this.audio.mode='game';
   const me=this.me;me.yaw=Math.atan2(-this.bus.dx,-this.bus.dz);
@@ -138,7 +143,7 @@ export class Game{
  busPos(t){const b=this.bus;b.pos.set(b.sx+b.dx*b.speed*t,b.y,b.sz+b.dz*b.speed*t)}
  makeEnt(info){
   const c=CHARS.find(c=>c.id===info.char)||CHARS[0];
-  const e={id:info.id,name:info.name,char:c.id,cdef:c,bot:!!info.bot,peer:info.peer,local:info.id===this.myId,cos:info.cos||{},
+  const e={id:info.id,name:info.name,char:c.id,cdef:c,bot:!!info.bot,peer:info.peer,acctU:info.u||'',local:info.id===this.myId,cos:info.cos||{},
    pos:new THREE.Vector3(),vel:new THREE.Vector3(),rpos:new THREE.Vector3(),yaw:0,pitch:0,hp:this.gm==='melee'?150:c.hp,maxHp:this.gm==='melee'?150:c.hp,sh:0,ts:0,tsT:0,alive:true,kills:0,place:0,
    grounded:false,crouch:false,sliding:false,sprinting:false,slideT:0,swim:false,drop:'bus',flags:0,car:-1,seat:-1,
    inv:[{k:'w',w:0,r:0,mag:0},null,null,null,null,null],cur:0,ammo:{light:0,med:0,shells:0,heavy:0,rockets:0},
@@ -154,7 +159,7 @@ export class Game{
  // ---------- sprites
  makeSprite(e){
   const g=new THREE.Group();const bb=new THREE.Group();g.add(bb);const pivot=new THREE.Group();bb.add(pivot);
-  const geo=new THREE.PlaneGeometry(2.1,2.1);const m=crispMat(charTex(artKey(e.char,e.cos),'front'));
+  const geo=new THREE.PlaneGeometry(2.1,2.1,2,8);const m=crispMat(charTex(artKey(e.char,e.cos),'front'));
   const plane=new THREE.Mesh(geo,m);plane.position.y=.88;plane.layers.set(1);pivot.add(plane);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.7,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.32,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.05;g.add(sh);
   const wg=new THREE.Group();g.add(wg);
@@ -189,24 +194,17 @@ export class Game{
   const rx=nz,rz=-nx;const faceRight=fx*rx+fz*rz>=0;
   let flip=view==='side'?(faceRight?1:-1):1;
   // animation
-  const sp=Math.hypot(e.vel.x,e.vel.z);const gr=e.grounded&&!e.drop;
-  if(gr&&!e.sliding)e.walkT+=sp*dt*1.5;
-  let bob=gr&&!e.sliding?Math.abs(Math.sin(e.walkT))*.11*Math.min(1,sp/6):0,tilt=gr&&!e.sliding?Math.sin(e.walkT)*.07*Math.min(1,sp/6):0;
-  let sx=1,sy=1,rz2=0,py=0;
-  if(!gr&&!e.drop){const v=clamp(e.vel.y/12,-1,1);sy=1+v*.1;sx=1-v*.07}
-  if(e.landT>0){e.landT-=dt;const k=e.landT/.18;sy*=1-.18*k;sx*=1+.12*k}
-  if(e.crouch&&!e.sliding){sy*=.78;sx*=1.05}
-  if(e.sliding){sy*=.72;sx*=1.08;rz2=(view==='side'?-.55*flip:0)}
-  if(e.eatT>0||e.use){const k=Math.sin(this.t*14)*.5+.5;if(e.eatT>0){sy*=1+k*.07;sx*=1-k*.05}}
-  if(e.stun>0||e.dazed>0){rz2+=Math.sin(this.t*18)*.12}
-  if(e.dance>0){rz2+=Math.sin(this.t*11)*.28;py=Math.abs(Math.sin(this.t*9))*.35}
+  // v94: the body is a soft spring (squish.js)
+  const J=squish(e,s,dt,{rx,rz,flip,view,t:this.t});
+  let bob=0,tilt=0,sx=J.sx,sy=J.sy,rz2=J.rz,py=J.py;
+  if(e.landT>0)e.landT-=dt;
   if(e.slip>0){rz2+=this.t*14;py=.25}
-  if(e.drop==='free'){rz2+=view==='side'?.5*flip*-1:0;sy*=.92}
-  if(e.shootT>0){e.shootT-=dt;sx*=1-.04*(e.shootT/.12)}
-  if(e.punch>0){e.punch=Math.max(0,e.punch-dt*7);sx*=1+e.punch*.16;sy*=1-e.punch*.12;py+=e.punch*.06}
+  if(e.shootT>0)e.shootT-=dt;
+  if(e.punch>0)e.punch=Math.max(0,e.punch-dt*7);
   if(e.hitT>0){e.hitT-=dt;if(e.hitT>.09)s.mat.color.setRGB(2.2,2.2,2.2);else s.mat.color.setRGB(1.5,.45,.45)}else if(e.slowT>0)s.mat.color.setRGB(.7,.9,1.35);else if(e.infN>0&&e.alive){const k=Math.min(4,e.infN)*.07;s.mat.color.setRGB(1-k*1.2,1,1-k*.9)}else s.mat.color.setRGB(1,1,1);
   if(e.char==='chillguy'){let gr=0,gg=0,gb=0;if(e.hitT>.09){gr=gg=gb=.7}else if(e.hitT>0){gr=.5}if(e.coldT>0){gg+=.12;gb+=.22}if(e.slowT>0){gg+=.1;gb+=.2}s.mat.glow.setRGB(gr,gg,gb)}
-  if(!e.alive){e.deadT+=dt;const k=Math.min(1,e.deadT/.5);rz2=(flip>0?-1:1)*1.45*k;sy*=1-.2*k;s.mat.opacity=clamp(1.6-e.deadT,0,1);s.mat.transparent=true}
+  if(!e.alive){const a=e.deadT;e.deadT+=dt;const D=deathSquish(e.deadT);sx=D.sx;sy=D.sy;py=D.py;rz2=0;J.bend*=.3;J.bulge=0;s.mat.opacity=D.op;s.mat.transparent=true;
+   if(a<POP_AT&&e.deadT>=POP_AT&&dl<120){const c=(e.cdef&&e.cdef.color)||'#ffffff';this.fx.ring(P,1.7,'#ffffff',.25);for(let i=0;i<10;i++){const an=i*.628;this.fx.puff(P.x+Math.cos(an)*.4,P.y+.3,P.z+Math.sin(an)*.4,Math.cos(an)*2.2,1+Math.random(),Math.sin(an)*2.2,i%2?'#ffffff':c,.6,.5,1.1,.7,0,.9)}this.audio.play('ui',P,.6)}}
   else{s.mat.opacity=1;if(e.knocked)rz2=(flip>0?-1:1)*1.45}
   // ragdoll: someone thrown by a car tumbles through the air, and settles upright (to a whole turn) when they land
   if(e.ragT>0){e.ragT-=dt;e.ragA=(e.ragA||0)+(e.ragW||10)*dt}
@@ -218,6 +216,7 @@ export class Game{
    if(e.anim==='pan'){if(k<.4){const w=k/.4;rz2+=-.35*w*flip;sy*=1+.06*w}else{const w=(k-.4)/.6;rz2+=lerp(.35,0,w)*flip;sx*=1+.25*(1-w)}}
    else if(e.anim==='food'){if(k<.3){sy*=1-.2*(k/.3)}else{const w=(k-.3)/.7,sn=Math.sin(w*Math.PI);py+=sn*.35;sy*=1+.15*sn;rz2+=Math.sin(w*18)*.22*(1-w)}}
    else if(e.anim==='strike'){sx*=1.4;sy*=.82;rz2+=-.45*flip}}
+  if(this.finPulse>.02&&e.alive){sy*=1+.14*this.finPulse;sx*=1-.08*this.finPulse}   // everyone bounces to the finale song
   if(e.cookT>0){py+=Math.abs(Math.sin(this.t*26))*.12;rz2+=Math.sin(this.t*13)*.1;sx*=1+Math.sin(this.t*26)*.03}
   if(s.hat)s.hat.visible=e.cookT>0;
   // ---- cloak (Chill Guy): others see nothing but a faint shimmer when close; a spectated Chill Guy is shown as a ghost
@@ -230,13 +229,13 @@ export class Game{
     if(e.coldT>0)this.fx.emit(P.x+(rr()-.5),P.y+.4+rr()*1.4,P.z+(rr()-.5),0,.8,0,'#bff4ff',.6,0,.2,-.5,.5);
     if(e.slowT>0)this.fx.emit(P.x+(rr()-.5),P.y+.1+rr()*.6,P.z+(rr()-.5),0,.3,0,'#7fe0ff',.5,0,.18,-.5,.6);
     if(e.cookT>0)this.fx.puff(P.x+(rr()-.5)*.6,P.y+1.9,P.z+(rr()-.5)*.6,0,1.2,0,'#ffffff',.8,.5,1.6,.5,0,.8)}}}
-  const EA=e.emote&&e.spr?this.emoteAnim(e,s):null;if(EA){py+=EA.py;rz2+=EA.rz;sx*=EA.sx;sy*=EA.sy;s.pivot.position.x=EA.px}else s.pivot.position.x=0;
-  s.pivot.position.y=bob+py;s.pivot.rotation.z=rz2+tilt;s.pivot.scale.set(sx*flip,sy,1);if(s.cosG)this.updateCosSprite(e,s,view,dt);
+  const EA=e.emote&&e.spr?this.emoteAnim(e,s):null;if(EA){emoteSquish(s,EA,dt);py+=EA.py;rz2+=EA.rz;sx*=EA.sx;sy*=EA.sy;s.pivot.position.x=EA.px}else s.pivot.position.x=0;
+  s.pivot.position.y=bob+py;s.pivot.rotation.z=rz2+tilt;s.pivot.scale.set(sx*flip,sy,1);s.mat.jelly(J.bend*(flip<0?-1:1),J.bulge);{const hx=J.bend*(flip<0?-1:1)*.8;if(s.cosHat){s.cosHat.position.x=hx;s.cosHat.rotation.z=-hx*.9}if(s.hat){s.hat.position.x=hx;s.hat.rotation.z=-hx*.9}}if(s.cosG)this.updateCosSprite(e,s,view,dt);
   // aura / buffs
   const aOn=(e.flags&512)||(e.flags&1024)||e.coldT>0;s.aura.visible=!!aOn&&e.alive&&!(s.cloakK>.5);if(aOn){s.aura.material.color.set(e.coldT>0?'#7fe0ff':(e.flags&512)?'#5ab8ff':'#ffd84a');s.aura.scale.setScalar(1+Math.sin(this.t*10)*.06)}
   // weapon
   const wi=e.wi;if(wi!==s.wKey){s.wKey=wi;if(s.wModel)s.wg.remove(s.wModel);s.wModel=null;if(wi>=0){const w=Math.floor(wi/10),r=wi%10;s.wModel=finishWeapon(makeWeaponModel(w,r),w,e.cos);s.wModel.scale.setScalar(.85);s.wModel.position.set(.36,.0,-.12);s.wg.add(s.wModel)}}
-  s.wg.visible=e.alive&&e.drop!=='free'&&!(s.cloakK>.5&&e!==camTarget);s.wg.position.set(0,1.1+(e.crouch?-.3:0)+(e.sliding?-.35:0),0);s.wg.rotation.set(e.pitch,e.yaw,0,'YXZ');
+  s.wg.visible=e.alive&&e.drop!=='free'&&!(s.cloakK>.5&&e!==camTarget);s.wg.position.set(0,1.1+(e.crouch?-.3:0)+(e.sliding?-.35:0),0);s.wg.rotation.set(e.pitch,e.yaw,0,'YXZ');heldWeapon(e,s,dt);
   const nd=Math.hypot(dx,dz);s.name.visible=e.alive&&nd<48&&e!==camTarget&&!(s.cloakK>.3);if(s.name.visible)this.drawName(e)
   const ss=clamp(1.1+nd*.012,1,2.2);s.name.scale.set(2.8*ss,.7*ss,1);
   s.shadow.visible=(e.grounded||!!e.drop===false)&&!(s.cloakK>.5);
@@ -267,15 +266,15 @@ export class Game{
    case'hit':{const t=this.ents.get(ev.t);if(!t)break;t.hitT=.16;t.punch=1;
     {const c=ev.h?'#ffd23d':ev.sh&&!ev.hp?'#5ac8ff':'#ff5a4a';fx.burst(ev.x,ev.y,ev.z,ev.h?16:10,ev.h?7:5,c,.35,10);fx.burst(ev.x,ev.y,ev.z,6,4,'#ffffff',.2,6);
      if(ev.h)fx.ring(new THREE.Vector3(ev.x,ev.y-.05,ev.z),1.1,'#ffd23d',.3);if(ev.sh&&ev.hp)fx.burst(ev.x,ev.y,ev.z,10,6,'#5ac8ff',.4,6)}
-    if(ev.by===this.myId&&ev.t!==this.myId){this.me.dmgDealt=(this.me.dmgDealt||0)+(ev.d||0);this.hud.hitmarker(false,!!ev.h,ev.sh&&!ev.hp);if(ev.h){this.hud.critPop();this.view.shake=Math.min(1,this.view.shake+.16)}else this.view.shake=Math.min(1,this.view.shake+.07);au.play(ev.h?'head':'hit');if(this.settings.dmgNumbers)this.hud.dmgNumber(new THREE.Vector3(ev.x,ev.y,ev.z),ev.d,!!ev.h,this)}
-    if(ev.t===this.myId){this.hud.flashDamage(ev.by>=0&&this.ents.get(ev.by)?this.ents.get(ev.by).pos:null,this);au.play('hurt');this.view.shake=Math.min(1,this.view.shake+Math.min(.6,ev.d/60));if(me.use){me.use=null;this.hud.toast('Interrupted',"#ff7a7a")}}
+    if(ev.by===this.myId&&ev.t!==this.myId){buzz(this.app,ev.h?22:10);this.me.dmgDealt=(this.me.dmgDealt||0)+(ev.d||0);this.hud.hitmarker(false,!!ev.h,ev.sh&&!ev.hp);if(ev.h){this.hud.critPop();this.view.shake=Math.min(1,this.view.shake+.16)}else this.view.shake=Math.min(1,this.view.shake+.07);au.play(ev.h?'head':'hit');if(this.settings.dmgNumbers)this.hud.dmgNumber(new THREE.Vector3(ev.x,ev.y,ev.z),ev.d,!!ev.h,this)}
+    if(ev.t===this.myId){buzz(this.app,35);this.hud.flashDamage(ev.by>=0&&this.ents.get(ev.by)?this.ents.get(ev.by).pos:null,this);au.play('hurt');this.view.shake=Math.min(1,this.view.shake+Math.min(.6,ev.d/60));if(me.use){me.use=null;this.hud.toast('Interrupted',"#ff7a7a")}}
     break}
    case'kill':{const v=this.ents.get(ev.v),b=ev.by>=0?this.ents.get(ev.by):null;
-    if(v){v.alive=false;v.hp=0;v.deadT=0;fx.burst(v.pos.x,v.pos.y+1,v.pos.z,40,9,'#ffd23d',.7,8);fx.burst(v.pos.x,v.pos.y+1,v.pos.z,24,6,'#ff6bd6',.8,6);fx.ring(v.pos,3,'#ffffff',.45);if(b&&b!==v)this.elimFx(v,b)}
+    if(v){v.alive=false;v.hp=0;v.deadT=0;v.deadAt=this.t;this.lastDead=v;fx.burst(v.pos.x,v.pos.y+1,v.pos.z,40,9,'#ffd23d',.7,8);fx.burst(v.pos.x,v.pos.y+1,v.pos.z,24,6,'#ff6bd6',.8,6);fx.ring(v.pos,3,'#ffffff',.45);if(b&&b!==v)this.elimFx(v,b)}
     this.hud.killfeed({code:ev.w,head:!!ev.h,mine:ev.by===this.myId,died:ev.v===this.myId,
      killer:ev.by>=0?(b?{name:b.name,col:b.cdef&&b.cdef.color,me:ev.by===this.myId}:{gone:true}):null,
      victim:{name:v?v.name:'Player',col:v&&v.cdef?v.cdef.color:null,me:ev.v===this.myId}});
-    if(ev.by===this.myId&&ev.v!==this.myId){this.hud.hitmarker(true,false);au.play('kill');this.hud.toast('Eliminated '+(v?v.name:''),'#ffd23d')}
+    if(ev.by===this.myId&&ev.v!==this.myId){buzz(this.app,[30,40,60]);this.hud.hitmarker(true,false);au.play('kill');this.hud.toast('Eliminated '+(v?v.name:''),'#ffd23d')}
     if(ev.v===this.myId){this.onMeDead(ev)}
     if(v&&v.spr)au.play('hurt',v.pos,.8);
     break}
@@ -303,6 +302,7 @@ export class Game{
    case'burst':{const p=new THREE.Vector3(ev.x,ev.y+1,ev.z);fx.ring(p.clone().setY(ev.y),4.5,'#9be0ff',.35);fx.burst(p.x,p.y,p.z,40,10,'#6ec6ff',.5);au.play('ab',p);break}
    case'bite':{const t=this.ents.get(ev.t);if(t){fx.burst(t.pos.x,t.pos.y+1.2,t.pos.z,25,6,'#ff4a4a',.5,8);au.play('bite',t.pos)}break}
    case'chaos':this.onChaos(ev);break;
+   case'fld':this.onFlood(ev);break;
    case'flare':this.onFlare(ev);break;
    case'bolt':this.onBolt(ev);break;
    case'storm':this.hud.announce(ev.m);au.play('storm');break;
@@ -338,9 +338,9 @@ export class Game{
   else this.startReplay(killer,me)}
  onEnd(ev){
   if(this.over)return;this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;
-  this.awardTokens(this.me.team===ev.tm);if(this.me.team===ev.tm){this.audio.play('win');this.hud.showVictory(this)}
-  else this.hud.announce((w?w.name:'Nobody')+' wins!','#ffd23d');
-  this.hud.onEnd(this,ev)}
+  const mine=this.me.team===ev.tm;this.awardTokens(mine);
+  const show=()=>{if(mine){this.audio.play('win');this.hud.showVictory(this)}else this.hud.announce((w?w.name:'Nobody')+' wins!','#ffd23d');this.hud.onEnd(this,ev)};
+  if(!this.finaleEnd(ev,show))show()}
  // ---------- death replay (v45): the last REPLAY_S seconds replay in slow motion, and the camera eases from where you
  // died to your killer. The live match keeps running underneath, so multiplayer sync is unaffected.
  recordReplay(){
@@ -389,17 +389,17 @@ export class Game{
  }
  // ---------- main update
  update(dt){
-  if(!this.running)return;dt=Math.min(dt,.05);this.t+=dt;this.emoteInput();this.rollInput();
+  if(!this.running)return;dt=this.finaleSlow(Math.min(dt,.05));this.t+=dt;this.emoteInput();this.rollInput();
   const me=this.me;
   this.updateBus(dt);this.updateDropPreview(dt);if(this.decor)this.decor.update(this.t);if(this.scenery)this.scenery.update(dt,this.t);if(this.fungus)this.fungus.update(dt,this.t,this.camera.position,this.fx);
   if(me.alive)this.updateLocal(dt);else this.updateSpectate(dt);
   try{this.app.achTick(this,dt)}catch(e){}
   if(this.role!=='client'){
-   this.updateCars(dt);this.updateChaos(dt);this.updateTwisters(dt);this.updateZombies(dt);this.updateCreepHost(dt);this.updateMines(dt);this.updateBots(dt);this.updateProjs(dt);this.updateInfection(dt);this.updateDynWeapons(dt);this.updateSporeTraps(dt);this.updateHero(dt);this.updateTraps(dt);this.updateStorm(dt);this.updateSupplies(dt);this.updateEntTimers(dt);this.tickKnock(dt);this.updateEmotes();this.checkWin()}
+   this.updateCars(dt);this.updateChaos(dt);this.updateTwisters(dt);this.updateZombies(dt);this.updateCreepHost(dt);this.updateMines(dt);this.updateBots(dt);this.updateProjs(dt);this.updateInfection(dt);this.updateDynWeapons(dt);this.updateSporeTraps(dt);this.updateHero(dt);this.updateTraps(dt);this.updateStorm(dt);this.floodHost(dt);this.updateSupplies(dt);this.updateEntTimers(dt);this.tickKnock(dt);this.updateEmotes();this.checkWin()}
   else{this.updateClientSim(dt);this.updateSporeTraps(dt)}
   for(const e of this.list){if(e===me)continue;this.updateRemoteMotion(e,dt)}
   this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateRift(dt);this.updateChaosVis(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
-  this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.updateHeroVis(dt);
+  this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.floodUpdate(dt);this.updateHeroVis(dt);
   this.fx.update(dt);
   this.finaleUpdate(dt);this.duelUpdate(dt);
   this.structUpdateUI(dt);this.bldUpdate(dt);
@@ -482,8 +482,9 @@ export class Game{
   const hdr=hdrSupported(r);
   if(!this.skyBake&&this.sky)this.skyBake=new SkyBake(r,this.sky,S.skyRes||384,hdr);
   if(this.skyBake){this.skyBake.setSize(S.skyRes||384);this.skyBake.enable(S.skyBake!==false);this.skyBake.setHdr(this.post.enabled?4.5:1)}
-  W.WIND.a.value=S.sway?1:0;this.shN=0}
+  HQ.value=S.relief?1:0;W.WIND.a.value=S.sway?1:0;this.shN=0}
  renderWorld(cam,drawVm){
+  if(this.dress)this.dress.update(.05,cam.position,Math.min(520,this.scene.fog.far));
   if(this.world&&this.world.updateLod)this.world.updateLod(cam.position.x,cam.position.z);
   if(this.skyBake)this.skyBake.tick();
   {const S=this.app.settings,rf=S.reflect||'Off',wt=this.t||this.menuT||0;W.WIND.t.value=wt;
@@ -522,4 +523,4 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,anticheatMethods,deathMethods,creepMethods,zombieMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);

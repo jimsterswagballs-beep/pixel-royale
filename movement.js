@@ -3,6 +3,7 @@ import {finishWeapon} from './cosmetics.js';
 import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,BAL,clamp,lerp} from './data.js';
 import * as W from './world.js';
+import {gunSetup,gunPose,casingsUpdate,flashTex} from './gunanim.js';
 import {R,HSTAND,HCROUCH,EYE,EYEC,EYES,GRAV,JUMP,WALK,SPRINT,CROUCH,wstat,makeWeaponModel,mat} from './shared.js';
 import {makeFloorItem} from './loot.js';
 import {CRAWL} from './knock.js';
@@ -84,19 +85,23 @@ export const movementMethods={
   const stunned=e.stun>0||!!e.emote||e.slip>0||e.dance>0||e.eatT>0;
   const h=(e.crouch||e.sliding)?HCROUCH:HSTAND;
   let gnd=W.groundAt(P.x,P.z,P.y,R),swim=false;
-  if(W.H(P.x,P.z)<-.9){gnd=Math.max(gnd,-.9);swim=true}e.swim=swim;
+  // v95: swimming. surf is where your feet are when you float; below it you are under water and come up by yourself, unless you hold crouch to dive
+  const surf=W.FLOOD.y-.9;let sub=false;
+  if(gnd<surf){const floor=gnd;gnd=surf;swim=P.y<=surf+.15;if(swim&&!e.dash&&!e.grap){const top=W.ceilingAt(P.x,P.z,P.y+h,R)-h,lim=Math.min(surf,top),dive=!e.bot&&inp.crouch&&!stunned;
+    if(dive||P.y<lim-.12||surf>top){sub=true;P.y=dive?Math.max(floor,P.y-3.6*dt):Math.min(lim,P.y+(inp.jump?4.6:2.6)*dt);if(P.y<floor)P.y=floor;V.y=0;if(!dive&&P.y>=surf-.05)sub=false;else gnd=P.y}}}
+  e.swim=swim;const wade=!swim&&W.FLOOD.y-P.y>.35;
   const wasG=e.grounded;const onG=P.y<=gnd+.07&&V.y<=.5;e.grounded=onG;
   let hs=Math.hypot(V.x,V.z);
   // slide
   if(!stunned&&inp.crouchP&&onG&&!e.sliding&&hs>6.2&&!swim&&!e.dash){e.sliding=true;e.slideT=0;e.slideAir=0;const k=Math.min(1.2,15/hs);V.x*=k;V.z*=k;this.audio.play('slide',e.pos,e.char==='chillguy'?.6*BAL.chill.quiet.stepVol:.6)}
   if(e.sliding){e.slideAir=onG?0:(e.slideAir||0)+dt;e.slideT+=dt;if(!inp.crouch||hs<3||e.slideAir>.3||stunned||swim)e.sliding=false}
-  e.crouch=inp.crouch&&!e.sliding&&onG&&!stunned;
+  e.crouch=inp.crouch&&!e.sliding&&onG&&!stunned&&!swim;
   // wish
   const sy=Math.sin(e.yaw),cy=Math.cos(e.yaw);
   let f=stunned?0:inp.f,sd=stunned?0:inp.s;
   let wx=-sy*f+cy*sd,wz=-cy*f-sy*sd;const wl=Math.hypot(wx,wz);if(wl>1){wx/=wl;wz/=wl}
   let sp=WALK;const spr=inp.sprint&&f>0&&!e.crouch&&!e.sliding&&!e.use&&!swim&&!(e.cookT>0);
-  if(spr)sp=SPRINT;if(e.crouch)sp=CROUCH;if(e.knocked)sp=CRAWL;if(e.buffT>0)sp*=1.15;if(e.coldT>0)sp*=BAL.chill.cold.speedMul;if(e.slowT>0)sp*=1-(e.slowK||.4);if(e.cookT>0)sp*=BAL.jay.kitchen.moveMul;if(e.energyT>0)sp*=1.25;if(e.use)sp*=.5;if(swim)sp*=.5;if(e.dazed>0)sp*=.55;if(e.cdef.id==='zach')sp*=1;if(e.botSpeed)sp*=e.botSpeed;
+  if(spr)sp=SPRINT;if(e.crouch)sp=CROUCH;if(e.knocked)sp=CRAWL;if(e.buffT>0)sp*=1.15;if(e.coldT>0)sp*=BAL.chill.cold.speedMul;if(e.slowT>0)sp*=1-(e.slowK||.4);if(e.cookT>0)sp*=BAL.jay.kitchen.moveMul;if(e.energyT>0)sp*=1.25;if(e.use)sp*=.5;if(swim)sp*=sub?.62:.55;else if(wade)sp*=.8;if(e.dazed>0)sp*=.55;if(e.cdef.id==='zach')sp*=1;if(e.botSpeed)sp*=e.botSpeed;
   e.sprinting=spr&&wl>.1&&onG;
   let justJumped=false;
   // grapple
@@ -128,7 +133,7 @@ export const movementMethods={
   // jetpack: holding jump in the air thrusts up until the fuel runs out
   if(e.jetFuel>0&&inp.jump&&!onG&&!e.grap&&!swim&&!e.dash){V.y=Math.min(V.y+(GRAV+30)*dt,11);e.jetFuel=Math.max(0,e.jetFuel-dt);if(e.local&&Math.random()<.8)this.fx.emit(P.x,P.y+.2,P.z,(Math.random()-.5)*.5,-2,(Math.random()-.5)*.5,'#ffb347',.3,0)}
   // vertical
-  let ng=W.groundAt(P.x,P.z,P.y,R);if(W.H(P.x,P.z)<-.9)ng=Math.max(ng,-.9);
+  let ng=W.groundAt(P.x,P.z,P.y,R);if(sub)ng=Math.max(ng,P.y);else if(ng<surf)ng=surf;
   if(e.grap){P.y+=V.y*dt;if(P.y<ng)P.y=ng;e.grounded=false}
   else if(V.y>0||justJumped){P.y+=V.y*dt;V.y-=GRAV*dt;if(P.y<ng)P.y=ng;const c=W.ceilingAt(P.x,P.z,P.y+h,R);if(P.y+h>c){P.y=c-h;V.y=Math.min(V.y,0)}e.grounded=false}
   else{
@@ -208,19 +213,21 @@ export const movementMethods={
   const me=this.me,v=this.view,cur=me.inv[me.cur];const sp=Math.hypot(me.vel.x,me.vel.z);
   let key=cur?(cur.k==='w'?'w'+cur.w+'_'+cur.r:'i'+cur.id):'none';
   if(me.eatT>0)key='none';
-  if(key!==this.vmKey){this.vmKey=key;if(this.vmModel)this.vmScene.remove(this.vmModel);this.vmModel=null;
+  if(key!==this.vmKey){this.vmKey=key;if(this.vmModel)this.vmScene.remove(this.vmModel);this.vmModel=null;this.vmA=null;
    if(key!=='none'){let m;if(cur.k==='w'){m=finishWeapon(makeWeaponModel(cur.w,cur.r),cur.w,this.me.cos);m.rotation.y=0}else{m=makeFloorItem(cur);const c0=new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());m.position.sub(c0);m.position.z-=.4}
     m.scale.setScalar(.55);m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);this.vmTip=bb.min.z;this.vmModel=new THREE.Group();this.vmModel.add(m);this.vmScene.add(this.vmModel);
-    const fl=new THREE.Mesh(new THREE.PlaneGeometry(.35,.35),new THREE.MeshBasicMaterial({color:'#ffd070',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));fl.position.set(0,0,this.vmTip-.05);this.vmFlash=fl;this.vmModel.add(fl)}}
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),new THREE.MeshBasicMaterial({map:flashTex(),transparent:true,depthWrite:false,side:THREE.DoubleSide}));fl.position.set(0,0,this.vmTip-.05);this.vmFlash=fl;this.vmModel.add(fl);this.vmA=gunSetup(this,this.vmModel,m,cur)}}
+  casingsUpdate(this,dt);
   if(!this.vmModel)return;
   const g=this.vmModel,a=v.adsK;v.sway=lerp(v.sway,0,1-Math.exp(-8*dt));
   const bobx=me.grounded&&!me.sliding?Math.cos(v.bobT)*.012*Math.min(1,sp/7):0,boby=me.grounded&&!me.sliding?Math.abs(Math.sin(v.bobT))*.012*Math.min(1,sp/7):0;
   const lowered=(1-v.equipK)*.35+(me.sprinting?.05:0);
-  g.position.set(lerp(.2,0,a)+bobx,lerp(-.2,-.085,a)-boby-lowered-v.reloadK*.15,lerp(-.42,-.3,a)+v.kick*.06+v.recoilKick*.08||0);
-  g.rotation.set(v.recoilKick*.07+v.reloadK*.7+(me.sprinting?.25:0)+(me.sliding?.15:0),(me.sprinting?.4:0)+v.reloadK*.2,v.reloadK*.3-(me.sliding?.15:0));
+  g.position.set(lerp(.2,0,a)+bobx,lerp(-.2,-.085,a)-boby-lowered,lerp(-.42,-.3,a)+v.kick*.06+v.recoilKick*.08||0);
+  g.rotation.set(v.recoilKick*.07+(me.sprinting?.25:0)+(me.sliding?.15:0),(me.sprinting?.4:0),0-(me.sliding?.15:0));
   v.recoilKick=(v.recoilKick||0)*Math.exp(-16*dt);
   {const mw=cur&&cur.k==='w'?WEAPONS[cur.w]:null;if(mw&&mw.melee)this.meleePose(g,dt);else{v.mSwing=null;v.mw=0;v.mwS=0;v.mGuard=0;v.mgK=0}}   // v63: melee swing, charge and guard poses
-  if(this.vmFlash){this.vmFlash.visible=v.flash>0;if(v.flash>0){v.flash-=dt;this.vmFlash.rotation.z=Math.random()*6;this.vmFlash.scale.setScalar(.7+Math.random()*.6)}}
+  if(this.vmA)gunPose(this,this.vmA,dt,sp);   // v94: per-weapon animation and hands (gunanim.js)
+  if(this.vmFlash){this.vmFlash.visible=v.flash>0;if(v.flash>0){v.flash-=dt;this.vmFlash.rotation.z=Math.random()*6;{const w=cur&&cur.k==='w'?WEAPONS[cur.w]:null;this.vmFlash.scale.setScalar((w&&(w.quiet||w.laser)?.35:w&&w.t==='smg'?.6:w&&(w.t==='sg'||w.t==='ex'||w.t==='sn')?1.35:.9)*(.75+Math.random()*.5))}}}
   const s=this.vmModel.children[0];
   this.vmCam.fov=60;this.vmCam.updateProjectionMatrix();
  },

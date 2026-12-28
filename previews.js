@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {WEAPONS} from './data.js';
 import {makeWeaponModel} from './shared.js';
+import {makeFloorItem} from './loot.js';
 import {TRAILS} from './season2.js';
 import {EMOTE_BY,emoteRig} from './emote.js';
 import {FX_SLOT,makeHat,makePack,fungalGlider,finishWeapon,drawNameplate,cosInfo} from './cosmetics.js';
@@ -34,8 +35,11 @@ function rig(){
   RIG={renderer,scene,cam:new THREE.PerspectiveCamera(28,1,.05,300)}}
  catch(e){RIG=false}
  return RIG}
+// cut the empty border off a picture, so a long gun fills a wide slot
+function trimShot(c){const w=c.width,h=c.height,t=document.createElement('canvas');t.width=w;t.height=h;const x=t.getContext('2d');x.drawImage(c,0,0);const d=x.getImageData(0,0,w,h).data;let a=w,b=0,e=h,f=0;for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]>20){if(i<a)a=i;if(i>b)b=i;if(j<e)e=j;if(j>f)f=j}
+ if(b<=a)return c.toDataURL();const o=document.createElement('canvas');o.width=b-a+6;o.height=f-e+6;o.getContext('2d').drawImage(t,a-2,e-2,o.width,o.height,0,0,o.width,o.height);return o.toDataURL('image/png')}
 const shots=new Map();
-function shot(key,build,dir){
+function shot(key,build,dir,wide){
  if(shots.has(key))return shots.get(key);
  const R=rig();if(!R){shots.set(key,'');return ''}
  let url='';
@@ -44,8 +48,8 @@ function shot(key,build,dir){
   const box=new THREE.Box3().setFromObject(holder),c=box.getCenter(new THREE.Vector3()),r=box.getSize(new THREE.Vector3()).length()/2||1;
   obj.position.sub(c);R.scene.add(holder);
   const d=new THREE.Vector3(...dir).normalize().multiplyScalar(r/Math.sin(R.cam.fov*Math.PI/360)*1.04);
-  R.cam.position.copy(d);R.cam.lookAt(0,0,0);R.cam.updateProjectionMatrix();
-  R.renderer.render(R.scene,R.cam);url=R.renderer.domElement.toDataURL('image/png');
+  if(wide)R.cam.up.set(0,.94,.34);R.cam.position.copy(d);R.cam.lookAt(0,0,0);R.cam.up.set(0,1,0);R.cam.updateProjectionMatrix();
+  R.renderer.render(R.scene,R.cam);url=wide?trimShot(R.renderer.domElement):R.renderer.domElement.toDataURL('image/png');
   R.scene.remove(holder)}
  catch(e){url=''}
  shots.set(key,url);return url}
@@ -59,7 +63,7 @@ function staticUrl(id){
  const slot=FX_SLOT[id];
  if(slot==='ht')return shot(id,()=>makeHat(id),[.7,.5,1]);
  if(slot==='pk')return shot(id,()=>makePack(id),[.8,.25,1]);
- if(slot==='gl')return shot(id,()=>{const g=fungalGlider(id);g.position.y=0;return g},[.25,.3,1]);
+ if(slot==='gl')return shot(id,()=>{const g=fungalGlider(id);g.position.y=0;return g},id==='gl_boat'?[1,.3,.55]:id==='gl_manta'?[-.45,.75,-1]:[.25,.3,1]);
  if(slot==='wa'||slot==='wb'||slot==='wr')return shot(id,()=>{const w=weaponFor(id),m=makeWeaponModel(w,3);return finishWeapon(m,w,{fx:{[slot]:id}})},[1,.35,.25]);
  return ''}
 
@@ -89,6 +93,8 @@ const FXP={
  land_burst:{k:'sprout',cols:['#c46bff','#3fe0c0','#c8ff5a','#ff7ab8']},land_stars:{k:'burst',cols:['#ffd23d','#ffffff'],star:1,low:1},land_confetti:{k:'confetti',up:1},
  el_burst:{k:'burst',cols:['#b6ff6a','#c58bff','#7ff0ff']},el_bloom:{k:'sprout',cols:['#ff7ab8','#ffb0e0','#d84a8a'],glow:1},
  el_confetti:{k:'confetti'},el_coins:{k:'coins'},el_ghost:{k:'ghost'},el_bolt:{k:'bolt'},
+ // Season 4
+ land_belly:{k:'burst',cols:['#ffffff','#8fe4ff','#5ac8f4'],low:1},land_whirl:{k:'ring',cols:['#ffffff','#5ac8f4','#1a8ad0'],fat:1},el_splash:{k:'burst',cols:['#8fe4ff','#ffffff','#5ac8f4']},el_tentacle:{k:'tent',cols:['#7a2a9a','#ffb0e0']},
  // Season 3
  land_rift:{k:'ring',cols:['#7ff0ff','#c58bff','#ffffff']},land_ink:{k:'ink',cols:['#15151c','#4a4a5a','#5ac86a']},
  el_ink:{k:'ink',cols:['#15151c','#4a4a5a','#0a0a10'],big:1},el_brush:{k:'brush',cols:['#d8322a','#15151c']}};
@@ -122,6 +128,9 @@ function fxCanvas(id,size){
   else if(P.k==='ink'){
    if(e>0&&e<1.8){for(const p of parts){const q=e/1.8,x=p.x+p.vx*e*.9,y=(P.big?gy-ch*.5:gy)+p.vy*e*.7+W*.4*e*e;g.globalAlpha=Math.max(0,1-q);g.fillStyle=p.c;g.beginPath();g.arc(x,y,2+(P.big?4:3)*q*2,0,TAU);g.fill()}
     g.globalAlpha=Math.max(0,.7-e*.5);g.fillStyle=P.cols[0];g.beginPath();g.ellipse(cx,gy,e*W*.32,e*W*.09,0,0,TAU);g.fill()}}
+  else if(P.k==='tent'){
+   if(e>0&&e<2.3){const up=Math.min(1,e/.5)*(e>1.6?Math.max(0,1-(e-1.6)/.6):1);g.lineCap='round';for(let i=0;i<5;i++){const s=(i-2)/2;for(let h=0;h<11;h++){const q=h/10*up,x=cx+s*W*.3*(1-q*.75)+Math.sin(e*5+i+h*.5)*3,y=gy-q*ch*1.15*(1-Math.abs(s)*.25);g.fillStyle=h%3===2?P.cols[1]:P.cols[0];g.beginPath();g.arc(x,y,W*.045*(1-q*.65)+1,0,TAU);g.fill()}}
+    g.strokeStyle='#5ac8f4';g.lineWidth=2.5;g.beginPath();g.ellipse(cx,gy,W*.33,W*.09,0,0,TAU);g.stroke()}}
   else if(P.k==='brush'){
    if(e>0&&e<2.2){const q=Math.min(1,e/.9),fade=e>1.6?Math.max(0,1-(e-1.6)/.6):1;g.globalAlpha=fade;g.lineCap='round';g.strokeStyle=P.cols[1];g.lineWidth=5;g.beginPath();g.moveTo(cx-W*.26,gy-ch*.9);g.quadraticCurveTo(cx,gy-ch*1.15,cx-W*.26+q*W*.52,gy-ch*(.9-q*.5));g.stroke();
     if(e>.8){g.fillStyle=P.cols[0];const k=Math.min(1,(e-.8)/.3);g.fillRect(cx-W*.07*k,gy-ch*.55-W*.07*k,W*.14*k,W*.14*k);g.fillStyle='#fff';g.fillRect(cx-W*.03*k,gy-ch*.55-W*.03*k,W*.06*k,W*.06*k)}}}
@@ -151,6 +160,7 @@ function trailCanvas(tr,size){
    else if(kind==='root'){base.vy=-W*.1;base.s=2.5}
    else if(kind==='spark'){base.vx*=.8;base.vy=(Math.random()-.5)*W*.4;base.s=2;base.max=.5}
    else if(kind==='lantern'){base.s=5;base.vy=-W*.16*(.5+Math.random());base.vx*=.35;base.max=1.3}
+   else if(kind==='koi'){base.s=6;base.vy=-W*.3*(.6+Math.random()*.5);base.vx*=.6;base.max=.95;if(Math.random()<.6)continue}
    else if(kind==='inkt'){base.s=6;base.vy=-W*.02;base.vx*=.4;base.max=1.1}
    ps.push(base)}
   for(let i=ps.length-1;i>=0;i--){const p=ps[i];p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life>p.max){ps.splice(i,1);continue}
@@ -158,6 +168,7 @@ function trailCanvas(tr,size){
    if(kind==='star')star(g,p.x,p.y,p.s+1);else if(kind==='bubble'){g.strokeStyle=p.c;g.lineWidth=1.5;g.beginPath();g.arc(p.x,p.y,p.s,0,TAU);g.stroke()}
    else if(kind==='cloud'){g.beginPath();g.arc(p.x,p.y,p.s*(1+p.life),0,TAU);g.fill()}
    else if(kind==='lantern'){g.fillRect(p.x-p.s*.5,p.y-p.s*.7,p.s,p.s*1.4);g.fillStyle='#ffd23d';g.fillRect(p.x-p.s*.25,p.y-p.s*.9,p.s*.5,p.s*.3)}
+   else if(kind==='koi'){p.vy+=W*.8*dt;const a2=Math.atan2(p.vy,p.vx);g.save();g.translate(p.x,p.y);g.rotate(a2);g.fillStyle='#ff7a2a';g.beginPath();g.ellipse(0,0,p.s,p.s*.45,0,0,TAU);g.fill();g.beginPath();g.moveTo(-p.s*.8,0);g.lineTo(-p.s*1.6,-p.s*.5);g.lineTo(-p.s*1.6,p.s*.5);g.fill();g.fillStyle='#fff';g.fillRect(-p.s*.2,-p.s*.4,p.s*.5,p.s*.8);g.restore()}
    else if(kind==='inkt'){g.beginPath();g.ellipse(p.x,p.y,p.s*(1+p.life*.8),p.s*.6,0,0,TAU);g.fill()}
    else{g.beginPath();g.arc(p.x,p.y,p.s*(kind==='ember'?a+.3:1),0,TAU);g.fill()}}
   g.globalAlpha=1;
@@ -168,6 +179,7 @@ function trailCanvas(tr,size){
 const TRAIL_LOOK={
  'bp:spore':{kind:'rise',cols:['#b6ff6a','#5fe0a0']},'bp:root':{kind:'root',cols:['#b07a3c','#5a8a3a']},'bp:cloud':{kind:'cloud',cols:['#e6ffb8','#9be8ff']},
  'bp:rift':{kind:'spark',cols:['#7ff0ff','#c58bff']},'bp:lantern':{kind:'lantern',cols:['#ff6a3a','#e0322a']},'bp:ink':{kind:'inkt',cols:['#1a1a22','#55556a']},
+ 'bp:drop':{kind:'rise',cols:['#7fdcff','#ffffff']},'bp:koi':{kind:'koi',cols:['#ff7a2a']},'bp:foam':{kind:'cloud',cols:['#f4feff','#8ff0e0']},
  'sh:rainbow':{kind:'rainbow',cols:['#ff4a6a']},'sh:star':{kind:'star',cols:['#ffe27a','#ffffff']},'sh:ember':{kind:'ember',cols:['#ff9a1a','#ff3a00']},'sh:bubble':{kind:'bubble',cols:['#bfeaff','#6ac8ff']}};
 
 // emotes: the character moves the way it does in the game (video emotes loop their clip, Bart shows Bart)
@@ -178,7 +190,7 @@ function emoteEl(id,size){
  const im=document.createElement('img');im.alt='';im.draggable=false;
  if(d.kind==='bart'){im.src=d.img;im.className='pv-bart'}else{im.src=ctx.img;im.className='pv-char'}
  box.appendChild(im);
- const draw=t=>{const R=emoteRig(d,t%(d.kind==='rise'||d.kind==='drum'?14:d.kind==='gong'?9:d.kind==='hop'?5.2:6));const k=size*.5;
+ const draw=t=>{const R=emoteRig(d,t%(d.kind==='rise'||d.kind==='drum'||d.kind==='shanty'?14:d.kind==='gong'?9:d.kind==='hop'?5.2:6));const k=size*.5;
   im.style.transform=`translate(${R.px*k}px,${-R.py*k}px) rotate(${-R.rz}rad) scale(${R.sx},${R.sy})`};
  draw(0);addLive(box,draw);return box}
 
@@ -206,3 +218,6 @@ export function previewEl(key,size=140){
 export function mountPreviews(root,size=140){
  if(!root)return;
  for(const el of root.querySelectorAll('.pv:not(.on)')){el.classList.add('on');el.appendChild(previewEl(el.dataset.pv,el.classList.contains('big')?190:size))}}
+
+// v96: a picture of the real model, for the hotbar: slotShot({k:'w',w,r}) or slotShot({k:'i',id})
+export function slotShot(s){if(s.k==='w')return shot('w'+s.w,()=>makeWeaponModel(s.w,0),[1,.22,.12],true);return shot('i'+s.id,()=>makeFloorItem({k:'i',id:s.id,n:1}),[.6,.45,1])}

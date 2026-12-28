@@ -125,6 +125,15 @@ export class Audio{
    case'throw':this.tone(250,.25,.45,'triangle',dest,650);this.tone(400,.2,.3,'sine',dest,900,.06);break;
    case'splat':this.noise(.18,1200,200,.7,'lowpass',dest);this.tone(160,.12,.4,'sine',dest,60);break;
    case'chop':for(let i=0;i<4;i++){this.noise(.05,3500,800,.4,'bandpass',dest,i*.12);this.tone(300,.04,.2,'square',dest,null,i*.12)}break;
+   case'drum':this.tone(92,.32,1,'sine',dest,38);this.noise(.07,1800,300,.5,'lowpass',dest);break;
+   case'heart':this.tone(58,.16,1,'sine',dest,36);this.tone(52,.2,.8,'sine',dest,32,.2);break;
+   case'gulp':this.tone(320,.12,.6,'sine',dest,140);this.tone(180,.14,.5,'sine',dest,420,.13);break;
+   case'horn':for(const[f,t]of[[87,0],[87,1.1]]){this.tone(f,1,.7,'sawtooth',dest,f*.97,t);this.tone(f*1.5,1,.4,'sawtooth',dest,f*1.45,t);this.tone(f*.5,1.05,.6,'triangle',dest,f*.49,t)}break;
+   case'wave':this.noise(3.2,300,2600,.9,'lowpass',dest);this.noise(2.6,2400,200,.8,'lowpass',dest,1.6);this.tone(48,2.8,.6,'sine',dest,30);break;
+   case'splash':this.noise(.35,3200,500,.7,'bandpass',dest);this.noise(.5,1200,250,.4,'lowpass',dest,.06);break;
+   case'swell':this.noise(.5,400,5000,.5,'bandpass',dest);break;
+   case'kraken':this.tone(62,2.6,1,'sawtooth',dest,34);this.tone(93,2.4,.6,'square',dest,40,.1);this.noise(2.4,700,80,.8,'lowpass',dest);break;
+   case'boom':this.noise(1.6,900,40,1.5,'lowpass',dest);this.tone(58,1.5,1.2,'sine',dest,22);break;
    case'bell':this.tone(1320,.6,.4,'sine',dest);this.tone(1980,.5,.2,'sine',dest,null,.02);break;
    case'heal':this.tone(660,.15,.3,'sine',dest,880);this.tone(990,.2,.3,'sine',dest,1320,.1);break;
   }
@@ -165,5 +174,6 @@ export class Audio{
    this.musicIdx=0}else this.musicIdx++;
   const el=this.musicEl;el.src=this.musicTracks[this.musicOrder[this.musicIdx]];
   el.play().catch(()=>{})}
+ note(pos,f){if(!this.ctx)return;const L=this.listener,d=pos?Math.hypot(pos.x-L.x,pos.z-L.z):0;if(d>45)return;const g=this.ctx.createGain();g.gain.value=.35/(1+d*d/160);g.connect(this.sfxG);this.tone(f,.24,.5,'sawtooth',g,f);this.tone(f*2,.2,.2,'square',g,f*2);this.tone(f*.5,.26,.35,'triangle',g,f*.5)}
  resumeMusic(){if(this.musicEl&&this.musicEl.paused)this.musicEl.play().catch(()=>{})}
 }

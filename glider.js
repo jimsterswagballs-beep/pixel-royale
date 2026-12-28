@@ -20,7 +20,10 @@ const STYLE={
  gl_legacy:{panels:()=>['#d8372e','#f4ead2']},
  gl_kite:{panels:()=>['#d8322a','#ffd23d','#d8322a','#b01e18']},
  gl_dragon:{panels:()=>['#d8322a','#ffd23d','#d8322a','#ffd23d','#b01e18','#ffd23d','#d8322a','#ffd23d']},
- gl_portal:{panels:()=>['#2a1a5a','#5a2aa8','#1a3a7a','#7a3fd0']}
+ gl_portal:{panels:()=>['#2a1a5a','#5a2aa8','#1a3a7a','#7a3fd0']},
+ gl_manta:{panels:()=>['#1c3a5e','#234a74']},
+ gl_boat:{panels:()=>['#fbfbf4','#e6ebf0']},
+ gl_jelly:{panels:()=>['#ff8ae8','#c88aff','#8ad0ff','#c88aff']}
 };
 
 // a dome of PANELS coloured sectors as ONE geometry. Columns run round the dome; the apex is at the top, the rim at y=0.
@@ -75,6 +78,20 @@ export function makeGlider(col,id){
  }else if(id==='gl_portal'){
   for(let k=0;k<3;k++){const rg=new THREE.Mesh(new THREE.TorusGeometry(.5+k*.55,.05,5,20),new THREE.MeshBasicMaterial({color:['#7ff0ff','#c58bff','#ffffff'][k]}));rg.rotation.x=Math.PI/2;rg.position.set(0,GLIDER_R*DOME_Y*(.98-k*.0)+.02+k*.03,0);canopy.add(rg)}
   for(let i=0;i<10;i++){const th=.3+(i*29%100)/100*.9,ph=i*2.4;deco(th,ph,new THREE.OctahedronGeometry(.1),new THREE.MeshBasicMaterial({color:i%2?'#7ff0ff':'#c58bff'}))}
+ }else if(id==='gl_manta'){
+  canopy.userData.wide=1;for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.ConeGeometry(1.25,2.6,3),mat('#1c3a5e'));w.scale.set(1,1,.16);w.rotation.z=-s*Math.PI/2;w.position.set(s*(GLIDER_R+.85),.25,.1);w.userData.wing=s;canopy.add(w);
+   const horn=new THREE.Mesh(new THREE.ConeGeometry(.16,.8,5),mat('#234a74'));horn.rotation.x=-Math.PI/2;horn.position.set(s*.6,.35,-GLIDER_R-.2);canopy.add(horn);const ey=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),mat('#ffffff','#dfe8ff'));ey.position.set(s*1.05,.62,-GLIDER_R*.8);canopy.add(ey);const pu=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),mat('#0a0a14'));pu.position.set(s*1.1,.64,-GLIDER_R*.86);canopy.add(pu)}
+  for(let i=0;i<12;i++)deco(.25+(i*41%100)/100*.8,i*2.4,new THREE.SphereGeometry(.1+(i%3)*.04,6,4),mat('#bfe6ff','#5aa0d0')).scale.y=.5;
+  const tl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.015,2.8,5),mat('#1c3a5e'));tl.rotation.x=-Math.PI/2;tl.position.set(0,.2,GLIDER_R+1.3);canopy.add(tl);
+ }else if(id==='gl_boat'){
+  dome.visible=false;trim.visible=false;const pa=(c)=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide,flatShading:true}),L=3.1,B=1.5,H=1.35;
+  const tri=(a,b,c,m)=>{const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c],3));q.computeVertexNormals();const o=new THREE.Mesh(q,m);o.castShadow=true;canopy.add(o)};
+  const A=pa('#ffffff'),C=pa('#dfe6ee'),D=pa('#ff5a4a'),k0=[0,H,-L*.45],k1=[0,H,L*.45],n=[0,-.1,-L],s0=[0,-.1,L];
+  for(const s of[-1,1]){const w=[s*B,-.1,0],m=s>0?A:C;tri(n,k0,w,m);tri(k0,k1,w,m);tri(k1,s0,w,m);tri([s*B*.35,H*.72,-.9],[s*B*.35,H*.72,.9],[0,H+1.1,0],D)}
+ }else if(id==='gl_jelly'){
+  dome.material.transparent=true;dome.material.opacity=.82;dome.material.emissive=new THREE.Color('#5a2a7a');
+  for(let i=0;i<10;i++){const ph=i/10*6.283,g2=new THREE.Group();for(let k=0;k<5;k++){const b=new THREE.Mesh(new THREE.SphereGeometry(.13-.018*k,6,5),mat(i%2?'#ffb8f4':'#a8e4ff',i%2?'#c050b0':'#3a90c0'));b.position.y=-.3-k*.36;g2.add(b)}g2.position.set(Math.cos(ph)*GLIDER_R*.93,0,Math.sin(ph)*GLIDER_R*.93);g2.userData.arm=i;canopy.add(g2)}
+  for(let i=0;i<8;i++)deco(.35+(i%2)*.35,i*.785,new THREE.SphereGeometry(.12,6,5),new THREE.MeshBasicMaterial({color:'#fff0ff'}));
  }else if(id==='gl_gold'){
   for(let i=0;i<8;i++){const ph=i/8*6.283+.4;const j=new THREE.Mesh(new THREE.SphereGeometry(.14,6,5),mat(['#ff4a6a','#4ad0ff','#6aff8a'][i%3],'#552200'));j.position.set(Math.cos(ph)*GLIDER_R*1.02,.02,Math.sin(ph)*GLIDER_R*1.02);canopy.add(j)}
  }
@@ -97,6 +114,7 @@ export function updateGlider(g,dt,st){
  cn.scale.set(1,.3+.42*f-.12*d,1);
  cn.rotation.x=-.8*d;
  for(const c of cn.children)if(c.userData.flame){c.scale.y=.8+.5*Math.sin((st.t||0)*18+c.position.x)*.5*(1-d)}
+ for(const c of cn.children){const ud=c.userData;if(ud.wing)c.rotation.z=-ud.wing*(Math.PI/2+Math.sin((st.t||0)*3.2)*.28*(1-d));else if(ud.arm!==undefined){c.rotation.x=Math.sin((st.t||0)*2.6+ud.arm*.9)*.22;c.rotation.z=Math.cos((st.t||0)*2.1+ud.arm)*.18;c.scale.y=2/(.6+.84*f)*(1-.6*d)*.72}}
  const bankT=Math.max(-.35,Math.min(.35,-(st.lat||0)*.05))*(1-d);
  u.bank+=(bankT-u.bank)*Math.min(1,dt*3);
  g.rotation.z=u.bank+Math.sin((st.t||0)*6)*.03*(1-d);

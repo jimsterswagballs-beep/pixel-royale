@@ -1,3 +1,6 @@
+import {gunMethods} from './gunapi.js';   // only for accounts made in v91 / v92
+import {dropSeal} from './anticheat.js';
+import {fireMethods} from './fbapi.js';
 // v78: accounts + cloud save + save transfer. Talks to server/server.mjs (see server/README.md).
 // Synced: the player's profile (tokens, owned characters / skins / emotes, stats, name ...). Graphics settings and key bindings stay per computer.
 // Works without any server too: export / import a save file, or copy / paste a save code.
@@ -10,11 +13,14 @@ const b64=s=>btoa(unescape(encodeURIComponent(s))),unb64=s=>decodeURIComponent(e
 const summary=p=>{if(!p)return'nothing';let n=0;for(const[k,v]of Object.entries(p))if(Array.isArray(v)&&/^owned|skin|trail|emote|unlock/i.test(k))n+=v.length;return '&#9670; '+(p.tokens||0)+' tokens · '+n+' unlocked items'+(p.name?' · '+String(p.name).replace(/[<>&"]/g,''):'')};
 
 export const accountMethods={
+ ...gunMethods,...fireMethods,
  acctInit(){ // called once at startup
   this.acct=loadAcct();this.acctTimer=0;
   this.cfgP=Promise.resolve();
   if(this.acct.token&&!this.acct.owner){this.acct.owner=this.acct.user;this.acctSave()}
-  addEventListener('pagehide',()=>{if(this.acct.token&&this.acct.dirty&&!this.acctApplying&&!this.acctLocal())this.acctPush(false,true)});
+  addEventListener('pagehide',()=>{if(this.acct.token&&this.acct.dirty&&!this.acctApplying&&!this.acctLocal()&&!this.acctGun()&&!this.acctFire())this.acctPush(false,true)});
+  // leaving the tab or locking the phone: save now, while the page can still talk to the cloud
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.acctFire()&&this.acct.dirty&&!this.acctApplying)this.acctPush()});
   if(this.acct.token){this.achSet('account',1);this._pulling=true;setTimeout(()=>this.acctPull(),1500);setTimeout(()=>this.friendsStart&&this.friendsStart(),2500)}
  },
  acctSave(){try{localStorage.setItem(KEY,JSON.stringify(this.acct))}catch(e){}},
@@ -41,6 +47,7 @@ export const accountMethods={
    return{status:200,user:u.name,token:'local:'+String(u.name).toLowerCase()}}
   const tok=this.acct&&this.acct.token,key=tok&&String(tok).startsWith('local:')?tok.slice(6):'',u=key&&d.users[key];
   if(!u){if(this.acct.token){this.acct.token='';this.acct.user='';this.acctSave();this.acctPaint()}throw new Error('Please log in again.')}
+  if(this.p2p&&/^\/api\/(friends|invite|profile|presence)/.test(path.split('?')[0]))return this.p2p.handle(method,path,body);   // v89: friends over peer-to-peer (p2pfriends.js)
   if(route==='POST /api/logout')return{status:200,ok:1};
   if(route==='GET /api/save')return{status:200,save:u.save||null};
   if(route==='PUT /api/save'){
@@ -51,6 +58,7 @@ export const accountMethods={
   throw new Error('Friends and invites need the online server. Your account here is saved on this device only.')},
  acctServer(){return /^https?:$/.test(location.protocol)?location.origin:''},   // v85: always the game's own address (no typed address, no server.json)
  async acctLoadConfig(){},
+ acctOnlineServer(){return !!(this.acct&&this.acct.token)&&!this.acctLocal()&&!this.acctGun()},
  acctLocal(){const t=this.acct&&this.acct.token;return !!t&&String(t).startsWith('local:')},
  // is there a real Pixel Royale server at the current address? (a plain website answers 404 / 405 here, which used to show up as "Server error 405")
  async acctProbe(){
@@ -60,7 +68,9 @@ export const accountMethods={
   this._probe={base,t:Date.now(),ok};this.acctOnline=ok;return ok},
  async acctApi(method,path,body,keepalive){
   // v84: with no server to talk to, accounts live on this device (see localApi). A logged-in online account never silently falls back.
-  if(this.acctLocal()||(!(this.acct.token)&&!(await this.acctProbe())))return this.localApi(method,path,body);
+  if(this.acctGun&&this.acctGun())return this.gunApi(method,path,body);   // v91: cloud account with no server (gunapi.js)
+  if(this.acctFire()||path==='/api/register'||path==='/api/login')return this.fireApi(method,path,body);   // v93: every new login is a Firebase account (fbapi.js)
+  if(this.acctLocal())return this.localApi(method,path,body);
   const base=this.acctServer();if(!base)return this.localApi(method,path,body);
   const r=await fetch(base+path,{method,keepalive:!!keepalive,headers:{'Content-Type':'application/json',...(this.acct.token?{Authorization:'Bearer '+this.acct.token}:{})},body:body?JSON.stringify(body):undefined});
   let j={};try{j=await r.json()}catch(e){}
@@ -92,7 +102,7 @@ export const accountMethods={
   catch(e){a.err=e.message;this.acctSave();this.acctPaint()}},
  sameProgress(x,y){if(!x||!y)return false;const J=v=>JSON.stringify(v||[]);return x.tokens===y.tokens&&x.name===y.name&&J(x.ownedChars)===J(y.ownedChars)&&J(x.ownedEmotes)===J(y.ownedEmotes)&&J(x.ownedCos)===J(y.ownedCos)&&J(x.ownedSkins)===J(y.ownedSkins)&&J(x.ownedTrails)===J(y.ownedTrails)&&((x.bp&&x.bp.xp)||0)===((y.bp&&y.bp.xp)||0)},
  acctApplyCloud(s){this.acctApplying=true;this.acct.owner=this.acct.user||this.acct.owner;this.acct.baseTs=s.ts;this.acct.dirty=false;this.acct.last=Date.now();this.acctSave();
-  try{localStorage.setItem('brg_profile',JSON.stringify(s.data.profile))}catch(e){}location.reload()},
+  dropSeal();try{localStorage.setItem('brg_profile',JSON.stringify(s.data.profile))}catch(e){}location.reload()},
  acctModal(html,buttons){
   const m=h(`<div style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,10,.8);display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#10153a;border:2px solid #ffd84a;border-radius:14px;max-width:520px;width:100%;padding:22px;color:#fff;font-size:17px;line-height:1.5">${html}<div class="acctBtns" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"></div></div></div>`);
   for(const[label,cls,fn]of buttons){const b=h(`<button class="btn ${cls||''}" style="font-size:17px;padding:9px 18px"></button>`);b.textContent=label;b.onclick=()=>{m.remove();fn&&fn()};m.querySelector('.acctBtns').appendChild(b)}
@@ -103,15 +113,12 @@ export const accountMethods={
  // v87: turn a device account into an online one: same name and password, current progress kept
  async acctUpgrade(pass){
   const a=this.acct,user=a.user;if(!pass)throw new Error('Type your password.');
-  await this.localApi('POST','/api/login',{user,pass});   // checks the password against the device account
-  this._probe=null;if(!(await this.acctProbe()))throw new Error('The server could not be reached. Try again in a moment.');
-  const base=this.acctServer();let r;
-  const call=async(path)=>{const x=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,pass})});let j={};try{j=await x.json()}catch(e){}return{ok:x.ok,j}};
-  r=await call('/api/register');
-  if(!r.ok){const l=await call('/api/login');if(!l.ok)throw new Error(/taken|exists/i.test(r.j.error||'')?'That username already exists online with a different password. Log out and log in with the online password.':(r.j.error||l.j.error||'Could not move the account.'));r=l}
-  if(!r.j.token)throw new Error('The server did not return a login. Try again.');
-  a.token=r.j.token;a.user=r.j.user||user;a.owner=a.user;a.baseTs=0;a.dirty=true;a.err='';this.acctSave();
-  this.toast('Account moved online');this.achSet('account',1);
+  if(this.acctLocal())await this.localApi('POST','/api/login',{user,pass});   // checks the password against the device account
+  let r;try{r=await this.fireApi('POST','/api/register',{user,pass})}catch(e){if(e.code!=='taken')throw e;
+   try{r=await this.fireApi('POST','/api/login',{user,pass})}catch(e2){throw new Error('Someone already has the name '+user+' online. Log out, then create an account with a different name. Your progress on this device is kept.')}}
+  if(!r.token)throw new Error('No login came back. Try again.');
+  a.token=r.token;a.user=r.user||user;a.owner=a.user;a.baseTs=0;a.dirty=true;a.err='';this.acctSave();
+  this.toast('Account moved to the cloud');this.achSet('account',1);
   await this.acctPull();this.profPushCard&&this.profPushCard(true);this.friendsStart&&this.friendsStart();this.acctPaint()},
  async acctAuth(mode){
   const u=$('acU').value.trim(),p=$('acP').value;
@@ -126,7 +133,7 @@ export const accountMethods={
      if(g.save){this.toast('Switched to '+r.user);this.acctApplyCloud(g.save);return}
      let keep={};try{const o=JSON.parse(localStorage.getItem('brg_profile')||'{}');if(o.s2seen)keep.s2seen=o.s2seen}catch(e){}
      this.acct.owner=r.user;this.acctSave();
-     try{localStorage.setItem('brg_profile',JSON.stringify({name:r.user,...keep}))}catch(e){}
+     dropSeal();try{localStorage.setItem('brg_profile',JSON.stringify({name:r.user,...keep}))}catch(e){}
      location.reload();return}   // after the reload the empty cloud save gets this fresh progress (acctPull)
     catch(e){this.acctApplying=false;this.acct.token='';this.acct.user='';this.acctSave();throw e}}
    this.acct.token=r.token;this.acct.user=r.user;this.achSet('account',1);this.acct.baseTs=0;this.acct.dirty=false;this.acct.err='';this.acctSave();
@@ -140,6 +147,13 @@ export const accountMethods={
    if(!ok){this.acctModal('<b style="font-size:21px">Could not save your progress</b><p>Your latest changes did not reach your account. If you log out now and log in as someone else, those changes are lost.</p>',[['Stay logged in','',null],['Log out anyway','sec red',()=>this.acctLogout(true)]]);return}}
   try{await this.acctApi('POST','/api/logout',{})}catch(e){}
   a.token='';a.user='';a.baseTs=0;a.dirty=false;a.cardJson='';this.acctSave();this.fr=null;this.friendsStop&&this.friendsStop();this.acctPaint();this.toast('Logged out. Log in with another account to switch.')},
+ // ---- v94: password and account boxes. fields: [id, placeholder]; go() may throw a message for the player
+ acctAsk(title,text,fields,label,cls,go){
+  const m=this.acctModal(`<b style="font-size:22px">${title}</b><p>${text}</p>${fields.map(([id,ph])=>`<input type="password" id="${id}" placeholder="${ph}" style="width:100%;margin:6px 0;box-sizing:border-box;background:rgba(3,6,30,.8);border:2px solid #34407f;border-radius:6px;color:#fff;padding:10px 12px;font-size:17px;font-family:inherit">`).join('')}<p id="askMsg" style="color:#ff8a8a;min-height:1.4em;margin:6px 0 0"></p>`,[['Cancel','sec',null]]);
+  const b=h(`<button class="btn ${cls}" style="font-size:17px;padding:9px 18px">${label}</button>`),val=()=>fields.map(([id])=>m.querySelector('#'+id).value),run=async()=>{b.disabled=true;m.querySelector('#askMsg').textContent='';try{await go(...val());m.remove()}catch(e){m.querySelector('#askMsg').textContent=e.message;b.disabled=false}};
+  b.onclick=run;for(const[id]of fields)m.querySelector('#'+id).onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')run()};m.querySelector('.acctBtns').prepend(b)},
+ acctPwBox(){this.acctAsk('Change password','Your other devices will need the new password the next time they log in.',[['pwOld','Current password'],['pwNew','New password (6+ characters)'],['pwNew2','New password again']],'Change password','',async(o,n,n2)=>{if(n!==n2)throw new Error('The two new passwords are not the same.');await this.acctApi('POST','/api/password',{old:o,pass:n});this.toast('Password changed')})},
+ acctDelBox(){this.acctAsk('Delete account?','This removes your online account, cloud save and friends for good. Progress on this device stays. Type your password to confirm.',[['pwDel','Password']],'Delete for good','red',async p=>{await this.acctApi('POST','/api/delete',{pass:p});const a=this.acct;a.token='';a.user='';a.baseTs=0;a.dirty=false;a.cardJson='';a.tryTs=0;this.acctSave();this.fr=null;this.friendsStop();this.acctPaint();this.toast('Account deleted')})},
  // ---- save files (no server needed)
  acctBundle(){return{game:'pixel-royale',v:1,saved:new Date().toISOString(),profile:this.profile}},
  acctExport(){const b=new Blob([JSON.stringify(this.acctBundle(),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pixel-royale-save.json';this.achAdd('exported');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},
@@ -147,19 +161,19 @@ export const accountMethods={
   let o;try{o=JSON.parse(txt.trim().startsWith('{')?txt:unb64(txt.trim()))}catch(e){this.toast('That is not a Pixel Royale save');return}
   const p=o&&o.game==='pixel-royale'&&o.profile;if(!p||typeof p!=='object'||!Array.isArray(p.ownedChars)){this.toast('That is not a Pixel Royale save');return}
   this.acctModal(`<b style="font-size:22px">Load this save?</b><p>${summary(p)}</p><p>It replaces the progress on this computer (${summary(this.profile)}).</p>`,
-   [['Load it','',()=>{this.acctApplying=true;if(this.acct.token){this.acct.dirty=true;this.acctSave()}try{localStorage.setItem('brg_profile',JSON.stringify(p))}catch(e){}location.reload()}],['Cancel','sec',null]])},
+   [['Load it','',()=>{this.acctApplying=true;if(this.acct.token){this.acct.dirty=true;this.acctSave()}dropSeal();try{localStorage.setItem('brg_profile',JSON.stringify(p))}catch(e){}location.reload()}],['Cancel','sec',null]])},
  // ---- screen
  buildAccount(){$('account').innerHTML=`<div class="pg"><div class="pg-head"><h2>Profile</h2><div id="acBack"></div></div><div id="acBody"></div></div>`;$('acBack').appendChild(this.back())},
- enter_account(){if(!this.acct)this.acct=loadAcct();this.acctPaint();this.friendsPoll&&this.friendsPoll();this.acctProbe().then(()=>this.acctPaint())},
+ enter_account(){if(!this.acct)this.acct=loadAcct();this.acctPaint();this.friendsPoll&&this.friendsPoll()},
  acctPaint(){if(this.profPaint)this.profPaint()},
  acctPaintInto(el){
   const a=this.acct||{},inp='style="width:100%;margin:6px 0;box-sizing:border-box;background:rgba(3,6,30,.8);border:2px solid #34407f;border-radius:6px;color:#fff;padding:10px 12px;font-size:17px;font-family:inherit"';
   const when=a.last?new Date(a.last).toLocaleTimeString():'not yet';
-  const cloud=a.token?`<h3>Signed in as <span id="acWho"></span></h3><p>${a.dirty?'Changes waiting to be saved...':(this.acctLocal()?'Your progress is saved on this device.':'Your progress is saved to the cloud.')} Last sync: ${when}.</p>${a.err?`<p style="color:#ff8a8a" id="acErr"></p>`:''}<button class="btn" id="acSync">Sync now</button> <button class="btn sec" id="acOut">Log out / switch account</button><p style="opacity:.75;font-size:14px;margin-top:10px">${this.acctLocal()?'This is a device account: it only exists in this browser. Accounts that work on every computer need the Pixel Royale server (see server/README.md). You can still move progress with a save file or code on the right.':'Log in with the same account on another computer to get your characters, skins and tokens. Graphics settings and key bindings stay on each computer.'}</p>`
-   :`<h3>Log in or create an account</h3><p style="opacity:.85">Keep your tokens, characters and skins on any computer.</p><input type="text" id="acU" placeholder="Username (3-20 letters / numbers)" autocomplete="username" ${inp}><input type="password" id="acP" placeholder="Password (6+ characters)" autocomplete="current-password" ${inp}><p style="opacity:.8;font-size:14px;margin:6px 0">${this.acctOnline===true?'Online accounts: your progress follows you to any computer.':this.acctOnline===false?'No Pixel Royale server was found here, so accounts are saved on this device only. Nothing to set up.':'Checking for the account server...'}${a.owner?` The progress on this computer belongs to <b>${String(a.owner).replace(/[<>&]/g,'')}</b>; logging in as someone else switches to their progress.`:''}</p><button class="btn" id="acLog">Log in</button> <button class="btn sec" id="acReg">Create account</button><p id="acMsg" style="color:#ff8a8a;min-height:22px"></p>`;
+  const cloud=a.token?`<h3>Signed in as <span id="acWho"></span></h3><p>${a.dirty?'Changes waiting to be saved...':(this.acctLocal()?'Your progress is saved on this device.':'Your progress is saved to the cloud (any device, same name and password).')} Last sync: ${when}.</p>${a.err?`<p style="color:#ff8a8a" id="acErr"></p>`:''}${this.acctLocal()||this.acctGun()?`<div style="margin:8px 0;padding:10px;border:1px solid #34407f;border-radius:8px"><b>Move to an online account</b><p style="opacity:.8;font-size:14px;margin:4px 0">Same name and password, and your progress is kept. You need this for friends that work while you are offline.</p><input type="password" id="acUp" placeholder="Your password" autocomplete="current-password" ${inp}><button class="btn sm" id="acUpGo">Move to cloud</button><p id="acUpMsg" style="color:#ff8a8a;font-size:14px;margin:6px 0 0"></p></div>`:''}<button class="btn" id="acSync">Sync now</button> <button class="btn sec" id="acOut">Log out / switch account</button>${this.acctFire()?'<p style="margin-top:14px"><button class="btn sm sec" id="acPw">Change password</button> <button class="btn sm sec" id="acDel">Delete account</button></p>':''}<p style="opacity:.75;font-size:14px;margin-top:10px">${this.acctLocal()?'This is a device account: it only exists in this browser. Friends and party invites still work (peer to peer, while you are both in the game). Progress that follows you to every computer needs the Pixel Royale server (see server/README.md); until then you can move it with a save file or code on the right.':'Log in with the same account on another computer to get your characters, skins and tokens. Graphics settings and key bindings stay on each computer.'}</p>`
+   :`<h3>Log in or create an account</h3><p style="opacity:.85">Keep your tokens, characters and skins on any computer.</p><input type="text" id="acU" placeholder="Username (3-20 letters / numbers)" autocomplete="username" ${inp}><input type="password" id="acP" placeholder="Password (6+ characters)" autocomplete="current-password" ${inp}><label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0"><input type="checkbox" id="acEye"> Show password</label><p style="opacity:.8;font-size:14px;margin:6px 0">Your progress follows you to any device. Remember your password: it cannot be reset.${a.owner?` The progress on this computer belongs to <b>${String(a.owner).replace(/[<>&]/g,'')}</b>; logging in as someone else switches to their progress.`:''}</p><button class="btn" id="acLog">Log in</button> <button class="btn sec" id="acReg">Create account</button><p id="acMsg" style="color:#ff8a8a;min-height:22px"></p>`;
   el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;align-items:start"><div>${cloud}</div><div><h3>Move your save without an account</h3><p style="opacity:.85">Works anywhere, no server needed.</p><button class="btn sec" id="acExp">Download save file</button> <button class="btn sec" id="acImp">Load save file</button><input type="file" id="acFile" accept=".json,application/json" style="display:none"><p style="margin-top:14px"><button class="btn sec" id="acCopy">Copy save code</button></p><textarea id="acCode" placeholder="Paste a save code here" rows="3" ${inp}></textarea><button class="btn sec" id="acPaste">Load pasted code</button></div></div>`;
-  if(a.token){$('acWho').textContent=a.user;const e=$('acErr');if(e)e.textContent='Sync problem: '+a.err;$('acSync').onclick=async()=>{this.toast('Syncing...');await this.acctPull();if(a.dirty)await this.acctPush();this.acctPaint()};$('acOut').onclick=()=>this.acctLogout()}
-  else{$('acLog').onclick=()=>this.acctAuth('login');$('acReg').onclick=()=>this.acctAuth('reg');$('acP').onkeydown=e=>{if(e.key==='Enter')this.acctAuth('login');e.stopPropagation()};$('acU').onkeydown=e=>e.stopPropagation()}
+  if(a.token){$('acWho').textContent=a.user;const e=$('acErr');if(e)e.textContent='Sync problem: '+a.err;$('acSync').onclick=async()=>{this.toast('Syncing...');await this.acctPull();if(a.dirty)await this.acctPush();this.acctPaint()};$('acOut').onclick=()=>this.acctLogout();if($('acPw')){$('acPw').onclick=()=>this.acctPwBox();$('acDel').onclick=()=>this.acctDelBox()}const ug=$('acUpGo');if(ug){const go=async()=>{ug.disabled=true;$('acUpMsg').textContent='Moving...';try{await this.acctUpgrade($('acUp').value)}catch(e){$('acUpMsg').textContent=e.message;ug.disabled=false}};ug.onclick=go;$('acUp').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go()}}}
+  else{$('acEye').onchange=e=>{$('acP').type=e.target.checked?'text':'password'};$('acLog').onclick=()=>this.acctAuth('login');$('acReg').onclick=()=>this.acctAuth('reg');$('acP').onkeydown=e=>{if(e.key==='Enter')this.acctAuth('login');e.stopPropagation()};$('acU').onkeydown=e=>e.stopPropagation()}
   $('acExp').onclick=()=>this.acctExport();$('acImp').onclick=()=>$('acFile').click();
   $('acFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>this.acctImportText(String(r.result));r.readAsText(f)};
   $('acCopy').onclick=async()=>{const c=b64(JSON.stringify(this.acctBundle()));try{await navigator.clipboard.writeText(c);this.toast('Save code copied')}catch(e){$('acCode').value=c;$('acCode').select();this.toast('Copy the code from the box')}};

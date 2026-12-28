@@ -1,3 +1,4 @@
+import {P2PFriends} from './p2pfriends.js';
 // v79: Profile tab: your public card (picture, name, description, stats), friends list, party invites, plus the account / save panel.
 // Friends, cards and invites live on the account server (server/server.mjs), so they need a logged-in account.
 import {IMG,artKey} from './shared.js';
@@ -5,6 +6,8 @@ import {CHARS} from './data.js';
 import {SKINS} from './season2.js';
 
 const E=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const ago=t=>{const m=Math.max(0,(Date.now()-t)/6e4);return m<2?'just now':m<60?Math.floor(m)+' min ago':m<1440?Math.floor(m/60)+' h ago':m<43200?Math.floor(m/1440)+' days ago':'a while ago'};
+const RKEY='brg_recent',recent=()=>{try{const a=JSON.parse(localStorage.getItem(RKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const fmtT=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m+'m'};
 
 // picture: custom upload, or the sprite of a character / skin
@@ -44,16 +47,18 @@ export const profileMethods={
  profCard(){const P=this.profile,S=this.historyStats?this.historyStats():{};
   return{name:P.name,desc:P.desc||'',title:P.title||'',banner:P.banner||'',avatar:P.avatar&&P.avatar.k==='img'?P.avatar:{k:'char',v:P.avatar&&P.avatar.k==='char'?P.avatar.v:artKey(P.char,this.cos)},char:P.char,
    stats:{matches:S.n||0,wins:S.wins||0,top10:S.top10||0,kills:S.kills||0,best:S.best||0,dmg:S.dmg||0,secs:S.secs||0,chars:(P.ownedChars||[]).length,items:(P.ownedEmotes||[]).length+(P.ownedChars||[]).length}}},
- async profPushCard(force){const a=this.acct;if(!a||!a.token||this.acctLocal())return;const c=this.profCard(),j=JSON.stringify(c);if(!force&&j===a.cardJson)return;
+ async profPushCard(force){const a=this.acct;if(!a||!a.token)return;const c=this.profCard(),j=JSON.stringify(c);if(!force&&j===a.cardJson)return;
   try{await this.acctApi('PUT','/api/profile',{card:c});a.cardJson=j;this.acctSave()}catch(e){}},
  // ---------------- friends polling
- friendsStart(){this.friendsStop();if(!this.acct||!this.acct.token||this.acctLocal())return;this.friendsPoll();this.frTimer=setInterval(()=>this.friendsPoll(),5000);
+ friendsStart(){this.friendsStop();if(!this.acct||!this.acct.token)return;if(this.acctLocal()||this.acctGun()){try{this.p2p=new P2PFriends(this,this.acct.user)}catch(e){return}}
+  if(this.acctFire()){const F=this.fire();F.resume(this.acct.token.slice(3)).then(()=>{if(this.acctFire())F.listen()},()=>{clearTimeout(this.fireT);this.fireT=setTimeout(()=>{if(this.acctFire()&&!F.listening)this.friendsStart()},15000)})}
+  this.friendsPoll();this.frTimer=setInterval(()=>this.friendsPoll(),5000);
   this.presTimer=setInterval(()=>this.presenceSend(),20000);this.presenceSend()},
- friendsStop(){clearInterval(this.frTimer);clearInterval(this.presTimer)},
- presenceSend(){if(!this.acct||!this.acct.token||this.acctLocal())return;const inLobby=this.lobbyActive&&this.lobby;
+ friendsStop(){clearInterval(this.frTimer);clearInterval(this.presTimer);if(this.p2p){this.p2p.stop();this.p2p=null}if(this._fire)this._fire.unlisten()},
+ presenceSend(){if(!this.acct||!this.acct.token)return;const inLobby=this.lobbyActive&&this.lobby;
   this.acctApi('POST','/api/presence',{status:this.playing?'In match':inLobby?'In lobby':'In menu',room:inLobby&&!this.playing?this.lobby.code:''}).catch(()=>{})},
  async friendsPoll(){
-  if(!this.acct||!this.acct.token||this.acctLocal())return;
+  if(!this.acct||!this.acct.token)return;
   try{const r=await this.acctApi('GET','/api/friends');if(r.status!==200)return;const first=!this.fr;this.fr=r;this.achMax('friends',(r.friends||[]).length);
    const seen=this.frSeen=this.frSeen||new Set(first?r.incoming.map(x=>x.user):[]);
    for(const q of r.incoming)if(!seen.has(q.user)){seen.add(q.user);this.sfx('popup');this.toast(q.user+' sent you a friend request (Profile tab)')}
@@ -134,25 +139,35 @@ export const profileMethods={
  profPaintFriends(){
   const body=document.getElementById('pfBody');if(!body||(this.profTab||'friends')!=='friends')return;
   if(!this.acct||!this.acct.token){body.innerHTML='';body.appendChild(E('p',null,'Log in or create an account to add friends and invite them to parties.'));const b=E('button','btn','Log in / create account');b.onclick=()=>{this.profTab='account';this.profPaint()};body.appendChild(b);return}
-  if(this.acctLocal()){this.profFriendsLocal(body);return}
   const keepVal=document.getElementById('frAdd')?document.getElementById('frAdd').value:'';body.innerHTML='';
   const add=E('div','pf-addrow');const inp=E('input');inp.type='text';inp.id='frAdd';inp.placeholder='Add a friend by username';inp.maxLength=20;inp.value=keepVal;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go.onclick()};
   const go=E('button','btn sm','Send request');const msg=E('div','pf-msg');
-  go.onclick=async()=>{const u=inp.value.trim();if(!u)return;try{const r=await this.acctApi('POST','/api/friends/request',{user:u});msg.style.color='#8aff9a';msg.textContent=r.state==='friends'?'You are now friends with '+u+'!':'Request sent to '+u+'.';inp.value='';this.friendsPoll()}catch(e){msg.style.color='#ff8a8a';msg.textContent=e.message}};
+  go.onclick=async()=>{const u=inp.value.trim();if(!u)return;try{const r=await this.acctApi('POST','/api/friends/request',{user:u});msg.style.color='#8aff9a';msg.textContent=r.state==='friends'?'You are now friends with '+u+'!':'Request sent to '+u+'.'+(this.acctLocal()?' It arrives when they have the game open.':'');inp.value='';this.friendsPoll()}catch(e){msg.style.color='#ff8a8a';msg.textContent=e.message}};
   add.appendChild(inp);add.appendChild(go);body.appendChild(add);body.appendChild(msg);
+  if(!this.acctOnlineServer()){const nt=this.fr&&this.fr.net,n=E('p','pf-dim','Friends here connect directly (peer to peer). Requests, invites and the online dot reach a friend while they have the game open. Friend network: '+(nt?(nt.ready?'connected':nt.err?'cannot reach the matchmaking cloud ('+nt.err+'), retrying':'connecting...'):'starting...'));body.appendChild(n)}
   const fr=this.fr;if(!fr){body.appendChild(E('p',null,'Loading...'));return}
   if(fr.incoming.length){body.appendChild(E('h4',null,'Friend requests'));for(const q of fr.incoming){const r=E('div','pf-row');r.appendChild(avatarEl(q.card&&q.card.avatar,40,q.card&&q.card.char));r.appendChild(E('b','pf-rn',q.user));
-   const a=E('button','btn sm','Accept'),d=E('button','btn sm sec','Decline');a.onclick=()=>this.frRespond(q.user,true);d.onclick=()=>this.frRespond(q.user,false);r.appendChild(a);r.appendChild(d);body.appendChild(r)}}
+   const a=E('button','btn sm','Accept'),d=E('button','btn sm sec','Decline');a.onclick=()=>this.frRespond(q.user,true);d.onclick=()=>this.frRespond(q.user,false);r.appendChild(a);r.appendChild(d);if(this.acctFire()){const b=E('button','btn sm sec','Block');b.onclick=()=>this.frBlock(q.user,true);r.appendChild(b)}body.appendChild(r)}}
   body.appendChild(E('h4',null,'Friends ('+fr.friends.length+')'));
   if(!fr.friends.length)body.appendChild(E('p','pf-dim','No friends yet. Send a request using their exact username.'));
   const inLobby=this.lobbyActive&&this.lobby&&!this.playing;
   for(const f of fr.friends){const r=E('div','pf-row');const av=avatarEl(f.card&&f.card.avatar,40,f.card&&f.card.char);r.appendChild(av);
-   const nm=E('div','pf-rn');nm.appendChild(E('b',null,f.user));const st=E('small',null,f.online?(f.status||'Online'):'Offline');st.style.color=f.online?'#8aff9a':'#8a94c8';nm.appendChild(st);r.appendChild(nm);
+   const nm=E('div','pf-rn');nm.appendChild(E('b',null,f.user));const st=E('small',null,f.online?(f.status||'Online'):f.seen?'Last online '+ago(f.seen):'Offline');st.style.color=f.online?'#8aff9a':'#8a94c8';nm.appendChild(st);r.appendChild(nm);
    const v=E('button','btn sm sec','Profile');v.onclick=()=>this.viewProfile(f.user);r.appendChild(v);
    if(f.online&&f.room&&!inLobby&&!this.playing){const j=E('button','btn sm','Join');j.onclick=()=>{this.pendingJoin=f.room;this.go('online')};r.appendChild(j)}
    if(f.online&&inLobby&&f.room!==this.lobby.code){const iv=E('button','btn sm','Invite');iv.onclick=async()=>{try{await this.acctApi('POST','/api/invite',{user:f.user,room:this.lobby.code});this.toast('Invited '+f.user)}catch(e){this.toast(e.message)}};r.appendChild(iv)}
    const rm=E('button','btn sm sec','Remove');rm.onclick=()=>this.acctModal('<b style="font-size:20px">Remove friend?</b><p>They will be removed from your friends list.</p>',[['Remove','red',async()=>{try{await this.acctApi('POST','/api/friends/remove',{user:f.user});this.friendsPoll()}catch(e){this.toast(e.message)}}],['Keep','sec',null]]);r.appendChild(rm);body.appendChild(r)}
+  if(this.acctFire()){   // v94: people from your parties, and the block list
+   const known=new Set([this.acct.user,...fr.friends.map(f=>f.user),...fr.outgoing,...fr.incoming.map(f=>f.user),...(fr.blocked||[])].map(x=>x.toLowerCase())),rc=recent().filter(r=>!known.has(r.u.toLowerCase())).slice(0,8);
+   if(rc.length){body.appendChild(E('h4',null,'Recently played with'));for(const r of rc){const w=E('div','pf-row');w.appendChild(avatarEl({k:'char',v:r.c},36,r.c));const nm=E('div','pf-rn');nm.appendChild(E('b',null,r.u));nm.appendChild(E('small',null,ago(r.t)));w.appendChild(nm);
+     const ad=E('button','btn sm','Add friend'),bl=E('button','btn sm sec','Block');ad.onclick=()=>this.frAdd(r.u);bl.onclick=()=>this.frBlock(r.u,true);w.appendChild(ad);w.appendChild(bl);body.appendChild(w)}}
+   if((fr.blocked||[]).length){body.appendChild(E('h4',null,'Blocked players'));for(const u of fr.blocked){const w=E('div','pf-row');w.appendChild(E('b','pf-rn',u));const ub=E('button','btn sm sec','Unblock');ub.onclick=()=>this.frBlock(u,false);w.appendChild(ub);body.appendChild(w)}}}
   if(fr.outgoing.length){body.appendChild(E('h4',null,'Waiting for a reply'));body.appendChild(E('p','pf-dim',fr.outgoing.join(', ')))}},
+ async frAdd(user){try{const r=await this.acctApi('POST','/api/friends/request',{user});this.toast(r.state==='friends'?'You are now friends with '+user:'Friend request sent to '+user);this.friendsPoll();return true}catch(e){this.toast(e.message);return false}},
+ async frBlock(user,on){try{await this.acctApi('POST','/api/block',{user,on});this.toast(on?user+' is blocked: no more requests or invites from them':user+' is unblocked');this.friendsPoll()}catch(e){this.toast(e.message)}},
+ // remember the accounts you were in a party with (kept on this device)
+ noteRecent(players){const me=(this.acct&&this.acct.user||'').toLowerCase(),now=Date.now(),l=(players||[]).filter(q=>q.u&&/^[A-Za-z0-9_-]{3,20}$/.test(q.u)&&q.u.toLowerCase()!==me).map(q=>({u:q.u,c:/^[a-z0-9_]{2,40}$/.test(q.char)?q.char:'coolguy15',t:now}));
+  if(!l.length)return;const ids=new Set(l.map(q=>q.u.toLowerCase()));try{localStorage.setItem(RKEY,JSON.stringify([...l,...recent().filter(q=>!ids.has(String(q.u).toLowerCase()))].slice(0,20)))}catch(e){}},
  async frRespond(user,accept){try{await this.acctApi('POST','/api/friends/respond',{user,accept});this.friendsPoll()}catch(e){this.toast(e.message)}},
  async viewProfile(user){
   try{const r=await this.acctApi('GET','/api/profile?user='+encodeURIComponent(user));const p=r.profile,c=p.card||{},S=c.stats||{};

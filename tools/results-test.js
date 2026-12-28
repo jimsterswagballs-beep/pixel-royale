@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-webgl']});
+const p=await b.newPage({viewport:{width:1100,height:650}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,160))});
+await p.addInitScript(()=>{try{localStorage.setItem('brg_platform','pc');localStorage.setItem('brg_profile',JSON.stringify({s2seen:99,char:'jameson'}));localStorage.setItem('brg_settings',JSON.stringify({quality:'Low',gfxV:73}))}catch(e){}});
+await p.goto('http://localhost:8123/index.html');await p.waitForTimeout(2500);
+await p.evaluate(()=>{app.profile.char='jameson';app.startOffline()});await p.waitForTimeout(3500);
+const shot=async(n,fn)=>{await p.evaluate(fn);await p.waitForTimeout(1800);await p.screenshot({path:n+'.png'})};
+await shot('res-elim',()=>{const g=app.game,h=g.hud,k=g.list.find(e=>e!==g.me);g.me.kills=3;g.deathT=g.t=187;h.showElim(23,k.name,3,g,'Assault Rifle',k);h.elimCard(h.pendingElim)});
+await shot('res-top',()=>{const g=app.game,h=g.hud,k=g.list.find(e=>e!==g.me);h.finished=false;document.getElementById('elim').style.display='none';h.showElim(4,k.name,5,g,'Katana',k);h.elimCard(h.pendingElim)});
+await shot('res-win',()=>{const g=app.game,h=g.hud;document.getElementById('elim').style.display='none';g.me.alive=true;g.me.kills=7;h.onEnd(g,{tm:g.me.team,win:g.me.id})});
+await shot('res-lose',()=>{const g=app.game,h=g.hud,k=g.list.find(e=>e!==g.me);g.me.place=6;h.onEnd(g,{tm:-99,win:k.id})});
+console.log(JSON.stringify(errs.slice(0,5)));await b.close()})();

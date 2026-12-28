@@ -521,12 +521,12 @@ export const combatMethods={
    s.t-=dt;if(s.state==='idle'&&this.t<10)return;
    if(s.t<=0&&s.phase+1<PHASES.length){
     s.phase++;const P=PHASES[s.phase];s.state='shrink';s.t=P.shrink;s.dmg=P.dmg;s.or=s.r;s.ocx=s.cx;s.ocz=s.cz;
-    const maxOff=Math.max(0,s.r-P.r)*.8;const a=Math.random()*6.283,d=Math.sqrt(Math.random())*maxOff;
-    s.tcx=s.cx+Math.cos(a)*d;s.tcz=s.cz+Math.sin(a)*d;s.tr=P.r;s.dur=P.shrink;
+    const maxOff=Math.max(0,s.r-P.r)*.8,zn=this.floodPickZone(s,maxOff,P.r,s.phase);
+    s.tcx=zn[0];s.tcz=zn[1];s.tr=P.r;s.dur=P.shrink;
     this.emit({k:'storm',m:s.phase===0?'The storm is closing!':'Storm shrinking – move!'})}
   }else if(s.state==='shrink'){
    s.t-=dt;const k=1-Math.max(0,s.t)/s.dur;s.r=lerp(s.or,s.tr,k);s.cx=lerp(s.ocx,s.tcx,k);s.cz=lerp(s.ocz,s.tcz,k);
-   if(s.t<=0){s.r=s.tr;s.cx=s.tcx;s.cz=s.tcz;if(s.phase+1<PHASES.length){s.state='wait';s.t=PHASES[s.phase+1].wait;this.emit({k:'storm',m:'Next storm circle marked'})}else s.state='done'}}
+   if(s.t<=0){s.r=s.tr;s.cx=s.tcx;s.cz=s.tcz;this.floodAfterCircle();if(s.phase+1<PHASES.length){s.state='wait';s.t=PHASES[s.phase+1].wait;this.emit({k:'storm',m:'Next storm circle marked'})}else s.state='done'}}
   // damage
   s.tick=(s.tick||0)+dt;if(s.tick>=1){s.tick=0;
    for(const e of this.list){if(!e.alive||e.drop==='bus')continue;if(!this.insideStorm(e.pos.x,e.pos.z)){const d=Math.max(1,s.state==='idle'?1:s.dmg||1);this.damage(e,d,null,-9,false)}}}
@@ -546,7 +546,6 @@ export const combatMethods={
   this.stormMesh.visible=fade>0&&s.r<440;this.stormMesh.scale.set(s.r,1,s.r);this.stormMesh.position.x=s.cx;this.stormMesh.position.z=s.cz;
   this.updateStormWall(dt);this.updateStormFeel(dt);
   const z=this.over?null:this.nextZone();if(z){this.zoneRing.visible=true;this.zoneRing.scale.set(z.r,z.r,1);this.zoneRing.position.set(z.x,60,z.z);this.zoneRing.geometry.dispose&&0}else this.zoneRing.visible=false;
-  const wg=this.world&&this.world.water;if(wg){wg.position.y=Math.sin(this.t*.8)*.08}
  },
  // ================= supply drops
  updateSupplies(dt){

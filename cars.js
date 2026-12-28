@@ -66,7 +66,7 @@ export function carLook(id,body){
  return{name:paint[0],color:style==='taxi'?'#f2c230':paint[1],style};
 }
 
-function makeCarGroup(id,t){
+export function makeCarGroup(id,t){
  const {color:P,style}=carLook(id,t.body);
  const hw=t.hw,L=t.L,g=new THREE.Group();
  const roof=style==='roof'?'#f4f4f4':P;                 // two-tone cars get a white roof
@@ -350,7 +350,7 @@ export const carMethods={
   c.lat=clamp(c.lat,-spec.vmax*.6,spec.vmax*.6);
   const [fx,fz]=fwd(c.yaw),[rx,rz]=right(c.yaw);
   const nx=c.x+(fx*v+rx*c.lat)*dt,nz=c.z+(fz*v+rz*c.lat)*dt;
-  const gnd=W.H(nx,nz),dist=Math.hypot(nx-c.x,nz-c.z),drop=c.y-gnd;
+  const lnd=W.H(nx,nz),float=W.FLOOD.y>.5&&lnd<W.FLOOD.y-.55,gnd=float?W.FLOOD.y-.55:lnd,dist=Math.hypot(nx-c.x,nz-c.z),drop=c.y-gnd;
   const [gx,gz]=W.slope(nx,nz),steep=Math.hypot(gx,gz)>1.2;
   // the car sits on the ground unless it has left it: a drop the wheels cannot follow (a cliff edge, or a drop
   // steeper than the slope limit) sends it over the edge, and it falls under gravity until it lands
@@ -381,6 +381,7 @@ export const carMethods={
   else if(impact>LAND_SAFE){
    c.hp-=(impact-LAND_SAFE)*LAND_DMG;this.emit({k:'ex',x:c.x,y:c.y+.8,z:c.z,r:1.4,c:'#cfd6de'});
   }
+  if(float)v*=1-Math.min(.9,.9*dt);c.floating=float;   // v95: in a flood cars bob along like slow boats
   c.v=v;
   c.group.position.set(c.x,c.y,c.z);
   // run over people on foot, push people on foot out of a parked car

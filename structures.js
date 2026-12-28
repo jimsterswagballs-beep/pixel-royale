@@ -149,10 +149,11 @@ export const structMethods={
   NAV.invalidateRect(bl.x0-2,bl.z0-2,bl.x1+2,bl.z1+2);
   // a visual copy of every part that still stands, hinged on the pivot
   const g=new THREE.Group();g.position.set(bl.pivot[0],bl.pivot[1],bl.pivot[2]);
-  for(const q of bl.parts){if(q.dead)continue;
+  for(const q of bl.parts){if(q.dead||q.hid||q.furn)continue;
    const m=new THREE.Mesh(new THREE.BoxGeometry(q.x1-q.x0,q.y1-q.y0,q.z1-q.z0),boxMat(q.c));
    m.position.set((q.x0+q.x1)/2-bl.pivot[0],(q.y0+q.y1)/2-bl.pivot[1],(q.z0+q.z1)/2-bl.pivot[2]);
    m.castShadow=m.receiveShadow=true;g.add(m)}
+  if(this.dress)this.dress.fallCopy(bl,g);
   this.dynamic.add(g);bl.mesh=g;
  },
  // per frame, every machine: tip the visual copy, crush whoever is underneath (host), settle as rubble

@@ -1,7 +1,7 @@
 // Season 3: Time Rift (Season 2, The Fungus, is kept below as legacy data so what players earned in it stays theirs).
 // Data for the free Battle Pass (20 levels), XP rates, skins and trails.
 // No imports on purpose: shared.js, movement.js and the menus all read from here.
-export const SEASON={id:3,name:'Time Rift',short:'Season 3',intro:'A rift has torn open in time. Modern Pixel Royale and Imperial China now bleed into each other. Here is what is new:'};
+export const SEASON={id:4,name:'High Tide',short:'Season 4',intro:'The last Time Rift tore open under the sea, and the sea came through. The island is flooding. Here is what is new:'};
 
 // Battle Pass XP comes from the same things that pay Swag Tokens (see emote.js awardTokens). It is a separate number.
 export const XP={played:25,perMinute:12,kill:50,top10:75,win:300};
@@ -28,8 +28,11 @@ export const SKINS={
  jay_fungus:{id:'jay_fungus',char:'jay',name:'Fungus Jay',lvl:10,legacy:2},
  zach_mycelium:{id:'zach_mycelium',char:'zach',name:'Mycelium Zach',lvl:20,legacy:2},
  // Season 3 Battle Pass
- zach_ancient:{id:'zach_ancient',char:'zach',name:'Ancient Zach',lvl:10},
- friday_jay:{id:'friday_jay',char:'jay',name:'Friday Jay',lvl:20},
+ zach_ancient:{id:'zach_ancient',char:'zach',name:'Ancient Zach',lvl:10,legacy:3},
+ friday_jay:{id:'friday_jay',char:'jay',name:'Friday Jay',lvl:20,legacy:3},
+ // Season 4 Battle Pass
+ doran_diver:{id:'doran_diver',char:'doran',name:'Deep Diver Doran',lvl:10},
+ cal_pirate:{id:'cal_pirate',char:'cal',name:'Captain Cal',lvl:20},
  // Item Shop skins (bought with Swag Tokens, no level needed)
  coolguy15_coolgirl:{id:'coolguy15_coolgirl',char:'coolguy15',name:'Coolgirl',price:700,desc:'Coolguy15 with pink hair and a cheeky smile.'},
  coolguy15_notsocool:{id:'coolguy15_notsocool',char:'coolguy15',name:'Not So Cool',price:500,desc:'Coolguy15 trying a little too hard in a red cap.'},
@@ -44,9 +47,13 @@ export const TRAILS={
  'bp:root':{id:'bp:root',name:'Root Trail',c1:'#b07a3c',c2:'#5a8a3a',lvl:11,legacy:2},
  'bp:cloud':{id:'bp:cloud',name:'Spore Cloud Trail',c1:'#e6ffb8',c2:'#9be8ff',lvl:17,legacy:2},
  // Season 3 Battle Pass trails
- 'bp:rift':{id:'bp:rift',name:'Rift Spark Trail',c1:'#7ff0ff',c2:'#c58bff',lvl:2,desc:'Crackling sparks leak out of the rift behind you.'},
- 'bp:lantern':{id:'bp:lantern',name:'Lantern Trail',c1:'#ff6a3a',c2:'#ffd23d',lvl:11,desc:'Little paper lanterns float up as you sprint.'},
- 'bp:ink':{id:'bp:ink',name:'Calligraphy Trail',c1:'#1a1a22',c2:'#6a6a7a',lvl:17,desc:'Brush strokes of ink fall behind you.'},
+ 'bp:rift':{id:'bp:rift',name:'Rift Spark Trail',c1:'#7ff0ff',c2:'#c58bff',lvl:2,legacy:3,desc:'Crackling sparks leak out of the rift behind you.'},
+ 'bp:lantern':{id:'bp:lantern',name:'Lantern Trail',c1:'#ff6a3a',c2:'#ffd23d',lvl:11,legacy:3,desc:'Little paper lanterns float up as you sprint.'},
+ 'bp:ink':{id:'bp:ink',name:'Calligraphy Trail',c1:'#1a1a22',c2:'#6a6a7a',lvl:17,legacy:3,desc:'Brush strokes of ink fall behind you.'},
+ // Season 4 Battle Pass trails
+ 'bp:drop':{id:'bp:drop',name:'Droplet Trail',c1:'#7fdcff',c2:'#ffffff',lvl:2,desc:'Water splashes up from every step.'},
+ 'bp:koi':{id:'bp:koi',name:'Koi Trail',c1:'#ff7a2a',c2:'#ffffff',lvl:11,desc:'Little koi leap along behind you.'},
+ 'bp:foam':{id:'bp:foam',name:'Seafoam Trail',c1:'#eafcff',c2:'#7fe8d8',lvl:17,desc:'A long wake of white foam follows your sprint.'},
  // Item Shop trails (v39)
  'sh:rainbow':{id:'sh:rainbow',name:'Rainbow Trail',c1:'#ff4a6a',c2:'#4a9aff',price:400,desc:'A trail that cycles through every colour.'},
  'sh:star':{id:'sh:star',name:'Star Trail',c1:'#ffe27a',c2:'#ffffff',price:500,desc:'Twinkling stars drift up behind you.'},
@@ -77,6 +84,12 @@ export function trailEmit(fx,pos,id){
   fx.emit(pos.x+(r()-.5)*.4,pos.y+.3+r()*.4,pos.z+(r()-.5)*.4,(r()-.5)*.3,.7+r()*.6,(r()-.5)*.3,r()<.5?'#ff6a3a':'#ffd23d',1.1,-.1,.22,.2,0,.8)
  }else if(id==='bp:ink'){
   fx.puff(pos.x+(r()-.5)*.4,pos.y+.25+r()*.3,pos.z+(r()-.5)*.4,(r()-.5)*.3,.1+r()*.2,(r()-.5)*.3,r()<.7?'#1a1a22':'#55556a',.9,.4,.9,.5,0,.6)
+ }else if(id==='bp:drop'){
+  for(let i=0;i<2;i++)fx.emit(pos.x+(r()-.5)*.4,pos.y+.1,pos.z+(r()-.5)*.4,(r()-.5)*1.8,1.6+r()*1.6,(r()-.5)*1.8,r()<.6?'#7fdcff':'#ffffff',.6,6,.16,-.05,0,.9)
+ }else if(id==='bp:koi'){
+  const a=r()*6.283;for(let i=0;i<3;i++)fx.emit(pos.x+Math.cos(a)*i*.1,pos.y+.15,pos.z+Math.sin(a)*i*.1,Math.cos(a)*.9,2.7-i*.12,Math.sin(a)*.9,i===1?'#ffffff':'#ff7a2a',.8,6,.26-i*.05,0,0,1)
+ }else if(id==='bp:foam'){
+  fx.puff(pos.x+(r()-.5)*.5,pos.y+.12,pos.z+(r()-.5)*.5,(r()-.5)*.8,.15+r()*.3,(r()-.5)*.8,r()<.7?'#f4feff':'#8ff0e0',1.3,.6,1.6,.6,0,1.1)
  }else if(id==='bp:cloud'){
   fx.puff(pos.x+(r()-.5)*.4,pos.y+.25,pos.z+(r()-.5)*.4,(r()-.5)*.5,.35+r()*.4,(r()-.5)*.5,r()<.5?'#e6ffb8':'#bff0ff',.9,.9,1.5,.5,0,1.1)
  }
@@ -131,12 +144,36 @@ export const REWARDS_S3=[
  {lvl:19,id:'el_brush',name:'Calligraphy Brush',type:'elim',icon:'\u{1F58C}',desc:'A brush paints a red seal where your opponent fell.',live:true},
  {lvl:20,id:'friday_jay',name:'Friday Jay',type:'skin',skin:'friday_jay',desc:'The premium reward: a full Jay skin, dressed for the weekend.',live:true,big:true}
 ];
+// Season 4 Battle Pass track: 20 free levels, one reward each, a skin at 10 and 20.
+export const REWARDS_S4=[
+ {lvl:1,id:'frame_tide',name:'Tide Nameplate',type:'frame',icon:'🌊',desc:'A blue nameplate with a rising water line.',live:true},
+ {lvl:2,id:'bp:drop',name:'Droplet Trail',type:'trail',desc:'Water splashes up from every step.',live:true},
+ {lvl:3,id:'hat_snorkel',name:'Snorkel Mask',type:'hat',icon:'🤿',desc:'A bright yellow mask and snorkel. It does not give you more air.',live:true},
+ {lvl:4,id:'land_belly',name:'Belly Splash',type:'landing',icon:'💦',desc:'A huge splash and rings of water when you land.',live:true},
+ {lvl:5,id:'emote_paddle',name:'Dog Paddle',type:'emote',icon:'🐕',desc:'Paddle through the air like there is water everywhere. There might be.',live:true},
+ {lvl:6,id:'wa_barnacle',name:'Barnacle Finish',type:'weapon',icon:'🐚',desc:'Sea-worn teal metal crusted with barnacles, on every weapon.',live:true},
+ {lvl:7,id:'gl_manta',name:'Manta Ray Glider',type:'glider',icon:'🌊',desc:'Glide on the wide, spotted back of a manta ray.',live:true},
+ {lvl:8,id:'pk_dive',name:'Dive Tank',type:'pack',icon:'🫧',desc:'A brass tank with a working gauge. It leaks a few bubbles.',live:true},
+ {lvl:9,id:'el_splash',name:'Splash Out',type:'elim',icon:'💧',desc:'Opponents you eliminate burst into a column of water.',live:true},
+ {lvl:10,id:'doran_diver',name:'Deep Diver Doran',type:'skin',skin:'doran_diver',desc:'Doran in full deep-sea gear, straight from the wreck. Skins change looks only, never abilities or stats.',live:true,big:true},
+ {lvl:11,id:'bp:koi',name:'Koi Trail',type:'trail',desc:'Little koi leap along behind you.',live:true},
+ {lvl:12,id:'gl_boat',name:'Paper Boat Glider',type:'glider',icon:'⛵',desc:'A giant folded paper boat, upside down, and surprisingly airworthy.',live:true},
+ {lvl:13,id:'wa_coral',name:'Coral Finish',type:'weapon',icon:'🪸',desc:'Pink and orange coral grows over every weapon you hold.',live:true},
+ {lvl:14,id:'land_whirl',name:'Whirlpool Landing',type:'landing',icon:'🌀',desc:'A whirlpool spins out from where you land.',live:true},
+ {lvl:15,id:'emote_shanty',name:'Sea Shanty',type:'emote',icon:'🪗',desc:'Four stages: pick up the tune, sway, dance a jig and take a bow.',live:true},
+ {lvl:16,id:'pk_treasure',name:'Treasure Pack',type:'pack',icon:'💰',desc:'A captain\'s chest that cannot quite hold its coins.',live:true},
+ {lvl:17,id:'bp:foam',name:'Seafoam Trail',type:'trail',desc:'A long wake of white foam follows your sprint.',live:true},
+ {lvl:18,id:'gl_jelly',name:'Jellyfish Glider',type:'glider',icon:'🪼',desc:'A glowing jellyfish with long trailing arms.',live:true},
+ {lvl:19,id:'el_tentacle',name:'Tentacle Drag',type:'elim',icon:'🐙',desc:'Tentacles rise and drag your opponent under.',live:true},
+ {lvl:20,id:'cal_pirate',name:'Captain Cal',type:'skin',skin:'cal_pirate',desc:'The premium reward: Cal, captain of the ship that rode in on the wave.',live:true,big:true}
+];
 for(const r of REWARDS_S2)r.season=2;
+for(const r of REWARDS_S4)r.season=4;
 for(const r of REWARDS_S3)r.season=3;
 // the track on the Battle Pass screen is always the current season's
-export const REWARDS=REWARDS_S3;
+export const REWARDS=REWARDS_S4;
 // every reward id from every season (cosmetics.js looks ids up here)
-export const ALL_REWARDS=[...REWARDS_S2,...REWARDS_S3];
+export const ALL_REWARDS=[...REWARDS_S2,...REWARDS_S3,...REWARDS_S4];
 export const TYPE_LABEL={skin:'Character skin',trail:'Sprint trail',frame:'Nameplate',hat:'Accessory',landing:'Landing effect',emote:'Emote',weapon:'Weapon finish',glider:'Glider',pack:'Backpack',elim:'Elimination effect'};
 
 // ---- map corruption: which named locations the fungus has taken, and how far it has gone
@@ -195,11 +232,9 @@ export const DYN={
 
 // the lobby banner and the first-join summary. `live` ones work now; the rest are shown as "coming soon" until they ship.
 export const SLIDES=[
- {id:'pass',live:true,icon:'\u{1F3EE}',title:'Season 3 Battle Pass',text:'20 free levels, and your XP and level start fresh. Earn XP from the same things that earn Swag Tokens.',go:'pass'},
- {id:'skins',live:true,icon:'\u{1F3AD}',title:'Battle Pass Skins',text:'Ancient Zach at level 10, in a straw hat pulled out of Imperial China, and Friday Jay at level 20. Skins change looks only, never stats.',go:'pass'},
- {id:'shopskins',live:true,icon:'\u{1F451}',title:'New in the Skin Shop',text:'Coolgirl and Not So Cool are in the Item Shop for 1,200 Swag Tokens each. Buy once and they are yours, no Battle Pass needed.',go:'shop'},
- {id:'cosmetics',live:true,icon:'\u{1F409}',title:'Time Rift Cosmetics',text:'Lantern and paper dragon gliders, ink and jade finishes, a gong and a war drum emote, and three new trails.',go:'pass'},
- {id:'rift',live:true,icon:'\u{1F300}',title:'Rift Shifts',text:'Every 30 seconds places on the map flip between today and Imperial China. Everyone inside a changing place is swept out by the rift. Dynasty buildings are solid: climb the Pagoda, walk its halls and open the Imperial Chests inside. In a Dynasty place guns age (slower reloads) but healing mist mends you, and the Terracotta Army wakes.'},
- {id:'dynasty',live:true,icon:'\u{1F3FA}',title:'Dynasty weapons and enemies',text:'Flintlocks, crossbows, a bamboo blowgun, a wok, a gong hammer, a dumpling launcher and 20 weapons in all. Terracotta Soldiers wake in Dynasty places, Rift Wraiths tear out of a shifting place, and the Jade Dragon descends late in the match.'},
- {id:'siege',live:true,icon:'\u{1F3EF}',title:'Dynasty Siege',text:'A new mode: Rift Shifts come fast, the Terracotta Army marches on the safe zone in waves, and the Jade Dragon arrives early. Pick it in Gamemodes.'}
+ {id:'trailer',icon:'\u{1F3AC}',tag:'WATCH',title:'Season 4: High Tide',text:'The sea has come through the rift. Watch how it happened.',live:true,go:'@cut',art:'wave',ch:['cal_pirate','doran_diver']},
+ {id:'pass',icon:'\u{1F3C6}',tag:'FREE',title:'New Battle Pass',text:'20 free rewards, up to Deep Diver Doran and Captain Cal.',live:true,go:'pass',art:'pass',ch:['doran_diver']},
+ {id:'flood',icon:'\u{1F30A}',tag:'NEW',title:'The island is flooding',text:'Every closed storm circle brings the water up. Swim, dive, get to high ground.',live:true,go:'play',art:'flood',ch:['zach']},
+ {id:'final5',icon:'\u{1F525}',tag:'NEW',title:'The new Final Five',text:'Blood-red sky, tidal waves and a last duel in the lightning.',live:true,go:'play',art:'fire',ch:['coolguy15','jay']},
+ {id:'kraken',icon:'\u{1F419}',tag:'RUMOUR',title:'Something is down there',text:'Sailors keep reporting one very big eye.',live:true,go:'@cut',art:'kraken',ch:[]}
 ];

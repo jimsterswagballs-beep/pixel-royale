@@ -437,6 +437,7 @@ export class StarterIsland{
    const walking=c.wait<=0;
    c.g.position.set(c.x,islandH(c.x,c.z),c.z);
    c.plane.position.y=.88+(walking?Math.abs(Math.sin(this.t*9+c.ph))*.12:Math.sin(this.t*2+c.ph)*.03);
+   {const st=walking?Math.abs(Math.sin(this.t*9+c.ph)):.5+Math.sin(this.t*2.1+c.ph)*.18,sy=1+(st-.5)*.2;c.plane.scale.set(Math.pow(sy,-.72),sy,1);c.plane.position.y+=(sy-1)*1.05;c.plane.rotation.z=walking?Math.sin(this.t*9+c.ph)*.09:Math.sin(this.t*.9+c.ph)*.02}   // v94: squishy, like in a match
    c.plane.rotation.y=Math.atan2(cam.x-c.x,cam.z-c.z);
   }
  }

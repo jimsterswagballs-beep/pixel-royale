@@ -31,7 +31,7 @@ export function buildEntrants({mode,humans,roster,fill}){
   teams.forEach((members,team)=>{
     for(const m of members){
       const id=ents.length;
-      if(m.kind==='h'){const h=m.h;ents.push({id,name:h.name,char:h.char,cos:h.cos||{},team,pid:h.pid,peer:h.pid==='host'?undefined:h.pid,hostMe:!!h.hostMe})}
+      if(m.kind==='h'){const h=m.h;ents.push({id,name:h.name,char:h.char,cos:h.cos||{},team,pid:h.pid,peer:h.pid==='host'?undefined:h.pid,hostMe:!!h.hostMe,u:h.u||''})}
       else{const b=m.b;ents.push({id,name:b.name,char:b.char,cos:b.cos||{},team,bot:true,persona:b.persona})}
     }
   });

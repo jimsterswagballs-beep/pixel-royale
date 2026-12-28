@@ -2,7 +2,7 @@ import Peer from 'peerjs';
 const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const genCode=()=>Array.from({length:5},()=>ALPHA[Math.floor(Math.random()*ALPHA.length)]).join('');
 // v79: more STUN servers plus a public TURN relay as the last resort, so players behind strict routers / school or office networks can still connect.
-const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'stun:stun.cloudflare.com:3478'},
+export const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'stun:stun.cloudflare.com:3478'},
  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:4};
 // plain-language reason for every way a connection can fail
 export const netErr=e=>({'peer-unavailable':'Room not found. Check the code, and make sure the host is still in the lobby.','timeout':'The host did not answer. They may be behind a strict firewall, or the code is old. Try again, or try a different network.',
@@ -12,8 +12,9 @@ export const netErr=e=>({'peer-unavailable':'Room not found. Check the code, and
 
 // v82: matchmaking goes through the SAME server address as accounts when that server supports it (/api/ping says peer:true).
 // No server, an old server, or one that is down -> the public PeerJS cloud, exactly like before.
-const sigCache=new Map();   // base -> {t,o}
-async function sigFor(base){
+export const sigCache=new Map();   // base -> {t,o}
+export async function sigFor(base){
+ try{const o=JSON.parse(localStorage.getItem('brg_peerserver')||'null');if(o&&o.host)return{key:'peerjs',path:'/',...o}}catch(e){}   // optional override (testing / your own PeerJS server)
  if(!base)return null;const c=sigCache.get(base);if(c&&Date.now()-c.t<15000)return c.o;
  let o=null;
  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),2500);const r=await fetch(base+'/api/ping',{signal:ctl.signal});clearTimeout(t);const j=await r.json();

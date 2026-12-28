@@ -9,7 +9,7 @@ await esbuild.build({
   minify: !process.env.PR_NOMIN,
   format: 'iife',
   platform: 'browser',
-  loader: { '.png': 'file', '.mp3': 'file', '.mp4': 'file' },
+  loader: { '.png': 'dataurl'   /* v94: built in, so the characters also show when index.html is opened from a folder */, '.mp3': 'file', '.mp4': 'file' },
   outdir: 'dist',
   entryNames: '_game',
   assetNames: '[name]',

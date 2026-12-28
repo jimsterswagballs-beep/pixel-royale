@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,AMMO,CHARS,FOOD_ICON,KILL_NAMES,keyLabel,clamp,lerp} from './data.js';
 import {abilityIcon} from './icons.js';
+import {slotShot} from './previews.js';
+import {glyph} from './glyph.js';
 import * as W from './world.js';
 import {wstat,IMG,artKey} from './shared.js';
 import {MATS,MAT_KEYS} from './materials.js';
@@ -33,7 +35,7 @@ export class HUD{
   this.root.innerHTML=`
   <div id="vig"></div><div id="scope"></div><div id="dmgdir"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="hitm"><i></i><i></i><i></i><i></i></div>
-  <div id="topr"><div class="pill" id="alive"><span>👥</span><b id="aliveN">100</b></div><div class="pill" id="kills"><span>☠</span><b id="killN">0</b></div><div class="pill" id="fps" style="display:none"></div></div>
+  <div id="topr"><div class="pill" id="alive">${glyph('team')}<b id="aliveN">100</b></div><div class="pill" id="kills">${glyph('skull')}<b id="killN">0</b></div><div class="pill" id="fps" style="display:none"></div></div>
   <div id="mmwrap"><canvas id="mm" width="340" height="340"></canvas><div id="stormbox"><div id="stormlbl">Storm</div><div id="stormtime">--</div></div><div id="locname"></div></div>
   <div id="wmarks"></div><div id="team"></div><div id="knock"></div><div id="killfeed"></div><div id="toasts"></div><div id="announce"></div>
   <div id="carhud"></div><div id="rbwait"></div><div id="chaoslbl"></div><div id="prompt"><span class="k"></span><span class="t"></span></div>
@@ -42,7 +44,7 @@ export class HUD{
   <div id="specBar"><div class="sb-card"><button class="sb-nav" id="sbPrev" title="Previous player">&#9664;</button><div class="sb-mid"><div class="sb-tag" id="sbTag"></div><div class="sb-name" id="sbName"></div><div class="sb-hp" id="sbHp"><i></i></div><div class="sb-keys" id="sbKeys"></div></div><button class="sb-nav" id="sbNext" title="Next player">&#9654;</button></div><div class="sb-btns"><button id="sbZ">My zombie</button><button id="sbRes">Results</button><button id="sbAgain">Play Again</button><button id="sbLobby">Lobby</button></div></div>
   <div id="bottom">
    <div id="bl"><div id="mats"></div><div id="buffs"></div><div id="abil"></div></div>
-   <div id="bc"><div id="barwrap"><div id="shbar"><i></i><b></b></div><div id="hpbar"><i></i><b></b></div></div><div id="slots"></div></div>
+   <div id="bc"><div id="curN"></div><div id="barwrap"><div class="bw">${glyph('shield')}<div id="shbar"><i></i><b></b></div></div><div class="bw">${glyph('plus')}<div id="hpbar"><i></i><b></b></div></div></div><div id="slots"></div></div>
    <div id="br"><div id="ammoBox"><b id="magN">0</b><span id="resN">/ 0</span><em id="ammoT"></em></div></div>
   </div>
   <div id="board"></div>
@@ -56,12 +58,22 @@ export class HUD{
   this.mm=$('mm');this.mx=this.mm.getContext('2d');
   this.abilEls=[];this.slotEls=[];
  }
+ // the map picture (v96): shaded relief, shallow water, sand, woods, rocks, the real roads with a pale edge, and buildings in their own roof colours
  makeMapImage(){
-  const S=700,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const id=x.createImageData(S,S);const d=id.data;const k=W.HALF*2/S;
-  const col=(h,sl)=>h<-4?[24,70,110]:h<-.2?[40,105,150]:h<1.8?[226,212,150]:h>34?[240,244,248]:(sl>.75||h>26)?[140,134,122]:[96+(h*.6|0),160+(h*.5|0),74];
-  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const wx=(i+.5)*k-W.HALF,wz=(j+.5)*k-W.HALF;const h=W.H(wx,wz);const[gx,gz]=W.slope(wx,wz);const sl=Math.hypot(gx,gz);const c2=col(h,sl);const sh=1+clamp((gx+gz)*-.25,-.2,.2);const p=(j*S+i)*4;d[p]=c2[0]*sh;d[p+1]=c2[1]*sh;d[p+2]=c2[2]*sh;d[p+3]=255}
-  x.putImageData(id,0,0);x.fillStyle='rgba(60,60,60,.9)';
-  for(const b of W.buildings){x.fillRect((b.x-b.w/2+W.HALF)/k,(b.z-b.d/2+W.HALF)/k,b.w/k,b.d/k)}
+  const S=1040,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const id=x.createImageData(S,S);const d=id.data;const k=W.HALF*2/S;
+  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],DEEP=[28,98,158],SEA=[52,150,196],SHAL=[122,214,214],SAND=[243,223,163],G0=[140,196,92],G1=[104,170,84],G2=[84,140,86],RK=[158,152,142],SN=[246,249,252];
+  const HT=new Float32Array((S+1)*(S+1));for(let j=0;j<=S;j++)for(let i=0;i<=S;i++)HT[j*(S+1)+i]=W.H((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const o=j*(S+1)+i,h=HT[o],gx=(HT[o+1]-h)/k,gz=(HT[o+S+1]-h)/k,sl=Math.hypot(gx,gz);let q,sh=1;
+   if(h<-.1){const t=clamp(-h/7,0,1);q=t<.3?mix(SHAL,SEA,t/.3):mix(SEA,DEEP,(t-.3)/.7);if(h>-.55)q=[236,250,250]}
+   else{q=h<1.9?SAND:h<3?mix(SAND,G0,(h-1.9)/1.1):h<12?mix(G0,G1,(h-3)/9):h<26?mix(G1,G2,(h-12)/14):h<34?mix(G2,RK,(h-26)/8):SN;if(sl>.6&&h>4)q=mix(q,RK,clamp((sl-.6)*2.2,0,.9));sh=clamp(1-(gx+gz)*.42,.62,1.34);if(h>3&&Math.floor(h/5)!==Math.floor(HT[o+1]/5))sh*=.94}
+   const p=o-j;d[p*4]=q[0]*sh;d[p*4+1]=q[1]*sh;d[p*4+2]=q[2]*sh;d[p*4+3]=255}
+  x.putImageData(id,0,0);const X=v=>(v+W.HALF)/k;
+  for(const t of W.treeList){x.fillStyle='rgba(30,70,40,.35)';x.beginPath();x.arc(X(t.x)+1.1,X(t.z)+1.3,2.5*t.sc,0,6.283);x.fill();x.fillStyle=t.kind?'#5d9c4a':'#3f8246';x.beginPath();x.arc(X(t.x),X(t.z),2.4*t.sc,0,6.283);x.fill()}
+  for(const t of W.rockList){x.fillStyle='#a7a29a';x.beginPath();x.arc(X(t.x),X(t.z),1.5*t.sc,0,6.283);x.fill()}
+  x.lineCap=x.lineJoin='round';for(const[w,cl]of[[9.5,'#efe3c4'],[6.6,'#6d7380']]){x.strokeStyle=cl;x.lineWidth=w;for(const r of W.ROADS){x.beginPath();for(let i=0;i<=40;i++){const p=W.roadPointAt(r[2],i/40);x.lineTo(X(p.x),X(p.z))}x.stroke()}}
+  x.strokeStyle='#ffe07a';x.lineWidth=1;x.setLineDash([5,5]);for(const r of W.ROADS){x.beginPath();for(let i=0;i<=40;i++){const p=W.roadPointAt(r[2],i/40);x.lineTo(X(p.x),X(p.z))}x.stroke()}x.setLineDash([]);
+  const RF=['#c2563f','#4f7da8','#b98a4a','#6a8f6a','#9a6488'];for(const b of W.BLD){const a=X(b.x0),e=X(b.z0),w=(b.x1-b.x0)/k,q=(b.z1-b.z0)/k,t=b.top-(b.y0===undefined?W.H(b.x,b.z):b.y0)>8;x.fillStyle='rgba(20,30,40,.4)';x.fillRect(a+(t?4:2),e+(t?4:2),w,q);x.fillStyle=t?'#c9d0da':RF[b.id%5];x.fillRect(a,e,w,q);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(a,e,w,q*.45);x.strokeStyle='rgba(20,28,40,.75)';x.lineWidth=1.2;x.strokeRect(a,e,w,q)}
+  {const s=W.WRECK;x.save();x.translate(X(s.x),X(s.z));x.fillStyle='#7a4a26';x.strokeStyle='#2c1a0c';x.lineWidth=1.4;x.beginPath();x.moveTo(0,17);x.quadraticCurveTo(6,6,4.5,-13);x.lineTo(-4.5,-13);x.quadraticCurveTo(-6,6,0,17);x.fill();x.stroke();x.fillStyle='#fff';for(const z of[-8,-1,6])x.fillRect(-6,z,12,2.4);x.fillStyle='#9a6a40';x.fillRect(2,26,29,3);x.restore()}
   this.mapImg=c;this.mapK=k;this.mapS=S}
  onStart(g){
   this.g=g;if(!this.mapImg)this.makeMapImage();
@@ -69,7 +81,7 @@ export class HUD{
   this.root.style.display='block';this.q('#fps').style.display=g.settings.fps?'block':'none';
   const me=g.me;this.abilEls=[];const ab=this.q('#abil');ab.innerHTML='';
   me.cdef.ab.forEach((a,i)=>{const d=el('div','abil',`<div class="kk"></div><div class="ico">${a.ic?'<img alt="" src="'+abilityIcon(a)+'">':(ABIL_ICON[a.n]||['①','②','③'][i]||'✦')}</div><div class="nx"></div><div class="an">${a.n}</div><div class="cdo"></div><div class="cdt"></div>`);ab.appendChild(d);this.abilEls.push(d)});
-  this.slotsKey='';this.announce('Battle Bus is launching – press SPACE to jump!','#ffd23d');this.board=false;
+  this.slotsKey='';this.announce('Battle Bus is launching – '+(this.app.mobile?'tap Drop':'press SPACE')+' to jump!','#ffd23d');this.board=false;
   this.finished=false;this.pendingElim=null;this.elimShown=false;$('elim').style.display='none';$('victory').style.display='none';
  }
  hide(){this.root.style.display='none';this.clearStormFx()}
@@ -105,7 +117,7 @@ export class HUD{
  abilityUsed(i){}
  // materials panel (top of the bottom-left stack). Counts flash when they change.
  showMats(m){const box=this.q('#mats');if(!box)return;if(!m){box.style.display='none';return}
-  if(!this.matEls){box.innerHTML=MAT_KEYS.map(k=>`<div class="mat" data-k="${k}"><i style="background:${MATS[k].c}"></i><span>${MATS[k].n}</span><b>0</b></div>`).join('');this.matEls={};box.querySelectorAll('.mat').forEach(d=>{this.matEls[d.dataset.k]=d})}
+  if(!this.matEls){box.innerHTML=MAT_KEYS.map(k=>`<div class="mat" data-k="${k}"><i class="mi ${k}" style="--mc:${MATS[k].c}"></i><span>${MATS[k].n}</span><b>0</b></div>`).join('');this.matEls={};box.querySelectorAll('.mat').forEach(d=>{this.matEls[d.dataset.k]=d})}
   box.style.display='flex';
   for(const k of MAT_KEYS){const v=m[k]||0,d=this.matEls[k];if(this.matLast[k]===v)continue;
    if(this.matLast[k]!==undefined){d.classList.remove('bump');void d.offsetWidth;d.classList.add('bump')}
@@ -145,7 +157,7 @@ export class HUD{
   const me=g.me,tgt=(g.zProxy&&!g.zSpec)?g.me:g.viewEnt(),I=this.app.input,B=I.binds;
   // bars
   const hp=tgt.hp,sh=tgt.sh+(tgt.ts||0);
-  this.q('#hpbar i').style.width=clamp(hp/tgt.maxHp*100,0,100)+'%';this.q('#hpbar b').textContent=Math.ceil(hp)+' / '+tgt.maxHp;
+  this.q('#hpbar i').style.width=clamp(hp/tgt.maxHp*100,0,100)+'%';this.q('#hpbar b').textContent=Math.ceil(hp);
   this.q('#shbar i').style.width=clamp(sh,0,100)+'%';this.q('#shbar b').textContent=Math.ceil(sh);this.q('#shbar').classList.toggle('temp',(tgt.ts||0)>0);
   this.q('#aliveN').textContent=g.aliveCount();this.q('#killN').textContent=me.kills;
   this.updateTeam(g,me);this.updateKnock(g,me);
@@ -154,20 +166,20 @@ export class HUD{
   if(g.over){lbl='Match over';tm=0}else if(s.state==='idle'){lbl='Storm forming';tm=Math.max(0,10-g.t)+0}else if(s.state==='wait')lbl='Storm shrinks in';else if(s.state==='shrink')lbl='Storm closing';else lbl='Final circle';
   if(s.state==='idle')tm=Math.max(0,10-g.t);
   this.q('#stormlbl').textContent=lbl+(s.phase>=0?'  •  '+(s.phase+1):'');this.q('#stormtime').textContent=(s.state==='done'||g.over)?'--':Math.floor(Math.max(0,tm)/60)+':'+String(Math.floor(Math.max(0,tm)%60)).padStart(2,'0');
-  const poi=W.poiAt(tgt.pos.x,tgt.pos.z);this.q('#locname').textContent=poi?poi.n:'';
+  const poi=W.placeAt(tgt.pos.x,tgt.pos.z);this.q('#locname').textContent=poi?poi.n:'';
   // loadout: six slots. Weapons show their rarity and icon; items show their stack count.
-  const key=me.inv.map(s=>s?(s.k==='w'?s.w+'.'+s.r:s.id+s.n):'-').join(',')+me.cur;
+  const key=me.inv.map(s=>s?(s.k==='w'?s.w+'.'+s.r+'.'+s.mag:s.id+s.n):'-').join(',')+me.cur;
   if(key!==this.slotsKey){this.slotsKey=key;const sl=this.q('#slots');sl.innerHTML='';
    me.inv.forEach((s,i)=>{const d=el('div','slot'+(i===me.cur?' cur':'')+(s?'':' empty'));d.innerHTML=`<em>${i+1}</em>`;
     if(s&&s.k==='w'){const w=WEAPONS[s.w],rc=RARITY[s.r].c;d.style.setProperty('--rc',rc);
-     d.innerHTML+=`<div class="wi">${WICON[w.t]||'🎉'}</div><div class="wn" style="color:${rc}">${w.n}</div><div class="sub" style="color:${rc}">${RARITY[s.r].n}</div>`}
+     d.innerHTML+=`<img class="wp" src="${slotShot(s)}" alt="${w.n}"><div class="wn">${w.n}</div>`+(w.melee?'':`<b>${s.mag}</b>`)}
     else if(s){const it=ITEMS[s.id];d.style.setProperty('--rc',it.col);
-     d.innerHTML+=`<div class="wi">${it.ic}</div><div class="wn">${it.n}</div><b>x${s.n}</b>`}
-    else d.innerHTML+=`<div class="sub">Empty</div>`;
+     d.innerHTML+=`<img class="wp it" src="${slotShot(s)}" alt="${it.n}"><div class="wn">${it.n}</div><b>${s.n}</b>`}
     sl.appendChild(d)})}
+  {const c=me.inv[me.cur],n=c?(c.k==='w'?WEAPONS[c.w].n:ITEMS[c.id].n):'',e=this.q('#curN');if(e.textContent!==n){e.textContent=n;e.style.color=c&&c.k==='w'&&c.w?RARITY[c.r].c:'#fff'}}
   // ammo
   const cur=me.inv[me.cur];const ab=this.q('#ammoBox');
-  if(cur&&cur.k==='w'&&cur.w!==0&&WEAPONS[cur.w].melee){ab.style.display='flex';this.q('#magN').textContent='\u2694';this.q('#magN').style.color='#fff';this.q('#resN').textContent='';this.q('#ammoT').textContent=WEAPONS[cur.w].n;this.q('#ammoT').style.color='#aab'}
+  if(cur&&cur.k==='w'&&cur.w!==0&&WEAPONS[cur.w].melee)ab.style.display='none';
   else if(cur&&cur.k==='w'&&cur.w!==0){const wd=wstat(cur.w,cur.r);ab.style.display='flex';this.q('#magN').textContent=cur.mag;this.q('#resN').textContent='/ '+me.ammo[wd.ammo];this.q('#ammoT').textContent=me.reload>0?'RELOADING':AMMO[wd.ammo].n;this.q('#ammoT').style.color=me.reload>0?'#ffd23d':'#aab';this.q('#magN').style.color=cur.mag<=Math.ceil(wd.mag*.25)?'#ff6b6b':'#fff'}
   else if(cur&&cur.k==='i'){ab.style.display='flex';this.q('#magN').textContent=cur.n;this.q('#resN').textContent='';this.q('#ammoT').textContent=ITEMS[cur.id].n}
   else ab.style.display='none';
@@ -178,7 +190,7 @@ export class HUD{
    d.querySelector('.cdo').style.background=`conic-gradient(rgba(0,0,0,.72) 0 ${f}%,transparent ${f}% 100%)`;
    d.querySelector('.cdt').textContent=cd>0?Math.ceil(cd):'';d.querySelector('.kk').textContent=keyLabel(B['ab'+(i+1)]);d.classList.toggle('ready',cd<=0);
    const id=me.cdef.id,act=(i===1&&me.auraT>0&&id==='coolguy15')||(i===2&&me.buffT>0&&id==='zach')||(id==='chillguy'&&((i===0&&me.cloakT>0)||(i===1&&me.coldT>0)))||(id==='jay'&&i===2&&me.cookT>0);d.classList.toggle('active',!!act);
-   if(id==='jay'&&i===1&&me.foodBag)d.querySelector('.nx').textContent=FOOD_ICON[me.foodBag[0]]||''});
+   if(id==='jay'&&i===1&&me.foodBag){const nx=d.querySelector('.nx'),fi=FOOD_ICON[me.foodBag[0]]||'';if(nx.dataset.f!==fi){nx.dataset.f=fi;nx.textContent=fi}}});
   {const b=[];if(me.cloakT>0)b.push(['Cloaked '+me.cloakT.toFixed(1)+'s','#9be0ff']);if(me.coldT>0)b.push(['Cold Blooded '+me.coldT.toFixed(1)+'s','#7fe0ff']);if(me.slowT>0)b.push(['Slowed','#8ab4ff']);if(me.cookT>0)b.push(['Cooking','#ffb347']);if(me.energyT>0)b.push(['Energy '+me.energyT.toFixed(1)+'s','#c6ff3d']);if(me.spicyT>0)b.push(['Spicy '+me.spicyT.toFixed(1)+'s','#ff7a4a']);if(me.jetFuel>0)b.push(['Jet '+me.jetFuel.toFixed(1)+'s','#9be0ff']);
    if(me.alive&&((me.inf&&me.inf.n>0)||me.infN>0)){const n=me.inf&&g.role!=='client'?me.inf.n:me.infN;const left=me.inf&&g.role!=='client'?g.infLeft(me):(me.infEnd?Math.max(0,me.infEnd-g.t):null);b.push(['Infected x'+n+(left!==null?' '+left.toFixed(1)+'s':''),'#9bff6a'])}
    const k=b.map(x=>x[0]).join('|');const bf=this.q('#buffs');if(bf.dataset.k!==k||me.cloakT>0||me.coldT>0){bf.dataset.k=k;bf.innerHTML=b.map(x=>`<span class="bf" style="color:${x[1]}">${x[0]}</span>`).join('')}this.q('#stealth').classList.toggle('on',me.cloakT>0&&me.alive)}
@@ -196,7 +208,7 @@ export class HUD{
   this.carHud(g,me,B);
   this.chaosHud(g);
   // bus hint
-  const bh=this.q('#busHint');const alt=g.dropAlt|0,J=keyLabel(B.jump),C=keyLabel(B.crouch);if(me.drop==='bus'&&me.alive){bh.style.display='block';bh.innerHTML=`Press <b>${J}</b> to jump from the Battle Bus · the gold ring is where you land`}else if(me.drop==='free'||me.drop==='glide'){bh.style.display='block';bh.innerHTML=me.drop==='free'?`Altitude <b>${alt} m</b> · <b>${J}</b> opens your glider early · it opens by itself below 95 m`:me.dive?`Diving <b>${alt} m</b> · press <b>${J}</b> to redeploy the glider`:`Gliding <b>${alt} m</b> · <b>${C}</b> to dive · <b>${J}</b> to redeploy after a dive`;if(me.drop==='free'&&performance.now()%1e9<1e12)bh.innerHTML+=` · <b>${keyLabel(B.jump)}</b> deploys early`}else bh.style.display='none';
+  const bh=this.q('#busHint');const alt=g.dropAlt|0,mb=this.app.mobile,J=mb?(me.drop==='bus'?'Drop':'Glide'):keyLabel(B.jump),C=mb?'Crouch':keyLabel(B.crouch);if(me.drop==='bus'&&me.alive){bh.style.display='block';bh.innerHTML=`Press <b>${J}</b> to jump from the Battle Bus · the gold ring is where you land`}else if(me.drop==='free'||me.drop==='glide'){bh.style.display='block';bh.innerHTML=me.drop==='free'?`Altitude <b>${alt} m</b> · <b>${J}</b> opens your glider early · it opens by itself below 95 m`:me.dive?`Diving <b>${alt} m</b> · press <b>${J}</b> to redeploy the glider`:`Gliding <b>${alt} m</b> · <b>${C}</b> to dive · <b>${J}</b> to redeploy after a dive`;}else bh.style.display='none';
   this.updateSpecBar(g,me);
   // damage numbers
   const cam=g.camera;for(const d of this.dmgNums){d.t+=dt;const v=d.p.clone().project(cam);if(v.z>1){d.n.style.display='none';continue}d.n.style.display='block';const S=this.scale;d.n.style.left=((v.x*.5+.5)*innerWidth+d.dx*d.t)/S+'px';d.n.style.top=((-v.y*.5+.5)*innerHeight-d.t*60)/S+'px';d.n.style.opacity=Math.max(0,1-d.t/.9)}
@@ -418,7 +430,7 @@ export class HUD{
    x.save();x.beginPath();x.arc(S/2,S/2,S/2,0,6.283);x.clip();
    x.fillStyle='#0b1230';x.fillRect(0,0,S,S);
    x.translate(S/2,S/2);if(rot)x.rotate(tgt.yaw);x.scale(k,k);x.translate(-tgt.pos.x,-tgt.pos.z);
-   x.drawImage(this.mapImg,-W.HALF,-W.HALF,W.HALF*2,W.HALF*2);
+   x.drawImage(this.mapImg,-W.HALF,-W.HALF,W.HALF*2,W.HALF*2);{const fm=g.floodMap();if(fm)x.drawImage(fm,-W.HALF,-W.HALF,W.HALF*2,W.HALF*2)}
    x.setTransform(1,0,0,1,0,0);
    // storm: the outside of the circle is shaded
    x.save();x.translate(S/2,S/2);if(rot)x.rotate(tgt.yaw);x.scale(k,k);x.translate(-tgt.pos.x,-tgt.pos.z);
@@ -454,7 +466,7 @@ export class HUD{
   }
   // world map
   const k=S/(W.HALF*2),P=(px,pz)=>[(px+W.HALF)*k,(pz+W.HALF)*k];
-  x.drawImage(this.mapImg,0,0,S,S);
+  x.drawImage(this.mapImg,0,0,S,S);{const fm=g.floodMap();if(fm)x.drawImage(fm,0,0,S,S)}
   const[c0,c1]=P(st.cx,st.cz);if(!g.over){x.fillStyle='rgba(150,70,255,.42)';x.beginPath();x.rect(0,0,S,S);x.arc(c0,c1,st.r*k,0,6.283,true);x.fill('evenodd');
   x.strokeStyle='#d7a6ff';x.lineWidth=3;x.beginPath();x.arc(c0,c1,st.r*k,0,6.283);x.stroke()}
   if(z){const[a,b]=P(z.x,z.z);x.setLineDash([12,9]);x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();x.arc(a,b,z.r*k,0,6.283);x.stroke();x.setLineDash([])}
@@ -462,7 +474,8 @@ export class HUD{
   if(g.riftZones)for(const s of g.riftZones){const[a,c]=P(s.x,s.z);x.fillStyle='rgba(224,50,42,'+(.1+.2*s.u)+')';x.strokeStyle='rgba(255,210,61,'+(.35+.4*s.u)+')';x.lineWidth=2;x.beginPath();x.arc(a,c,s.R*.7*k,0,6.283);x.fill();x.stroke()}
   if(g.zombies)for(const z of g.zombies.values()){if(z.st==='dorm')continue;const[a,c]=P(z.x,z.z);x.fillStyle=z.kid?(g.me&&z.team===g.me.team?'#6aff8a':'#ff7a4a'):z.dyn?(z.ty==='dragon'?'#2fe08a':z.ty==='wraith'?'#7ff0ff':'#ffcf3a'):z.ty==='titan'?'#ff2ad0':z.ty==='hive'?'#ffb02a':'#ff3b3b';x.strokeStyle='#200';x.lineWidth=2;x.beginPath();x.arc(a,c,z.ty==='titan'?12:z.ty==='dragon'?13:z.ty==='hive'?8:5,0,6.283);x.fill();x.stroke()}
   x.font='700 17px Segoe UI,Arial,sans-serif';x.textAlign='center';x.lineWidth=5;x.strokeStyle='rgba(0,0,0,.75)';x.fillStyle='#ffffff';
-  for(const p of W.POIS){const[a,b]=P(p.x,p.z);x.strokeText(p.n,a,b);x.fillText(p.n,a,b)}
+  if(!this.lblPos){x.font='800 15px Segoe UI,Arial,sans-serif';const put=[];this.lblPos=[...W.POIS,W.WRECK].map(p=>{const[a,b0]=P(p.x,p.z),w=x.measureText(p.n).width/2+5;let b=b0;for(const o of[0,-15,15,-28,28,-41,41]){b=b0+o;if(!put.some(q=>Math.abs(q[0]-a)<q[2]+w&&Math.abs(q[1]-b)<15))break}put.push([a,b,w]);return[p.n,a,b]})}   // names are nudged apart so none covers another
+  x.font='800 15px Segoe UI,Arial,sans-serif';x.lineWidth=4;x.strokeStyle='rgba(10,20,40,.8)';for(const[n,a,b]of this.lblPos){x.strokeText(n,a,b);x.fillText(n,a,b)}
   const b=g.bus;const[s0,s1]=P(b.sx,b.sz),[e0,e1]=P(b.sx+b.dx*b.len,b.sz+b.dz*b.len);
   x.strokeStyle='#ffd23d';x.setLineDash([10,8]);x.lineWidth=3;x.beginPath();x.moveTo(s0,s1);x.lineTo(e0,e1);x.stroke();x.setLineDash([]);
   const[bp0,bp1]=P(b.pos.x,b.pos.z);if(g.busMesh&&g.busMesh.visible){x.fillStyle='#ffd23d';x.beginPath();x.arc(bp0,bp1,9,0,6.283);x.fill()}

@@ -14,10 +14,14 @@ import cgf from './coolguy15_coolgirl_front.png';import cgs from './coolguy15_co
 import nsf from './coolguy15_notsocool_front.png';import nss from './coolguy15_notsocool_side.png';import nsb from './coolguy15_notsocool_back.png';
 import jmf from './jameson_front.png';import jms from './jameson_side.png';import jmb from './jameson_back.png';
 import jsf from './jameson_son_front.png';import cdf from './coolguy15_doodle_front.png';import zmlf from './zach_melon_front.png';
+import cpf from './cal_pirate_front.png';import cps from './cal_pirate_side.png';import cpb from './cal_pirate_back.png';
+import ddf from './doran_diver_front.png';import dds from './doran_diver_side.png';import ddb from './doran_diver_back.png';
 import {SKINS} from './season2.js';
+import {GUNS} from './guns.js';
 // every character needs front / side / back art: updateSprite() picks the view from the camera angle and mirrors the side view
 export const IMG={zach:{front:zf,side:zs,back:zb},coolguy15:{front:cf,side:cs,back:cb},chillguy:{front:kf,side:ks,back:kb},jay:{front:jf,side:js,back:jb},
  jay_fungus:{front:jyf,side:jys,back:jyb},zach_mycelium:{front:zmf,side:zms,back:zmb},
+ cal_pirate:{front:cpf,side:cps,back:cpb},doran_diver:{front:ddf,side:dds,back:ddb},
  zach_ancient:{front:zaf,side:zas,back:zab},friday_jay:{front:fjf,side:fjs,back:fjb},coolguy15_coolgirl:{front:cgf,side:cgs,back:cgb},coolguy15_notsocool:{front:nsf,side:nss,back:nsb},doran:{front:df,side:ds,back:db},jameson:{front:jmf,side:jms,back:jmb},jameson_son:{front:jsf,side:jsf,back:jsf},coolguy15_doodle:{front:cdf,side:cdf,back:cdf},zach_melon:{front:zmlf,side:zmlf,back:zmlf},cal:{front:calf,side:cals,back:calb}};
 // the art to draw for a character: the equipped skin when it belongs to that character, otherwise the character itself
 export function artKey(ch,cos){const s=cos&&cos.skin,d=s&&SKINS[s];return d&&d.char===ch&&IMG[s]?s:ch}
@@ -31,11 +35,13 @@ export function wstat(w,r){const k=w*10+r;if(sc[k])return sc[k];const d=WEAPONS[
 const mats={};
 export function mat(c,emi){const k=c+(emi||'');return mats[k]||(mats[k]=new THREE.MeshLambertMaterial(Object.assign({color:c},emi?{emissive:emi,emissiveIntensity:.5}:{})))}
 const cone_=()=>new THREE.ConeGeometry(.5,1,8),bx=new THREE.BoxGeometry(1,1,1),cy=new THREE.CylinderGeometry(.5,.5,1,10),sp=new THREE.SphereGeometry(.5,10,8);
+const T=(m,n)=>{m.name=n;return m};   // v94: a part the weapon animations move (gunanim.js)
 function B(g,c,x,y,z,sx,sy,sz,rx=0,emi){const m=new THREE.Mesh(g,mat(c,emi));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.x=rx;return m}
 export function makeWeaponModel(w,r){
  const d=WEAPONS[w],g=new THREE.Group(),col=d.col,rc=RARITY[r].c,dark='#202228';
  const t=d.t;
- if(d.n==='Rot Maul'){g.add(B(bx,'#6a4a2a',0,0,-.3,.06,.06,.75));g.add(B(sp,'#9bd04a',0,0,-.72,.3,.26,.3,0,'#4a8a2a'));g.add(B(sp,'#ff7ab8',.1,.1,-.72,.12,.12,.12,0,'#ff7ab8'));g.add(B(sp,'#c58bff',-.1,-.08,-.8,.1,.1,.1,0,'#c58bff'))}
+ if(GUNS[d.n])GUNS[d.n](g,col);
+ else if(d.n==='Rot Maul'){g.add(B(bx,'#6a4a2a',0,0,-.3,.06,.06,.75));g.add(B(sp,'#9bd04a',0,0,-.72,.3,.26,.3,0,'#4a8a2a'));g.add(B(sp,'#ff7ab8',.1,.1,-.72,.12,.12,.12,0,'#ff7ab8'));g.add(B(sp,'#c58bff',-.1,-.08,-.8,.1,.1,.1,0,'#c58bff'))}
  else if(d.n==='Frying Pan'){g.add(B(cy,'#2b2b2b',0,0,-.4,.34,.04,.34,Math.PI/2));g.add(B(bx,'#8a5a2a',0,0,-.05,.06,.05,.5));}
  else if(d.n==='Fish Slapper'){g.add(B(bx,'#5ab0d0',0,0,-.35,.12,.2,.6));g.add(B(bx,'#3a80a0',0,0,-.7,.04,.3,.2));g.add(B(sp,'#fff',.07,.06,-.15,.06,.06,.06))}
  else if(d.n==='Pickaxe'){g.add(B(bx,'#8a6b3b',0,0,-.25,.05,.05,.7));g.add(B(bx,'#9aa0a6',0,0,-.6,.04,.04,.38));g.add(B(bx,'#9aa0a6',0,.02,-.6,.04,.28,.04))}
@@ -68,10 +74,11 @@ export function makeWeaponModel(w,r){
  else if(d.n==='Firecracker Belt'){for(let i=-3;i<=3;i++)g.add(B(cy,i%2?'#d4342a':'#e8503a',i*.075,0,-.35,.08,.55,.08,Math.PI/2));for(const z of[-.15,-.55])g.add(B(bx,'#d8a82a',0,0,z,.58,.03,.03));g.add(B(bx,'#2a2a2a',0,0,-.7,.02,.02,.2));g.add(B(sp,'#ffd23d',0,0,-.82,.07,.07,.07,0,'#ffb02a'));g.add(B(bx,'#e8dcb0',0,0,-.04,.5,.035,.035));g.add(B(bx,'#4a3a2a',0,-.14,-.05,.06,.18,.08))}
  else if(d.n==='Fortune Cookie Launcher'){g.add(B(cy,'#5a3a1a',0,0,-.4,.18,.82,.18,Math.PI/2));for(const z of[-.15,-.55])g.add(B(cy,'#8a6a3a',0,0,z,.2,.04,.2,Math.PI/2));g.add(B(sp,'#e8b04a',0,0,-.88,.38,.18,.28));g.add(B(sp,'#d89a3a',.06,-.02,-.9,.2,.1,.2));g.add(B(bx,'#fffdf0',0,.02,-1.0,.08,.02,.14));g.add(B(bx,'#c8322a',0,-.03,-.08,.12,.12,.04));g.add(B(bx,'#4a3a2a',0,-.14,-.05,.06,.2,.08))}
  else if(t==='fg'){g.add(B(bx,col,0,0,-.3,.11,.13,.6));g.add(B(sp,'#7a3fd0',0,.1,-.2,.2,.16,.2,0,'#7a3fd0'));g.add(B(cy,'#e9dcc0',0,0,-.68,.07,.28,.07,Math.PI/2));g.add(B(sp,col,0,0,-.84,.14,.14,.14,0,col));g.add(B(bx,'#4a3a2a',0,-.12,-.03,.06,.2,.08))}
- else if(t==='ar'||t==='smg'){const L=t==='ar'?.7:.5;g.add(B(bx,col,0,0,-L/2+.1,.08,.1,L));g.add(B(bx,dark,0,0,-L-.1,.03,.03,.3));g.add(B(bx,dark,0,-.12,-L*.4,.05,.18,.07,.15));g.add(B(bx,col,0,-.02,.3,.07,.12,.25));if(d.zoom>1)g.add(B(bx,dark,0,.09,-L*.4,.05,.05,.2))}
- else if(t==='sg'){g.add(B(bx,col,0,0,-.4,.09,.1,.75));g.add(B(bx,dark,0,.01,-.78,.05,.05,.3));g.add(B(bx,'#6b4a2a',0,-.02,.2,.08,.14,.35));if(d.mag===2)g.add(B(bx,dark,0,.05,-.45,.05,.05,.6))}
- else if(t==='sn'){g.add(B(bx,col,0,0,-.45,.07,.09,.95));g.add(B(bx,dark,0,0,-1,.03,.03,.4));g.add(B(cy,dark,0,.09,-.4,.07,.4,.07,Math.PI/2));g.add(B(bx,col,0,-.02,.25,.07,.13,.3))}
- else if(t==='pi'){g.add(B(bx,col,0,0,-.18,.07,.09,.36));g.add(B(bx,dark,0,-.1,-.03,.06,.16,.08,.2))}
+ else if(t==='ar'||t==='smg'){const L=t==='ar'?.7:.5;g.add(B(bx,col,0,0,-L/2+.1,.08,.1,L));g.add(B(bx,dark,0,0,-L-.1,.03,.03,.3));g.add(T(B(bx,dark,0,-.12,-L*.4,.05,.18,.07,.15),'mag'));g.add(B(bx,col,0,-.02,.3,.07,.12,.25));if(d.zoom>1)g.add(B(bx,dark,0,.09,-L*.4,.05,.05,.2));
+  g.add(B(bx,dark,0,-.11,.06,.05,.15,.065,.3));g.add(B(bx,'#3a3d48',0,.012,-L+.06,.095,.075,t==='ar'?.24:.14));g.add(T(B(bx,'#aab2c0',.05,.02,-.02,.03,.03,.09),'bolt'));g.add(B(cy,'#3a3d48',0,0,-L-.24,.05,.08,.05,Math.PI/2));g.add(B(bx,dark,0,.062,-L/2+.1,.022,.03,L*.7))}
+ else if(t==='sg'){g.add(B(bx,col,0,0,-.4,.09,.1,.75));g.add(T(B(bx,dark,0,.01,-.78,.05,.05,.3),'barrel'));g.add(B(bx,'#6b4a2a',0,-.02,.2,.08,.14,.35));if(d.mag===2)g.add(T(B(bx,dark,0,.05,-.45,.05,.05,.6),'barrel'));else g.add(T(B(bx,'#6b4a2a',0,-.065,-.62,.075,.06,.2),'pump'));g.add(B(bx,'#c9a23a',.047,.0,-.12,.006,.045,.14));g.add(B(sp,'#ffd23d',0,.045,-.92,.022,.022,.022))}
+ else if(t==='sn'){g.add(B(bx,col,0,0,-.45,.07,.09,.95));g.add(B(bx,dark,0,0,-1,.03,.03,.4));g.add(B(cy,dark,0,.09,-.4,.07,.4,.07,Math.PI/2));g.add(B(bx,col,0,-.02,.25,.07,.13,.3));g.add(T(B(cy,'#c2c9d4',.06,.02,-.12,.03,.12,.03,0),'bolt'));g.add(T(B(bx,dark,0,-.09,-.3,.05,.1,.12),'mag'));for(const z of[-.61,-.19])g.add(B(cy,'#6fd0ff',0,.09,z,.06,.02,.06,Math.PI/2,'#2a90d0'));g.add(B(cy,'#3a3d48',0,0,-1.19,.05,.08,.05,Math.PI/2))}
+ else if(t==='pi'){g.add(B(bx,col,0,-.012,-.18,.066,.07,.34));g.add(T(B(bx,'#3a3d48',0,.035,-.18,.072,.045,.37),'slide'));g.add(T(B(bx,dark,0,-.1,-.03,.06,.16,.08,.2),'mag'));g.add(B(bx,dark,0,-.06,-.13,.02,.05,.08));g.add(B(bx,'#ffd23d',0,.063,-.34,.012,.012,.02))}
  else if(t==='ex'){g.add(B(cy,col,0,0,-.4,.2,.9,.2,Math.PI/2));g.add(B(cy,dark,0,0,-.88,.26,.12,.26,Math.PI/2));g.add(B(bx,dark,0,-.14,-.1,.06,.2,.08));g.add(B(bx,'#888',0,.13,-.3,.04,.08,.2))}
  else g.add(B(bx,col,0,0,-.3,.1,.1,.6));
  if(r>=2){const gl=B(bx,rc,0,.07,-.2,.012,.012,.3,0,rc);g.add(gl)}
@@ -82,12 +89,13 @@ export function angDiff(a,b){let d=b-a;while(d>Math.PI)d-=6.2832;while(d<-Math.P
 export function lerpAng(a,b,t){return a+angDiff(a,b)*t}
 // ---------- crisp (non-pixelated) billboard material with manual depth test against the low-res world pass
 export function crispMat(map){
- const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{tint:{value:new THREE.Vector3(1,1,1)},addc:{value:new THREE.Vector3(0,0,0)},opac:{value:1},uRes:{value:new THREE.Vector2(1,1)},uUse:{value:0},uNear:{value:.08},uFar:{value:1600}}]);
+ const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{tint:{value:new THREE.Vector3(1,1,1)},addc:{value:new THREE.Vector3(0,0,0)},opac:{value:1},uBend:{value:0},uBulge:{value:0},uRes:{value:new THREE.Vector2(1,1)},uUse:{value:0},uNear:{value:.08},uFar:{value:1600}}]);
  u.map={value:map};u.tDepth={value:null};
  const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,side:THREE.DoubleSide,fog:true,
-  vertexShader:`varying vec2 vUv;
+  vertexShader:`varying vec2 vUv;uniform float uBend;uniform float uBulge;
 #include <fog_pars_vertex>
-void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;
+void main(){vUv=uv;vec3 jp=position;jp.x=jp.x*(1.0+uBulge*(1.0-2.0*uv.y))+uBend*uv.y*uv.y;   // v94: jelly bend and belly bulge (squish.js)
+ vec4 mvPosition=modelViewMatrix*vec4(jp,1.0);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
   fragmentShader:`uniform sampler2D map;uniform vec3 tint;uniform float opac;uniform sampler2D tDepth;uniform vec2 uRes;uniform float uUse;uniform float uNear;uniform float uFar;uniform vec3 addc;varying vec2 vUv;
@@ -100,6 +108,7 @@ void main(){vec4 c=texture2D(map,vUv);if(c.a<0.4)discard;
 #include <colorspace_fragment>
 }`});
  m.color={setRGB(r,g,b){u.tint.value.set(r,g,b)}};
+ m.jelly=(b,g)=>{u.uBend.value=b;u.uBulge.value=g};
  m.glow={setRGB(r,g,b){u.addc.value.set(r,g,b)}};   // additive colour: lets pure-black sprites (Chill Guy) flash and glow
  Object.defineProperty(m,'map',{get:()=>u.map.value,set:v=>{u.map.value=v},configurable:true});
  Object.defineProperty(m,'opacity',{get:()=>u.opac.value,set:v=>{u.opac.value=v},configurable:true});

@@ -15,7 +15,7 @@ export const netMethods={
   if(this.net.peers&&this.net.peers.size>0){
    a.snap+=dt;if(a.snap>=1/16){a.snap=0;const s=this.storm;
     const es=[];for(const e of this.list)es.push([e.id,r2(e.pos.x),r2(e.pos.y),r2(e.pos.z),r2(e.yaw),r2(e.pitch),this.packFlags(e),e.wi,Math.round(e.hp),Math.round(e.sh),Math.round(e.ts),e.alive?1:0,e.kills,e.bot?1:0,r2(e.vel.x),r2(e.vel.z),Math.round((e.kT||0)*10),Math.round((e.reviveT||0)*10),e.reviver===undefined?-1:e.reviver]);
-    this.net.broadcast({t:'s',tm:r2(this.t),bt:r2(this.bus.t),e:es,st:[s.phase,s.state,r2(s.cx),r2(s.cz),r2(s.r),r2(s.tcx),r2(s.tcz),r2(s.tr),r2(s.t),s.dmg||0],ev:this.outEvents.length?this.outEvents:undefined,sp:this.supplyT,cs:[...this.cards.values()].map(c=>[c.id,c.owner,r2(c.x),r2(c.y),r2(c.z),c.carrier,Math.round(c.t)]),vs:[...this.vans.values()].map(v=>[v.id,v.state,Math.round(v.t*10),Math.round(v.cdT),v.user]),cr:this.carSnap()});this.outEvents=[]}
+    this.net.broadcast({t:'s',tm:r2(this.t),bt:r2(this.bus.t),e:es,st:[s.phase,s.state,r2(s.cx),r2(s.cz),r2(s.r),r2(s.tcx),r2(s.tcz),r2(s.tr),r2(s.t),s.dmg||0],fl:this.floodSnap(),ev:this.outEvents.length?this.outEvents:undefined,sp:this.supplyT,cs:[...this.cards.values()].map(c=>[c.id,c.owner,r2(c.x),r2(c.y),r2(c.z),c.carrier,Math.round(c.t)]),vs:[...this.vans.values()].map(v=>[v.id,v.state,Math.round(v.t*10),Math.round(v.cdT),v.user]),cr:this.carSnap()});this.outEvents=[]}
    else if(this.outEvents.length>40){this.net.broadcast({t:'ev',e:this.outEvents});this.outEvents=[]}
   }else this.outEvents=[];
  },
@@ -45,7 +45,7 @@ export const netMethods={
    case'drop':{if(m.item&&Math.hypot(m.x-e.pos.x,m.z-e.pos.z)<5)this.spawnLoot(m.item,m.x,m.z,m.y);break}
    case'heal':{e.hp=Math.min(e.maxHp,e.hp+clamp(m.hp||0,0,100)*(e.inf&&e.inf.n>0?.5:1));e.sh=Math.min(100,e.sh+clamp(m.sh||0,0,100));break}
    case'ab':{ // hero abilities are cooldown-checked on the host (15% latency slack) so a modified client cannot spam them
-    if(e.cdef.hero){const ab=e.cdef.ab[m.i];if(!ab||this.t<(e.abNext[m.i]||0))return;e.abNext[m.i]=this.t+ab.cd*.85}
+    {const ab=e.cdef.ab[m.i];if(!ab||this.t<(e.abNext[m.i]||0))return;e.abNext[m.i]=this.t+ab.cd*.85}
     this.abilityEffect(e,m.i,e.pos.x,e.pos.y,e.pos.z,m.yaw,m);break}
    case'strike':{if(!e.alive||!Number.isFinite(m.x)||!Number.isFinite(m.z))return;const dx=m.x-e.pos.x,dz=m.z-e.pos.z;if(dx*dx+dz*dz>150*150)return;this.callStrike(e,m.x,m.z);break}
    case'kcmd':if(e.cdef.id==='jameson')this.kidToggleHold(e);break;
@@ -65,6 +65,7 @@ export const netMethods={
     if(!a[11]&&e.alive){e.alive=false;e.deadT=0}}}
   const s=this.storm,st=m.st;s.phase=st[0];s.state=st[1];s.tcx=st[5];s.tcz=st[6];s.tr=st[7];s.t=st[8];s.dmg=st[9];
   s.cx=lerp(s.cx,st[2],.5);s.cz=lerp(s.cz,st[3],.5);s.r=lerp(s.r,st[4],.5);if(Math.abs(s.r-st[4])>30){s.r=st[4];s.cx=st[2];s.cz=st[3]}
+  if(m.fl)this.floodApply(m.fl);
   if(m.cr)this.applyCarSnap(m.cr);
   if(m.cs)this.applyFieldSnap(m);
   this.hostT=m.tm;this.supplyT=m.sp;

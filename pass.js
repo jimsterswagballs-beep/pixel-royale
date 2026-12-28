@@ -5,6 +5,7 @@ import {CHARS} from './data.js';
 import {IMG} from './shared.js';
 import {FX_SLOT,SHOP_ITEMS} from './cosmetics.js';
 import {pvSpan} from './previews.js';
+import {Cutscene} from './cutscene.js';
 
 const $=id=>document.getElementById(id);
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
@@ -90,7 +91,7 @@ export const passMethods={
   const p=$('pass');
   p.innerHTML=`<div class="pg bp"><div class="pg-head"><h2>Battle Pass</h2><div id="bpBack"></div></div>
   <div class="bp-hero">
-   <div class="bp-deco">${lantern('#e0322a','#ffd23d',54)}${lantern('#7ff0ff','#1a6a8a',38)}${lantern('#c58bff','#ffe9c8',46)}</div>
+   <div class="bp-deco"></div>
    <div class="bp-title"><small>${SEASON.short} &middot; Free</small><b>${SEASON.name}</b></div>
    <div class="bp-lvl"><small>Level</small><b id="bpLvl">0</b></div>
    <div class="bp-xp"><div class="bp-xpt"><span id="bpXpT"></span><span id="bpXpN"></span></div><div class="bp-bar"><i id="bpBar"></i></div><small id="bpXpS"></small></div>
@@ -190,15 +191,17 @@ export const passMethods={
  },
 
  // ---------- first-join summary
- maybeSeasonSummary(){if((this.profile.s2seen|0)<SEASON.id)this.showSeasonSummary()},
+ // v95: the first time in a season the intro film plays, then the summary
+ maybeSeasonSummary(){if((this.profile.s2seen|0)<SEASON.id&&!this.cut)this.playIntro(true)},
+ playIntro(gate){if(this.cut||this.playing)return;try{this.cut=new Cutscene(this,{gate,onEnd:()=>{if(gate)this.showSeasonSummary()}})}catch(e){console.error(e);this.cut=null;document.body.classList.remove('cutting');const c=$('cut');if(c)c.remove();if(gate)this.showSeasonSummary()}},
  showSeasonSummary(){
   if($('s2sum'))return;
   const P=this.profile;P.s2seen=SEASON.id;this.saveProfile();
-  const rows=SLIDES.map(s=>`<li class="${s.live?'live':'soon'}"><span class="s2-ic">${s.icon}</span><div><b>${s.title}</b><small>${s.text}</small></div><i>${s.live?'NEW':'COMING SOON'}</i></li>`).join('');
-  const ov=h(`<div class="s2-ov" id="s2sum"><div class="s2-card" role="dialog" aria-label="Season 3 summary">
-   <div class="s2-top"><div class="s2-deco">${lantern('#e0322a','#ffd23d',64)}${lantern('#7ff0ff','#1a6a8a',44)}${lantern('#c58bff','#ffe9c8',54)}</div><small>Welcome to</small><h2>${SEASON.short}: ${SEASON.name}</h2></div>
+  const rows=SLIDES.map(s=>`<li class="${s.live?'live':'soon'}"><span class="s2-ic">${s.icon}</span><div><b>${s.title}</b><small>${s.text}</small></div><i>${s.tag||'NEW'}</i></li>`).join('');
+  const ov=h(`<div class="s2-ov" id="s2sum"><div class="s2-card" role="dialog" aria-label="Season summary">
+   <div class="s2-top"><small>Welcome to</small><h2>${SEASON.short}: ${SEASON.name}</h2></div>
    <p class="s2-p">${SEASON.intro}</p>
-   <div class="s2-shots"><img src="${IMG.zach_ancient.front}" alt="Ancient Zach"><img src="${IMG.friday_jay.front}" alt="Friday Jay"><img src="${IMG.coolguy15_coolgirl.front}" alt="Coolgirl"></div>
+   <div class="s2-shots"><img src="${IMG.doran_diver.front}" alt="Deep Diver Doran"><img src="${IMG.cal_pirate.front}" alt="Captain Cal"></div>
    <ul class="s2-list">${rows}</ul>
    <div class="s2-btns"><button class="btn sec sm" id="s2Go">See the Battle Pass</button><button class="btn play sm" id="s2Ok">Continue</button></div></div></div>`);
   $('ui').appendChild(ov);
@@ -207,26 +210,43 @@ export const passMethods={
   ov.addEventListener('click',e=>{if(e.target===ov)close(false)});
  },
 
- // ---------- the lobby banner: cycles through what is new this season
+ // ---------- the lobby banner (v95): a painted, moving scene per slide. Swipe or use the dots; a click opens what the slide is about.
  initBanner(){
   const box=$('s2Banner');if(!box)return;
-  box.innerHTML=SLIDES.map((s,i)=>`<div class="s2-sl${i?'':' on'} ${s.live?'live':'soon'}" data-i="${i}">
-    <div class="s2-img"${SLIDE_IMG[s.id]?` style="background-image:url('${SLIDE_IMG[s.id]}')"`:''}>${SLIDE_IMG[s.id]?'':`<span>${s.icon}</span>`}</div>
-    <div class="s2-tx"><i>${s.live?'NEW':'COMING SOON'}</i><b>${s.title}</b><small>${s.text}</small></div></div>`).join('')+
-   `<div class="s2-dots">${SLIDES.map((s,i)=>`<button data-i="${i}" aria-label="${s.title}"${i?'':' class="on"'}></button>`).join('')}</div><div class="s2-prog"><i></i></div>`;
-  let cur=0,hover=false,t0=performance.now();const MS=5500;
-  const show=i=>{cur=(i+SLIDES.length)%SLIDES.length;t0=performance.now();
-   box.querySelectorAll('.s2-sl').forEach((e,k)=>e.classList.toggle('on',k===cur));
+  const imgs={};for(const s of SLIDES)for(const c of s.ch||[])if(!imgs[c]){imgs[c]=new Image();imgs[c].src=IMG[c].front}
+  box.innerHTML=`<canvas class="s2-cv"></canvas><div class="s2-in"><i></i><b></b><small></small></div><div class="s2-play" aria-hidden="true">&#9654;</div>`+
+   `<div class="s2-dots">${SLIDES.map((s,i)=>`<button data-i="${i}" aria-label="${s.title}"></button>`).join('')}</div><div class="s2-prog"><i></i></div>`;
+  const cv=box.querySelector('canvas'),x=cv.getContext('2d'),q=k=>box.querySelector(k);let cur=0,hover=false,t0=performance.now(),st=0,down=null,moved=false;const MS=6500;
+  const show=i=>{cur=(i+SLIDES.length)%SLIDES.length;t0=performance.now();st=performance.now();const s=SLIDES[cur];
+   q('.s2-in i').textContent=s.tag;q('.s2-in b').textContent=s.title;q('.s2-in small').textContent=s.text;const e=q('.s2-in');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');q('.s2-play').style.display=s.go==='@cut'?'':'none';
    box.querySelectorAll('.s2-dots button').forEach((e,k)=>e.classList.toggle('on',k===cur))};
+  const open=()=>{const s=SLIDES[cur];this.sfx('ui');if(s.go==='@cut')this.playIntro(false);else if(s.go==='pass')this.go('pass');else this.showSeasonSummary(true)};
   box.querySelectorAll('.s2-dots button').forEach(b=>b.onclick=e=>{e.stopPropagation();this.sfx('click');show(+b.dataset.i)});
-  box.onclick=()=>{const s=SLIDES[cur];this.sfx('ui');if(s.live&&s.go)this.go(s.go);else this.showSeasonSummary(true)};
-  box.onmouseenter=()=>{hover=true};box.onmouseleave=()=>{hover=false;t0=performance.now()};
-  const bar=box.querySelector('.s2-prog i');
-  this.bannerTimer=setInterval(()=>{
-   if(this.screen!=='title'||this.playing)return;
-   if(hover){t0=performance.now();bar.style.width='0%';return}
-   const k=(performance.now()-t0)/MS;bar.style.width=Math.min(100,k*100)+'%';
-   if(k>=1)show(cur+1)},100);
-  this.bannerShow=show;
+  box.onpointerdown=e=>{down=e.clientX;moved=false};box.onpointerup=e=>{if(down===null)return;const d=e.clientX-down;down=null;if(Math.abs(d)>34){moved=true;show(cur+(d<0?1:-1))}};
+  box.onclick=()=>{if(moved){moved=false;return}open()};
+  box.onmouseenter=()=>{hover=true};box.onmouseleave=()=>{hover=false;down=null;t0=performance.now()};
+  const bar=q('.s2-prog i');let last=0;
+  const tick=now=>{requestAnimationFrame(tick);if(this.screen!=='title'||this.playing||this.cut||now-last<33)return;last=now;
+   if(hover)t0=now;const k=(now-t0)/MS;bar.style.width=Math.min(100,Math.max(0,k*100))+'%';if(k>=1)show(cur+1);
+   const w=box.clientWidth,h=box.clientHeight;if(!w)return;const d=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+   x.setTransform(d,0,0,d,0,0);bannerArt(x,w,h,now/1000,SLIDES[cur],imgs,Math.max(0,Math.min(1,(now-st)/550)))};
+  requestAnimationFrame(tick);show(0);this.bannerShow=show;
  }
 };
+// one slide of the banner, drawn on its canvas
+function bannerArt(x,w,h,t,s,imgs,k){
+ const e=1-Math.pow(1-k,3),A={wave:['#123a6a','#2a8ac0','#ffb070'],pass:['#2a1a6a','#1a6fc0','#7fe0ff'],flood:['#0e2c4a','#3a7a96','#a8d8d8'],fire:['#1a0008','#a01810','#ff8a2a'],kraken:['#02060e','#0a2440','#1a4a5a']}[s.art];
+ const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,A[0]);g.addColorStop(.75,A[1]);g.addColorStop(1,A[2]);x.fillStyle=g;x.fillRect(0,0,w,h);
+ const wave=(y,a,l,sp,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,h);for(let i=0;i<=w+6;i+=6)x.lineTo(i,y+Math.sin(i/l+t*sp)*a+Math.sin(i/l*2.3-t*sp*1.4)*a*.35);x.lineTo(w,h);x.fill()};
+ const X=w*.78;
+ if(s.art==='wave'){x.fillStyle='rgba(255,226,150,.9)';x.beginPath();x.arc(w*.52,h*.62,h*.2,0,7);x.fill();const c=w*(1.05-.02*Math.sin(t));x.fillStyle='#0d5a92';x.beginPath();x.moveTo(w,h);x.lineTo(w*.5,h);x.bezierCurveTo(w*.72,h*.95,w*.74,h*.25,c-w*.13,h*.05);x.bezierCurveTo(w*.86,-h*.1,w,-h*.02,w,h*.05);x.fill();x.strokeStyle='rgba(180,240,255,.5)';x.lineWidth=2;for(let i=0;i<6;i++){x.beginPath();const o=((t*.35+i/6)%1);x.moveTo(w*(.56+i*.075),h);x.bezierCurveTo(w*(.74+i*.04),h*.9,w*(.79+i*.03),h*(.5-o*.1),w*(.93+i*.02),h*(.14+i*.03));x.stroke()}
+  x.fillStyle='#fff';for(let i=0;i<20;i++){const o=(t*.6+i*.17)%1;x.globalAlpha=1-o;x.beginPath();x.arc(w*.88-o*w*.2+(i%5)*8,h*.05+o*h*.7+(i%4)*5,2+(i%4),0,7);x.fill()}x.globalAlpha=1}
+ if(s.art==='flood'){for(let i=0;i<5;i++){const bx=w*(.5+i*.11),bh=h*(.42+((i*37)%5)*.08);x.fillStyle=['#ff8a7a','#ffd36a','#7fd6c8','#8ab8ff','#f7a8d8'][i];x.fillRect(bx,h*.86-bh,w*.085,bh);x.fillStyle='#bfe8ff';for(let r=0;r<3;r++)for(let c=0;c<2;c++)x.fillRect(bx+w*(.014+c*.034),h*.86-bh+7+r*14,w*.02,7)}}
+ if(s.art==='fire'){for(let i=0;i<26;i++){const o=(t*.45+i*.137)%1;x.globalAlpha=(1-o)*.9;x.fillStyle=i%3?'#ff8a2a':'#ffd23d';const q=(1-o)*h*.12+2;x.beginPath();x.arc(w*(.4+((i*.271)%1)*.6)+Math.sin(t*2+i)*8,h*(1-o*1.05),q,0,7);x.fill()}x.globalAlpha=1;if((t%3.1)<.12){x.fillStyle='rgba(255,220,220,.35)';x.fillRect(0,0,w,h)}}
+ if(s.art==='kraken'){const b=(t%4.6)>4.4?.08:1,r=h*.36*e;x.save();x.translate(X,h*.5);const gl=x.createRadialGradient(0,0,r*.3,0,0,r*2.2);gl.addColorStop(0,'rgba(255,170,40,.5)');gl.addColorStop(1,'rgba(255,120,20,0)');x.fillStyle=gl;x.fillRect(-r*3,-r*3,r*6,r*6);x.scale(1,b);x.fillStyle='#ffb01e';x.beginPath();x.ellipse(0,0,r*1.15,r*.85,0,0,7);x.fill();x.fillStyle='#d8480a';x.lineWidth=3;x.strokeStyle='#5a1400';x.stroke();x.fillStyle='#08030c';x.beginPath();x.ellipse(Math.sin(t*.9)*r*.4,0,r*.17,r*.72,0,0,7);x.fill();x.restore();
+  x.fillStyle='#4a1a6a';for(const q of[-1,1])for(let i=0;i<15;i++){const v=i/14;x.beginPath();x.arc(X+q*(h*.95-v*h*.35+Math.sin(t*1.7+v*4)*9*v),h*(1.05-v*.95),h*.11*(1-v*.8),0,7);x.fill()}}
+ if(s.art==='pass'){for(let i=0;i<14;i++){const o=(t*.12+i*.173)%1;x.globalAlpha=.5*(1-Math.abs(o-.5)*2);x.strokeStyle='#d8f6ff';x.lineWidth=1.5;x.beginPath();x.arc(w*(.4+((i*.31)%1)*.6),h*(1.1-o*1.2),3+(i%4)*2.5,0,7);x.stroke()}x.globalAlpha=1}
+ if(s.art==='wave'||s.art==='flood'){x.strokeStyle='rgba(220,240,255,.28)';x.lineWidth=1;for(let i=0;i<36;i++){const o=(t*1.8+i*.137)%1,rx=((i*.618)%1)*w*1.1;x.beginPath();x.moveTo(rx-o*18,o*h*1.2-14);x.lineTo(rx-o*18-3,o*h*1.2);x.stroke()}}
+ const cs=(s.ch||[]);cs.forEach((c,i)=>{const im=imgs[c];if(!im.complete||!im.naturalWidth)return;const sz=h*(cs.length>1?.95:1.1),cx=X+(i-(cs.length-1)/2)*sz*.72,b=Math.sin(t*3+i*1.6),sy=1+.035*b;x.save();x.translate(cx+(1-e)*w*.4,h*1.0+(s.art==='fire'?0:Math.sin(t*1.8+i)*3));x.rotate(Math.sin(t*1.5+i)*.04);x.scale((i%2?-1:1)*(2-sy),sy);x.imageSmoothingEnabled=false;x.drawImage(im,-sz/2,-sz*.97,sz,sz);x.restore()});
+ if(s.art==='wave'||s.art==='flood'||s.art==='pass'){const y=s.art==='flood'?h*(.8-.12*Math.sin(t*.35)):h*.88;wave(y,4,34,1.6,'rgba(20,90,160,.7)');wave(y+7,4,26,-2,'rgba(70,190,230,.75)');wave(y+13,3,20,2.4,'rgba(225,250,255,.85)')}
+ const sh=x.createLinearGradient(0,0,w*.72,0);sh.addColorStop(0,'rgba(2,10,30,.88)');sh.addColorStop(.6,'rgba(2,10,30,.55)');sh.addColorStop(1,'rgba(2,10,30,0)');x.fillStyle=sh;x.fillRect(0,0,w,h)}
