@@ -226,6 +226,7 @@ export const botMethods={
   const inp={f:0,s:0,jump:false,jumpP:false,sprint:false,crouch:false,crouchP:false};
   const c={fire:false,firePressed:false,reload:false,aim:false,cancel:false,aimErr:cfg.err*pe.aim};
   if(e.car>=0||e.carAnim){this.botInCar(e,dt);return}
+  if(e.drop&&ai.lead>=0&&this.botDropWith(e)){e.pos.copy(this.bus.pos);e.flags=this.packFlags(e);return}
   if(e.drop==='bus'){
    if(this.bus.t*this.bus.speed>=ai.exitS||this.bus.t*this.bus.speed>this.bus.len-30){this.leaveBus(e);e.vel.x*=.4;e.vel.z*=.4}
    e.pos.copy(this.bus.pos);e.flags=this.packFlags(e);return}
@@ -240,7 +241,7 @@ export const botMethods={
   const en=ai.fight&&ai.enemy&&ai.enemy.alive&&ai.seen>0?ai.enemy:null;
   // revive: hold interact while within reach of the knocked teammate (tickKnock reads holdI on the host)
   const rk=mode==='revive'?ai.kmate:null;
-  e.holdI=!!(rk&&rk.knocked&&rk.alive&&!en&&d2(P.x,P.z,rk.pos.x,rk.pos.z)<REVIVE_RANGE-.4&&Math.abs(P.y-rk.pos.y)<2.5);
+  e.holdI=!!(rk&&rk.knocked&&rk.alive&&!en&&d2(P.x,P.z,rk.pos.x,rk.pos.z)<REVIVE_RANGE-.4&&Math.abs(P.y-rk.pos.y)<2.5)||ai.genHold>t;
   const nz=this.nextZone()||{x:this.storm.cx,z:this.storm.cz,r:this.storm.r};
   const outside=!this.inZoneAt(P.x,P.z,6);
   const hh=(e.crouch||e.sliding)?HCROUCH:HSTAND;
@@ -503,6 +504,8 @@ export const botMethods={
    if(ai.mode==='investigate'&&next==='investigate'&&ai.searchT&&t>ai.searchT){ai.noise=null;next=this.botLootOrRoam(e)?'loot':'roam'}
   }
   else{next=ai.mode} // enemy visible, nothing decided -> keep current
+  if(this.botOrder(e,best,bd)&&!(this.dr&&this.drBot(e))){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=false;return}
+  if(this.dr&&(this.drBot(e)||!best&&this.drBotGen(e))){if(ai.mode!=='roam'&&ai.mode!=='flee')this.setMode(e,'roam');ai.fight=false;return}
   next=this.botPlus(e,cfg,next,{best,bd,low,armed});if(e.carAnim)return;
   // ---- enter / maintain mode
   const prev=ai.mode;

@@ -1,3 +1,6 @@
+import {rogueMethods} from './rogue.js';
+import {squadMethods} from './squad.js';
+import {deadMethods} from './deadair.js';
 import {armoryMethods} from './armory.js';
 import {vehReset} from './vehnav.js';
 import * as THREE from 'three';
@@ -156,7 +159,7 @@ export class Game{
   // the storm tint (embers, fog) belongs to the last match: start the new one clear
   this.fx.stormy=false;this.fx.stormK=0;
   // game mode and weather: Chaos Rising timers, lightning, rain, fog, night and flare lights
-  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();vehReset();this.armoryReset();
+  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();vehReset();this.armoryReset();this.drSetup();this.squadSetup();this.rgSetup();
   this.me.pos.copy(this.bus.pos);
   this.view.recoilP=this.view.recoilY=0;this.running=true;this.audio.mode='game';
   const me=this.me;me.yaw=Math.atan2(-this.bus.dx,-this.bus.dz);
@@ -270,7 +273,7 @@ export class Game{
  emit(ev,to){
   if(this.role==='client')return;
   if(to!==undefined&&to!==null){const e=this.ents.get(to);if(e&&e.peer!==undefined&&e.id!==this.myId){this.net.send(e.peer,{t:'ev',e:[ev]});return}if(e&&e.bot){if(ev.k==='st')this.applyStatusLocal(e,ev);return}this.handleEvent(ev);return}
-  if((ev.k==='sh'||ev.k==='ex')&&this.botHear)this.botHear(ev);
+  if((ev.k==='sh'||ev.k==='ex')&&this.botHear){this.botHear(ev);if(this.dr)this.drHear(ev)}
   this.handleEvent(ev);this.outEvents.push(ev)}
  handleEvent(ev){
   const me=this.me;const fx=this.fx,au=this.audio;
@@ -345,6 +348,9 @@ export class Game{
    case'kfx':case'zsp':case'zb':case'zbh':case'za':case'zfx':case'zs+':case'zh':case'zd':this.onZombieEvent(ev);break;
    case'mn+':this.addMineVis(ev);break;
    case'mn-':this.removeMineVis(ev);break;
+   case'rg':this.rgEvent(ev);break;
+   case'sq':this.squadEvent(ev);break;
+   case'dra':case'drj':case'drh':case'drs':case'drd':case'drg':case'drf':this.drEvent(ev);break;
   }
  }
  onMeRebooted(ev){
@@ -355,15 +361,16 @@ export class Game{
  onMeDead(ev){
   const me=this.me;me.alive=false;const killer=this.ents.get(ev.by);this.spectateId=killer&&killer.alive?killer.id:-1;this.zSpec=false;this.specYaw=0;this.specPitch=.35;this.specIdle=0;this.audio.play('lose');
   const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this,this.killHow(ev,killer),killer);this.deathT=this.t;this.awardTokens(false);
-  if(fungalCause(ev.w,this.gm)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
-  else this.startReplay(killer,me,ev.w<0?KILL_NAMES[ev.w]||'':this.killHow(ev,killer))}
+  if(this.rumble&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.rbBack=this.t+5}
+  else if(fungalCause(ev.w,this.gm)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
+  else if(!this.dr)this.startReplay(killer,me,ev.w<0?KILL_NAMES[ev.w]||'':this.killHow(ev,killer))}
  onEnd(ev){
   if(this.over)return;this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;
   const mine=this.me.team===ev.tm;this.awardTokens(mine);
   const show=()=>{if(mine){this.audio.play('win');this.hud.showVictory(this)}else this.hud.announce((w?w.name:'Nobody')+' wins!','#ffd23d');this.hud.onEnd(this,ev)};
   if(this.finaleEnd(ev,show))return;
   // v104: the winner's victory scene plays in every mode, also when there was no Final Five before it
-  const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();if(!this.victoryStart(w,won,show))show()},900)}
+  const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();if(!this.victoryStart(w,won,show))show()},this.dr?4300:900)}
  // ---------- main update
  update(dt){
   if(!this.running)return;const real=Math.min(dt,.05);dt=this.finaleSlow(real);this.t+=dt;this.emoteInput();this.rollInput();
@@ -377,6 +384,8 @@ export class Game{
   for(const e of this.list){if(e===me)continue;this.updateRemoteMotion(e,dt)}
   this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateRift(dt);this.updateChaosVis(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
   this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.seaFxUpdate(dt);this.armoryScreen(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.floodUpdate(dt);this.updateHeroVis(dt);
+  this.squadHost(dt);this.squadTick(dt);if(this.rgS){this.rgHost(dt);this.rgTick(dt)}
+  if(this.dr){if(this.role!=='client')this.drHost(dt);this.drUpdate(dt)}
   this.fx.update(dt);
   this.finaleUpdate(dt);this.duelUpdate(dt);
   this.meleeTick(dt);this.vicTick();
@@ -447,11 +456,12 @@ export class Game{
   this.sky.position.copy(cam.position);updateSun(this,cam);
   this.audio.listener={x:cam.position.x,y:cam.position.y,z:cam.position.z,yaw:fpv?this.me.yaw:(this.specYaw||0)};
   this.duelApply(dt);
-  if(this.replay)this.replaySwap(true,dt);for(const e of this.list)this.updateSprite(e,dt,cam.position);if(this.replay)this.replaySwap(false);
+  if(this.replay)this.replaySwap(true,dt);for(const e of this.list)this.updateSprite(e,dt,cam.position);if(this.replay)this.replaySwap(false);if(this.dr)this.drSprites();
   const st=this.storm;const inStorm=!this.over&&this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
   const wantVm=fpv&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow;
   if(wantVm)this.updateViewmodel(dt);
-  this.renderWorld(cam,wantVm?(this.drawVmFn||(this.drawVmFn=()=>dry(()=>this.renderer.render(this.vmScene,this.vmCam)))):null);
+  const scr=this.dr&&this.drScareDraw(dt);
+  this.renderWorld(cam,wantVm||scr?(this.drawVmFn||(this.drawVmFn=()=>dry(()=>this.renderer.render(this.vmScene,this.vmCam)))):null);
  }
  setSpriteDepth(use,db,depthTex,cam){
   for(const e of this.list){for(const m of[e.spr.mat,e.spr.nmat]){const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}
@@ -505,10 +515,10 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
 // v102: one broken effect or rule must never stop the match. Each of these parts runs on its own: if it fails, it is skipped for that frame, the error is
 // noted once, and everything else goes on. (A mistake in the drawing of other players' duels used to freeze the whole picture until the duel was over.)
-for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis']){
+for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis','drHost','drUpdate','drLight','drSprites','drScareDraw','drEvent','squadHost','squadTick','squadEvent','rgHost','rgTick','rgEvent']){
  const f=Game.prototype[n];if(typeof f!=='function'){console.warn('no part called',n);continue}
  Game.prototype[n]=function(...a){try{return f.apply(this,a)}catch(e){noteError(n,e)}}}
 const noted={};function noteError(n,e){const k=n+': '+(e&&e.message);if(noted[k])return;noted[k]=1;console.error(n,e);try{const L=JSON.parse(localStorage.getItem('brg_errs')||'[]');L.push(new Date().toISOString().slice(0,16)+' '+k+' '+String(e&&e.stack).split('\n').slice(1,3).join(' ').slice(0,200));localStorage.setItem('brg_errs',JSON.stringify(L.slice(-8)))}catch(q){}}

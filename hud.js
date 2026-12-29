@@ -1,3 +1,4 @@
+import {teamPanel} from './squad.js';
 import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,AMMO,CHARS,FOOD_ICON,KILL_NAMES,keyLabel,clamp,lerp} from './data.js';
 import {abilityIcon} from './icons.js';
@@ -37,7 +38,7 @@ export class HUD{
   this.root.innerHTML=`
   <div id="vig"></div><div id="scope"></div><div id="dmgdir"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="hitm"><i></i><i></i><i></i><i></i></div>
-  <div id="topr"><div class="pill" id="alive">${glyph('team')}<b id="aliveN">100</b></div><div class="pill" id="kills">${glyph('skull')}<b id="killN">0</b></div><div class="pill" id="fps" style="display:none"></div></div>
+  <div id="topr"><div class="pill" id="alive">${glyph('team')}<b id="aliveN">100</b></div><div class="pill" id="squadsP" style="display:none">${glyph('shield')}<b id="squadsN">0</b></div><div class="pill" id="kills">${glyph('skull')}<b id="killN">0</b></div><div class="pill" id="fps" style="display:none"></div></div>
   <div id="mmwrap"><canvas id="mm" width="340" height="340"></canvas><div id="stormbox"><div id="stormlbl">Storm</div><div id="stormtime">--</div></div><div id="locname"></div></div>
   <div id="wmarks"></div><div id="team"></div><div id="knock"></div><div id="killfeed"></div><div id="toasts"></div><div id="announce"></div>
   <div id="carhud"></div><div id="rbwait"></div><div id="chaoslbl"></div><div id="prompt"><span class="k"></span><span class="t"></span></div>
@@ -162,7 +163,7 @@ export class HUD{
   const hp=tgt.hp,sh=tgt.sh+(tgt.ts||0);
   this.q('#hpbar i').style.width=clamp(hp/tgt.maxHp*100,0,100)+'%';this.q('#hpbar b').textContent=Math.ceil(hp);
   this.q('#shbar i').style.width=clamp(sh,0,100)+'%';this.q('#shbar b').textContent=Math.ceil(sh);this.q('#shbar').classList.toggle('temp',(tgt.ts||0)>0);
-  this.q('#aliveN').textContent=g.aliveCount();this.q('#killN').textContent=me.kills;
+  this.q('#aliveN').textContent=g.aliveCount();{const q=this.q('#squadsP'),on=g.teamMode&&!g.rb;q.style.display=on?'':'none';if(on)this.q('#squadsN').textContent=g.finUnits()}this.q('#killN').textContent=me.kills;
   this.updateTeam(g,me);this.updateKnock(g,me);
   // storm
   const s=g.storm;let lbl='Storm approaching',tm=s.t;
@@ -260,7 +261,8 @@ export class HUD{
  }
  updateTeam(g,me){
   const box=this.q('#team');const now=performance.now();if(this.teamT&&now-this.teamT<200)return;this.teamT=now;
-  const mates=g.list.filter(o=>o!==me&&o.team===me.team);
+  {const h=teamPanel(g,me);if(box.dataset.k!==h){box.dataset.k=h;box.innerHTML=h}return}
+  const mates=[];
   if(!mates.length){if(box.dataset.k!=='')box.innerHTML='';box.dataset.k='';return}
   const rows=mates.map(o=>{
    const d=Math.round(Math.hypot(o.pos.x-me.pos.x,o.pos.z-me.pos.z));
@@ -394,7 +396,8 @@ export class HUD{
  drawWorldMarks(g,me){
   const box=this.q('#wmarks');if(!box||!g.camera)return;const cam=g.camera;const W0=innerWidth/this.scale,H0=innerHeight/this.scale;
   const items=[];
-  if(g.teamMode)for(const o of g.list){if(o===me||o.team!==me.team||!o.alive)continue;items.push({key:'m'+o.id,cls:'mate'+(o.knocked?' kn':''),x:o.pos.x,y:o.pos.y+2.3,z:o.pos.z,name:o.name+(o.knocked?' · knocked':''),d:o.pos})}
+  for(const p of g.pingMarks())items.push(p);
+  if(g.teamMode)for(const o of g.list){if(o===me||o.team!==me.team||!o.alive||g.rb&&Math.hypot(o.pos.x-me.pos.x,o.pos.z-me.pos.z)>45)continue;items.push({col:g.rb?'#5fb4ff':g.mateCol(o),key:'m'+o.id,cls:'mate'+(o.knocked?' kn':''),x:o.pos.x,y:o.pos.y+2.3,z:o.pos.z,name:o.name+(o.knocked?' · knocked':''),d:o.pos})}
   if(g.teamMode){
    if(holdsCard(g))for(const v of g.vans.values())items.push({key:'v'+v.id,cls:'vanm '+(v.state===VAN_READY?'ready':v.state===VAN_ACTIVE?'active':'cool'),x:v.x,y:v.y+4,z:v.z,name:'Reboot van',d:v});
    for(const cd of g.cards.values()){if(cd.team!==me.team)continue;const car=cd.carrier>=0?g.ents.get(cd.carrier):null;const px=car?car.pos.x:cd.x,py=car?car.pos.y:cd.y,pz=car?car.pos.z:cd.z;const ow=g.ents.get(cd.owner);
@@ -406,7 +409,7 @@ export class HUD{
    used.add(it.key);
    let el=this.wmEls.get(it.key);
    if(!el){el=document.createElement('div');el.innerHTML='<i></i><b></b><small></small>';box.appendChild(el);this.wmEls.set(it.key,el)}
-   el.className='wmark '+it.cls;
+   el.className='wmark '+it.cls;el.style.setProperty('--c',it.col||'#4dff8a');
    const v=new THREE.Vector3(it.x,it.y,it.z).project(cam);
    let sx=(v.x*.5+.5)*W0,sy=(-v.y*.5+.5)*H0;
    if(v.z>1){let dx=-v.x,dy=v.y;const l=Math.hypot(dx,dy)||1;sx=W0/2+dx/l*2000;sy=H0/2+dy/l*2000}  // behind the camera: point at the edge
@@ -459,7 +462,7 @@ export class HUD{
     if(holdsCard(g))for(const v of g.vans.values())mark(v.x,v.z,vanCol(v.state),'square');
     for(const cd of g.cards.values()){if(cd.team!==g.me.team)continue;const car=cd.carrier>=0?g.ents.get(cd.carrier):null;mark(car?car.pos.x:cd.x,car?car.pos.z:cd.z,'#eafcff','square')}
    }
-   for(const o of teammates)mark(o.pos.x,o.pos.z,o.knocked?'#ff6b6b':'#4dff8a','dot');
+   for(const o of teammates)mark(o.pos.x,o.pos.z,o.knocked?'#ff6b6b':g.mateCol(o),'dot');for(const p of g.pingMarks())mark(p.x,p.z,p.col,'diamond');
    if(wp)mark(wp.x,wp.z,'#ffd23d','diamond');
    x.restore();
    // player arrow in the centre (points up, or the way you face when the map is fixed)
@@ -497,7 +500,8 @@ export class HUD{
   }
   if(wp){const[a,c]=P(wp.x,wp.z);x.fillStyle='#ffd23d';x.strokeStyle='#000';x.lineWidth=3;x.beginPath();x.moveTo(a,c-16);x.lineTo(a+10,c);x.lineTo(a,c+16);x.lineTo(a-10,c);x.closePath();x.fill();x.stroke();
     x.font='800 15px Segoe UI,Arial,sans-serif';x.strokeText(wp.label,a,c-22);x.fillStyle='#ffd23d';x.fillText(wp.label,a,c-22);x.fillStyle='#ffffff'}
-  for(const o of teammates){const[a,c]=P(o.pos.x,o.pos.z);x.fillStyle=o.knocked?'#ff6b6b':'#4dff8a';x.strokeStyle='#021';x.lineWidth=2;x.beginPath();x.arc(a,c,8,0,6.283);x.fill();x.stroke();
+  for(const p of g.pingMarks()){const[a,c]=P(p.x,p.z);x.fillStyle=p.col;x.strokeStyle='#021';x.lineWidth=2;x.beginPath();x.moveTo(a,c-11);x.lineTo(a+8,c);x.lineTo(a,c+11);x.lineTo(a-8,c);x.closePath();x.fill();x.stroke()}
+  for(const o of teammates){const[a,c]=P(o.pos.x,o.pos.z);x.fillStyle=o.knocked?'#ff6b6b':g.mateCol(o);x.strokeStyle='#021';x.lineWidth=2;x.beginPath();x.arc(a,c,8,0,6.283);x.fill();x.stroke();
     x.font='800 15px Segoe UI,Arial,sans-serif';x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=4;x.strokeText(o.name,a,c-14);x.fillStyle='#e8fff0';x.fillText(o.name,a,c-14)}
   const[m0,m1]=P(tgt.pos.x,tgt.pos.z);x.save();x.translate(m0,m1);x.rotate(-tgt.yaw+Math.PI);x.fillStyle='#ffffff';x.strokeStyle='#000';x.lineWidth=2;x.beginPath();x.moveTo(0,12);x.lineTo(9,-10);x.lineTo(0,-5);x.lineTo(-9,-10);x.closePath();x.fill();x.stroke();x.restore();
  }

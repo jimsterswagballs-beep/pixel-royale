@@ -46,8 +46,10 @@ export class Audio{
   const n=4+(Math.random()*4|0);let t=near>0?.1:0;for(let i=0;i<n;i++){this.noise(1.1+Math.random()*1.5,(520-Math.min(330,d*.2))*(.6+Math.random()*.7),42,(.95-i*.09)*(.55+Math.random()*.5),'lowpass',g,t);t+=.16+Math.random()*.55}}
  setVol(m,s,mu){this.vol={master:m/100,sfx:s/100,music:mu/100};this.apply()}
  resume(){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume();this.resumeMusic()}
- noise(dur,f0,f1,g,type='lowpass',dest,delay=0){const c=this.ctx,s=c.createBufferSource();s.buffer=this.noiseBuf;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,c.currentTime+delay);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),c.currentTime+delay+dur);const ga=c.createGain();ga.gain.setValueAtTime(g,c.currentTime+delay);ga.gain.exponentialRampToValueAtTime(.001,c.currentTime+delay+dur);s.connect(f);f.connect(ga);ga.connect(dest);s.start(c.currentTime+delay,Math.random()*.5,dur+.05)}
- tone(freq,dur,g,type='sine',dest,f1,delay=0){const c=this.ctx,o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(freq,c.currentTime+delay);if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),c.currentTime+delay+dur);const ga=c.createGain();ga.gain.setValueAtTime(g,c.currentTime+delay);ga.gain.exponentialRampToValueAtTime(.001,c.currentTime+delay+dur);o.connect(ga);ga.connect(dest);o.start(c.currentTime+delay);o.stop(c.currentTime+delay+dur+.05)}
+ // v107: at most so many voices at once. A big fight can ask for hundreds, and nobody can hear the difference, but a phone can feel it
+ full(s){this.nv=(this.nv||0)+1;s.onended=()=>{this.nv--}}
+ noise(dur,f0,f1,g,type='lowpass',dest,delay=0){if(this.nv>110)return;const c=this.ctx,s=c.createBufferSource();this.full(s);s.buffer=this.noiseBuf;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,c.currentTime+delay);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),c.currentTime+delay+dur);const ga=c.createGain();ga.gain.setValueAtTime(g,c.currentTime+delay);ga.gain.exponentialRampToValueAtTime(.001,c.currentTime+delay+dur);s.connect(f);f.connect(ga);ga.connect(dest);s.start(c.currentTime+delay,Math.random()*.5,dur+.05)}
+ tone(freq,dur,g,type='sine',dest,f1,delay=0){if(this.nv>110)return;const c=this.ctx,o=c.createOscillator();this.full(o);o.type=type;o.frequency.setValueAtTime(freq,c.currentTime+delay);if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),c.currentTime+delay+dur);const ga=c.createGain();ga.gain.setValueAtTime(g,c.currentTime+delay);ga.gain.exponentialRampToValueAtTime(.001,c.currentTime+delay+dur);o.connect(ga);ga.connect(dest);o.start(c.currentTime+delay);o.stop(c.currentTime+delay+dur+.05)}
  // play a sound; pos optional {x,y,z}. Positional sounds fade with distance from the listener,
  // get muffled as they travel (low-pass), and are dropped entirely past their max range.
  // v104: the little tunes of the victory scenes. They have their own volume, so skipping a scene stops them
@@ -61,7 +63,7 @@ export class Audio{
   // v106
  tuneOff(){const g=this.tuneG;if(!g)return;this.tuneG=null;try{g.gain.setTargetAtTime(0,this.ctx.currentTime,.08);setTimeout(()=>g.disconnect(),700)}catch(e){}}
  play(name,pos,gain=1){
-  if(!this.ctx)return;let pan=0,cut=20000;
+  if(!this.ctx||this.nv>90)return;let pan=0,cut=20000;
   if(pos){
    const L=this.listener,P=PROX[name]||PROX.default;
    const dx=pos.x-L.x,dz=pos.z-L.z,d=Math.hypot(dx,dz,(pos.y-L.y)*.5);
@@ -185,6 +187,7 @@ export class Audio{
 
  // same falloff and muffling as play(), but returns the node to connect a buffer source into (or null when out of range)
  spatialNode(pos,gain,P){
+  if(this.nv>90)return null;
   const L=this.listener;const dx=pos.x-L.x,dz=pos.z-L.z,d=Math.hypot(dx,dz,(pos.y-L.y)*.5);
   if(d>P.max)return null;const q=d/P.ref;gain*=1/(1+q*q);if(gain<.02)return null;
   const cut=Math.max(650,P.lp/(1+d/P.lpD));const rx=Math.cos(L.yaw),rz=-Math.sin(L.yaw);

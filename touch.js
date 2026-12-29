@@ -74,7 +74,7 @@ const IC={
  fire:P('<circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'),aim:P('<path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>'),
  jump:P('<path d="M12 19V6M6 11.5 12 5.5l6 6M6 21h12"/>'),crouch:P('<path d="M12 4v11M6 10l6 6 6-6M5 20.5h14"/>'),reload:P('<path d="M20 11a8 8 0 1 0-2.4 6.6M20 5v6h-6"/>'),
  sprint:P('<path d="M5 6l6 6-6 6M12.5 6l6 6-6 6"/>'),interact:P('<path d="M8 11V5.5a1.6 1.6 0 0 1 3.2 0V10M11.2 9V4.3a1.6 1.6 0 0 1 3.2 0V10M14.400 9V6a1.6 1.6 0 0 1 3.2 0v8c0 4-2.300 6.500-6 6.500-3 0-4.400-1.200-6-4.200L3.800 13c-.8-1.700 1.200-2.700 2.400-1.300L8 13.500"/>'),
- build:P('<path d="M4 20h16M6 20V10l6-5 6 5v10M10 20v-6h4v6"/>'),map:P('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'),menu:P('<path d="M8 5v14M16 5v14"/>'),more:P('<circle cx="5" cy="12" r="1.500" fill="currentColor"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/><circle cx="19" cy="12" r="1.500" fill="currentColor"/>'),
+ ping:P('<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2" fill="currentColor"/>'),torch:P('<path d="M8 3h8v4l-2 3v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 7zM8 7h8M12 13v2"/>'),build:P('<path d="M4 20h16M6 20V10l6-5 6 5v10M10 20v-6h4v6"/>'),map:P('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'),menu:P('<path d="M8 5v14M16 5v14"/>'),more:P('<circle cx="5" cy="12" r="1.500" fill="currentColor"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/><circle cx="19" cy="12" r="1.500" fill="currentColor"/>'),
  rotate:P('<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>'),mat:P('<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>'),piece:P('<path d="M4 4h7v7H4zM13 13h7v7h-7zM17 4v5M14.500 6.500h5"/>'),guard:P('<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/>')};
 // [id, action, side, x, y (px to the button's centre from that side and from the bottom; negative y = from the top), size, icon, name]
 export const LAYOUT=[
@@ -83,7 +83,7 @@ export const LAYOUT=[
  ['ab1','ab1','r',241,152,50,'','Ability 1'],['ab2','ab2','r',208,212,50,'','Ability 2'],['ab3','ab3','r',142,258,50,'','Ability 3'],
  ['fire2','fire','l',56,166,54,'fire','Left fire'],['sprint','sprint','l',168,44,46,'sprint','Sprint lock'],
  ['build','build','r',122,196,46,'build','Build'],['piece','next','r',180,134,54,'piece','Piece'],['rotate','rotate','r',241,152,50,'rotate','Turn'],['mat','matcycle','r',208,212,50,'mat','Material'],
- ['map','map','l',148,-30,42,'map','Map'],['more','','l',198,-30,42,'more','More'],['menu','','l',248,-30,42,'menu','Pause']];
+ ['torch','torch','l',118,120,48,'torch','Torch'],['ping','ping','l',118,178,46,'ping','Ping'],['map','map','l',148,-30,42,'map','Map'],['more','','l',198,-30,42,'more','More'],['menu','','l',248,-30,42,'menu','Pause']];
 const LKEY='brg_touch';
 const LOOKY=new Set(['fire','fire2','aim','ab1','ab2','ab3','jump']);   // dragging from these also turns the camera
 const loadLay=()=>{try{const o=JSON.parse(localStorage.getItem(LKEY)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}};
@@ -94,7 +94,7 @@ export class TouchUI{
   constructor(app){
     this.app=app;this.input=app.input;this.on=false;this.sid=null;this.looks=new Map();this.md=null;this.sprintEdge=false;this.lock=false;this.lay=loadLay();this.editing=null;this.held={};
     this.root=document.createElement('div');this.root.id='touchUI';
-    const sheet=[['emote','Emote'],['drop','Drop item'],['lastw','Last weapon'],['roll','Roll'],['carSeat','Swap seat'],['kidhold','Kids hold'],['score','Scores']];
+    const sheet=[['emote','Emote'],['drop','Drop item'],['lastw','Last weapon'],['roll','Roll'],['carSeat','Swap seat'],['kidhold','Kids hold'],['score','Scores'],['order','Order bots']];
     this.root.innerHTML=`<div id="tzLook"></div><div id="tzStick"></div><div id="tzRing"><b></b><i></i></div>
      ${LAYOUT.map(([id,a,,,,,ic,nm])=>`<button class="tb t-${id}" data-id="${id}" ${a?`data-a="${a}"`:`data-x="${id}"`} aria-label="${nm}"><span class="ti">${ic?IC[ic]:''}</span><span class="tn"></span><svg class="tr" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.500"/></svg></button>`).join('')}
      <div id="tzSheet">${sheet.map(([a,n])=>`<button class="tb-row" data-a="${a}">${n}</button>`).join('')}</div>
@@ -211,7 +211,7 @@ export class TouchUI{
     const pr=document.querySelector('#prompt'),use=(pr&&pr.style.display==='flex')||car;
     show('fire',!air&&!car&&!ko);show('fire2',S.touchFire2!==false&&!air&&!car&&!ko&&!bl);show('aim',!air&&!car&&!ko&&!bl&&!!wd);show('jump',!ko);show('crouch',!car&&!ko&&me.drop!=='bus'&&me.drop!=='free');
     show('reload',!air&&!car&&!ko&&!bl&&!!wd&&!wd.melee&&!wd.fungal&&c.mag<wd.mag);show('interact',use&&!bl);
-    for(let i=0;i<3;i++)show('ab'+(i+1),!air&&!car&&!ko&&!bl);show('build',!air&&!car&&!ko);show('piece',bl);show('rotate',bl);show('mat',bl);show('sprint',!air&&!car&&!ko);
+    for(let i=0;i<3;i++)show('ab'+(i+1),!air&&!car&&!ko&&!bl);show('build',!air&&!car&&!ko);show('piece',bl);show('rotate',bl);show('mat',bl);show('ping',!!g.teamMode&&!car);show('torch',!!g.dr&&!air&&!car&&!ko);if(g.dr)this.el.torch.classList.toggle('lock',g.dr.torch);show('sprint',!air&&!car&&!ko);
     {const m=!!(wd&&wd.melee);if(this.gIc!==m){this.gIc=m;this.el.aim.querySelector('.ti').innerHTML=m?IC.guard:IC.aim}}
     const txt=(id,t)=>{const e=this.el[id].querySelector('.tn');if(e.textContent!==t)e.textContent=t};
     txt('reload',wd&&!wd.melee?String(c.mag):'');txt('interact',car?'Exit':'');txt('jump',me.drop==='bus'?'Drop':me.drop==='free'?'Glide':'');

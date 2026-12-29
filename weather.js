@@ -268,13 +268,14 @@ export const weatherMethods={
   far*=lerp(1,.88,this.night?1:0)*({Low:350,Medium:550,High:800}[q]||800)/800*({Near:.55,Medium:.8,Far:1}[set.dist]||1);if(bus)far=Math.max(far,1000);
   // outside the storm circle the air turns to a purple murk; a chaos fog bank shuts the view right in
   if(this.inStormTint)far=Math.min(far,300);if(this.chaosFogT>0)far=Math.min(far,70);
-  this.fogFar+=(far-this.fogFar)*Math.min(1,dt*2);this.scene.fog.far=this.fogFar;this.scene.fog.near=this.fgNear0=Math.min(80,this.fogFar*lerp(.12,.015,p.coast));if(this.chaosFogT>0)this.scene.fog.color.set('#dfe6ec');else if(this.inStormTint)this.scene.fog.color.set('#6a3aa6');
+  this.fogFar+=(far-this.fogFar)*Math.min(1,dt*2);this.scene.fog.far=this.fogFar;this.scene.fog.near=this.fgNear0=Math.min(80,this.fogFar*lerp(.12,.015,p.coast));if(this.chaosFogT>0)this.scene.fog.color.set('#dfe6ec');else if(this.inStormTint&&!this.dr)this.scene.fog.color.set('#6a3aa6');
   this.wxLightning(p,dt,cam);
   u.uFlash.value=this.wxFlash;if(this.hemi)this.hemi.intensity+=this.wxFlash*1.6;
   // the galaxy sky (galK) is only ever switched on by a game mode
   const gk=this.galK||0;u.uGalaxy.value=gk;
   if(gk>0){const nv=(c,t)=>{c.value.set(lerp(c.value.x,t[0],gk),lerp(c.value.y,t[1],gk),lerp(c.value.z,t[2],gk))};nv(u.uTop,[.01,.015,.09]);nv(u.uMid,[.02,.04,.2]);nv(u.uHz,[.05,.1,.38]);nv(u.uBot,[.02,.04,.16]);u.uSun.value=lerp(u.uSun.value,.04,gk);u.uCloud.value*=1-gk*.85;u.uOv.value*=1-gk;u.uStars.value=Math.max(u.uStars.value,gk);
    if(this.sun){this.sun.intensity*=1-.7*gk;this.sun.color.lerp(GAL_SUN,gk)}if(this.hemi){this.hemi.intensity=lerp(this.hemi.intensity,.7,gk);this.hemi.color.lerp(GAL_HEMI,gk);this.hemi.groundColor.lerp(GAL_GND,gk)}this.scene.fog.color.lerp(GAL_FOG,gk);WATER_LIGHT.value*=1-.5*gk;WATER_SKY.top.lerp(GAL_HEMI,gk);WATER_SKY.hor.lerp(GAL_FOG,gk)}
+  if(this.dr)this.drLight(dt,u);
   this.updateWeatherTag(dt,p);this.updateTwisterVis(dt);
   if(this.audio.setWeather&&(this.wxAu=(this.wxAu||0)-dt)<=0){this.wxAu=.12;const on=this.over?0:1;this.audio.setWeather(on*clamp(r,0,1.2),on*(bus?0:clamp((p.spd-2)/13,0,1.1)),this.wxOpen)}
  },

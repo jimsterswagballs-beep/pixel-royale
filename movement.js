@@ -42,7 +42,7 @@ export const movementMethods={
   if(me.buffT>0)me.buffT-=0;
   // weapon switching
   if(active&&me.drop===null){
-   for(let i=0;i<6;i++)if(I.pressed('s'+(i+1)))this.swapTo(me,i);
+   if(!(this.rgS&&I.down('cardmod')))for(let i=0;i<6;i++)if(I.pressed('s'+(i+1)))this.swapTo(me,i);
    if(I.pressed('build'))this.structToggle();
    if(this.building){
     if(I.pressed('next'))this.structCyclePiece(1);if(I.pressed('prev'))this.structCyclePiece(-1);
@@ -59,7 +59,7 @@ export const movementMethods={
    this.updateNearLoot(me);
    // interact: loot on the ground first, otherwise get into the nearest car
    if(I.pressed('interact')&&!leftCar&&!me.knocked&&!me.emote){if(this.near)this.pickupLocal(me,this.near);else if(me.car<0)this.carEnterNearby()}
-   if(!this.near){const kp=this.knockPrompt(me);this.hud.setPrompt(kp,{})}
+   if(!this.near){const kp=this.knockPrompt(me)||this.drPrompt(me);this.hud.setPrompt(kp,{})}
    me.holdI=!!I.down('interact')&&!me.knocked;
   }else{this.near=null;me.holdI=false}
   const aimHeld=active&&(s.aimToggle?(I.pressed('aim')?(me.aimState=!me.aimState):me.aimState):I.down('aim'));
@@ -107,10 +107,11 @@ export const movementMethods={
   let f=stunned?0:inp.f,sd=stunned?0:inp.s;
   let wx=-sy*f+cy*sd,wz=-cy*f-sy*sd;const wl=Math.hypot(wx,wz);if(wl>1){wx/=wl;wz/=wl}
   let sp=WALK;const spr=inp.sprint&&f>0&&!e.crouch&&!e.sliding&&!e.use&&!swim&&!(e.cookT>0);
-  if(spr)sp=SPRINT;if(e.crouch)sp=CROUCH;if(e.knocked)sp=CRAWL;if(e.buffT>0)sp*=1.15;if(e.coldT>0)sp*=BAL.chill.cold.speedMul;if(e.slowT>0)sp*=1-(e.slowK||.4);if(e.cookT>0)sp*=BAL.jay.kitchen.moveMul;if(e.energyT>0)sp*=1.25;if(e.use)sp*=.5;if(swim)sp*=sub?(e.bot?.62:(inp.sprint?.86:.7)*Math.max(.35,Math.cos(clamp(e.pitch,-1.4,1.4)))):.55;else if(wade)sp*=.8;if(e.dazed>0)sp*=.55;if(e.cdef.id==='zach')sp*=1;if(e.botSpeed)sp*=e.botSpeed;
+  if(spr)sp=SPRINT;if(e.crouch)sp=CROUCH;if(e.knocked)sp=CRAWL;if(e.buffT>0)sp*=1.15;if(e.rg)sp*=this.rgMul(e,'speed');if(e.coldT>0)sp*=BAL.chill.cold.speedMul;if(e.slowT>0)sp*=1-(e.slowK||.4);if(e.cookT>0)sp*=BAL.jay.kitchen.moveMul;if(e.energyT>0)sp*=1.25;if(e.use)sp*=.5;if(swim)sp*=sub?(e.bot?.62:(inp.sprint?.86:.7)*Math.max(.35,Math.cos(clamp(e.pitch,-1.4,1.4)))):.55;else if(wade)sp*=.8;if(e.dazed>0)sp*=.55;if(e.cdef.id==='zach')sp*=1;if(e.botSpeed)sp*=e.botSpeed;
   e.sprinting=spr&&wl>.1&&onG;
   let justJumped=false;
   // grapple
+  if(onG)e.airJ=0;else if(e.rg&&inp.jumpP&&(e.airJ||0)<(e.rg.air||0)&&!stunned&&!e.grap&&!e.dash&&!swim&&!e.drop&&!e.knocked){e.airJ=(e.airJ||0)+1;V.y=JUMP*this.rgMul(e,'jump');this.fx.ring(P,1.2,'#dff4ff',.3);if(e.local)this.audio.play('jump',null,.6)}
   if(e.grap){const g=e.grap;const gx=g.x-P.x,gy=g.y-(P.y+1),gz=g.z-P.z,gd=Math.hypot(gx,gy,gz);g.t+=dt;V.set(gx/gd*38,gy/gd*38,gz/gd*38);if(gd<3||g.t>2.4){e.grap=null;V.multiplyScalar(.45)}e.grounded=false}
   else if(e.dash){const d=e.dash;V.x=d.vx;V.z=d.vz;d.t-=dt;if((d.kind==='bite'||d.kind==='strike')&&this.findBiteTarget(e,1.9))d.t=0;if(d.t<=0){e.dash=null;V.x*=.25;V.z*=.25;if(d.end)d.end.call(this,e)}}
   else if(e.sliding){
@@ -123,7 +124,7 @@ export const movementMethods={
   else if(e.slip>0){const k=Math.exp(-1.6*dt);V.x*=k;V.z*=k}
   else if(onG){
    const tx=wx*sp,tz=wz*sp;let ax=tx-V.x,az=tz-V.z;const al=Math.hypot(ax,az),md=(wl>.05?85:70)*dt;if(al>md){ax*=md/al;az*=md/al}V.x+=ax;V.z+=az;
-   if(inp.jump&&!stunned&&!e.use&&!sub&&!(swim&&!e.bot&&e.hopT>0)){if(swim)e.hopT=1.1;V.y=JUMP+(e.sprinting?.5:0);justJumped=true;e.grounded=false;e.airCap=Math.max(sp,Math.hypot(V.x,V.z));if(e.local)this.audio.play('jump',null,.5)}
+   if(inp.jump&&!stunned&&!e.use&&!sub&&!(swim&&!e.bot&&e.hopT>0)){if(swim)e.hopT=1.1;V.y=(JUMP+(e.sprinting?.5:0))*(e.rg?this.rgMul(e,'jump'):1);e.airJ=0;justJumped=true;e.grounded=false;e.airCap=Math.max(sp,Math.hypot(V.x,V.z));if(e.local)this.audio.play('jump',null,.5)}
    else e.airCap=Math.hypot(V.x,V.z);
   }else if(!e.grap){
    if(wl>.05){V.x+=wx*14*dt;V.z+=wz*14*dt;const hh=Math.hypot(V.x,V.z),cap=Math.max(sp,e.airCap||sp);if(hh>cap){V.x*=cap/hh;V.z*=cap/hh}}

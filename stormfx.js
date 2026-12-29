@@ -49,7 +49,7 @@ export const stormFxMethods={
    const x=s.cx+Math.cos(a)*rr,z=s.cz+Math.sin(a)*rr;
    const y=Math.max(0,W.H(x,z))+Math.random()*30,sp=4+Math.random()*5;
    // swirl along the wall and rise
-   this.fx.emit(x,y,z,-Math.sin(a)*sp,1+Math.random()*2.5,Math.cos(a)*sp,'#b98cff',1.4+Math.random()*.9,-1.1,.5+Math.random()*.4,1.2,.9,.85);
+   this.fx.emit(x,y,z,-Math.sin(a)*sp,1+Math.random()*2.5,Math.cos(a)*sp,this.dr?'#1a0506':'#b98cff',1.4+Math.random()*.9,-1.1,.5+Math.random()*.4,1.2,.9,.85);
   }
  },
  // inside the storm (outside the circle, alive, on foot or gliding): a steady tremble and streaks of motes past the lens
@@ -64,7 +64,7 @@ export const stormFxMethods={
   const cam=this.camera.position,w=this.windV||{x:0,z:0};
   for(let j=0;j<Math.ceil(5*k);j++){
    const a=Math.random()*6.283,d=2.5+Math.random()*14;
-   this.fx.emit(cam.x+Math.cos(a)*d,cam.y+(Math.random()-.5)*8,cam.z+Math.sin(a)*d,w.x*1.6+(Math.random()-.5)*6,(Math.random()-.5)*2,w.z*1.6+(Math.random()-.5)*6,'#d2b0ff',.3+Math.random()*.2,0,.14+Math.random()*.1,0,0,.75);
+   this.fx.emit(cam.x+Math.cos(a)*d,cam.y+(Math.random()-.5)*8,cam.z+Math.sin(a)*d,w.x*1.6+(Math.random()-.5)*6,(Math.random()-.5)*2,w.z*1.6+(Math.random()-.5)*6,this.dr?'#2a2226':'#d2b0ff',.3+Math.random()*.2,0,.14+Math.random()*.1,0,0,.75);
   }
  },
 };

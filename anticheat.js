@@ -25,7 +25,7 @@ export const AC={
 };
 const F=Number.isFinite,I=Number.isInteger;
 // [burst, per second] for each message type
-const LIM={p:[130,36],hold:[10,10],car:[6,3],carin:[40,30],fire:[8,40],melee:[8,10],build:[24,16],pick:[10,8],drop:[8,4],heal:[4,3],ab:[8,6],strike:[3,1],slam:[5,2],trap:[6,3],throw:[6,3],emo:[6,3],kcmd:[6,3]};
+const LIM={p:[130,36],hold:[10,10],car:[6,3],carin:[40,30],fire:[8,40],melee:[8,10],build:[24,16],pick:[10,8],drop:[8,4],heal:[4,3],ab:[8,6],strike:[3,1],slam:[5,2],trap:[6,3],throw:[6,3],emo:[6,3],ghost:[3,1],ping:[6,3],order:[6,3],kit:[3,1],card:[6,3],kcmd:[6,3]};
 
 function acNew(now){return{b:{},score:0,t0:now,hist:[],last:null,view:null,runs:{},led:{w:{},i:{},a:{}},healPool:0,healFree:40,healT:now,why:[],kicked:false,vh:[],aim:[],air:0,hov:0,far:null,jet:false}}
 function bucket(a,type,now,cap,rate){const b=a.b[type]||(a.b[type]={n:cap,t:now});b.n=Math.min(cap,b.n+(now-b.t)*rate);b.t=now;if(b.n<1)return false;b.n-=1;return true}
@@ -48,16 +48,20 @@ export const anticheatMethods={
   const P=e.pos,rnow=now;
   switch(m.t){
    case'hold':return{t:'hold',on:!!m.on};
+   case'ping':return[m.x,m.y,m.z].every(F)&&I(m.k)?{t:'ping',x:m.x,y:m.y,z:m.z,k:m.k}:null;
+   case'order':return I(m.k)?{t:'order',k:m.k}:null;
+   case'card':return I(m.k)?{t:'card',k:m.k}:null;
+   case'kit':return I(m.k)?{t:'kit',k:m.k}:null;
    case'p':{
     // v97: real time only. When the host stutters, a second of honest movement arrives in one clump; the speed tests below then measure from the last
     // position before the gap, so the gap itself pays for the distance however few messages a slow phone sends
     let x=m.x,y=m.y,z=m.z;
     if(![x,y,z,m.yw,m.pt].every(F)||Math.abs(x)>AC.bound||Math.abs(z)>AC.bound||y<-80||y>700){strike(this,e,a,20,'bad position');return null}
-    const f=I(m.f)&&m.f>=0&&m.f<(1<<20)?m.f:0,w=I(m.w)&&m.w>=-1&&m.w<=WEAPONS.length*10+9?m.w:e.wi;
+    const f=I(m.f)&&m.f>=0&&m.f<(1<<22)?m.f:0,w=I(m.w)&&m.w>=-1&&m.w<=WEAPONS.length*10+9?m.w:e.wi;
     const vx=clamp1(m.vx,AC.maxDrop),vz=clamp1(m.vz,AC.maxDrop);
     if(e.car>=0||e.carAnim)return{t:'p',x,y,z,yw:m.yw,pt:m.pt,f,w,vx,vz};   // the host ignores positions while you drive
     if(a.last&&now-a.last.t>.3){a.lag=Math.min(8,now-a.last.t);a.lagT=now}   // a gap: the movement made during it is still to come
-    const drop=(f&(16|32|64))!==0,grounded=(f&8)!==0,cap=drop?AC.maxDrop:grounded?AC.maxGround:AC.maxAir,pv=a.last;
+    const drop=(f&(16|32|64))!==0,grounded=(f&8)!==0,rgm=e.rg?this.rgMul(e,'speed')*1.04:1,cap=(drop?AC.maxDrop:grounded?AC.maxGround:AC.maxAir)*rgm,pv=a.last;
     if(pv){
      const dt=Math.min(1.5,now-pv.t),allow=cap*Math.max(dt,.05)+AC.teleSlack;
      const dprev=Math.hypot(x-pv.x,z-pv.z),dpos=Math.hypot(x-P.x,z-P.z);
@@ -74,7 +78,7 @@ export const anticheatMethods={
       // v97: one penalty per half second of real time. A burst of late messages from a slow phone used to be penalised message by message
       if(rnow-(a.sp||-9)>.5){a.sp=rnow;strike(this,e,a,Math.min(15,2+(hs/cm-1)*10),'speed')}}}
     // average speed on foot over 4 s: slides, dashes and launches are short, a speed hack is not
-    if(drop||!grounded){a.far=null}else if(!a.far)a.far={x,z,t:now,d:0};else{a.far.d+=Math.hypot(x-a.far.x,z-a.far.z);a.far.x=x;a.far.z=z;const el=now-a.far.t;if(el>4){if(a.far.d/(el+(now-(a.lagT||-99)<6?a.lag:0))>18)strike(this,e,a,32,'running too fast');a.far.t=now;a.far.d=0}}
+    if(drop||!grounded){a.far=null}else if(!a.far)a.far={x,z,t:now,d:0};else{a.far.d+=Math.hypot(x-a.far.x,z-a.far.z);a.far.x=x;a.far.z=z;const el=now-a.far.t;if(el>4){if(a.far.d/(el+(now-(a.lagT||-99)<6?a.lag:0))>18*rgm)strike(this,e,a,32,'running too fast');a.far.t=now;a.far.d=0}}
     // feet on nothing, or hanging in the air. The ground test is the one the movement code itself uses
     if(!drop&&!(f&16384)&&now-(a.gt||0)>.2){const g=Math.min(.5,now-(a.gt||now));a.gt=now;let gap=0;try{gap=y-groundAt(x,z,y,.4);if(y<FLOOD.y+1.2)gap=0;   // v95: in the water, or jumping out of it
     }catch(err){}
@@ -93,12 +97,12 @@ export const anticheatMethods={
     if(a.view){const c=Math.cos(a.view.pt),dot=(-Math.sin(a.view.yw)*c*m.d[0]+Math.sin(a.view.pt)*m.d[1]-Math.cos(a.view.yw)*c*m.d[2])/(Math.hypot(m.d[0],m.d[1],m.d[2])||1);
      if(dot<AC.aimDot){strike(this,e,a,6,'shot away from view');return null}}
     this.acAim(e,a,m,now);
-    if(!bucket(a,'fire:'+m.w,now,4,wd.rps*1.7+1)){strike(this,e,a,2,'fire rate');return null}
+    if(!bucket(a,'fire:'+m.w,now,4,(wd.rps*1.7+1)*(e.rg?this.rgMul(e,'rate'):1))){strike(this,e,a,2,'fire rate');return null}
     if(!wd.fungal&&m.w!==0){
      if(AC.ledger&&!(a.led.w[m.w]>0)){strike(this,e,a,8,'weapon not owned');return null}
      // the magazine: after about a magazine and a half the gun must have been left alone for most of a reload
      const run=a.runs[m.w]||(a.runs[m.w]={n:0,t:now});
-     if(now-run.t>.6*(wd.reload||1))run.n=0;
+     if(now-run.t>.6*(wd.reload||1)*(e.rg?this.rgMul(e,'reload'):1))run.n=0;
      const lim2=wd.t==='sg'?Math.ceil(wd.mag*2)+4:Math.ceil(wd.mag*1.5)+2;
      if(run.n>=lim2){run.t=now;strike(this,e,a,5,'no reload');return null}   // trying to fire counts as using the gun: only a real pause earns a reload
      // the ammo the host has handed out

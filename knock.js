@@ -57,10 +57,11 @@ export const knockMethods={
  },
 
  // ------------------------------------------------------------------ knocked
- canKnock(t){return !!this.teamMode&&t.alive&&!t.knocked&&!t.drop},
+ canKnock(t){return !!this.teamMode&&!this.rb&&t.alive&&!t.knocked&&!t.drop},
  knockEnt(t,by,wid){
+  if(this.rgS&&this.rgSave(t))return;
   t.knocked=true;t.hp=KNOCK_HP;t.kT=KNOCK_HP;t.reviver=-1;t.reviveT=0;t.use=null;t.aiming=false;t.holdI=false;
-  t.knockBy=by?by.id:-1;t.knockWid=wid;
+  t.knockBy=by?by.id:-1;t.knockWid=wid;this.squadDown(t);
   this.emit({k:'ntf',tm:t.team,c:'#ff8a8a',t:`${t.name} is knocked!`,kb:by?by.id:-1});
  },
  reviveEnt(t,r){
@@ -94,7 +95,7 @@ export const knockMethods={
    if(!r){k.reviver=-1;k.reviveT=0;continue}
    if(r.id!==k.reviver){k.reviver=r.id;k.reviveT=0}
    if(r.lastHit>=this.t-dt-1e-6){k.reviver=-1;k.reviveT=0;continue}   // the reviver was hit: the revive is interrupted
-   k.reviveT+=dt;
+   k.reviveT+=dt*this.reviveMul(r);
    if(k.reviveT>=REVIVE_T)this.reviveEnt(k,r);
   }
   for(const e of this.list){
@@ -131,7 +132,7 @@ export const knockMethods={
   if(carried.length){
    for(const v of this.vans.values()){
     if(v.state!==VAN_READY||d2(e.pos.x,e.pos.z,v.x,v.z)>VAN_RANGE)continue;
-    const c=carried[0];v.state=VAN_ACTIVE;v.t=VAN_T;v.user=e.id;v.card=c.id;
+    const c=carried[0];v.state=VAN_ACTIVE;v.t=VAN_T*(this.squadSize>3?.5:1);v.user=e.id;v.card=c.id;
     const owner=this.ents.get(c.owner);
     this.emit({k:'ntf',tm:e.team,c:'#6dff7a',t:`${e.name} is rebooting ${owner?owner.name:'a teammate'}…`});
     return;
@@ -180,7 +181,7 @@ export const knockMethods={
   t.cloakT=0;t.coldT=0;t.slowT=0;t.cookT=0;t.energyT=0;t.spicyT=0;t.buffT=0;t.auraT=0;t.dance=0;t.eatT=0;t.stun=0;t.slip=0;
   if(t.ai){t.ai.mode='loot';t.ai.goal=null;t.ai.path=null;t.ai.lootT=null}
   this.emit({k:'rb',v:t.id,tm:t.team,x,y,z,by:user.id});
-  this.emit({k:'ntf',tm:t.team,c:'#ffd23d',t:`${user.name} rebooted ${t.name}!`});
+  if(!this.rb)this.emit({k:'ntf',tm:t.team,c:'#ffd23d',t:`${user.name} rebooted ${t.name}!`,rs:this.rb?1:0});
  },
 
  // what the local player can do right now (shown as the prompt when nothing else is nearby)

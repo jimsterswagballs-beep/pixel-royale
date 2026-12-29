@@ -135,7 +135,7 @@ export const riftMethods={
   let f=document.getElementById('riftFx');if(!f){f=document.createElement('div');f.id='riftFx';document.body.appendChild(f)}
   f.className='';void f.offsetWidth;f.className='warn';const C=plan.cfg||RIFT;
   setTimeout(()=>{if(f&&this.riftPlanV)f.className='swap'},C.warn*1000);setTimeout(()=>{if(f)f.className=''},C.warn*1000+3200)},
- updateRift(dt){
+ updateRift(dt){if(this.dr)return;
   const plan=this.riftPlanV;if(!plan||!this.running)return;
   const t=this.t,cam=this.camera.position,fog=this.scene.fog,n=ZONES.length,C=plan.cfg||RIFT;
   this.riftWork(5);if(this.role!=='client')this.riftPush(dt,t,plan,C);

@@ -1,0 +1,250 @@
+// v107 "Dead Air": a horror battle royale. Last one standing still wins, but the island is dark and something is hunting everybody.
+//  The night    the light goes in the first minute. You have a torch. Everybody can see it
+//  Dead Air     each time the circle moves, every television on the island switches on and one more monster joins the hunt. A card tells you what to do. One in four lies
+//  Monsters     cannot be killed. Enough bullets stop them for a few seconds. They hate running generators
+//  Generators   hold Interact: a pool of light for a minute and a chest, but the whole island hears it start
+// The host thinks for the monsters and sends their places with the snapshot (drSnap/drApply). Everything you see, hear and imagine is made on your own machine.
+import * as THREE from 'three';
+import * as W from './world.js';
+import * as NAV from './botnav.js';
+import {mulberry32,clamp,lerp} from './data.js';
+import {artKey,angDiff} from './shared.js';
+import {WATER_LIGHT,WATER_SKY} from './water.js';
+import {makeMonster,Tele,makeTV,KINDS} from './monsters.js';
+import {dreadSound} from './deadsound.js';
+export const DEAD='dead';
+const R=Math.random,D=(a,b,c,d)=>Math.hypot(a-c,b-d),$=id=>document.getElementById(id),SR=THREE.SRGBColorSpace;
+const HAR=0,HUM=1,BRO=2,NEI=3,WID=[-50,-51,-52,-53];
+const REACH=[2.7,2.5,3.0,2.2],HURT=[62,48,50,55],TALL=[4.8,1.7,3.4,2.0],RAD=[.7,.75,1.05,.45];
+const LAMP=15,GEN_ON=62,GEN_T=4.2,STOP=95;                 // light radius of a generator, how long it runs, seconds to start it, damage that stops a monster
+export const TORCH_BIT=2097152;                          // in packFlags: the torch is OFF
+const NAMES=['Long Harold','The Hummer','The Broadcast','The Neighbour'];
+// what the televisions say. t: true advice for that monster, l: a lie
+const CARDS=[{t:['KEEP LOOKING AT HIM','HE MOVES WHEN YOU BLINK'],l:['DO NOT LOOK AT HIM','TURN YOUR BACK SLOWLY']},{t:['BE QUIET','IT CANNOT SEE YOU'],l:['MAKE NOISE TO SCARE IT','RUN FROM IT']},{t:['DO NOT WATCH THE SCREENS','LOOK AWAY FROM IT'],l:['PLEASE KEEP WATCHING','THE SCREENS ARE SAFE']},{t:['READ THEIR NAME TWICE','THAT IS NOT YOUR FRIEND'],l:['YOUR FRIENDS ARE WAITING','GO TO THEM']}];
+const swapName=n=>{n=n||'Player';const M={a:'e',e:'a',o:'0',i:'l',l:'i',s:'z',r:'n',n:'r',t:'f',m:'nn'};for(let k=0;k<n.length;k++){const i=(k*7+3)%n.length,c=M[n[i].toLowerCase()];if(c)return n.slice(0,i)+c+n.slice(i+1)}return n+n[n.length-1]};
+const tmp=new THREE.Vector3();
+
+export const deadMethods={
+ get dreadOn(){return this.gm===DEAD&&!!this.dr},
+ // ------------------------------------------------------------------ start and end of a match
+ drSetup(){
+  this.drClear();if(this.gm!==DEAD)return;const r=mulberry32(this.seed+6660);
+  const d=this.dr={mon:[],vis:new Map(),gens:[],tvs:[],noise:[],stage:-1,airT:0,airK:-1,k:0,fear:0,stat:0,nid:1,dawn:0,torch:true,safeT:0,light:0,hall:null,scareT:-9,g:new THREE.Group(),next:22};
+  this.dynamic.add(d.g);d.tele=new Tele();
+  // generators and televisions stand in the towns, in the same places for everybody
+  const spot=(P,a,b,rad)=>{for(let i=0;i<40;i++){const q=r()*6.283,l=a+r()*(b-a),x=P.x+Math.cos(q)*l,z=P.z+Math.sin(q)*l,h=W.H(x,z);if(h>1.6&&!W.blocked(x,h+.15,z,rad,1.6,.3)&&NAV.walkable(x,z))return{x,y:W.groundAt(x,z,h+.6,.3,.6),z}}return null};
+  const pois=W.POIS.map(p=>[r(),p]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
+  for(const p of pois.slice(0,9)){const s=spot(p,6,p.r*.8,1.1);if(s)d.gens.push(Object.assign(s,{id:d.gens.length,p:0,on:0,ry:r()*6.28}))}
+  for(const p of pois){for(let k=0;k<(p.r>38?2:1);k++){const s=spot(p,4,p.r,.7);if(s)d.tvs.push(Object.assign(s,{ry:r()*6.28,k:r()*4|0}))}}
+  for(const g of d.gens){const m=makeGen();m.position.set(g.x,g.y,g.z);m.rotation.y=g.ry;d.g.add(m);g.m=m}
+  for(const t of d.tvs){const m=makeTV(d.tele,t.k,2);m.position.set(t.x,t.y,t.z);m.rotation.set((t.k-1.5)*.05,t.ry,(t.k%2-.5)*.12);m.userData.scr.visible=false;d.g.add(m);t.m=m}
+  // the lights: your torch, and two that go wherever they are needed. They exist for the whole match, so no material is ever rebuilt while you play
+  const q=(this.app.settings||{}).quality,tl=d.tl=new THREE.SpotLight('#ffedd2',0,60,.46,.62,.85);tl.castShadow=q==='High'||q==='Ultra';if(tl.castShadow){tl.shadow.mapSize.set(1024,1024);tl.shadow.camera.near=.4;tl.shadow.camera.far=46;tl.shadow.bias=-.002;tl.shadow.normalBias=.12;tl.shadow.radius=2}
+  this.scene.add(tl,tl.target);d.pl=(q==='Low'?[0]:[0,1]).map(()=>{const l=new THREE.PointLight('#ffd9a0',0,34,1.3);this.scene.add(l);return l});
+  d.vmL=this.vmScene.children.filter(o=>o.isLight).map(l=>[l,l.intensity]);
+  // dusk already, and a sky that stays shut
+  if(this.wxS){this.wxS={segs:[{k:'fog',t0:0,t1:1e9}],windA:this.wxS.windA,hour0:18.55,moon:.2};this.wxSegs=this.wxS.segs;this.twisters=[]}
+  if(this.stormWallU){this.stormWallU.uA.value.set(.004,.005,.007);this.stormWallU.uB.value.set(.10,.012,.014)}
+  document.body.classList.add('dread');this.drDom();d.snd=dreadSound(this.audio);
+  const a=this.audio;if(a.musicEl)try{a.musicEl.pause()}catch(e){}
+ },
+ drClear(){
+  const d=this.dr;if(!d)return;this.dr=null;document.body.classList.remove('dread');
+  for(const l of[d.tl,...d.pl]){this.scene.remove(l);if(l.target)this.scene.remove(l.target);if(l.shadow&&l.shadow.map)l.shadow.map.dispose();l.dispose&&l.dispose()}
+  for(const[l,i]of d.vmL)l.intensity=i;if(d.scare)this.vmScene.remove(d.scare.m.root);if(this.vmModel)this.vmModel.visible=true;
+  this.camera.far=1600;this.camera.updateProjectionMatrix();this.sky.scale.setScalar(1);
+  this.dynamic.remove(d.g);d.g.traverse(o=>{if(o.isMesh){o.geometry.dispose()}});for(const o of d.tele.ch){o.t.dispose();o.m.dispose()}
+  if(d.snd)d.snd.stop();if(d.dom)d.dom.style.display='none';this.audio.resumeMusic();this.renderer.toneMappingExposure=1},
+ drDom(){const d=this.dr;let b=$('dread');if(!b){b=document.createElement('div');b.id='dread';b.innerHTML='<canvas width="160" height="90"></canvas><div class="dv"></div><div class="dl"></div><div class="dc"><small></small><b></b><i></i></div><div class="dw"></div>';document.body.appendChild(b)}b.style.display='block';d.dom=b;d.cv=b.querySelector('canvas');d.cx=d.cv.getContext('2d');d.vg=b.querySelector('.dv');d.card=b.querySelector('.dc');d.whis=b.querySelector('.dw');d.lid=b.querySelector('.dl');d.card.className='dc'},
+
+ // ------------------------------------------------------------------ host: the monsters
+ // where light keeps them away
+ drLit(x,z,pad=0){for(const g of this.dr.gens)if(g.on>0&&D(g.x,g.z,x,z)<LAMP+pad)return g;return null},
+ drNoise(x,z,l,id=-1){const d=this.dr;if(!d||this.role==='client')return;d.noise.push({x,z,l,t:this.t,id});if(d.noise.length>24)d.noise.shift()},
+ drHear(ev){if(ev.k==='sh'){const wd=ev.o&&ev.w>=0;this.drNoise(ev.o[0],ev.o[2],wd?75:18,ev.i)}else if(ev.k==='ex')this.drNoise(ev.x,ev.z,90)},
+ drPrey(){return this.list.filter(e=>e.alive&&!e.drop&&!(e.cloakT>0)&&!e.duel)},
+ // a place at distance a..b from x,z where somebody can stand and nobody is looking
+ drHide(x,z,a,b,seen=true){for(let i=0;i<26;i++){const q=R()*6.283,l=a+R()*(b-a),X=x+Math.cos(q)*l,Z=z+Math.sin(q)*l,h=W.H(X,Z);if(h<.6||W.blocked(X,h+.2,Z,.8,2,.5)||this.drLit(X,Z,3))continue;if(seen&&this.drWatched({x:X,y:h,z:Z,ty:0},80))continue;return{x:X,y:h,z:Z}}return null},
+ // is anybody looking at it (and can they really see it)?
+ drWatched(m,far=70,cone=.62){for(const e of this.list){if(!e.alive||e.drop||e.knocked)continue;const dx=m.x-e.pos.x,dz=m.z-e.pos.z,l=Math.hypot(dx,dz);if(l>(e.bot?16:far))continue;if(l<1.2)return e;if((-Math.sin(e.yaw)*dx-Math.cos(e.yaw)*dz)/l<cone)continue;const y=this.eyeOf(e);if(W.losClear(e.pos.x,y,e.pos.z,m.x,m.y+TALL[m.ty]*.8,m.z)||W.losClear(e.pos.x,y,e.pos.z,m.x,m.y+1,m.z))return e}return null},
+ drSpawn(ty){const d=this.dr,L=this.drPrey();const f=L.length?L[R()*L.length|0].pos:{x:this.storm.cx,z:this.storm.cz};let s=null;
+  if(ty===BRO){const T=d.tvs.filter(t=>this.insideStorm(t.x,t.z)&&!this.drLit(t.x,t.z,2)).map(t=>[Math.abs(D(t.x,t.z,f.x,f.z)-45),t]).sort((a,b)=>a[0]-b[0])[0];if(T)s=T[1]}
+  s=s||this.drHide(f.x,f.z,ty===HAR?55:45,90)||this.drHide(f.x,f.z,40,110,false);if(!s)return false;
+  const m={id:d.nid++,ty,x:s.x,y:s.y,z:s.z,yaw:R()*6.28,st:0,t:0,pose:0,sp:0,hurt:0,stun:0,flee:0,cd:3,tgt:-1,think:0,n:'',key:''};
+  if(ty===NEI){const o=L.length?L[R()*L.length|0]:this.list[0],near=this.teamMode?this.list.find(q=>q!==o&&q.team===o.team)||o:this.list[R()*this.list.length|0];m.n=swapName(near.name);m.key=artKey(near.char,near.cos);m.src=near.id}
+  d.mon.push(m);return true},
+ // one step on the ground, sliding along walls
+ drStep(m,tx,tz,sp,dt){
+  const l=D(tx,tz,m.x,m.z);if(l<.05){m.sp=0;return false}const a=Math.atan2(tz-m.z,tx-m.x)+(m.side||0),s=Math.min(l,sp*dt),rad=m.ty===HAR?.4:.42,th=m.ty===BRO?1.7:1.3;
+  for(const o of[0,.5,-.5,1,-1,1.6,-1.6]){const X=m.x+Math.cos(a+o)*s,Z=m.z+Math.sin(a+o)*s,g=W.groundAt(X,Z,m.y+.9,rad,1),y=Math.max(g,W.FLOOD.y-.4);if(W.blocked(X,y+.25,Z,rad,th,.6)||Math.abs(y-m.y)>1.4)continue;m.x=X;m.z=Z;m.y+=clamp(y-m.y,-12*dt,12*dt);m.yaw+=clamp(angDiff(m.yaw,Math.atan2(X-(X-Math.cos(a)),Math.sin(a))),-9*dt,9*dt);m.sp=sp;m.jam=o?Math.min(3,(m.jam||0)+dt):0;m.side=Math.abs(o)>=1?Math.sign(o)*.9:(m.side||0)*Math.exp(-2*dt);return true}
+  m.sp=0;m.jam=(m.jam||0)+dt;m.side=(m.id%2?1:-1)*1.2;return false},
+ drGrab(m,e){
+  m.cd=m.ty===HAR?6:4;m.st=0;e.drT=this.t;const dx=e.pos.x-m.x,dz=e.pos.z-m.z,l=Math.hypot(dx,dz)||1;
+  this.emit({k:'drj',i:e.id,m:m.ty,x:m.x,z:m.z,n:m.n});this.damage(e,HURT[m.ty]*(this.diff==='Easy'?.7:this.diff==='Hard'?1.2:1),null,WID[m.ty],false);
+  if(e.alive)this.emit({k:'st',i:e.id,s:'kb',vx:dx/l*11,vy:4,vz:dz/l*11},e.id);
+  if(m.ty===HAR||m.ty===NEI){m.gone=1.1}else m.flee=5},
+ drHost(dt){
+  const d=this.dr;if(!d||this.role==='client'||this.over||this.state==='bus'&&this.t<18)return;const t=this.t;
+  // a new monster with every move of the circle, a first one just after dark
+  if(t>d.next){const n=d.mon.length,cap=this.aliveCount()>16?6:5;if(n<cap){const ty=n<4?[HAR,HUM,BRO,NEI][n]:[HUM,HAR][n%2];if(this.drSpawn(ty)){d.stage=n;const c=CARDS[ty],lie=R()<.25,L=lie?c.l:c.t;this.emit({k:'dra',m:ty,a:L[0],b:L[1],l:lie?1:0});d.next=t+(n<2?32:38)}else d.next=t+3}else{d.next=t+70;const q=R()*4|0,c=CARDS[q],lie=R()<.4,L=lie?c.l:c.t;this.emit({k:'dra',m:q,a:L[0],b:L[1],l:lie?1:0})}}
+  // footsteps
+  if((d.ft=(d.ft||0)-dt)<0){d.ft=.4;for(const e of this.drPrey()){const v=Math.hypot(e.vel.x,e.vel.z);if(e.car>=0)this.drNoise(e.pos.x,e.pos.z,42,e.id);else if(e.emote)this.drNoise(e.pos.x,e.pos.z,34,e.id);else if(v>6.4)this.drNoise(e.pos.x,e.pos.z,32,e.id);else if(v>1&&!e.crouch)this.drNoise(e.pos.x,e.pos.z,11,e.id)}}
+  // generators
+  for(const g of d.gens){if(g.on>0){g.on-=dt;if(g.on<=0){g.on=0;g.p=0;g.rest=t+25;this.emit({k:'drg',i:g.id,s:0})}continue}
+   let n=0,who=null;for(const e of this.list)if(e.alive&&!e.knocked&&!e.drop&&e.holdI&&D(e.pos.x,e.pos.z,g.x,g.z)<2.9&&Math.abs(e.pos.y-g.y)<2.4){n++;who=e}
+   if(n&&!(g.rest>t)){g.p+=dt*(1+.5*(n-1))/GEN_T;if((g.nt=(g.nt||0)-dt)<0){g.nt=.8;this.drNoise(g.x,g.z,24)}if(g.p>=1){g.p=1;g.on=GEN_ON;this.drNoise(g.x,g.z,120);this.emit({k:'drg',i:g.id,s:1,by:who.id});const a=g.ry+1.2,x=g.x+Math.cos(a)*2.2,z=g.z+Math.sin(a)*2.2;if(!g.paid){g.paid=1;this.spawnChest(x,W.groundAt(x,z,g.y+.8,.3,.8)+.1,z,true)}}}else g.p=Math.max(0,g.p-dt*.12)}
+  // the last circle has a light of its own that keeps failing
+  const s=this.storm;if(s.r<34&&this.aliveCount()<=8){if(!d.last)d.last={t:0};d.last.t+=dt}
+  const prey=this.drPrey();for(const m of d.mon)this.drThink(m,prey,dt)},
+ drThink(m,prey,dt){
+  const d=this.dr,t=this.t;m.t+=dt;m.cd-=dt;m.sp=0;m.hurt=Math.max(0,m.hurt-dt*9);
+  if(m.gone>0){m.gone-=dt;if(m.gone<=0){const e=prey[R()*prey.length|0],s=e&&(this.drHide(e.pos.x,e.pos.z,50,95)||this.drHide(e.pos.x,e.pos.z,45,110,false));if(s){m.x=s.x;m.y=s.y;m.z=s.z}m.st=0;m.t=0;m.tgt=-1;if(m.ty===NEI&&e){const o=this.teamMode&&this.list.find(q=>q!==e&&q.team===e.team)||this.list[R()*this.list.length|0];m.n=swapName(o.name);m.key=artKey(o.char,o.cos)}}return}
+  if(m.stun>0){m.stun-=dt;if(m.stun<=0)m.flee=6;return}
+  // the light burns
+  const g=this.drLit(m.x,m.z,1);if(g){const a=Math.atan2(m.z-g.z,m.x-g.x);if(m.ty===HAR){if(!this.drWatched(m)){m.x=g.x+Math.cos(a)*(LAMP+4);m.z=g.z+Math.sin(a)*(LAMP+4);m.y=W.H(m.x,m.z)}}else this.drStep(m,m.x+Math.cos(a)*9,m.z+Math.sin(a)*9,8,dt);return}
+  if(m.flee>0){m.flee-=dt;let b=null,bd=1e9;for(const e of prey){const q=D(e.pos.x,e.pos.z,m.x,m.z);if(q<bd){bd=q;b=e}}if(m.ty===HAR){m.gone=.5;m.flee=0;return}if(b)this.drStep(m,m.x+(m.x-b.pos.x)/bd*8,m.z+(m.z-b.pos.z)/bd*8,7,dt);return}
+  // whoever is in reach
+  if(m.cd<=0)for(const e of prey){const q=D(e.pos.x,e.pos.z,m.x,m.z);if(q>REACH[m.ty]||e.car>=0||e.pos.y-m.y>TALL[m.ty]*.8+.5||m.y-e.pos.y>3||t-(e.drT||-9)<4.5||this.drLit(e.pos.x,e.pos.z))continue;
+   if(m.ty===HUM&&m.st!==1&&q>1.5)continue;if(m.ty===NEI&&m.st!==1)continue;if(m.ty===HAR&&this.drWatched(m)&&q>1.7)continue;this.drGrab(m,e);return}
+  // ---- each of them hunts in its own way
+  if(m.ty===HAR){
+   if((m.think-=dt)<0){m.think=1.2;let b=null,bs=1e9;for(const e of prey){const q=D(e.pos.x,e.pos.z,m.x,m.z)*(e.torchOff?1.7:1)*(e.id===m.tgt?.65:1)*(this.drLit(e.pos.x,e.pos.z)?3:1)*(e.bot?1.15:1);if(q<bs){bs=q;b=e}}m.tgt=b?b.id:-1}
+   const e=this.ents.get(m.tgt);if(!e||!e.alive)return;const w=(m.wt=(m.wt||0)-dt)<0?(m.wt=.08,m.w=!!this.drWatched(m)):m.w;
+   if(w){m.seen=(m.seen||0)+dt;m.mv=0;if(m.seen>16){m.gone=.05;m.seen=0}return}
+   m.seen=0;m.mv=(m.mv||0)+dt;if(m.mv<.12)return;const q=D(e.pos.x,e.pos.z,m.x,m.z),sp=q>40?15:q>16?10:7.6;this.drStep(m,e.pos.x,e.pos.z,sp,dt);m.yaw=Math.atan2(e.pos.x-m.x,e.pos.z-m.z);m.dist=(m.dist||0)+sp*dt;if(m.dist>2.4){m.dist=0;m.pose=q<7?5:(m.pose+1+(R()*4|0))%5}
+   if(m.jam>2.2){const s=this.drHide(e.pos.x,e.pos.z,q*.5,q*.8+4);if(s){m.x=s.x;m.y=s.y;m.z=s.z}m.jam=0}
+  }else if(m.ty===HUM){
+   let b=null,bs=0;for(const n of d.noise){const age=t-n.t;if(age>5)continue;const q=D(n.x,n.z,m.x,m.z);if(q>n.l)continue;const v=n.l/(q+8)*(1-age/6);if(v>bs&&!this.drLit(n.x,n.z,-3)){bs=v;b=n}}
+   if(b){if(m.st!==1){m.st=1;m.t=0;this.emit({k:'drh',m:HUM,x:m.x,y:m.y,z:m.z})}m.gx=b.x;m.gz=b.z;m.heard=t}
+   if(m.st===1){this.drStep(m,m.gx,m.gz,m.t<.45?1.8:11.4,dt);if(D(m.gx,m.gz,m.x,m.z)<1.4||m.jam>2.5||t-m.heard>7){m.st=0;m.t=0;m.jam=0}}
+   else{if(!m.rx||D(m.rx,m.rz,m.x,m.z)<3||m.jam>1.5||m.t>14){m.t=0;m.jam=0;const e=prey[R()*prey.length|0];const a=R()*6.28;m.rx=(e?e.pos.x:this.storm.cx)+Math.cos(a)*22;m.rz=(e?e.pos.z:this.storm.cz)+Math.sin(a)*22}this.drStep(m,m.rx,m.rz,m.t%5>3.4?0.01:2.6,dt)}
+  }else if(m.ty===BRO){
+   if((m.think-=dt)<0){m.think=1.4;let b=null,bs=1e9;for(const e of prey){const q=D(e.pos.x,e.pos.z,m.x,m.z)*(e.torchOff?1.5:1)*(e.id===m.tgt?.7:1)*(this.drLit(e.pos.x,e.pos.z)?3:1);if(q<bs){bs=q;b=e}}m.tgt=b?b.id:-1}
+   const e=this.ents.get(m.tgt);if(!e||!e.alive)return;const q=D(e.pos.x,e.pos.z,m.x,m.z);
+   // too far, or stuck: it goes out here and comes on again in a television close to somebody
+   if(q>75||m.jam>4||m.t>45){const T=d.tvs.filter(v=>!this.drLit(v.x,v.z,2)).map(v=>[Math.abs(D(v.x,v.z,e.pos.x,e.pos.z)-26),v]).sort((a,b)=>a[0]-b[0])[0];if(T&&T[0]<q){this.emit({k:'drh',m:BRO,x:m.x,y:m.y,z:m.z});m.x=T[1].x;m.y=T[1].y;m.z=T[1].z;this.emit({k:'drh',m:BRO,x:m.x,y:m.y,z:m.z})}m.t=0;m.jam=0}
+   m.st=q<24?1:0;this.drStep(m,e.pos.x,e.pos.z,q<24?6.4:4.6,dt);
+   // watching it hurts
+   for(const p of prey){const l=D(p.pos.x,p.pos.z,m.x,m.z);let on=false;if(l<27&&!p.knocked){const dt2=(-Math.sin(p.yaw)*(m.x-p.pos.x)-Math.cos(p.yaw)*(m.z-p.pos.z))/(l||1);on=dt2>.80&&W.losClear(p.pos.x,this.eyeOf(p),p.pos.z,m.x,m.y+2,m.z)}
+    p.stare=clamp((p.stare||0)+(on?dt:-dt*.8),0,4);if(p.stare>1.7&&(p.stT=(p.stT||0)-dt)<0){p.stT=.5;this.damage(p,4,null,WID[BRO],false,null,true);this.emit({k:'drs',i:p.id},p.id)}}
+  }else{
+   if((m.think-=dt)<0){m.think=1.5;let b=null,bs=1e9;for(const e of prey){if(e.id===m.src)continue;const q=D(e.pos.x,e.pos.z,m.x,m.z)*(e.id===m.tgt?.6:1)*(this.drLit(e.pos.x,e.pos.z)?3:1);if(q<bs){bs=q;b=e}}m.tgt=b?b.id:-1}
+   const e=this.ents.get(m.tgt);if(!e||!e.alive)return;const q=D(e.pos.x,e.pos.z,m.x,m.z);
+   if(m.st===1){this.drStep(m,e.pos.x,e.pos.z,m.t<.4?.8:10.4,dt);if(m.t>6||m.jam>2){m.gone=.1;m.st=0}}
+   else if(q<6.5&&m.cd<=0){m.st=1;m.t=0;this.emit({k:'drh',m:NEI,x:m.x,y:m.y,z:m.z})}
+   else if(q>13)this.drStep(m,e.pos.x,e.pos.z,q>40?7:4.8,dt);else{m.yaw=Math.atan2(e.pos.x-m.x,e.pos.z-m.z);if(m.t>9){this.drStep(m,e.pos.x,e.pos.z,3.2,dt)}}    // stands there a while, looking at you
+  }},
+ // bullets: they stop it, they do not kill it
+ drRay(ox,oy,oz,dx,dy,dz,maxT){let b=null,bt=maxT;for(const m of this.dr.mon){if(m.gone>0)continue;const hx=m.x-ox,hz=m.z-oz,q=dx*dx+dz*dz;if(q<1e-6)continue;const t=(hx*dx+hz*dz)/q;if(t<0||t>bt)continue;const px=ox+dx*t-m.x,pz=oz+dz*t-m.z,y=oy+dy*t;if(px*px+pz*pz<RAD[m.ty]*RAD[m.ty]&&y>m.y&&y<m.y+TALL[m.ty]){bt=t;b={z:m,t,head:y>m.y+TALL[m.ty]*.8}}}return b},
+ drHurt(m,amount,by){if(m.stun>0||m.gone>0)return;m.hurt+=amount;if(by)this.emit({k:'drd',m:m.id,x:m.x,y:m.y+TALL[m.ty]*.55,z:m.z,by:by.id});if(m.hurt>=STOP){m.hurt=0;m.stun=3.6;m.st=0;this.emit({k:'drh',m:m.ty,x:m.x,y:m.y,z:m.z,s:1})}},
+ // ------------------------------------------------------------------ bots are frightened too
+ // called at the end of a bot's think: returns true when it is running away
+ drBot(e){
+  const d=this.dr,P=e.pos,ai=e.ai,t=this.t;if(!d||!d.mon.length)return false;let b=null,bd=1e9;for(const m of d.mon){if(m.gone>0)continue;const q=D(m.x,m.z,P.x,P.z),see=m.ty===NEI&&m.st!==1?0:m.ty===HUM&&m.st!==1?13:m.ty===HAR?20:24;if(q<see&&q<bd){bd=q;b=m}}
+  if(!b){ai.drM=null;return false}ai.drM=b;
+  if(b.ty===HAR&&bd<20){ai.glance={x:b.x,z:b.z,t};if(bd>9&&R()<.6)return false}
+  const g=d.gens.filter(q=>q.on>3).map(q=>[D(q.x,q.z,P.x,P.z),q]).sort((a,c)=>a[0]-c[0])[0];
+  if(!ai.drG||t>ai.drG.t){let x,z;if(g&&g[0]<70){const a=R()*6.28;x=g[1].x+Math.cos(a)*4;z=g[1].z+Math.sin(a)*4}else{let bs=-1e9;for(let i=0;i<14;i++){const a=R()*6.28,l=16+R()*16,X=P.x+Math.cos(a)*l,Z=P.z+Math.sin(a)*l;if(!NAV.walkable(X,Z))continue;const v=D(X,Z,b.x,b.z)+(this.inZoneAt(X,Z,3)?18:0);if(v>bs){bs=v;x=X;z=Z}}}if(x===undefined)return false;ai.drG={x,z,t:t+1.6}}
+  this.setGoal(e,ai.drG.x,ai.drG.z,2,'flee');return true},
+ // idle bots now and then start a generator they pass
+ drBotGen(e){const d=this.dr;if(!d)return;const ai=e.ai;for(const g of d.gens){if(g.on>0||g.rest>this.t)continue;const q=D(g.x,g.z,e.pos.x,e.pos.z);if(q<2.6){ai.genHold=this.t+.6;this.clearGoal(e);return true}if(q<48&&!(ai.enemy&&ai.seen>0)&&(ai.genW===undefined?(ai.genW=R()<.5):ai.genW)&&this.inZoneAt(g.x,g.z,2)){this.setGoal(e,g.x,g.z,1.9,'gen');return true}}return false},
+ // ------------------------------------------------------------------ net
+ drSnap(){const d=this.dr;if(!d)return undefined;const r=v=>Math.round(v*100)/100;return{m:d.mon.map(m=>[m.id,m.ty,r(m.x),r(m.y),r(m.z),r(m.yaw),m.st|(m.stun>0?4:0)|(m.gone>0?8:0),m.pose,r(m.sp),m.n,m.key,m.tgt]),g:d.gens.map(g=>[r(g.p),Math.ceil(g.on)])}},
+ drApply(o){const d=this.dr;if(!d||!o||!Array.isArray(o.m))return;const old=new Map(d.mon.map(m=>[m.id,m]));d.mon=o.m.map(a=>{const m=old.get(a[0])||{id:a[0],ty:a[1]};Object.assign(m,{x:a[2],y:a[3],z:a[4],yaw:a[5],st:a[6]&3,stun:a[6]&4?1:0,gone:a[6]&8?1:0,pose:a[7],sp:a[8],n:a[9],key:a[10],tgt:a[11]});return m});if(o.g)o.g.forEach((a,i)=>{const g=d.gens[i];if(g){g.p=a[0];g.on=a[1]}})},
+ drEvent(ev){
+  const d=this.dr;if(!d)return;const me=this.me,S=d.snd,p=ev.x!==undefined?{x:ev.x,y:(ev.y||W.H(ev.x,ev.z))+1.4,z:ev.z}:null;
+  if(ev.k==='dra'){d.airT=9.5;d.airK=ev.m;d.lie=!!ev.l;d.tele.text=ev.a;d.txt=[ev.a,ev.b];d.typed=0;S.air();this.view.shake=Math.max(this.view.shake,.25);for(const t of d.tvs)t.wake=this.t+R()*1.2}
+  else if(ev.k==='drj'){const v=this.ents.get(ev.i);if(ev.i===this.myId)this.drScare(ev.m,ev.n);else if(v){S.at('scream',v.pos,.8);this.fx.burst(v.pos.x,v.pos.y+1,v.pos.z,26,6,'#4a0508',.7,8)}}
+  else if(ev.k==='drh'){S.at(ev.s?'stun':['creak','charge','burst','snap'][ev.m],p,1);if(ev.m===2)this.fx.burst(p.x,p.y+.5,p.z,30,6,'#bfe0ff',.5,4)}
+  else if(ev.k==='drs'){d.stat=Math.min(1,d.stat+.35);this.view.shake=Math.max(this.view.shake,.3)}
+  else if(ev.k==='drd'){this.fx.burst(ev.x,ev.y,ev.z,8,4,ev.by===this.myId?'#a01820':'#5a1015',.5,9);if(ev.by===this.myId){this.hud.hitmarker(false,false,false);this.audio.play('hit')}}
+  else if(ev.k==='drg'){const g=d.gens[ev.i];if(!g)return;const q={x:g.x,y:g.y+1,z:g.z};S.at(ev.s?'genon':'genoff',q,1.3);if(ev.s){const b=this.ents.get(ev.by);this.hud.toast((ev.by===this.myId?'You':b?b.name:'Somebody')+' started a generator. Everything heard it.','#ffd9a0');g.on=GEN_ON}else{g.on=0;if(D(g.x,g.z,me.pos.x,me.pos.z)<40)this.hud.toast('The generator died.','#ff9a8a')}}
+  else if(ev.k==='drf'){S.at('knockwall',p,1);if(me&&D(p.x,p.z,me.pos.x,me.pos.z)<26)d.flick=1.3}},
+ // it has you: the thing itself, in front of your eyes
+ drScare(ty,n){const d=this.dr,me=this.me;if(d.scare)this.drScareEnd();d.scareT=this.t;const o=d.mon.find(q=>q.ty===ty),m=makeMonster(KINDS[ty],{tele:d.tele,key:o&&o.key||'coolguy15'});d.scare={m,ty,t:0};m.root.traverse(q=>q.layers.enableAll&&q.layers.enable(0));this.vmScene.add(m.root);d.snd.scream(ty);this.view.shake=1.2;me.use=null;d.fear=1},
+ drScareEnd(){const d=this.dr;if(!d||!d.scare)return;this.vmScene.remove(d.scare.m.root);d.scare.m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});d.scare=null;if(this.vmModel)this.vmModel.visible=true},
+ // ------------------------------------------------------------------ everybody, every frame
+ drTorch(on){const d=this.dr,me=this.me;if(!d||!me.alive)return;d.torch=on===undefined?!d.torch:on;me.torchOff=!d.torch;d.snd.click(d.torch)},
+ drUpdate(dt){
+  const d=this.dr;if(!d)return;const me=this.me,t=this.t,cam=this.camera,cp=cam.position,view=this.viewEnt()||me,vp=view.pos;
+  if(this.input.pressed('torch')&&me.alive&&this.playing!==false)this.drTorch();
+  if(!me.alive&&!this.over&&this.input.pressed('interact')&&!(d.ghT>t)){const v=this.viewEnt();if(v&&v.alive){d.ghT=t+12;if(this.role==='client')this.net.toHost({t:'ghost',x:v.pos.x,z:v.pos.z});else this.drGhost(v.pos.x,v.pos.z);this.hud.toast('You knocked on the wall','#a8b8d8')}}
+  // night falls while you are still in the air; when somebody has won the sun comes up
+  if(this.over)d.dawn=Math.min(1,d.dawn+dt/3.6);d.k=clamp((t-3)/28,0,1)*(1-d.dawn);if(d.dawn>0&&this.wxS&&!d.sun){d.sun=1;this.wxS.hour0=6.9-t*12/3600;this.wxS.segs=[{k:'fair',t0:0,t1:1e9}]}
+  d.flick=Math.max(0,(d.flick||0)-dt);
+  d.tele.update(dt,d.airT>0,d.stat>.3);d.airT=Math.max(0,d.airT-dt);
+  // ---- models
+  let nd=1e9,nm=null,hunted=false;const live=new Set();
+  for(const m of d.mon){live.add(m.id);let v=d.vis.get(m.id);if(!v||m.ty===NEI&&v.key!==m.key){if(v)this.drDrop(m.id,v);v=makeMonster(KINDS[m.ty],{tele:d.tele,key:m.key});v.key=m.key;v.px=m.x;v.py=m.y;v.pz=m.z;v.yaw=m.yaw;d.g.add(v.root);d.vis.set(m.id,v)}
+   if(m.ty===NEI&&v.nm!==m.n){v.nm=m.n;v.setName(m.n)}
+   const far=D(v.px,v.pz,m.x,m.z)>9,k=far?1:1-Math.exp(-(m.ty===HAR?40:13)*dt);v.px=lerp(v.px,m.x,k);v.py=lerp(v.py,m.y,k);v.pz=lerp(v.pz,m.z,k);v.yaw+=angDiff(v.yaw,m.yaw)*(far?1:1-Math.exp(-(m.ty===HAR?60:9)*dt));
+   const q=D(v.px,v.pz,cp.x,cp.z);v.root.visible=!(m.gone>0)&&q<95;v.q=q;v.root.position.set(v.px,v.py,v.pz);v.root.rotation.y=v.yaw;if(!(m.gone>0)&&q<nd){nd=q;nm=m}
+   if(v.root.visible){const face=Math.atan2(cp.x-v.px,cp.z-v.pz);v.update(dt,{st:m.st,speed:m.sp,pose:m.pose,near:q<20,look:clamp(angDiff(v.yaw,face),-1.1,1.1),pitch:clamp(Math.atan2(v.py+4.3-cp.y,Math.max(2,q)),-.3,.75),face,stun:m.stun>0});v.root.rotation.z=m.stun>0?Math.sin(t*50)*.05:0}
+   if(m.tgt===view.id&&q<40)hunted=true;d.snd.voice(m,q,{x:v.px,y:v.py+1.5,z:v.pz},dt)}
+  for(const[id,v]of d.vis)if(!live.has(id))this.drDrop(id,v);
+  // ---- televisions wake up when the programme starts
+  for(const v of d.tvs){const on=d.airT>0&&t>(v.wake||0);v.m.userData.scr.visible=on||(v.k===1&&Math.sin(t*.37+v.x)>.93);if(on)v.m.userData.scr.material=d.tele.ch[Math.sin(t*2+v.x)>.2?3:Math.sin(t*3+v.z)>0?0:2].m}
+  for(const g of d.gens){const L=g.m.userData;L.bulb.visible=g.on>0&&!(g.on<6&&R()<.3);L.cone.visible=L.bulb.visible;L.led.material.color.set(g.on>0?'#5dff7a':g.p>0?'#ffd23d':'#5a0d0d');L.eng.position.x=g.on>0||g.p>0&&g.p<1&&this.genBusy(g)?(R()-.5)*.03:0}
+  // ---- fear: how close, how dark, how alone
+  const lit=this.drLit(vp.x,vp.z)||null;d.safe=!!lit;const want=clamp((lit?0:.12)+(nd<45?Math.pow(1-nd/45,1.4)*(hunted?1:.7):0)+(d.airT>0?.25:0),0,1);d.fear+=(want-d.fear)*Math.min(1,dt*(want>d.fear?1.5:.35));d.stat=Math.max(0,d.stat-dt*.55);
+  if(nm&&nm.ty===BRO&&nd<27&&me.alive){const a=(-Math.sin(me.yaw)*(nm.x-me.pos.x)-Math.cos(me.yaw)*(nm.z-me.pos.z))/(nd||1);if(a>.8&&W.losClear(cp.x,cp.y,cp.z,nm.x,nm.y+2,nm.z))d.stat=Math.min(.85,d.stat+dt*1.1)}
+  this.drMind(dt,nd);d.snd.update(dt,{fear:d.fear,over:this.over,safe:d.safe,near:nd,bus:this.state==='bus'&&me.drop==='bus',k:d.k});
+  this.drPaint(dt)},
+ genBusy(g){for(const e of this.list)if(e.alive&&e.holdI&&D(e.pos.x,e.pos.z,g.x,g.z)<3)return true;return false},
+ drDrop(id,v){const d=this.dr;d.g.remove(v.root);v.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});d.vis.delete(id)},
+ // things that are not there: a shape at the edge of the light, steps behind you, somebody whispering a name
+ drMind(dt,nd){const d=this.dr,me=this.me,t=this.t,cam=this.camera;if(!me.alive||me.drop||this.over||d.k<.9)return;
+  if((d.mt=(d.mt===undefined?14:d.mt)-dt)<0){d.mt=9+R()*17*(1.3-d.fear);const q=R(),a=me.yaw+Math.PI+(R()-.5)*1.4,l=5+R()*9,p={x:me.pos.x-Math.sin(a)*l,y:me.pos.y+1,z:me.pos.z-Math.cos(a)*l};
+   if(q<.34)d.snd.at('steps',p,.9);else if(q<.52)d.snd.at('whisper',p,1.1);else if(q<.66)d.snd.at('knockwall',p,.8);else if(q<.8&&!d.hall&&nd>40)this.drHall();else if(q<.9){d.flick=.9}else d.snd.at('breath',{x:me.pos.x-Math.sin(a)*1.5,y:me.pos.y+1.6,z:me.pos.z-Math.cos(a)*1.5},.9)}
+  const h=d.hall;if(h){h.t+=dt;const l=D(h.x,h.z,cam.position.x,cam.position.z),dot=(-Math.sin(me.yaw)*(h.x-me.pos.x)-Math.cos(me.yaw)*(h.z-me.pos.z))/(l||1);h.v.update(dt,{pose:0,near:0,look:0,speed:0,face:0});if(dot>.86||l<8||h.t>12){h.s=(h.s||0)+dt;if(h.s>.32||l<8||h.t>12){d.g.remove(h.v.root);d.hall=null;d.snd.at('breath',{x:h.x,y:me.pos.y+1.5,z:h.z},.8);d.flick=.25}}}},
+ drHall(){const d=this.dr,me=this.me;for(let i=0;i<14;i++){const a=me.yaw+(R()<.5?1:-1)*(.75+R()*.5),l=15+R()*11,x=me.pos.x-Math.sin(a)*l,z=me.pos.z-Math.cos(a)*l,h=W.H(x,z);if(h<1||W.blocked(x,h+.2,z,.7,2,.5)||!W.losClear(me.pos.x,me.pos.y+1.6,me.pos.z,x,h+3,z))continue;const v=makeMonster('harold',{});v.root.position.set(x,h,z);v.root.rotation.y=Math.atan2(me.pos.x-x,me.pos.z-z);d.g.add(v.root);d.hall={v,x,z,t:0};return}},
+ // the screen: the dark round the edge, snow, and the card from the broadcast
+ drPaint(dt){const d=this.dr,rf=!!(this.app.settings&&this.app.settings.reduceFlash),air=d.airT>0,st=clamp(d.stat+(air?(d.airT>8.7?.75:.10):0)+(d.scare?.35:0)+(d.dawn>0&&d.dawn<.15?.6:0),0,rf?.35:1);
+  if(st>.02){if((d.nt=(d.nt||0)-dt)<0){d.nt=.045;const x=d.cx;x.globalAlpha=1;x.drawImage(d.tele.nz,-(R()*30|0),-(R()*36|0),190,150);if(R()<.4){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,R()*90,160,3+R()*14)}}d.cv.style.opacity=(st*.8).toFixed(2);d.cv.style.display='block'}else d.cv.style.display='none';
+  const b=.5+.5*Math.sin(this.t*(2.2+d.fear*5));d.vg.style.opacity=clamp((.42+d.fear*.5*(.8+.2*b))*d.k,0,1).toFixed(2);d.vg.style.setProperty('--r',(d.fear>.55?(d.fear-.55)*1.2*b:0).toFixed(2));
+  d.card.classList.toggle('on',air&&!this.over);if(air&&d.txt){d.typed=(d.typed||0)+dt*15;const a=d.txt[0],c=d.txt[1],n=d.typed|0;d.card.children[0].textContent='DEAD AIR';let s=a.slice(0,n);if(d.lie&&n>a.length&&Math.sin(this.t*3.1)>.94)s=a.split('').reverse().join('');d.card.children[1].textContent=s||' ';d.card.children[2].textContent=c.slice(0,Math.max(0,n-a.length-4))||' '}},
+ // ---- light. Called last by the weather, so it has the final word
+ drLight(dt,u){
+  const d=this.dr;if(!d)return;const k=d.k,cam=this.camera,me=this.me,view=this.viewEnt()||me,S=this.app.settings||{};
+  if(k>0){const nv=(c,x)=>{c.value.set(lerp(c.value.x,x[0],k),lerp(c.value.y,x[1],k),lerp(c.value.z,x[2],k))};nv(u.uTop,[.006,.008,.014]);nv(u.uMid,[.010,.013,.022]);nv(u.uHz,[.016,.021,.032]);nv(u.uBot,[.006,.008,.012]);nv(u.uCloudCol,[.022,.027,.038]);nv(u.uCloudDk,[.006,.007,.012]);u.uSun.value*=1-k;u.uStars.value*=1-k;u.uOv.value=lerp(u.uOv.value,.8,k);u.uMoon.value=0;
+   const air=d.airT>8.4&&!S.reduceFlash?R()*.35:0;if(this.sun)this.sun.intensity=lerp(this.sun.intensity,.055,k);if(this.hemi){this.hemi.intensity=lerp(this.hemi.intensity,.135+air,k);this.hemi.color.lerp(NIGHT,k);this.hemi.groundColor.lerp(NIGHTG,k)}
+   const far=lerp(this.scene.fog.far,58,k);this.scene.fog.far=far;this.scene.fog.near=lerp(this.scene.fog.near,1.5,k);this.scene.fog.color.lerp(NFOG,k);WATER_LIGHT.value=lerp(WATER_LIGHT.value,.05,k);WATER_SKY.top.lerp(NFOG,k);WATER_SKY.hor.lerp(NFOG,k)}
+  // nothing further than the dark is drawn at all, which pays for the extra lights
+  {const near=k>=1&&cam.position.y-W.H(cam.position.x,cam.position.z)<55,far=near?74:1600;if(cam.far!==far){cam.far=far;cam.updateProjectionMatrix();this.sky.scale.setScalar(near?.055:1)}}
+  // torch: held a little to the side, and it lags behind your eyes
+  const fl=(d.flick>0||d.fear>.8&&R()<.04||d.stat>.5&&R()<.3)?(R()<.5?.12:.8):1,on=view.alive&&!view.drop&&!view.torchOff&&!(view.car>=0)&&!this.over;d.lum=lerp(d.lum||0,on?1:0,Math.min(1,dt*18));
+  const T=d.tl;if((d.wt=(d.wt||0)-dt)<0){d.wt=.12;cam.getWorldDirection(tmp);const h=W.rayWorld(cam.position.x,cam.position.y,cam.position.z,tmp.x,tmp.y,tmp.z,12);d.wall=h?h.t:12}d.wk=lerp(d.wk||1,clamp(.25+(d.wall||12)/9,.3,1),Math.min(1,dt*7));T.intensity=23*d.wk*d.lum*k*fl;cam.getWorldDirection(tmp);if(!d.dir)d.dir=tmp.clone();d.dir.lerp(tmp,1-Math.exp(-11*dt)).normalize();const fpv=this.fpv&&(this.tpK||0)<.3,h=fpv?cam.position:tmp.set(view.rpos.x,view.rpos.y+1.5,view.rpos.z);T.position.set(h.x+Math.cos(view.yaw)*.32,h.y-.28,h.z-Math.sin(view.yaw)*.32);if(!fpv&&view!==me)d.dir.set(-Math.sin(view.yaw)*Math.cos(view.pitch),Math.sin(view.pitch),-Math.cos(view.yaw)*Math.cos(view.pitch));T.target.position.copy(T.position).addScaledVector(d.dir,10);T.target.updateMatrixWorld();
+  // the two loose lights go to the nearest things that shine
+  const C=[];for(const g of d.gens)if(g.on>0)C.push([D(g.x,g.z,cam.position.x,cam.position.z)*.6,g.x,g.y+3.4,g.z,'#ffd7a0',g.on<6&&R()<.35?14:62,34]);
+  for(const m of d.mon){const v=d.vis.get(m.id);if(v&&v.light&&v.root.visible){tmp.copy(v.light).applyAxisAngle(UP,v.yaw).add(v.root.position);C.push([v.q,tmp.x,tmp.y,tmp.z,v.lc,m.ty===BRO?(20+R()*14):5,m.ty===BRO?18:8])}}
+  if(d.airT>0)for(const v of d.tvs)if(v.m.userData.scr.visible)C.push([D(v.x,v.z,cam.position.x,cam.position.z)*1.1,v.x+Math.sin(v.ry),v.y+.6,v.z+Math.cos(v.ry),'#a8c8ff',7+R()*7,11]);
+  for(const e of this.list)if(e!==view&&e.alive&&!e.drop&&!e.torchOff&&!(e.car>=0)&&e.spr.group.visible)C.push([D(e.pos.x,e.pos.z,cam.position.x,cam.position.z)*1.4,e.pos.x-Math.sin(e.yaw)*2.4,e.pos.y+1.3,e.pos.z-Math.cos(e.yaw)*2.4,'#ffe9c8',11,13]);
+  if(d.last&&this.storm.r<34){const s=this.storm;C.push([5,s.cx,W.H(s.cx,s.cz)+5,s.cz,'#ff5a4a',Math.sin(d.last.t*1.9)>-.2?70:4,26])}
+  C.sort((a,b)=>a[0]-b[0]);d.pl.forEach((l,i)=>{const c=C[i];if(!c||k<=0){l.intensity=0;return}l.position.set(c[1],c[2],c[3]);l.color.set(c[4]);l.intensity=c[5]*k;l.distance=c[6]});
+  // what is in your hands is lit by the same torch
+  const am=clamp(lerp(1,(d.lum*.30*fl+.05)+(d.safe?.35:0),k),0,1);for(const[l,i]of d.vmL)l.intensity=i*(d.scare?.55:am);d.fl=fl},
+ // the characters are drawings with no light on them, so the light is worked out here, for each of them
+ drTint(e,mat){const d=this.dr;if(!d)return;const k=d.k;if(k<=0)return;const P=e.rpos||e,x=P.x,y=(P.y||0)+1,z=P.z;let L=.035;
+  const T=d.tl,add=(px,py,pz,i,f)=>{const q=Math.hypot(px-x,py-y,pz-z);if(q<f)L+=i*Math.pow(1-q/f,1.6)};
+  if(d.lum>.02){tmp.set(x-T.position.x,y-T.position.y,z-T.position.z);const q=tmp.length()||1,c=tmp.dot(d.dir)/q;L+=d.lum*d.fl*clamp((c-.86)/.09,0,1)*Math.pow(clamp(1-q/50,0,1),1.5)*.74+(e===this.viewEnt()?.22*d.lum:0)}
+  for(const g of d.gens)if(g.on>0)add(g.x,g.y+3,g.z,1.15,24);for(const l of d.pl)if(l.intensity>1)add(l.position.x,l.position.y,l.position.z,Math.min(.8,l.intensity*.03),l.distance*.8);
+  if(e.alive&&!e.torchOff&&!e.drop)L+=.10;L=Math.min(1.1,lerp(1,L,k));const u=mat.uniforms;u.tint.value.multiplyScalar(L);if(u.addc)u.addc.value.multiplyScalar(L)},
+ drSprites(){const d=this.dr;if(!d)return;for(const e of this.list){if(!e.spr||!e.spr.group.visible)continue;this.drTint(e,e.spr.mat);const D0=e.spr.nmat;const q=e.pos.distanceTo(this.camera.position);D0.opacity=lerp(1,clamp(1.5-q/16,0,1),d.k*(this.teamMode&&e.team===this.me.team?0:1))}
+  if(this.zombies)for(const z of this.zombies.values())if(z.kid&&z.P&&z.P.mat&&z.P.mat.uniforms){z.P.mat.color.setRGB(1,1,1);this.drTint({x:z.x,y:z.y,z:z.z,torchOff:1},z.P.mat)}
+  for(const m of d.mon){const v=d.vis.get(m.id);if(v&&v.mat){v.mat.color.setRGB(1,1,1);const o={x:v.px,y:v.py,z:v.pz,alive:true};this.drTint(o,v.mat);v.nmat.opacity=clamp(1.5-v.q/16,0,1)}}},
+ // the grab is drawn over everything, like the weapon in your hands. Returns true while it is on
+ drScareDraw(dt){const d=this.dr;if(!d||!d.scare)return false;const s=d.scare;s.t+=dt;const L=1.15;if(s.t>L){this.drScareEnd();return false}const u=s.t/L,rf=!!(this.app.settings||{}).reduceFlash,Z=[1.55,3.15,2.5,1.15][s.ty],Y=[4.42,1.34,3.05,2.55][s.ty],k=1-Math.pow(1-clamp(u*3.4,0,1),3),out=clamp((u-.82)/.18,0,1),j=rf?.3:1;
+  if(this.vmModel)this.vmModel.visible=false;s.m.update(dt,{scare:1,st:1,near:1,speed:0,pose:5,look:0,pitch:0,face:0});s.m.root.rotation.y=0;s.m.root.position.set(Math.sin(s.t*61)*.035*j,-Y+Math.sin(s.t*47)*.03*j-(1-k)*.9-out*2.2,-Z-(1-k)*3.2);return true},
+ drPrompt(me){const d=this.dr;if(!d||!me.alive||me.knocked||me.drop)return null;for(const g of d.gens){if(D(me.pos.x,me.pos.z,g.x,g.z)>2.9||Math.abs(me.pos.y-g.y)>2.4)continue;if(g.on>0)return'Generator running · '+Math.ceil(g.on)+' s of light';return g.p>.01?'Hold to start the generator · '+Math.round(g.p*100)+'%':'Hold to start the generator (loud)'}return null},
+ // out of the match: once in a while you may knock on the walls near whoever you are watching
+ drGhost(x,z){const d=this.dr;if(!d||this.role==='client')return;this.drNoise(x,z,30);this.emit({k:'drf',x,y:W.H(x,z)+1,z})},
+};
+const NIGHT=new THREE.Color('#8fa4d6'),NIGHTG=new THREE.Color('#20242e'),NFOG=new THREE.Color('#05070a'),UP=new THREE.Vector3(0,1,0);
+// an old yard generator with a work light on a mast
+function makeGen(){const g=new THREE.Group(),L=c=>new THREE.MeshLambertMaterial({color:c}),B=(c,w,h,d,x,y,z,p=g)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),L(c));m.position.set(x,y,z);p.add(m);return m},Y=(c,r,h,x,y,z,rx=0,rz=0,p=g)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),L(c));m.position.set(x,y,z);m.rotation.set(rx,0,rz);p.add(m);return m};
+ const e=new THREE.Group();g.add(e);B('#6b2418',1.7,.75,.9,0,.68,0,e);B('#4d1a12',1.78,.08,.98,0,1.08,0,e);B('#2a2c30',.06,.5,.7,.87,.66,0,e);for(let i=0;i<5;i++)B('#15171a',.03,.05,.6,.90,.48+i*.09,0,e);Y('#3a3d42',.17,.5,-.45,1.24,.1,0,1.571,e);Y('#22252a',.05,.7,-.75,1.45,-.25,0,0,e);B('#c9b04a',.5,.28,.03,-.2,.74,.46,e);B('#14161a',.42,.2,.02,-.2,.74,.48,e);
+ for(const x of[-.75,.75])B('#25282d',.1,.1,1.1,x,.12,0);for(const z of[-.42,.42])B('#25282d',1.7,.08,.08,0,.2,z);Y('#4a4d53',.045,3.2,.98,1.6,-.45);B('#33363c',1.0,.09,.12,.98,3.2,-.45);
+ for(const s of[-1,1]){const b=B('#25282d',.36,.28,.18,.98+s*.34,3.12,-.36);b.rotation.x=.5}
+ const bulb=new THREE.Group();for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.22,.04),new THREE.MeshBasicMaterial({color:'#fff2cf',fog:false}));m.position.set(.98+s*.34,3.08,-.26);m.rotation.x=.5;bulb.add(m)}bulb.visible=false;g.add(bulb);
+ const cone=new THREE.Mesh(new THREE.CylinderGeometry(.35,LAMP*.55,3.1,24,1,true),new THREE.MeshBasicMaterial({color:'#ffdfa8',transparent:true,opacity:.045,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));cone.position.set(.98,1.6,-.4);cone.visible=false;g.add(cone);
+ const led=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:'#5a0d0d',fog:false}));led.position.set(-.2,.92,.49);e.add(led);g.userData={bulb,cone,led,eng:e};return g}

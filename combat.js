@@ -29,8 +29,8 @@ function makeShockMesh(){
  const bolt=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,4),new THREE.MeshBasicMaterial({color:'#fff3a0'}));bolt.position.y=.27;g.add(bolt);
  return g}
 export const combatMethods={
- packFlags(e){return (e.crouch?1:0)|(e.sliding?2:0)|(e.sprinting?4:0)|(e.grounded?8:0)|(e.drop==='free'?16:0)|(e.drop==='glide'?32:0)|(e.drop==='bus'?64:0)|(e.use||e.eatT>0?128:0)|(e.stun>0?256:0)|(e.auraT>0?512:0)|((e.buffT>0||e.ts>0)?1024:0)|(e.dance>0?2048:0)|(e.slip>0?8192:0)|(e.swim?16384:0)|(e.cloakT>0?4096:0)|(e.coldT>0?32768:0)|(e.slowT>0?65536:0)|(e.cookT>0?131072:0)|(e.spicyT>0?262144:0)|(e.knocked?524288:0)|(e.dive?1048576:0)},
- unpackFlags(e,f){e.flags=f;e.crouch=!!(f&1);e.sliding=!!(f&2);e.sprinting=!!(f&4);e.grounded=!!(f&8);e.drop=(f&16)?'free':(f&32)?'glide':(f&64)?'bus':null;e.eatT=(f&128)?1:0;e.stun=(f&256)?1:0;e.auraT=(f&512)?1:0;e.buffT=(f&1024)?1:0;e.dance=(f&2048)?1:0;e.slip=(f&8192)?1:0;e.swim=!!(f&16384);e.cloakT=(f&4096)?1:0;e.coldT=(f&32768)?1:0;e.slowT=(f&65536)?1:0;e.cookT=(f&131072)?1:0;e.spicyT=(f&262144)?1:0;e.knocked=!!(f&524288);e.dive=!!(f&1048576)},
+ packFlags(e){return (e.crouch?1:0)|(e.sliding?2:0)|(e.sprinting?4:0)|(e.grounded?8:0)|(e.drop==='free'?16:0)|(e.drop==='glide'?32:0)|(e.drop==='bus'?64:0)|(e.use||e.eatT>0?128:0)|(e.stun>0?256:0)|(e.auraT>0?512:0)|((e.buffT>0||e.ts>0)?1024:0)|(e.dance>0?2048:0)|(e.slip>0?8192:0)|(e.swim?16384:0)|(e.cloakT>0?4096:0)|(e.coldT>0?32768:0)|(e.slowT>0?65536:0)|(e.cookT>0?131072:0)|(e.spicyT>0?262144:0)|(e.knocked?524288:0)|(e.dive?1048576:0)|(e.torchOff?2097152:0)},
+ unpackFlags(e,f){e.flags=f;e.crouch=!!(f&1);e.sliding=!!(f&2);e.sprinting=!!(f&4);e.grounded=!!(f&8);e.drop=(f&16)?'free':(f&32)?'glide':(f&64)?'bus':null;e.eatT=(f&128)?1:0;e.stun=(f&256)?1:0;e.auraT=(f&512)?1:0;e.buffT=(f&1024)?1:0;e.dance=(f&2048)?1:0;e.slip=(f&8192)?1:0;e.swim=!!(f&16384);e.cloakT=(f&4096)?1:0;e.coldT=(f&32768)?1:0;e.slowT=(f&65536)?1:0;e.cookT=(f&131072)?1:0;e.spicyT=(f&262144)?1:0;e.knocked=!!(f&524288);e.dive=!!(f&1048576);e.torchOff=!!(f&2097152)},
  eyeOf(e){return e.pos.y+(e.sliding?.85:e.crouch?1.1:1.65)},
  curWeapon(e){const c=e.inv[e.cur];return c&&c.k==='w'?wstat(c.w,c.r):null},
  hbH(e){return (e.crouch||e.sliding)?HCROUCH:HSTAND},
@@ -55,21 +55,21 @@ export const combatMethods={
   e.aiming=c.aim&&!e.sprinting&&!e.sliding&&e.equipT<=.1&&!wd.melee;
   if(wd.melee){this.meleeUpdate(e,wd,c,dt);return}   // v63: the melee remake lives in melee.js
   e.mel=null;e.blocking=false;
-  if(c.reload&&!wd.melee&&slot.mag<wd.mag&&e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e);if(e.local)this.audio.play('reload');else this.audio.play('reload',e.pos,.5);return}
+  if(c.reload&&!wd.melee&&slot.mag<wd.mag&&e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e)*this.rgMul(e,'reload');if(e.local)this.audio.play('reload');else this.audio.play('reload',e.pos,.5);return}
   if(wd.spin){const sk=e.spinK||0;e.spinK=(c.fire&&slot.mag>0&&e.reload<=0)?Math.min(1,sk+dt/wd.spin):Math.max(0,sk-dt*1.5)}else e.spinK=0;   // v61: Abacus Gatling spin-up
   if(e.equipT>0||e.fireCd>0){if(e.equipT>0)e.chg=0;return}
   if(wd.charge&&slot.mag>0){   // v106: hold to draw, let go to shoot. Bots let go at a full draw
    if(c.fire&&!(e.bot&&e.chg>=1)){if(!e.chg&&e.local)this.audio.play('bowdraw');e.chg=Math.min(1,(e.chg||0)+dt/wd.charge*(e.auraT>0?1.5:1));return}
    if(!(e.chg>0))return;e.chgK=e.chg;e.chg=0;slot.mag--;e.fireCd=1/wd.rps;this.fireWeapon(e,slot,wd,c);return}
   const want=wd.auto?c.fire:c.firePressed;if(!want)return;
-  if(slot.mag<=0){if(e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e);if(e.local)this.audio.play('reload')}else if(c.firePressed&&e.local){this.audio.play('empty');this.hud.toast('Out of ammo','#ff7a7a')}return}
-  slot.mag--;e.fireCd=1/(wd.rps*(wd.spin?.2+.8*(e.spinK||0):1)*(e.auraT>0?1.5:1));
+  if(slot.mag<=0){if(e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e)*this.rgMul(e,'reload');if(e.local)this.audio.play('reload')}else if(c.firePressed&&e.local){this.audio.play('empty');this.hud.toast('Out of ammo','#ff7a7a')}return}
+  slot.mag--;e.fireCd=1/(wd.rps*(wd.spin?.2+.8*(e.spinK||0):1)*(e.auraT>0?1.5:1)*this.rgMul(e,'rate'));
   this.fireWeapon(e,slot,wd,c);
  },
  fireWeapon(e,slot,wd,c){
   const v=this.view;
   const sp=Math.hypot(e.vel.x,e.vel.z);
-  let spread=wd.sp*(e.aiming?.3:1)*(1+Math.min(sp,9)*.05)*(e.grounded?1:2)*(e.crouch?.75:1)+e.bloom*.5;if(c.aimErr)spread+=c.aimErr;
+  let spread=wd.sp*(e.aiming?.3:1)*(1+Math.min(sp,9)*.05)*(e.grounded?1:2)*(e.crouch?.75:1)+e.bloom*.5;spread*=this.rgMul(e,'spread');if(c.aimErr)spread+=c.aimErr;
   e.bloom=Math.min(.08,e.bloom+wd.rc*.0022);
   let yaw=e.yaw,pitch=e.pitch;
   if(e.local){yaw+=v.recoilY;pitch+=v.recoilP}
@@ -80,7 +80,7 @@ export const combatMethods={
    const yy=yaw+sx,pp=pitch+sy;const cp=Math.cos(pp);dirs.push(-Math.sin(yy)*cp,Math.sin(pp),-Math.cos(yy)*cp)}
   if(e.local){
    if(this.t-(v.lastShot||-9)>.45)e.shotIdx=0;e.shotIdx=(e.shotIdx||0)+1;v.lastShot=this.t;const ph=Math.sin(e.shotIdx*1.7)*(1-Math.exp(-e.shotIdx*.4));
-   v.recoilP+=wd.rc*.0085*(e.aiming?.62:1)*(e.shotIdx<4?1.1:.9);v.recoilY+=ph*wd.rc*.0042*(e.aiming?.6:1);v.kick=Math.min(1,v.kick+wd.rc*.04);v.recoilKick=Math.min(1.6,(v.recoilKick||0)+wd.rc*.35);v.flash=.05;v.shake=Math.min(.5,v.shake+wd.rc*.006);
+   v.recoilP+=this.rgMul(e,'spread')*wd.rc*.0085*(e.aiming?.62:1)*(e.shotIdx<4?1.1:.9);v.recoilY+=ph*wd.rc*.0042*(e.aiming?.6:1);v.kick=Math.min(1,v.kick+wd.rc*.04);v.recoilKick=Math.min(1.6,(v.recoilKick||0)+wd.rc*.35);v.flash=.05;v.shake=Math.min(.5,v.shake+wd.rc*.006);
    this.audio.play(wd.snd||(wd.quiet?'quiet':wd.fungal?'spore':wd.laser?'laser':wd.t==='ar'?'ar':wd.t==='smg'?'smg':wd.t==='sg'?'sg':wd.t==='sn'?'sn':wd.t==='pi'?'pi':wd.t==='ex'?'launch':'fun'),{x:o[0],y:o[1],z:o[2]},wd.quiet?.7:1);
    if(slot.mag<=0&&this.settings&&e.ammo[wd.ammo]>0&&e.reload<=0){}}
   e.shootT=.12;this.revealEnt(e);
@@ -188,6 +188,7 @@ export const combatMethods={
   if(t.duel&&!this._duelHit)return;   // v74: nobody else can touch the two in a duel
   if(by&&by!==t&&(by.bot)){amount*=this.botDmg}
   if(t.cdef&&t.cdef.id==='jameson'&&this.kidCount(t)>0)amount*=.85;   // v77: Proud Dad
+  if(t.safeT>this.t&&!this.over)return;if(this.rgS&&t.rg){if(by&&by.rg)amount=this.rgHit(t,by,amount,wid,head);amount=this.rgIn(t,amount,wid);if(amount<=0)return}if(t.kit==='heavy')amount*=.9;if(by&&by.kit)this.squadHit(t,by);
   if(t.cdef&&t.cdef.id==='cal')amount*=.9;           // Cal's Thick Skin passive: 10% less damage from everything
   amount=this.meleeGuard(t,by,amount);   // v63: guard and parry
   if(amount<=0)return;
@@ -201,18 +202,21 @@ export const combatMethods={
   t.hp-=rem;t.lastHit=this.t;t.lastBy=by?by.id:-1;if(t.bot)this.onBotHit&&this.onBotHit(t,by);
   const p=pos||[t.pos.x,t.pos.y+1,t.pos.z];
   this.emit({k:'hit',t:t.id,by:by?by.id:-1,d:Math.round(amount),h:head?1:0,sh:shHit,hp:rem>0?1:0,x:p[0],y:p[1],z:p[2]});
-  if(t.hp<=0){t.hp=0;if(this.canKnock(t))this.knockEnt(t,by,wid,head);else this.killEnt(t,by,wid,head)}},
+  if(this.rgS)this.rgProc(t,by,amount,wid);
+  if(t.hp<=0&&t.alive){t.hp=0;if(this.canKnock(t))this.knockEnt(t,by,wid,head);else this.killEnt(t,by,wid,head)}},
  killEnt(t,by,wid,head){
-  if(!t.alive)return;t.alive=false;t.knocked=false;t.deadT=0;t.use=null;
+  if(!t.alive||this.rgS&&this.rgSave(t))return;t.alive=false;t.knocked=false;t.deadT=0;t.use=null;
   t.place=this.placeOf(t);if(by&&by!==t){by.kills++;if(by.bot)this.botKill(by,t)}
   this.emit({k:'kill',v:t.id,by:by&&by!==t?by.id:-1,w:wid,h:head?1:0,p:t.place});
   // drop loot
   for(let i=0;i<6;i++){const s=t.inv[i];if(!s)continue;if(s.k==='w'&&s.w===0)continue;
    const a=Math.random()*6.283;this.spawnLoot(s.k==='w'?{k:'w',w:s.w,r:s.r,mag:s.mag,d:1}:{k:'i',id:s.id,n:s.n},t.pos.x+Math.cos(a)*1.2,t.pos.z+Math.sin(a)*1.2,t.pos.y+.1);t.inv[i]=null}
   for(const k in t.ammo)if(t.ammo[k]>0){const a=Math.random()*6.283;this.spawnLoot({k:'a',t:k,n:t.ammo[k]},t.pos.x+Math.cos(a)*1.5,t.pos.z+Math.sin(a)*1.5,t.pos.y+.1);t.ammo[k]=0}
-  this.dropCard(t);this.checkWin();
+  if(this.rb){this.rbKill(t,by);return}
+  if(this.rgS)this.rgKill(t,by);this.squadOut(t,by);this.dropCard(t);this.checkWin();
   if(fungalCause(wid,this.gm))this.zombify(t,wid)},
  checkWin(){
+  if(this.rb)return;
   if(this.over||this.role==='client'||this.t<8)return;
   // free roam (one team only, e.g. a party with no opponents) never ends by itself
   if(new Set(this.list.map(e=>e.team)).size<2)return;
@@ -531,7 +535,7 @@ export const combatMethods={
   this.stormWallU=null;this.feelK=0;this.wispT=0;
  },
  updateStorm(dt){
-  if(this.over)return;   // v53: the match is decided, the storm stops
+  if(this.over)return;if(this.rb&&this.t<25)return;   // v53: the match is decided, the storm stops
   const s=this.storm;
   if(s.state==='idle'||s.state==='wait'){
    s.t-=dt;if(s.state==='idle'&&this.t<10)return;

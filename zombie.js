@@ -196,6 +196,7 @@ export const zombieMethods={
  // ---- host: thinking
  // host: things that spawn zombies without a death - the Titan, and the Outbreak horde
  zombieDirector(dt){
+  if(this.dr)return;
   if(this.role==='client'||this.over||!this.zombies||this.state==='bus'&&this.t<5)return;
   if(!this.hivesDone&&this.t>=8)this.spawnHives();
   if(!this.titanDone&&this.t>=(this.gm==='outbreak'?180:BOSS_T))this.spawnTitan();
@@ -457,12 +458,13 @@ export const zombieMethods={
  },
  // ---- damage to zombies (host)
  zombieRay(ox,oy,oz,dx,dy,dz,maxT,tm){
-  if(!this.zombies||!this.zombies.size)return null;let best=null,bt=maxT;
+  if(this.dr)return this.drRay(ox,oy,oz,dx,dy,dz,maxT);if(!this.zombies||!this.zombies.size)return null;let best=null,bt=maxT;
   for(const z of this.zombies.values()){if(z.st==='rise'&&z.stT<RISE*.6)continue;if(z.kid&&tm!==undefined&&z.team===tm)continue;
    const D=ZT[z.ty],t=rayZ(ox,oy,oz,dx,dy,dz,z.x,z.y,z.z,D.r,D.h,bt);if(t<bt){bt=t;best={z,t,head:oy+dy*t>z.y+D.h*.76}}}
   return best;
  },
  zombieDamage(z,amount,by,wid,head){
+  if(this.dr){if(z.ty!==undefined&&z.pose!==undefined)this.drHurt(z,amount,by);return}
   if(this.role==='client'||!this.zombies.has(z.id)||z.st==='rise'&&z.stT<RISE*.6)return;
   if(z.kid&&by&&by.team===z.team)return;   // v77: no friendly fire on Jameson's kids
   if(z.dyn){if(z.st==='dorm')this.dynWake(z,true);if(z.ty==='wraith'&&wid>=0){const wd=WEAPONS[Math.floor(wid/10)];if(wd&&wd.dyn)amount*=1.6}}   // v59: hurting a statue wakes its squad; sea weapons hurt jellyfish more
@@ -471,6 +473,7 @@ export const zombieMethods={
   if(z.hp<=0)this.zombieKill(z,by,z.ty==='kami');
  },
  zombieHurtAt(x,zz,r,dmg,by,wid){
+  if(this.dr){if(this.role!=='client')for(const m of this.dr.mon)if(Math.hypot(m.x-x,m.z-zz)<r+.8)this.drHurt(m,dmg,by);return}
   if(!this.zombies||dmg<=0||this.role==='client')return;
   for(const z of [...this.zombies.values()]){const d=Math.hypot(z.x-x,z.z-zz);if(d>r+.6)continue;this.zombieDamage(z,dmg*(1-Math.min(.6,d/r*.6)),by,wid,false)}
  },

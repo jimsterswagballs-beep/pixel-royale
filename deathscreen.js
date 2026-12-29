@@ -66,6 +66,7 @@ export const deathMethods={
 
  // ================================================================== leaving a match
  leaveReset(){
+  try{this.drClear();this.squadReset();this.rgClear()}catch(e){console.error(e)}
   // the elimination card, the replay and the spectating state
   safe(()=>{this.endReplay();if(this.barsEl)for(const b of this.barsEl)b.style.height='0'});
   this.spectateId=-1;this.zSpec=false;this.specYaw=0;this.specPitch=.35;this.specIdle=0;this.replay=null;

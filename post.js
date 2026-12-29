@@ -391,7 +391,7 @@ export class Post{
    bloomTex=this.bl[0].texture}
   // ---- composite
   const toScreen=!low&&!cfg.fxaa,u=this.mComp.uniforms;
-  u.tScene.value=src;u.tExp.value=cfg.autoExp?this.expA.texture:null;u.uAutoExp.value=cfg.autoExp?1:0;u.tBloom.value=bloomTex;u.tDepth.value=srt.depthTexture;u.tAO.value=cfg.ao>0?this.aoRT2.texture:null;u.tVis.value=visTex;
+  u.tScene.value=src;u.tExp.value=cfg.autoExp?this.expA.texture:null;u.uAutoExp.value=cfg.autoExp&&!game.dr?1:0;u.tBloom.value=bloomTex;u.tDepth.value=srt.depthTexture;u.tAO.value=cfg.ao>0?this.aoRT2.texture:null;u.tVis.value=visTex;
   u.uTexel.value.set(1/srt.width,1/srt.height);u.uRes.value.set(fw,fh);u.uAspect.value=fw/fh;u.uTime.value=this.t;
   u.uBloom.value=cfg.bloom*.7;u.uFlare.value=cfg.flare*cfg.flareInt*1.15;u.uFlareHi.value=cfg.flareHi;u.uShafts.value=cfg.shafts*.3;u.uCA.value=cfg.ca;u.uSharp.value=cfg.sharp*.9;u.uAO.value=cfg.ao>0?Math.min(1,cfg.aoInt*1.1):0;
   u.uSunUV.value.copy(sunUV);u.uSunOn.value=sunOn;u.uSunCol.value.copy(sunCol);
@@ -411,7 +411,7 @@ export class Post{
    r.setRenderTarget(this.fullRT);r.autoClear=false;r.clearDepth();
    cam.layers.set(1);r.render(game.scene,cam);cam.layers.enableAll();
    if(drawVm){r.clearDepth();drawVm()}
-   const f=this.mFinal.uniforms;f.uNovaI.value=novaI;if(nv)f.uNovaCol.value.copy(nv.col);f.tScene.value=this.fullRT.texture;f.tExp.value=cfg.autoExp?this.expA.texture:null;f.uAutoExp.value=cfg.autoExp?1:0;f.uTexel.value.set(1/fw,1/fh);f.uRes.value.set(fw,fh);f.uAspect.value=fw/fh;f.uTime.value=this.t;this.setGrade(f,cfg);
+   const f=this.mFinal.uniforms;f.uNovaI.value=novaI;if(nv)f.uNovaCol.value.copy(nv.col);f.tScene.value=this.fullRT.texture;f.tExp.value=cfg.autoExp?this.expA.texture:null;f.uAutoExp.value=cfg.autoExp&&!game.dr?1:0;f.uTexel.value.set(1/fw,1/fh);f.uRes.value.set(fw,fh);f.uAspect.value=fw/fh;f.uTime.value=this.t;this.setGrade(f,cfg);
    this.pass(this.mFinal,cfg.fxaa?this.ldrRT:null,false)}
   if(cfg.fxaa){const x=this.mFxaa.uniforms;x.tSrc.value=this.ldrRT.texture;x.uTexel.value.set(1/fw,1/fh);this.pass(this.mFxaa,null,false)}
   r.setRenderTarget(null);r.autoClear=true}

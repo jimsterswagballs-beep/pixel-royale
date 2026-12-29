@@ -27,12 +27,13 @@ import {saveSeal,checkSeal,AC} from './anticheat.js';
 import {askPlatform,savedPlatform,storePlatform,TouchUI} from './touch.js';
 const INTER_SECS=22; // seconds everyone waits on the starter island before the bus leaves
 import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS} from './teams.js';
+import DEADART from './mode_dead.jpg';
 import {historyMethods} from './history.js';
 import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=106; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=107; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -229,12 +230,14 @@ buildTitle(){
  }
  renderGamemodes(){
   const m=$('gmModal'),T=this.gmTarget(),can=this.gmCanEdit();if(!m)return;
-  const teamChips=MODE_KEYS.map(k=>`<button class="gm-chip${T.mode===k?' sel':''}" data-mode="${k}"><b>${MODES[k].name}</b><small>${MODES[k].sub}</small></button>`).join('');
-  const gmCards=GM_KEYS.map(k=>`<button class="gm-card${(T.gm||'br')===k?' sel':''}" data-gm="${k}"><b>${GM[k].name}</b><small>${GM[k].sub}</small></button>`).join('');
-  m.innerHTML=`<div class="gm-panel"><div class="gm-head"><h2>Gamemodes</h2><button class="gm-done">Done</button></div>`+
-   `<div class="gm-sec"><div class="k">Team size</div><div class="gm-row">${teamChips}</div></div>`+
-   `<div class="gm-sec"><div class="k">Game mode</div><div class="gm-row">${gmCards}</div></div>`+
-   (T.mode==='solo'?'':`<button class="gm-fill" data-fill="1"><span>Fill empty teammate slots with bots</span><span class="tog${T.fill?' on':''}"></span></button>`)+
+  const gmNow=T.gm||'br',rb=gmNow==='rumble',chars=['mason','zach','jay','jameson'],P=this.profile;
+  const teamChips=MODE_KEYS.map(k=>{const n=MODES[k].size,who=[P.char,...chars.filter(c=>c!==P.char)].slice(0,n).reverse();return`<button class="gt${T.mode===k?' sel':''}" data-mode="${k}"><span class="gt-p n${n}">${who.map(c=>`<img src="${IMG[c]?IMG[c].front:''}" alt="">`).join('')}</span><b>${MODES[k].name}</b><small>${MODES[k].perk}</small></button>`}).join('');
+  const GI={br:'storm',dead:'eye',rumble:'flag',rogue:'card',classes:'medal',chaos:'bolt',outbreak:'skull',siege:'isle',melee:'sword'};
+  const gmCards=GM_KEYS.map(k=>`<button class="gc gc-${k}${gmNow===k?' sel':''}" data-gm="${k}">${GM[k].isNew?'<em>New</em>':''}<span class="gc-a"${k==='dead'?` style="background-image:url('${DEADART}')"`:''}>${k==='dead'?'':glyph(GI[k])}</span><span class="gc-t"><b>${GM[k].name}</b><small>${GM[k].sub}</small></span></button>`).join('');
+  m.innerHTML=`<div class="gm-panel gm2"><div class="gm-head"><h2>Choose how you play</h2><button class="gm-done">Done</button></div>`+
+   `<div class="gm-sec"><div class="gc-row">${gmCards}</div></div>`+
+   (rb?`<p class="gm-note">Team Rumble makes its own two teams. Your party always plays on the same side.</p>`:`<div class="gm-sec"><h3>Team size</h3><div class="gt-row">${teamChips}</div></div>`)+
+   (T.mode==='solo'||rb?'':`<button class="gm-fill" data-fill="1"><span>Fill empty teammate slots with bots</span><span class="tog${T.fill?' on':''}"></span></button>`)+
    (can?'':'<p class="gm-note">Only the party host can change these.</p>')+`</div>`;
   m.querySelector('.gm-done').onclick=()=>this.closeGamemodes();
   m.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>this.gmSet({mode:b.dataset.mode}));
@@ -242,7 +245,7 @@ buildTitle(){
   const f=m.querySelector('[data-fill]');if(f)f.onclick=()=>this.gmSet({fill:!T.fill});
  }
  // the button on the lobby screens shows what is picked
- gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${md} · ${GM[gm||'br'].name}</b><small>Change</small>`}
+ gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${gm==='rumble'?'':md+' · '}${(GM[gm]||GM.br).name}</b><small>Change</small>`}
  markChips(box,key){for(const c of box.children)c.classList.toggle('sel',c.dataset.k===key)}
  updateStage(){const P=this.profile,cd=CHARS.find(x=>x.id===P.char)||CHARS[0],n=$('slHero');n.textContent=P.name;n.style.color=P.nameColor||'#fff';$('slRole').textContent=cd.name+' · '+cd.role}
  exit(){try{window.close()}catch(e){}this.toast('You can now close this tab. Thanks for playing!');}
@@ -278,6 +281,17 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.1</div><h3>Dead Air</h3><ul>
+     <li><b>Dead Air</b>, a horror battle royale. The island is dark, you have a torch, and four monsters hunt everybody. You cannot kill them. Last one standing sees the sun come up.</li>
+     <li><b>Long Harold</b> only moves while nobody looks. <b>The Hummer</b> is blind and hunts by sound. <b>The Broadcast</b> hurts you if you watch it. <b>The Neighbour</b> looks like somebody you know.</li>
+     <li><b>Generators</b> make a pool of light the monsters stay out of, and the whole island hears them start. The televisions tell you what to do. Sometimes they lie.</li>
+     <li><b>Duos, Trios and Squads remade</b>: teams land together, there is a new team panel, and each size has its own perk.</li>
+     <li><b>Pings and orders</b>: mark a place, an enemy or loot for your team, and tell your bot teammates to follow, hold or roam.</li>
+     <li><b>Team Rumble</b>: two big teams, everybody comes back, first to the target wins.</li>
+     <li><b>Wild Cards</b>, a roguelike mode: every elimination and every new circle deals you three upgrade cards. There are 38, they stack, and eight pairs combine into something bigger.</li>
+     <li><b>Class Clash</b>: pick Medic, Scout, Heavy or Supplier on the bus.</li>
+     <li>A new screen for choosing how you play.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.0</div><h3>Brains, bows and burgers</h3><ul>
      <li><b>Smarter bots</b>: they drive cars, sail boats, run people over and jump out before a car blows up. They get to high ground before the flood, weigh up a fight before they start it, go round your side, use jetpacks, grapples, air strikes and traps, and come back for whoever hurt them.</li>
      <li><b>Nine new weapons</b>: Tidal Bow, Squid Launcher, Magnet Gun, Lightning Rod, Freeze Ray, Boomerang Shell, Bee Hive Launcher, Paddle and the rare Kraken Staff.</li>
@@ -819,7 +833,7 @@ buildTitle(){
    setTimeout(()=>{try{fn();if(this.playing)this.game.busIntroStart()}finally{this.boarding=false;this.starter.reset();this.starter.clearCrowd()}
     requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('show')))},650)};
   const gm=(this.lobby&&this.lobby.gm)||this.profile.gm||'br',md=(this.lobby&&this.lobby.mode)||this.profile.mode||'solo',N=this.starter.crowd.length+1;
-  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:md[0].toUpperCase()+md.slice(1)+' · '+N+' players',skip:!this.net,touch:document.body.classList.contains('mobile'),audio:this.audio});
+  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:(gm==='rumble'?'':(MODES[md]||MODES.solo).name+' · ')+N+' players',skip:!this.net,touch:document.body.classList.contains('mobile'),audio:this.audio});
  }
  // Play (solo): everyone in the match is shown on the island, then the countdown ends and the bus leaves.
  soloStart(){
@@ -831,7 +845,7 @@ buildTitle(){
  startOffline(){this.audio.init();this.audio.resume();this.beginGame(this.soloConfig())}
  soloConfig(){
   const P=this.profile;
-  const ents=buildEntrants({mode:P.mode,humans:[{name:P.name,char:P.char,cos:this.cos,hostMe:true}],roster:makeBotRoster(P.bots),fill:P.fill});
+  const ents=buildEntrants({mode:P.mode,humans:[{name:P.name,char:P.char,cos:this.cos,hostMe:true}],roster:makeBotRoster(P.gm==='rumble'?Math.max(7,P.bots):P.bots),fill:P.fill,gm:P.gm});
   const me=ents.find(e=>e.hostMe);
   this.net=new LocalNet();const cfg=this.makeCfg('host',this.net,(Math.random()*1e9)|0,ents,me.id,P.diff);cfg.mode=P.mode;cfg.gm=P.gm||'br';
   cfg.crowd=ents.filter(e=>e!==me).map(e=>({name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
@@ -839,7 +853,7 @@ buildTitle(){
  }
  beginGame(cfg){
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
-  this.starter.hide();this.game.teamMode=!!cfg.mode&&cfg.mode!=='solo';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
+  this.starter.hide();this.game.teamMode=!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
   if(this.net)this.net.onMsg=(f,m)=>{
    if(m.t==='toLobby'){this.leaveMatch();return}
    if(m.t==='quit'){if(this.playing&&this.game.peerLeft)this.game.peerLeft(f);return}
@@ -982,7 +996,7 @@ lobbyUpdate(noBroadcast,full){
   const L=this.lobby;if(!L||this.screen!=='lobby'&&!full)return;
   $('lbCode').textContent=L.code;$('lbHostCtl').style.display=L.host?'block':'none';$('lbWait').style.display=L.host?'none':'block';
   $('lbBots').value=L.bots;$('lbBotN').textContent=L.bots;this.refreshChips($('lbDiff'),L.diff);
-  this.gmSummary('lbGm',L.mode,L.gm);$('lbModeTxt').textContent=(MODES[L.mode]||MODES.solo).name+' · '+GM[L.gm||'br'].name+(L.mode!=='solo'&&L.fill?' · empty slots get bots':'');
+  this.gmSummary('lbGm',L.mode,L.gm);$('lbModeTxt').textContent=(L.gm==='rumble'?'':(MODES[L.mode]||MODES.solo).name+' · ')+(GM[L.gm]||GM.br).name+(L.mode!=='solo'&&L.fill&&L.gm!=='rumble'?' · empty slots get bots':'');
   $('lbCount').textContent=L.players.length+' / 8';
   const n=L.players.length+(L.bots?1:0);
   let html=L.players.map(p=>{const host=p.pid==='host',col=(p.cos&&p.cos.nameColor)||'#fff';
@@ -1007,7 +1021,7 @@ lobbyUpdate(noBroadcast,full){
   if(this.boarding||this.inter||!this.lobby||!this.net)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
   const L=this.lobby;
   const humans=L.players.map(p=>({pid:p.pid,u:p.u,name:p.name,char:p.char,cos:p.cos,hostMe:p.pid==='host'}));
-  const ents=buildEntrants({mode:L.mode,humans,roster:makeBotRoster(L.bots),fill:L.fill});
+  const ents=buildEntrants({mode:L.mode,humans,roster:makeBotRoster(L.bots),fill:L.fill,gm:L.gm});
   const seed=(Math.random()*1e9)|0;
   const slim=ents.map(e=>({id:e.id,name:e.name,char:e.char,bot:e.bot,cos:e.cos,team:e.team}));
   const me=ents.find(e=>e.hostMe);
