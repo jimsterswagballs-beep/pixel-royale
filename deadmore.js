@@ -37,10 +37,10 @@ export const deadMore={
   if(!d.out&&t>70&&this.finUnits()<=3&&this.aliveCount()<this.list.length){d.out=t;for(const g of d.gens){g.on=0;g.rest=1e9}this.emit({k:'drx'})}
   // whoever hides: how long, how loud, and who is standing outside
   for(const e of this.list){if(!(e.hid>=0))continue;const o=d.ro[e.hid];if(!e.alive||e.knocked||!o){e.hid=-1;continue}e.hidT=(e.hidT||0)+dt;if(e.bot&&(t>e.hidEnd&&!d.mon.some(m=>D(m.x,m.z,o.x,o.z)<16)||t>e.hidEnd+14)){this.dmHide(e,-1);continue}
-   for(const m of d.mon){if(m.ty===1&&m.st===1||m.gone>0||m.stun>0||m.cd>0)continue;const q=D(m.x,m.z,o.x,o.z);if(q>4.6)continue;const quiet=(e.bot?R()<.97:e.crouch)&&!(e.gaspT>t),lim=24-Math.min(12,(e.hab?e.hab.i:0)*.2);if(e.hidT>lim?R()<dt*.5:!quiet&&R()<dt*.55){this.dmHide(e,-1);this.drGrab(m,e);break}}}},
+   for(const m of d.mon){if(m.ty>3||m.ty===1&&m.st===1||m.gone>0||m.stun>0||m.cd>0)continue;const q=D(m.x,m.z,o.x,o.z);if(q>4.6)continue;const quiet=(e.bot?R()<.97:e.crouch)&&!(e.gaspT>t),lim=24-Math.min(12,(e.hab?e.hab.i:0)*.2);if(e.hidT>lim?R()<dt*.5:!quiet&&R()<dt*.55){this.dmHide(e,-1);this.drGrab(m,e);break}}}},
  dmHide(e,id){const d=this.dr,o=d&&d.ro[id];if(id===-2){e.gaspT=this.t+3;const p=e.pos;this.drNoise(p.x,p.z,20,e.id);return}if(id>=0){if(!o||e.knocked||e.drop||D(e.pos.x,e.pos.z,o.x,o.z)>4.2||this.list.some(q=>q!==e&&q.hid===id))return;e.hid=id;e.hidT=0;e.hidEnd=this.t+9+R()*9}else if(e.hid>=0){const q=d.ro[e.hid];e.hid=-1;if(e.bot&&q){e.pos.x=q.x+Math.sin(q.ry)*1.2;e.pos.z=q.z+Math.cos(q.ry)*1.2}}this.emit({k:'drw',i:e.id,n:e.hid})},
  // where a monster walks when the one it wanted has gone into a wardrobe: to the door of it, and there it listens
- dmSearch(m,dt){const d=this.dr;if(m.ty===1)return false;let b=null,bd=15;for(const e of this.list)if(e.alive&&e.hid>=0){const o=d.ro[e.hid],q=D(o.x,o.z,m.x,m.z);if(q<bd&&!this.drLit(o.x,o.z)){bd=q;b=o}}if(!b){m.sT=0;return false}
+ dmSearch(m,dt){const d=this.dr;if(m.ty===1||m.ty>3)return false;let b=null,bd=15;for(const e of this.list)if(e.alive&&e.hid>=0){const o=d.ro[e.hid],q=D(o.x,o.z,m.x,m.z);if(q<bd&&!this.drLit(o.x,o.z)){bd=q;b=o}}if(!b){m.sT=0;return false}
   if((m.sT=(m.sT||0)+dt)>17){m.sT=0;m.gone=.2;return true}const x=b.x+Math.sin(b.ry)*2.1,z=b.z+Math.cos(b.ry)*2.1;if(D(x,z,m.x,m.z)>.6&&!(m.ty===0&&this.drWatched(m)))this.drStep(m,x,z,3.1,dt);else m.sp=0;m.yaw=Math.atan2(b.x-m.x,b.z-m.z);m.st=2;return true},
  // follow, watch, and leave: returns true while it is only doing that
  dmStalk(m,e,q,dt){
@@ -59,7 +59,7 @@ export const deadMore={
   else if(ev.k==='drq'){this.dmSilence(3+R()*2)}},
  dmSilence(s){const d=this.dr,A=this.audio;if(!d||d.hush>0||!A.ctx)return;d.hush=s;d.hushT=50+R()*60;A.sfxG.gain.cancelScheduledValues(A.ctx.currentTime);A.sfxG.gain.setTargetAtTime(.0001,A.ctx.currentTime,.06)},
  dmLoud(){const d=this.dr,A=this.audio;d.hush=0;if(A.ctx){A.sfxG.gain.cancelScheduledValues(A.ctx.currentTime);A.sfxG.gain.setTargetAtTime(A.vol.sfx,A.ctx.currentTime,.05)}},
- dmSay(text){const s=this.app.settings||{};if(s.sfx===0||s.master===0)return;try{const u=new SpeechSynthesisUtterance(text);u.rate=.62;u.pitch=.1;u.volume=clamp((s.master??80)/100*(s.sfx??90)/100,0,1);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}},
+ dmSay(text){this.mdSay(text,{how:'deep',fx:'glitch',gain:1.5,echo:.5,cap:false})},
  dmTorchKey(){ // the torch button: shake it when it is running out, otherwise switch it
   const d=this.dr,me=this.me;if(!d||!me.alive||me.hid>=0)return;if(d.torch&&d.bat<.45){if((d.shT||0)>this.t)return;d.shT=this.t+.55;d.bat=Math.min(1,d.bat+.24);d.shk=.4;d.snd.at('rattle',me.pos,1.2);this.view.shake=Math.max(this.view.shake,.35);if(this.role==='client')this.net.toHost({t:'shake'});else this.drNoise(me.pos.x,me.pos.z,26,me.id);return}this.drTorch()},
  dmTick(dt){
@@ -98,7 +98,7 @@ export const deadMore={
   if(h.ro){const q=new THREE.Group();q.position.set(h.ro.x,h.ro.y,h.ro.z);q.rotation.y=h.ro.ry;B(q,'#33241a',1.35,2.2,.06,0,1.1,-.42);for(const s of[-1,1]){B(q,'#3b2a1e',.06,2.2,.9,s*.66,1.1,0);const dd=new THREE.Group();dd.position.set(s*.64,0,.44);q.add(dd);B(dd,'#4a3424',.05,2.1,.06,-s*.03,1.08,0);B(dd,'#4a3424',.05,2.1,.06,-s*.58,1.08,0);for(let i=0;i<13;i++){const m=B(dd,'#553d2a',.54,.09,.03,-s*.31,.18+i*.155,0);m.rotation.x=.5}}B(q,'#33241a',1.45,.1,1.0,0,2.24,0);B(q,'#33241a',1.35,.1,.9,0,.05,0);g.add(q);p.rob=q}
   if(h.ch){const q=new THREE.Group();q.position.set(h.ch.x,h.ch.y,h.ch.z);q.rotation.y=h.ch.ry;B(q,'#5a4028',.46,.05,.46,0,.46,0);for(const x of[-.19,.19])for(const z of[-.19,.19])B(q,'#4a3420',.05,.46,.05,x,.23,z);for(const x of[-.19,.19])B(q,'#4a3420',.05,.6,.05,x,.76,-.2);for(const y of[.7,.88,1.02])B(q,'#5a4028',.4,.06,.03,0,y,-.2);g.add(q);p.ch=q}
   if(h.tv){const q=new THREE.Group();q.position.set(h.tv.x,h.tv.y,h.tv.z);q.rotation.y=h.tv.ry;B(q,'#3a2a1d',.95,.5,.55,0,.25,-.1);const v=makeTV(d.tele,h.b.id%4,2);v.position.y=.5;q.add(v);p.scr=v.userData.scr;g.add(q)}
-  d.g.add(g);d.props.set(h,p)},
+  this.mdPrints(h,g);d.g.add(g);d.props.set(h,p)},
  // the television in this room shows this room, seen from behind you
  dmSpy(){const d=this.dr;if(!d||!d.spyP||d.k<.5||!this.me.alive)return;if((d.sN=(d.sN||0)+1)%(((this.app.settings||{}).quality==='Low')?16:7)&&d.spy)return;if(!d.spy){const rt=new THREE.WebGLRenderTarget(128,96);d.spy={rt,cam:new THREE.PerspectiveCamera(72,4/3,.1,40),m:new THREE.MeshBasicMaterial({map:rt.texture,color:'#b8c8d8',fog:false})}}
   const me=this.me,S=d.spy,r=this.renderer,c=S.cam,a=me.yaw;let l=3.1;const h=W.rayWorld(me.pos.x,me.pos.y+1.9,me.pos.z,Math.sin(a),.12,Math.cos(a),3.4);if(h)l=Math.max(.7,h.t-.3);c.position.set(me.pos.x+Math.sin(a)*l,me.pos.y+2.2,me.pos.z+Math.cos(a)*l);c.lookAt(me.pos.x-Math.sin(a)*2,me.pos.y+1.2,me.pos.z-Math.cos(a)*2);c.layers.enableAll();

@@ -12,15 +12,16 @@ import {artKey,angDiff} from './shared.js';
 import {WATER_LIGHT,WATER_SKY} from './water.js';
 import {makeMonster,Tele,makeTV,KINDS} from './monsters.js';
 import {dreadSound} from './deadsound.js';
+import {bakeGroup} from './bake.js';
 export const DEAD='dead';
 const R=Math.random,D=(a,b,c,d)=>Math.hypot(a-c,b-d),$=id=>document.getElementById(id),SR=THREE.SRGBColorSpace;
-const HAR=0,HUM=1,BRO=2,NEI=3,WID=[-50,-51,-52,-53];
-const REACH=[2.7,2.5,3.0,2.2],HURT=[78,58,62,68],TALL=[4.8,1.7,3.4,2.0],RAD=[.7,.75,1.05,.45];
+const HAR=0,HUM=1,BRO=2,NEI=3,WID=[-50,-51,-52,-53,-56,-57,-58,-59,-60];
+const REACH=[2.7,2.5,3.0,2.2,1.9,2.0,2.5,2.0,0],HURT=[78,58,62,68,60,64,66,58,46],TALL=[4.8,1.7,3.4,2.0,2.7,1.1,1.6,2.0,1.4],RAD=[.7,.75,1.05,.45,.4,.7,.8,.45,.01];
 const LAMP=15,GEN_ON=62,GEN_T=4.2,STOP=95;                 // light radius of a generator, how long it runs, seconds to start it, damage that stops a monster
 export const TORCH_BIT=2097152;                          // in packFlags: the torch is OFF
-const NAMES=['Long Harold','The Hummer','The Broadcast','The Neighbour'];
+const NAMES=['Long Harold','The Hummer','The Broadcast','The Neighbour','The Tall Child','The Crawler','The Caller','The Mirror','The Passenger'];
 // what the televisions say. t: true advice for that monster, l: a lie
-const CARDS=[{t:['KEEP LOOKING AT HIM','HE MOVES WHEN YOU BLINK'],l:['DO NOT LOOK AT HIM','TURN YOUR BACK SLOWLY']},{t:['BE QUIET','IT CANNOT SEE YOU'],l:['MAKE NOISE TO SCARE IT','RUN FROM IT']},{t:['DO NOT WATCH THE SCREENS','LOOK AWAY FROM IT'],l:['PLEASE KEEP WATCHING','THE SCREENS ARE SAFE']},{t:['READ THEIR NAME TWICE','THAT IS NOT YOUR FRIEND'],l:['YOUR FRIENDS ARE WAITING','GO TO THEM']}];
+const CARDS=[{t:['KEEP LOOKING AT HIM','HE MOVES WHEN YOU BLINK'],l:['DO NOT LOOK AT HIM','TURN YOUR BACK SLOWLY']},{t:['BE QUIET','IT CANNOT SEE YOU'],l:['MAKE NOISE TO SCARE IT','RUN FROM IT']},{t:['DO NOT WATCH THE SCREENS','LOOK AWAY FROM IT'],l:['PLEASE KEEP WATCHING','THE SCREENS ARE SAFE']},{t:['READ THEIR NAME TWICE','THAT IS NOT YOUR FRIEND'],l:['YOUR FRIENDS ARE WAITING','GO TO THEM']},{t:['TURN YOUR LIGHT AWAY','LET IT FACE THE WALL'],l:['SHINE A LIGHT ON IT','IT IS LOST. HELP IT']},{t:['LOOK UP','IT HATES YOUR LIGHT'],l:['THE CEILING IS EMPTY','THAT IS ONLY WATER']},{t:['NOBODY IS CALLING YOU','STAY AWAY FROM THE VOICE'],l:['SOMEBODY NEEDS HELP','GO TO THE VOICE']},{t:['DO NOT GO NEAR YOURSELF','RUN WHEN IT STOPS'],l:['WALK UP TO IT','IT ONLY COPIES YOU']},{t:['GET OUT OF THE CAR','DO NOT LOOK BACK TWICE'],l:['CARS ARE SAFE','CHECK THE BACK SEAT']}];
 const swapName=n=>{n=n||'Player';const M={a:'e',e:'a',o:'0',i:'l',l:'i',s:'z',r:'n',n:'r',t:'f',m:'nn'};for(let k=0;k<n.length;k++){const i=(k*7+3)%n.length,c=M[n[i].toLowerCase()];if(c)return n.slice(0,i)+c+n.slice(i+1)}return n+n[n.length-1]};
 const tmp=new THREE.Vector3();
 
@@ -28,7 +29,7 @@ export const deadMethods={
  get dreadOn(){return this.gm===DEAD&&!!this.dr},
  // ------------------------------------------------------------------ start and end of a match
  drSetup(){
-  this.drClear();if(this.gm!==DEAD)return;const r=mulberry32(this.seed+6660);
+  this.drClear();if(this.gm!==DEAD)return;const PF=this.app.profile;void PF;const r=mulberry32(this.seed+6660);
   const d=this.dr={mon:[],vis:new Map(),gens:[],tvs:[],noise:[],stage:-1,airT:0,airK:-1,k:0,fear:0,stat:0,nid:1,dawn:0,torch:true,safeT:0,light:0,hall:null,scareT:-9,g:new THREE.Group(),next:22};
   this.dynamic.add(d.g);d.tele=new Tele();
   // generators and televisions stand in the towns, in the same places for everybody
@@ -45,11 +46,11 @@ export const deadMethods={
   // dusk already, and a sky that stays shut
   if(this.wxS){this.wxS={segs:[{k:'fog',t0:0,t1:1e9}],windA:this.wxS.windA,hour0:18.55,moon:.2};this.wxSegs=this.wxS.segs;this.twisters=[]}
   if(this.stormWallU){this.stormWallU.uA.value.set(.004,.005,.007);this.stormWallU.uB.value.set(.10,.012,.014)}
-  document.body.classList.add('dread');this.drDom();d.snd=dreadSound(this.audio);this.dmSetup();
+  document.body.classList.add('dread');this.drDom();d.snd=dreadSound(this.audio);this.dmSetup();this.mdSetup();this.dnOrder();
   const a=this.audio;if(a.musicEl)try{a.musicEl.pause()}catch(e){}
  },
  drClear(){
-  const d=this.dr;if(!d)return;this.dmClear(d);this.dr=null;document.body.classList.remove('dread');
+  const d=this.dr;if(!d)return;this.dkClear(d);this.mdClear(d);this.dmClear(d);this.dr=null;document.body.classList.remove('dread');
   for(const l of[d.tl,...d.pl]){this.scene.remove(l);if(l.target)this.scene.remove(l.target);if(l.shadow&&l.shadow.map)l.shadow.map.dispose();l.dispose&&l.dispose()}
   for(const[l,i]of d.vmL)l.intensity=i;if(d.scare)this.vmScene.remove(d.scare.m.root);if(this.vmModel)this.vmModel.visible=true;
   this.camera.far=1600;this.camera.updateProjectionMatrix();this.sky.scale.setScalar(1);
@@ -72,7 +73,7 @@ export const deadMethods={
   s=s||this.drHide(f.x,f.z,ty===HAR?55:45,90)||this.drHide(f.x,f.z,40,110,false);if(!s)return false;
   const m={id:d.nid++,ty,x:s.x,y:s.y,z:s.z,yaw:R()*6.28,st:0,t:0,pose:0,sp:0,hurt:0,stun:0,flee:0,cd:3,tgt:-1,think:0,n:'',key:''};
   if(ty===NEI){const o=L.length?L[R()*L.length|0]:this.list[0],near=this.teamMode?this.list.find(q=>q!==o&&q.team===o.team)||o:this.list[R()*this.list.length|0];m.n=swapName(near.name);m.key=artKey(near.char,near.cos);m.src=near.id}
-  d.mon.push(m);return true},
+  d.mon.push(m);if(d.again===ty){d.again=-1;this.emit({k:'drv',a:1,m:ty},this.me.id)}return true},
  // one step on the ground, sliding along walls
  drStep(m,tx,tz,sp,dt){
   const l=D(tx,tz,m.x,m.z);if(l<.05){m.sp=0;return false}const a=Math.atan2(tz-m.z,tx-m.x)+(m.side||0),s=Math.min(l,sp*dt),rad=m.ty===HAR?.4:.42,th=m.ty===BRO?1.7:1.3;
@@ -82,31 +83,31 @@ export const deadMethods={
   m.cd=m.ty===HAR?6:4;m.st=0;e.drT=this.t;const dx=e.pos.x-m.x,dz=e.pos.z-m.z,l=Math.hypot(dx,dz)||1;
   this.emit({k:'drj',i:e.id,m:m.ty,x:m.x,z:m.z,n:m.n});this.damage(e,HURT[m.ty]*(this.diff==='Easy'?.7:this.diff==='Hard'?1.2:1),null,WID[m.ty],false);
   if(e.alive)this.emit({k:'st',i:e.id,s:'kb',vx:dx/l*11,vy:4,vz:dz/l*11},e.id);
-  if(m.ty===HAR||m.ty===NEI){m.gone=1.1}else m.flee=5},
+  if(m.ty>3){m.gone=7+R()*7}else if(m.ty===HAR||m.ty===NEI){m.gone=1.1}else m.flee=5},
  drHost(dt){
   const d=this.dr;if(!d||this.role==='client'||this.over||this.state==='bus'&&this.t<18)return;const t=this.t;
   // a new monster with every move of the circle, a first one just after dark
-  if(t>d.next){const n=d.mon.length,cap=this.aliveCount()>16?6:5;if(n<cap){const ty=n<4?[HAR,HUM,BRO,NEI][n]:[HUM,HAR][n%2];if(this.drSpawn(ty)){d.stage=n;const c=CARDS[ty],lie=R()<.25,L=lie?c.l:c.t;this.emit(Object.assign({k:'dra',m:ty,a:L[0],b:L[1],l:lie?1:0},this.dmNames()));d.next=t+(n<2?32:38)}else d.next=t+3}else{d.next=t+70;const q=R()*4|0,c=CARDS[q],lie=R()<.4,L=lie?c.l:c.t;this.emit(Object.assign({k:'dra',m:q,a:L[0],b:L[1],l:lie?1:0},this.dmNames()))}}
+  if(t>d.next){const n=d.mon.length,cap=this.aliveCount()>16?7:6;if(n<cap){const ty=d.order[n%9];if(this.drSpawn(ty)){d.stage=n;const c=CARDS[ty],lie=R()<.25,L=lie?c.l:c.t;this.emit(Object.assign({k:'dra',m:ty,a:L[0],b:L[1],l:lie?1:0},this.dmNames()));d.next=t+(n<3?26:34)}else d.next=t+3}else{d.next=t+70;const q=R()*4|0,c=CARDS[q],lie=R()<.4,L=lie?c.l:c.t;this.emit(Object.assign({k:'dra',m:q,a:L[0],b:L[1],l:lie?1:0},this.dmNames()))}}
   // footsteps
   if((d.ft=(d.ft||0)-dt)<0){d.ft=.4;for(const e of this.drPrey()){const v=Math.hypot(e.vel.x,e.vel.z);if(e.car>=0)this.drNoise(e.pos.x,e.pos.z,42,e.id);else if(e.emote)this.drNoise(e.pos.x,e.pos.z,34,e.id);else if(v>6.4)this.drNoise(e.pos.x,e.pos.z,32,e.id);else if(v>1&&!e.crouch)this.drNoise(e.pos.x,e.pos.z,11,e.id)}}
   // generators
   for(const g of d.gens){if(g.on>0){g.on-=dt;if(g.on<=0){g.on=0;g.p=0;g.rest=t+25;this.emit({k:'drg',i:g.id,s:0})}continue}
    let n=0,who=null;for(const e of this.list)if(e.alive&&!e.knocked&&!e.drop&&e.holdI&&D(e.pos.x,e.pos.z,g.x,g.z)<2.9&&Math.abs(e.pos.y-g.y)<2.4){n++;who=e}
-   if(n&&!(g.rest>t)){g.p+=dt*(1+.5*(n-1))/GEN_T;if((g.nt=(g.nt||0)-dt)<0){g.nt=.8;this.drNoise(g.x,g.z,24)}if(g.p>=1){g.p=1;g.on=GEN_ON;this.drNoise(g.x,g.z,120);this.emit({k:'drg',i:g.id,s:1,by:who.id});const a=g.ry+1.2,x=g.x+Math.cos(a)*2.2,z=g.z+Math.sin(a)*2.2;if(!g.paid){g.paid=1;this.spawnChest(x,W.groundAt(x,z,g.y+.8,.3,.8)+.1,z,true)}}}else g.p=Math.max(0,g.p-dt*.12)}
+   if(n&&!(g.rest>t)){g.p+=dt*(1+.5*(n-1))/GEN_T;if((g.nt=(g.nt||0)-dt)<0){g.nt=.8;this.drNoise(g.x,g.z,24)}if(g.p>=1){g.p=1;g.on=GEN_ON;if(!d.fakd&&t>95&&R()<.45){d.fakd=1;g.on=15+R()*10}this.drNoise(g.x,g.z,120);this.emit({k:'drg',i:g.id,s:1,by:who.id});const a=g.ry+1.2,x=g.x+Math.cos(a)*2.2,z=g.z+Math.sin(a)*2.2;if(!g.paid){g.paid=1;this.spawnChest(x,W.groundAt(x,z,g.y+.8,.3,.8)+.1,z,true)}}}else g.p=Math.max(0,g.p-dt*.12)}
   // the last circle has a light of its own that keeps failing
   const s=this.storm;if(s.r<34&&this.aliveCount()<=8){if(!d.last)d.last={t:0};d.last.t+=dt}
   this.dmHost(dt);const prey=this.drPrey();for(const m of d.mon)this.drThink(m,prey,dt)},
  drThink(m,prey,dt){
   const d=this.dr,t=this.t;m.t+=dt;m.cd-=dt;m.sp=0;m.hurt=Math.max(0,m.hurt-dt*9);
-  if(m.gone>0){m.gone-=dt;if(m.gone<=0){const e=prey[R()*prey.length|0],s=e&&(this.dmAmbush(e)||this.drHide(e.pos.x,e.pos.z,50,95)||this.drHide(e.pos.x,e.pos.z,45,110,false));if(s){m.x=s.x;m.y=s.y;m.z=s.z}m.st=0;m.t=0;m.tgt=-1;if(m.ty===NEI&&e){const o=this.teamMode&&this.list.find(q=>q!==e&&q.team===e.team)||this.list[R()*this.list.length|0];m.n=swapName(o.name);m.key=artKey(o.char,o.cos)}}return}
-  if(m.stun>0){m.stun-=dt;if(m.stun<=0)m.flee=6;return}
+  if(m.gone>0){m.gone-=dt;if(m.gone<=0&&m.ty>3){m.gone=0;this.dnPlace(m);return}if(m.gone<=0){const e=prey[R()*prey.length|0],s=e&&(this.dmAmbush(e)||this.drHide(e.pos.x,e.pos.z,50,95)||this.drHide(e.pos.x,e.pos.z,45,110,false));if(s){m.x=s.x;m.y=s.y;m.z=s.z}m.st=0;m.t=0;m.tgt=-1;if(m.ty===NEI&&e){const o=this.teamMode&&this.list.find(q=>q!==e&&q.team===e.team)||this.list[R()*this.list.length|0];m.n=swapName(o.name);m.key=artKey(o.char,o.cos)}}return}
+  if(m.stun>0){m.stun-=dt;if(m.stun<=0){if(m.ty>3)m.gone=7;else m.flee=6}return}
   // the light burns
-  const g=this.drLit(m.x,m.z,1);if(g){const a=Math.atan2(m.z-g.z,m.x-g.x);if(m.ty===HAR){if(!this.drWatched(m)){m.x=g.x+Math.cos(a)*(LAMP+4);m.z=g.z+Math.sin(a)*(LAMP+4);m.y=W.H(m.x,m.z)}}else this.drStep(m,m.x+Math.cos(a)*9,m.z+Math.sin(a)*9,8,dt);return}
+  const g=m.ty!==8&&this.drLit(m.x,m.z,1);if(g&&m.ty>3){m.gone=5;return}if(g){const a=Math.atan2(m.z-g.z,m.x-g.x);if(m.ty===HAR){if(!this.drWatched(m)){m.x=g.x+Math.cos(a)*(LAMP+4);m.z=g.z+Math.sin(a)*(LAMP+4);m.y=W.H(m.x,m.z)}}else this.drStep(m,m.x+Math.cos(a)*9,m.z+Math.sin(a)*9,8,dt);return}
   if(m.flee>0){m.flee-=dt;let b=null,bd=1e9;for(const e of prey){const q=D(e.pos.x,e.pos.z,m.x,m.z);if(q<bd){bd=q;b=e}}if(m.ty===HAR){m.gone=.5;m.flee=0;return}if(b)this.drStep(m,m.x+(m.x-b.pos.x)/bd*8,m.z+(m.z-b.pos.z)/bd*8,7,dt);return}
   // whoever is in reach
-  if(m.cd<=0)for(const e of prey){const q=D(e.pos.x,e.pos.z,m.x,m.z);if(q>REACH[m.ty]||e.car>=0||e.pos.y-m.y>TALL[m.ty]*.8+.5||m.y-e.pos.y>3||t-(e.drT||-9)<4.5||this.drLit(e.pos.x,e.pos.z))continue;
+  if(m.cd<=0&&(m.ty<4||m.st===1))for(const e of prey){const q=D(e.pos.x,e.pos.z,m.x,m.z);if(q>REACH[m.ty]||e.car>=0||e.pos.y-m.y>TALL[m.ty]*.8+.5||m.y-e.pos.y>3||t-(e.drT||-9)<9||this.drLit(e.pos.x,e.pos.z))continue;
    if(m.ty===HUM&&m.st!==1&&q>1.5)continue;if(m.ty===NEI&&m.st!==1)continue;if(m.ty===HAR&&this.drWatched(m)&&q>1.7)continue;this.drGrab(m,e);return}
-  if(this.dmSearch(m,dt))return;if(m.st===2)m.st=0;
+  if(m.ty>3){this.dnThink(m,prey,dt);return}if(this.dmSearch(m,dt))return;if(m.st===2)m.st=0;
   // ---- each of them hunts in its own way
   if(m.ty===HAR){
    if((m.think-=dt)<0){m.think=1.2;let b=null,bs=1e9;for(const e of prey){const q=D(e.pos.x,e.pos.z,m.x,m.z)*(e.torchOff?1.7:1)*(e.id===m.tgt?.65:1)*(this.drLit(e.pos.x,e.pos.z)?3:1)*(e.bot?1.15:1);if(q<bs){bs=q;b=e}}m.tgt=b?b.id:-1}
@@ -137,12 +138,12 @@ export const deadMethods={
    else if(q>13)this.drStep(m,e.pos.x,e.pos.z,q>40?7:4.8,dt);else{m.yaw=Math.atan2(e.pos.x-m.x,e.pos.z-m.z);if(m.t>9){this.drStep(m,e.pos.x,e.pos.z,3.2,dt)}}    // stands there a while, looking at you
   }},
  // bullets: they stop it, they do not kill it
- drRay(ox,oy,oz,dx,dy,dz,maxT){let b=null,bt=maxT;for(const m of this.dr.mon){if(m.gone>0)continue;const hx=m.x-ox,hz=m.z-oz,q=dx*dx+dz*dz;if(q<1e-6)continue;const t=(hx*dx+hz*dz)/q;if(t<0||t>bt)continue;const px=ox+dx*t-m.x,pz=oz+dz*t-m.z,y=oy+dy*t;if(px*px+pz*pz<RAD[m.ty]*RAD[m.ty]&&y>m.y&&y<m.y+TALL[m.ty]){bt=t;b={z:m,t,head:y>m.y+TALL[m.ty]*.8}}}return b},
+ drRay(ox,oy,oz,dx,dy,dz,maxT){let b=null,bt=maxT;for(const m of this.dr.mon){if(m.gone>0)continue;const hx=m.x-ox,hz=m.z-oz,q=dx*dx+dz*dz;if(q<1e-6)continue;const t=(hx*dx+hz*dz)/q;if(t<0||t>bt)continue;const px=ox+dx*t-m.x,pz=oz+dz*t-m.z,y=oy+dy*t;if(px*px+pz*pz<RAD[m.ty]*RAD[m.ty]&&y>m.y-(m.ty===5&&m.pose===1?1.2:0)&&y<m.y+TALL[m.ty]){bt=t;b={z:m,t,head:y>m.y+TALL[m.ty]*.8}}}return b},
  drHurt(m,amount,by){if(m.stun>0||m.gone>0)return;m.hurt+=amount;if(by)this.emit({k:'drd',m:m.id,x:m.x,y:m.y+TALL[m.ty]*.55,z:m.z,by:by.id});if(m.hurt>=STOP){m.hurt=0;m.stun=3.6;m.st=0;this.emit({k:'drh',m:m.ty,x:m.x,y:m.y,z:m.z,s:1})}},
  // ------------------------------------------------------------------ bots are frightened too
  // called at the end of a bot's think: returns true when it is running away
  drBot(e){
-  const d=this.dr,P=e.pos,ai=e.ai,t=this.t;if(!d||!d.mon.length)return false;let b=null,bd=1e9;for(const m of d.mon){if(m.gone>0)continue;const q=D(m.x,m.z,P.x,P.z),see=m.ty===NEI&&m.st!==1?0:m.ty===HUM&&m.st!==1?13:m.ty===HAR?20:24;if(q<see&&q<bd){bd=q;b=m}}
+  const d=this.dr,P=e.pos,ai=e.ai,t=this.t;if(!d||!d.mon.length)return false;let b=null,bd=1e9;for(const m of d.mon){if(m.gone>0)continue;const q=D(m.x,m.z,P.x,P.z),see=m.ty>3?(m.st===1?15:0):m.ty===NEI&&m.st!==1?0:m.ty===HUM&&m.st!==1?13:m.ty===HAR?20:24;if(q<see&&q<bd){bd=q;b=m}}
   if(!b){ai.drM=null;return false}ai.drM=b;
   if(b.ty===HAR&&bd<20){ai.glance={x:b.x,z:b.z,t};if(bd>9&&R()<.6)return false}
   if(this.dmBot(e,b,bd))return true;
@@ -158,14 +159,15 @@ export const deadMethods={
   const d=this.dr;if(!d)return;const me=this.me,S=d.snd,p=ev.x!==undefined?{x:ev.x,y:(ev.y||W.H(ev.x,ev.z))+1.4,z:ev.z}:null;
   if(ev.k==='dra'){d.airT=9.5;d.airK=ev.m;d.lie=!!ev.l;d.tele.text=ev.a;d.txt=[ev.a,ev.b];{const L=[];if(ev.ls&&ev.ls.length)L.push('LOST: '+ev.ls.join(', '));if(ev.nx)L.push('NEXT: '+(ev.ni===this.myId?'YOU, ':'')+ev.nx);d.nm=L.join('  ·  ').toUpperCase();const say=(ev.ls&&ev.ls.length?'We have lost '+ev.ls.join(', ')+'. ':'')+(ev.nx?'Next is '+ev.nx+'.':'');if(say)setTimeout(()=>{if(this.dr===d&&!this.over)this.dmSay(say)},3300)}d.typed=0;S.air();this.view.shake=Math.max(this.view.shake,.25);for(const t of d.tvs)t.wake=this.t+R()*1.2}
   else if(ev.k==='drj'){const v=this.ents.get(ev.i);if(ev.i===this.myId)this.drScare(ev.m,ev.n);else if(v){S.at('scream',v.pos,.8);this.fx.burst(v.pos.x,v.pos.y+1,v.pos.z,26,6,'#4a0508',.7,8)}}
-  else if(ev.k==='drh'){S.at(ev.s?'stun':['creak','charge','burst','snap'][ev.m],p,1);if(ev.m===2)this.fx.burst(p.x,p.y+.5,p.z,30,6,'#bfe0ff',.5,4)}
+  else if(ev.k==='drh'){S.at(ev.s?'stun':['creak','charge','burst','snap','lull','skitter','croak','snap','creak'][ev.m]||'creak',p,1);if(ev.m===2)this.fx.burst(p.x,p.y+.5,p.z,30,6,'#bfe0ff',.5,4)}
   else if(ev.k==='drs'){d.stat=Math.min(1,d.stat+.35);this.view.shake=Math.max(this.view.shake,.3)}
   else if(ev.k==='drd'){this.fx.burst(ev.x,ev.y,ev.z,8,4,ev.by===this.myId?'#a01820':'#5a1015',.5,9);if(ev.by===this.myId){this.hud.hitmarker(false,false,false);this.audio.play('hit')}}
   else if(ev.k==='drg'){const g=d.gens[ev.i];if(!g)return;const q={x:g.x,y:g.y+1,z:g.z};S.at(ev.s?'genon':'genoff',q,1.3);if(ev.s){const b=this.ents.get(ev.by);this.hud.toast((ev.by===this.myId?'You':b?b.name:'Somebody')+' started a generator. Everything heard it.','#ffd9a0');g.on=GEN_ON}else{g.on=0;if(D(g.x,g.z,me.pos.x,me.pos.z)<40)this.hud.toast('The generator died.','#ff9a8a')}}
+  else if(ev.k==='drv'){if(ev.a){if(this.me)setTimeout(()=>{if(this.dr===d)this.mdSay('Hello again, '+(this.app.profile.name||'you')+'.',{how:'low',gain:1.3})},5200)}else{const q=['Help me!','Over here.','Please help me!',(ev.n||'')+'? Help me.'][ev.s&3],n=ev.n&&ev.s===2?ev.n:'';void n;S.at('croak',p,.35);this.mdSay(q,{how:R()<.5?'man':'woman',at:p,gain:2.4,echo:.6,PX:{ref:16,max:80,lp:6000,lpD:30}})}}
   else if(ev.k==='drw'||ev.k==='drx'||ev.k==='drq')this.dmEvent(ev);
   else if(ev.k==='drf'){S.at('knockwall',p,1);if(me&&D(p.x,p.z,me.pos.x,me.pos.z)<26)d.flick=1.3}},
  // it has you: the thing itself, in front of your eyes
- drScare(ty,n){const d=this.dr,me=this.me;if(d.scare)this.drScareEnd();d.scareT=this.t;if(d.hush>0)this.dmLoud();const o=d.mon.find(q=>q.ty===ty),m=makeMonster(KINDS[ty],{tele:d.tele,key:o&&o.key||'coolguy15'});d.scare={m,ty,t:0};m.root.traverse(q=>q.layers.enableAll&&q.layers.enable(0));this.vmScene.add(m.root);d.snd.scream(ty);this.view.shake=1.2;me.use=null;d.fear=1},
+ drScare(ty,n){const d=this.dr,me=this.me;if(d.scare)this.drScareEnd();d.scareT=this.t;if(d.hush>0)this.dmLoud();const o=d.mon.find(q=>q.ty===ty),m=makeMonster(KINDS[ty],{tele:d.tele,key:o&&o.key||'coolguy15'});d.scare={m,ty,t:0};m.root.traverse(q=>q.layers.enableAll&&q.layers.enable(0));this.vmScene.add(m.root);d.snd.scream(ty);this.view.shake=1.2;me.use=null;d.fear=1;d.ins=Math.min(1,(d.ins||0)+.14)},
  drScareEnd(){const d=this.dr;if(!d||!d.scare)return;this.vmScene.remove(d.scare.m.root);d.scare.m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});d.scare=null;if(this.vmModel)this.vmModel.visible=true},
  // ------------------------------------------------------------------ everybody, every frame
  drTorch(on){const d=this.dr,me=this.me;if(!d||!me.alive)return;d.torch=on===undefined?!d.torch:on;me.torchOff=!d.torch;d.snd.click(d.torch)},
@@ -178,12 +180,12 @@ export const deadMethods={
   d.flick=Math.max(0,(d.flick||0)-dt);
   d.tele.update(dt,d.airT>0,d.stat>.3);d.airT=Math.max(0,d.airT-dt);
   // ---- models
-  let nd=1e9,nm=null,hunted=false;const live=new Set();
-  for(const m of d.mon){live.add(m.id);let v=d.vis.get(m.id);if(!v||m.ty===NEI&&v.key!==m.key){if(v)this.drDrop(m.id,v);v=makeMonster(KINDS[m.ty],{tele:d.tele,key:m.key});v.key=m.key;v.px=m.x;v.py=m.y;v.pz=m.z;v.yaw=m.yaw;d.g.add(v.root);d.vis.set(m.id,v)}
-   if(m.ty===NEI&&v.nm!==m.n){v.nm=m.n;v.setName(m.n)}
+  this.meetLook();let nd=1e9,nm=null,hunted=false;const live=new Set();
+  for(const m of d.mon){live.add(m.id);let v=d.vis.get(m.id);if(!v||(m.ty===NEI||m.ty===7)&&v.key!==m.key){if(v)this.drDrop(m.id,v);v=makeMonster(KINDS[m.ty],{tele:d.tele,key:m.key});v.key=m.key;v.px=m.x;v.py=m.y;v.pz=m.z;v.yaw=m.yaw;d.g.add(v.root);d.vis.set(m.id,v)}
+   if((m.ty===NEI||m.ty===7)&&v.nm!==m.n){v.nm=m.n;v.setName(m.n)}
    const far=D(v.px,v.pz,m.x,m.z)>9,k=far?1:1-Math.exp(-(m.ty===HAR?40:13)*dt);v.px=lerp(v.px,m.x,k);v.py=lerp(v.py,m.y,k);v.pz=lerp(v.pz,m.z,k);v.yaw+=angDiff(v.yaw,m.yaw)*(far?1:1-Math.exp(-(m.ty===HAR?60:9)*dt));
    const q=D(v.px,v.pz,cp.x,cp.z);v.root.visible=!(m.gone>0)&&q<95;v.q=q;v.root.position.set(v.px,v.py,v.pz);v.root.rotation.y=v.yaw;if(!(m.gone>0)&&q<nd){nd=q;nm=m}
-   if(v.root.visible){const face=Math.atan2(cp.x-v.px,cp.z-v.pz);v.update(dt,{st:m.st,speed:m.sp,pose:m.pose,near:q<20,look:clamp(angDiff(v.yaw,face),-1.1,1.1),pitch:clamp(Math.atan2(v.py+4.3-cp.y,Math.max(2,q)),-.3,.75),face,stun:m.stun>0});v.root.rotation.z=m.stun>0?Math.sin(t*50)*.05:0}
+   if(v.root.visible){const face=Math.atan2(cp.x-v.px,cp.z-v.pz);v.update(dt,{sing:m.ty===6&&m.pose===1,st:m.st,speed:m.sp,pose:m.pose,near:q<20,look:clamp(angDiff(v.yaw,face),-1.1,1.1),pitch:clamp(Math.atan2(v.py+4.3-cp.y,Math.max(2,q)),-.3,.75),face,stun:m.stun>0});v.root.rotation.z=m.stun>0?Math.sin(t*50)*.05:0}
    if(m.tgt===view.id&&q<40)hunted=true;d.snd.voice(m,q,{x:v.px,y:v.py+1.5,z:v.pz},dt)}
   for(const[id,v]of d.vis)if(!live.has(id))this.drDrop(id,v);
   // ---- televisions wake up when the programme starts
@@ -192,7 +194,7 @@ export const deadMethods={
   // ---- fear: how close, how dark, how alone
   const lit=this.drLit(vp.x,vp.z)||null;d.safe=!!lit;const want=clamp((lit?0:.12)+(nd<45?Math.pow(1-nd/45,1.4)*(hunted?1:.7):0)+(d.airT>0?.25:0),0,1);d.fear+=(want-d.fear)*Math.min(1,dt*(want>d.fear?1.5:.35));d.stat=Math.max(0,d.stat-dt*.55);
   if(nm&&nm.ty===BRO&&nd<27&&me.alive){const a=(-Math.sin(me.yaw)*(nm.x-me.pos.x)-Math.cos(me.yaw)*(nm.z-me.pos.z))/(nd||1);if(a>.8&&W.losClear(cp.x,cp.y,cp.z,nm.x,nm.y+2,nm.z))d.stat=Math.min(.85,d.stat+dt*1.1)}
-  this.drMind(dt,nd);d.snd.update(dt,{fear:d.fear,over:this.over,safe:d.safe,near:nd,bus:this.state==='bus'&&me.drop==='bus',k:d.k});
+  this.drMind(dt,nd);this.mdTick(dt,nd);d.snd.update(dt,{fear:d.fear,over:this.over,safe:d.safe,near:nd,bus:this.state==='bus'&&me.drop==='bus',k:d.k});
   this.drPaint(dt)},
  genBusy(g){for(const e of this.list)if(e.alive&&e.holdI&&D(e.pos.x,e.pos.z,g.x,g.z)<3)return true;return false},
  drDrop(id,v){const d=this.dr;d.g.remove(v.root);v.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});d.vis.delete(id)},
@@ -212,7 +214,7 @@ export const deadMethods={
   const d=this.dr;if(!d)return;const k=d.k,cam=this.camera,me=this.me,view=this.viewEnt()||me,S=this.app.settings||{};
   if(k>0){const nv=(c,x)=>{c.value.set(lerp(c.value.x,x[0],k),lerp(c.value.y,x[1],k),lerp(c.value.z,x[2],k))};nv(u.uTop,[.006,.008,.014]);nv(u.uMid,[.010,.013,.022]);nv(u.uHz,[.016,.021,.032]);nv(u.uBot,[.006,.008,.012]);nv(u.uCloudCol,[.022,.027,.038]);nv(u.uCloudDk,[.006,.007,.012]);u.uSun.value*=1-k;u.uStars.value*=1-k;u.uOv.value=lerp(u.uOv.value,.8,k);u.uMoon.value=0;
    const air=(d.airT>8.4&&!S.reduceFlash&&!d.out?R()*.35:0)+(d.bolt>0?1.9:0);if(this.sun)this.sun.intensity=lerp(this.sun.intensity,.055,k);if(this.hemi){this.hemi.intensity=lerp(this.hemi.intensity,.135+air,k);this.hemi.color.lerp(NIGHT,k);this.hemi.groundColor.lerp(NIGHTG,k)}
-   const far=lerp(this.scene.fog.far,d.bolt>0?72:58,k);this.scene.fog.far=far;this.scene.fog.near=lerp(this.scene.fog.near,1.5,k);this.scene.fog.color.lerp(NFOG,k);WATER_LIGHT.value=lerp(WATER_LIGHT.value,.05,k);WATER_SKY.top.lerp(NFOG,k);WATER_SKY.hor.lerp(NFOG,k)}
+   const far=lerp(this.scene.fog.far,d.bolt>0?72:58-20*clamp((this.t-70)/260,0,1),k);this.scene.fog.far=far;this.scene.fog.near=lerp(this.scene.fog.near,1.5,k);this.scene.fog.color.lerp(NFOG,k);WATER_LIGHT.value=lerp(WATER_LIGHT.value,.05,k);WATER_SKY.top.lerp(NFOG,k);WATER_SKY.hor.lerp(NFOG,k)}
   // nothing further than the dark is drawn at all, which pays for the extra lights
   {const near=k>=1&&cam.position.y-W.H(cam.position.x,cam.position.z)<55,far=near?74:1600;if(cam.far!==far){cam.far=far;cam.updateProjectionMatrix();this.sky.scale.setScalar(near?.055:1)}}
   // torch: held a little to the side, and it lags behind your eyes
@@ -226,7 +228,7 @@ export const deadMethods={
   if(d.last&&!d.out&&this.storm.r<34){const s=this.storm;C.push([5,s.cx,W.H(s.cx,s.cz)+5,s.cz,'#ff5a4a',Math.sin(d.last.t*1.9)>-.2?70:4,26])}
   C.sort((a,b)=>a[0]-b[0]);d.pl.forEach((l,i)=>{const c=C[i];if(!c||k<=0){l.intensity=0;return}l.position.set(c[1],c[2],c[3]);l.color.set(c[4]);l.intensity=c[5]*k;l.distance=c[6]});
   // what is in your hands is lit by the same torch
-  const am=clamp(lerp(1,(d.lum*.30*fl+.05)+(d.safe?.35:0),k),0,1);for(const[l,i]of d.vmL)l.intensity=i*(d.scare?.55:am);d.fl=fl},
+  const am=clamp(lerp(1,(d.lum*.30*fl+.05)+(d.safe?.35:0),k),0,1);for(const[l,i]of d.vmL)l.intensity=i*(d.cl?.8:d.scare?.55:am);d.fl=fl;if(d.meet)this.meetLight(T,cam)},
  // the characters are drawings with no light on them, so the light is worked out here, for each of them
  drTint(e,mat){const d=this.dr;if(!d)return;const k=d.k;if(k<=0)return;const P=e.rpos||e,x=P.x,y=(P.y||0)+1,z=P.z;let L=.035;
   const T=d.tl,add=(px,py,pz,i,f)=>{const q=Math.hypot(px-x,py-y,pz-z);if(q<f)L+=i*Math.pow(1-q/f,1.6)};
@@ -237,7 +239,7 @@ export const deadMethods={
   if(this.zombies)for(const z of this.zombies.values())if(z.kid&&z.P&&z.P.mat&&z.P.mat.uniforms){z.P.mat.color.setRGB(1,1,1);this.drTint({x:z.x,y:z.y,z:z.z,torchOff:1},z.P.mat)}
   for(const m of d.mon){const v=d.vis.get(m.id);if(v&&v.mat){v.mat.color.setRGB(1,1,1);const o={x:v.px,y:v.py,z:v.pz,alive:true};this.drTint(o,v.mat);v.nmat.opacity=clamp(1.5-v.q/16,0,1)}}},
  // the grab is drawn over everything, like the weapon in your hands. Returns true while it is on
- drScareDraw(dt){const d=this.dr;if(!d||!d.scare)return false;const s=d.scare;s.t+=dt;const L=1.15;if(s.t>L){this.drScareEnd();return false}const u=s.t/L,rf=!!(this.app.settings||{}).reduceFlash,Z=[1.55,3.15,2.5,1.15][s.ty],Y=[4.42,1.34,3.05,2.55][s.ty],k=1-Math.pow(1-clamp(u*3.4,0,1),3),out=clamp((u-.82)/.18,0,1),j=rf?.3:1;
+ drScareDraw(dt){const d=this.dr;if(!d||!d.scare)return false;const s=d.scare;s.t+=dt;const L=1.15;if(s.t>L){this.drScareEnd();return false}const u=s.t/L,rf=!!(this.app.settings||{}).reduceFlash,Z=[1.55,3.15,2.5,1.15,1.15,1.55,2.1,1.15,1.25][s.ty],Y=[4.42,1.34,3.05,2.55,2.45,.55,.75,2.55,1.28][s.ty],k=1-Math.pow(1-clamp(u*3.4,0,1),3),out=clamp((u-.82)/.18,0,1),j=rf?.3:1;
   if(this.vmModel)this.vmModel.visible=false;s.m.update(dt,{scare:1,st:1,near:1,speed:0,pose:5,look:0,pitch:0,face:0});s.m.root.rotation.y=0;s.m.root.position.set(Math.sin(s.t*61)*.035*j,-Y+Math.sin(s.t*47)*.03*j-(1-k)*.9-out*2.2,-Z-(1-k)*3.2);return true},
  drPrompt(me){const d=this.dr;if(!d||!me.alive||me.knocked||me.drop)return null;for(const g of d.gens){if(D(me.pos.x,me.pos.z,g.x,g.z)>2.9||Math.abs(me.pos.y-g.y)>2.4)continue;if(g.on>0)return'Generator running · '+Math.ceil(g.on)+' s of light';if(d.out)return'The generator is dead';return g.p>.01?'Hold to start the generator · '+Math.round(g.p*100)+'%':'Hold to start the generator (loud)'}return this.dmPrompt(me)},
  // out of the match: once in a while you may knock on the walls near whoever you are watching
@@ -254,4 +256,5 @@ function makeGen(){const g=new THREE.Group(),L=c=>new THREE.MeshLambertMaterial(
  for(const s of[-1,1]){const b=B('#25282d',.36,.28,.18,.98+s*.34,3.12,-.36);b.rotation.x=.5}
  const bulb=new THREE.Group();for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.22,.04),new THREE.MeshBasicMaterial({color:'#fff2cf',fog:false}));m.position.set(.98+s*.34,3.08,-.26);m.rotation.x=.5;bulb.add(m)}bulb.visible=false;g.add(bulb);
  const cone=new THREE.Mesh(new THREE.CylinderGeometry(.35,LAMP*.55,3.1,24,1,true),new THREE.MeshBasicMaterial({color:'#ffdfa8',transparent:true,opacity:.045,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));cone.position.set(.98,1.6,-.4);cone.visible=false;g.add(cone);
+ bakeGroup(e);{const s=new THREE.Group();for(const c of[...g.children])if(c!==e&&c!==bulb&&c!==cone)s.add(c);g.add(s);bakeGroup(s)}
  const led=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:'#5a0d0d',fog:false}));led.position.set(-.2,.92,.49);e.add(led);g.userData={bulb,cone,led,eng:e};return g}

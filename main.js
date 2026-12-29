@@ -28,12 +28,18 @@ import {askPlatform,savedPlatform,storePlatform,TouchUI} from './touch.js';
 const INTER_SECS=22; // seconds everyone waits on the starter island before the bus leaves
 import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS} from './teams.js';
 import DEADART from './mode_dead.jpg';
+import {darkMethods} from './darkcull.js';
+import {deadNew} from './deadnew.js';
+import {deadMind} from './deadmind.js';
+import {extraMethods,extraAppMethods} from './extras.js';
+import {VIC_LEN} from './victory.js';
+import {makeMonster,Tele} from './monsters.js';
 import {historyMethods} from './history.js';
 import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=108; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=110; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -53,7 +59,7 @@ class App{
   this.game=new Game(this);this.screen='loading';this.paused=false;this.playing=false;this.net=null;this.lobby=null;
   this.menuT=0;this.last=performance.now();this.mobile=false;this.touch=null;
   addEventListener('resize',()=>this.resize());document.addEventListener('fullscreenchange',()=>this.resize());
-  this.applySettings();this.resize();
+  this.applySettings();this.resize();this.motionInit();
   this.acctInit();this.boot();
  }
  // ---------- when a phone or laptop takes the graphics away (low memory, sleep, a driver restart) the picture used to stay black for good
@@ -100,7 +106,7 @@ class App{
  loadProfile(){let p={};try{p=JSON.parse(localStorage.getItem('brg_profile')||'{}')}catch(e){}if(checkSeal(p))setTimeout(()=>this.toast('Your save was edited outside the game, so tokens and pass XP went back to their last real values.'),4000);this.profile=Object.assign({name:'Player'+Math.floor(Math.random()*900+100),char:'coolguy15',nameColor:'#ffffff',trail:'',emote:0,bots:19,gm:'br',diff:'Normal',mode:'solo',fill:true,tokens:0,ownedChars:['coolguy15','zach'],ownedEmotes:[],equipEmote:''},p);const P=this.profile;P.ownedChars=[...new Set(['coolguy15','zach',...(P.ownedChars||[])])];P.ownedEmotes=P.ownedEmotes||[];if(!P.ownedChars.includes(P.char))P.char='coolguy15';if(P.equipEmote&&!P.ownedEmotes.includes(P.equipEmote))P.equipEmote='';this.s2Migrate();this.achNorm()}
  saveProfile(){if(this.acctApplying)return;   // v84: a different save is being loaded (account switch, import): the page is about to reload, do not overwrite it
   saveSeal(this.profile);try{localStorage.setItem('brg_profile',JSON.stringify(this.profile))}catch(e){}this.acctTouch&&this.acctTouch()}
- get cos(){return{nameColor:this.profile.nameColor,trail:this.profile.trail,emote:this.profile.emote,skin:(this.profile.skin||{})[this.profile.char]||'',fx:this.cosFx()}}
+ get cos(){return{nameColor:this.profile.nameColor,trail:this.profile.trail,emote:this.profile.emote,em:this.profile.equipEmote||'',rgl:this.rgLevel?this.rgLevel().l:1,skin:(this.profile.skin||{})[this.profile.char]||'',fx:this.cosFx()}}
  applySettings(){
   const s=this.settings;const q=Q_TABLE[s.quality]||Q_TABLE.High;
   this.q=q;this.audio.setVol(s.master,s.sfx,s.music);if(this.game.fx)this.game.fx.density=q.fx*(s.particles==='Low'?.4:s.particles==='Medium'?.7:1);
@@ -128,7 +134,7 @@ class App{
   k=Math.round(k*100)/100;if(k!==old){this.dynK=k;this.resize()}}
  typing(){const a=document.activeElement;return a&&(a.tagName==='INPUT'&&a.type==='text')}
  gameActive(){return this.playing&&!this.paused}
- inputActive(){if(this.game.filming)return false;return this.playing&&this.input.locked&&!this.paused&&!this.game.over||this.playing&&this.input.locked&&!this.paused&&this.game.over&&false}
+ inputActive(){if(this.game.filming||this.game.dr&&this.game.dr.meet)return false;return this.playing&&this.input.locked&&!this.paused&&!this.game.over||this.playing&&this.input.locked&&!this.paused&&this.game.over&&false}
  onLockChange(l){
   if(!this.playing)return;
   if(!l&&!this.paused&&!this.endCursor&&!this.input.capture){this.setPause(true)}}
@@ -233,7 +239,7 @@ buildTitle(){
   const gmNow=T.gm||'br',rb=gmNow==='rumble',chars=['mason','zach','jay','jameson'],P=this.profile;
   const teamChips=MODE_KEYS.map(k=>{const n=MODES[k].size,who=[P.char,...chars.filter(c=>c!==P.char)].slice(0,n).reverse();return`<button class="gt${T.mode===k?' sel':''}" data-mode="${k}"><span class="gt-p n${n}">${who.map(c=>`<img src="${IMG[c]?IMG[c].front:''}" alt="">`).join('')}</span><b>${MODES[k].name}</b><small>${MODES[k].perk}</small></button>`}).join('');
   const GI={br:'storm',dead:'eye',rumble:'flag',rogue:'card',classes:'medal',chaos:'bolt',outbreak:'skull',siege:'isle',melee:'sword'};
-  const gmCards=GM_KEYS.map(k=>`<button class="gc gc-${k}${gmNow===k?' sel':''}" data-gm="${k}">${GM[k].isNew?'<em>New</em>':''}<span class="gc-a"${k==='dead'?` style="background-image:url('${DEADART}')"`:''}>${k==='dead'?'':glyph(GI[k])}</span><span class="gc-t"><b>${GM[k].name}</b><small>${GM[k].sub}</small></span></button>`).join('');
+  const gmCards=GM_KEYS.map(k=>`<button class="gc gc-${k}${gmNow===k?' sel':''}" data-gm="${k}">${GM[k].isNew?'<em>New</em>':''}<span class="gc-a"${k==='dead'?` style="background-image:url('${DEADART}')"`:''}>${k==='dead'?'':glyph(GI[k])}</span><span class="gc-t"><b>${GM[k].name}</b><small>${GM[k].sub}</small>${k==='rogue'?this.rgLine():''}</span></button>`).join('');
   m.innerHTML=`<div class="gm-panel gm2"><div class="gm-head"><h2>Choose how you play</h2><button class="gm-done">Done</button></div>`+
    `<div class="gm-sec"><div class="gc-row">${gmCards}</div></div>`+
    (rb?`<p class="gm-note">Team Rumble makes its own two teams. Your party always plays on the same side.</p>`:`<div class="gm-sec"><h3>Team size</h3><div class="gt-row">${teamChips}</div></div>`)+
@@ -281,6 +287,28 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.4</div><h3>Take your pills</h3><ul>
+     <li><b>Dead Air has an insanity meter.</b> It climbs in the dark, near monsters and when you are alone. Light and friends bring it down, and so do pills from ammo boxes.</li>
+     <li><b>You start seeing things</b>: people staring at you, damage that is not real, boxes that are not there. The higher the meter, the worse it gets.</li>
+     <li><b>The Clinger</b> climbs onto your screen. Shake your phone or mouse as fast as you can, or you melt.</li>
+     <li><b>Five new monsters</b>: the Tall Child, the Crawler, the Caller, the Mirror and the Passenger. Which ones come, and when, changes every match.</li>
+     <li><b>A voice that knows what you are doing.</b> It is made by the game, so it sounds the same on every device.</li>
+     <li><b>New sounds</b> indoors, outdoors and inside wardrobes. When the crickets stop, so should you.</li>
+     <li>The fog closes in, hands appear on the walls, and once a match a generator lets you down.</li>
+     <li><b>Fear level</b> in Settings: Low turns the Clinger off and calms the rest.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.3</div><h3>Try it on</h3><ul>
+     <li><b>See anything in the shop on your own hero.</b> Tap an item, drag to turn it, hear its music, and keep pieces on to build a whole outfit before you buy.</li>
+     <li><b>Daily shop</b>: six items at 25% off, new every day. You can also search, filter and sort the shop.</li>
+     <li><b>The last elimination is now a scene</b>, with a different one for each kind of weapon.</li>
+     <li><b>New endings</b> for Wild Cards, Team Rumble, and duos, trios and squads. A victory scene you bought still plays instead of the Wild Cards and team ones.</li>
+     <li><b>Your best elimination</b> is shown again when the match is over.</li>
+     <li><b>Dead Air</b> opens inside the bus, and shows you each monster the first time you meet it. It also runs much lighter.</li>
+     <li><b>Wild Cards levels</b>: play to unlock ten new cards.</li>
+     <li><b>Damage summary</b> when you are out: who hit you, with what, and how much health they had left.</li>
+     <li><b>Mode tips</b> the first time you play each mode, and your party votes for the next one after a match.</li>
+     <li>Some bus rides do not go to plan.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.2</div><h3>Do not breathe</h3><ul>
      <li><b>Dead Air is slower and much worse.</b> Sometimes every sound stops. The monsters often only follow you and leave. When one does grab you, it hurts more.</li>
      <li><b>Hide in wardrobes</b> and hold Crouch to hold your breath while something stands outside. Stay too long and it looks inside.</li>
@@ -797,7 +825,7 @@ buildTitle(){
     slider('Button size','touchSize',70,140,5,'',re(pc));slider('Button opacity','touchOpacity',25,100,5,'',re(pc))}
    slider('Mouse sensitivity','sens',.2,3,.05,'Base look speed',v=>(+v).toFixed(2));slider('Camera sensitivity','camSens',.2,3,.05,'Look speed while not aiming',v=>(+v).toFixed(2));slider('Aim-down-sights sensitivity','adsSens',.2,2,.05,'Multiplier while zoomed',v=>(+v).toFixed(2));tog('Invert Y axis','invertY');tog('Toggle crouch','crouchToggle','Press once to crouch instead of holding');tog('Toggle aim','aimToggle');tog('Auto sprint','autoSprint','Sprint whenever you move forward');{const pr=h(`<div class="set"><label>Control layout<span class="d">Keyboard &amp; mouse, or touch screen with a joystick</span></label><div class="row"><button class="btn sm">${this.mobile?'Use PC controls':'Use mobile controls'}</button></div></div>`);pr.querySelector('button').onclick=()=>{this.setPlatform(this.mobile?'pc':'mobile',true);this.sfx('ui');this.renderSettings()};body.appendChild(pr)}}
   if(this.stTab==='Gameplay'){{const ri=h(`<div class="set"><label>Season intro<span class="d">Watch the ${SEASON.name} intro again</span></label><button class="btn sm">&#9654; Watch</button></div>`);ri.querySelector('button').onclick=()=>{this.sfx('ui');if(this.playing){this.toast('Leave the match first');return}this.playIntro(false)};body.appendChild(ri)}
-   sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');tog('Reduce flashing','reduceFlash','Softer flashes, lightning and beat effects');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
+   sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');sel('Dead Air fear level','fear',[['Low','Low: no screen monster'],['Normal','Normal'],['Full','Terrifying']]);tog('Reduce flashing','reduceFlash','Softer flashes, lightning and beat effects');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
    {const rs=h(`<div class="set"><label>Reset gameplay settings<span class="d">Puts every setting on this tab back to its default</span></label><button class="btn sm red">Reset</button></div>`);rs.querySelector('button').onclick=()=>{for(const k of ['xcol','xsize','hitmarkers','dmgNumbers','shake','bob','mapRotate','sporeFx','hudScale','wxLabel','lowHpPulse'])S[k]=DEFAULT_SETTINGS[k];set();this.sfx('ui');this.toast('Gameplay settings reset');this.renderSettings()};body.appendChild(rs)}}
   if(this.stTab==='Key Bindings')this.renderBinds(body);
  }
@@ -865,10 +893,14 @@ buildTitle(){
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
   this.starter.hide();this.game.teamMode=!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
   if(this.net)this.net.onMsg=(f,m)=>{
-   if(m.t==='toLobby'){this.leaveMatch();return}
+   if(this.voteMsg(f,m))return;if(m.t==='toLobby'){this.leaveMatch();return}
    if(m.t==='quit'){if(this.playing&&this.game.peerLeft)this.game.peerLeft(f);return}
    this.game.onNetMessage(f,m)};
-  this.applySettings();this.lock()}
+  this.applySettings();this.lock();this.deadIntro()}
+ // Dead Air opens inside the bus. The bus itself starts further out, so nobody loses a second of the ride
+ // shaking the phone (the Clinger). iPhones only allow it after a tap
+ motionInit(){let l=null;const on=e=>{const a=e.accelerationIncludingGravity;if(!a||a.x===null)return;const v=[a.x,a.y,a.z];if(l){const k=Math.hypot(v[0]-l[0],v[1]-l[1],v[2]-l[2]);if(k>7)this.motionK=(this.motionK||0)+k/14}l=v};const D=window.DeviceMotionEvent;if(!D)return;if(typeof D.requestPermission==='function'){const f=()=>{if((this.profile.gm!=='dead'&&!(this.lobby&&this.lobby.gm==='dead'))||!this.mobile)return;removeEventListener('click',f);D.requestPermission().then(r=>{if(r==='granted')addEventListener('devicemotion',on)}).catch(()=>{})};addEventListener('click',f)}else addEventListener('devicemotion',on)}
+ deadIntro(){const g=this.game,d=g.dr;if(!d||this.noIntro)return;g.bus.t-=8.2;d.next+=8;const me=g.me,mate=g.list.find(e=>e!==me&&e.team===me.team)||g.list.find(e=>e!==me);if(!mate)return;g.filmPlay('in_dead',[me,mate],g.list.filter(e=>e!==me&&e!==mate).slice(0,9),()=>{g.filmOn(false);g.busIntroStart()})}
  playAgain(){
   this.sfx('ui');
   if(this.lobby&&this.net){this.leaveMatch();return}   // party: back to the lobby to board again
@@ -886,7 +918,7 @@ buildTitle(){
   if(inParty){
    if(this.net.isHost)this.net.broadcast({t:'toLobby'});
    if(this.lobbyOnMsg)this.net.onMsg=this.lobbyOnMsg;
-   this.lobbyActive=true;this.audio.mode='menu';this.go('lobby');this.lobbyUpdate();return}
+   this.lobbyActive=true;this.voteEnd();this.audio.mode='menu';this.go('lobby');this.lobbyUpdate();return}
   if(this.net&&this.net.close&&this.net.peer){this.net.close();this.net=null}
   this.go('title')}
  // ---------- online
@@ -914,7 +946,7 @@ buildTitle(){
   net.onMsg=(pid,m)=>this.lobbyMsgHost(pid,m);this.lobbyOnMsg=net.onMsg;
   net.onLeave=pid=>{if(!this.lobby)return;{const lp=this.lobby.players.find(p=>p.pid===pid);if(lp&&!this.playing)this.lobbyChatPost({sys:1,text:lp.name+' left the lobby'})}this.lobby.players=this.lobby.players.filter(p=>p.pid!==pid);if(this.playing)this.game.peerLeft(pid);else this.lobbyUpdate()};
  }
- lobbyMsgHost(pid,m){
+ lobbyMsgHost(pid,m){if(this.voteMsg(pid,m))return;
   if(this.playing){this.game.onNetMessage(pid,m);return}
   const L=this.lobby;if(!L)return;
   if(m.t==='hello'){if(m.ver!==MAPVER){this.net.send(pid,{t:m.ver?'oldver':'full'});this.toast((typeof m.name==='string'?m.name.slice(0,16):'A player')+' has a different game version and could not join');return}if(L.players.length>=8){this.net.send(pid,{t:'full'});return}const u=/^[A-Za-z0-9_-]{3,20}$/.test(m.u||'')?m.u:'';if(u&&this.bannedU&&this.bannedU.has(u.toLowerCase())){this.net.send(pid,{t:'kicked'});return}
@@ -928,7 +960,7 @@ buildTitle(){
   this.onBusy(true,'Connecting…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
   net.join(code,err=>{this.onBusy(false);if(err){if(this.net===net)$('onErr').textContent=netErr(err);this.net=null;return}
    this.lobby={host:false,code,players:[],bots:0,diff:'Normal',mode:'solo',gm:'br',fill:true};this.lobbyActive=true;this.lobbyChat=[];net.toHost({t:'hello',ver:MAPVER,u:this.acct&&this.acctFire()?this.acct.user:'',name:this.profile.name,char:this.profile.char,cos:this.cos});this.achAdd('onlineJoin');this.go('lobby')});
-  net.onMsg=(f,m)=>{
+  net.onMsg=(f,m)=>{if(this.voteMsg(f,m))return;
    if(this.playing){this.game.onNetMessage(f,m);return}
    if(m.t==='lobby'){if(m.ver!==MAPVER){this.toast('The host has a different game version. Everyone needs the newest one.');this.leaveLobby();return}this.lobby.players=m.players;this.lobby.bots=m.bots;this.lobby.diff=m.diff;this.lobby.mode=m.mode||'solo';this.lobby.gm=m.gm||'br';this.lobby.fill=!!m.fill;this.lobby.myPid=m.you;this.lobbyUpdate()}
    else if(m.t==='chatm'){this.lobbyChatAdd(m)}else if(m.t==='chath'){this.lobbyChat=Array.isArray(m.log)?m.log.slice(-60):[];this.lobbyChatPaint(true)}
@@ -1059,7 +1091,7 @@ lobbyUpdate(noBroadcast,full){
   this.starter.setCrowd(crowd);this.starter.reset();this.starter.ride=0;this.starter.intro=4.6;$('intF').replaceChildren();$('intGo').style.display=solo?'block':'none';
   this.starter.onJoin=c=>{const f=$('intF'),e=document.createElement('div');e.textContent=(c.name||'A player')+' joined';f.append(e);while(f.children.length>4)f.firstChild.remove();setTimeout(()=>e.remove(),3200)};
   $('intK').textContent=this.mobile?'':'WASD move   Space jump   Click throw   G dance';$('intGo').textContent=this.mobile?'Launch now':'Press Enter to launch';
-  this.interEl.classList.add('show');this.tickInter();
+  this.interEl.classList.add('show');this.tickInter();this.tipShow(this.lobbyActive&&this.lobby?this.lobby.gm||'br':this.profile.gm||'br');
  }
  tickInter(){
   const I=this.inter;if(!I)return;const now=performance.now(),leftS=Math.max(0,(I.end-now)/1000),left=Math.ceil(leftS),dt=Math.min(.1,(now-I.last)/1000);I.last=now;
@@ -1069,8 +1101,8 @@ lobbyUpdate(noBroadcast,full){
   if(left!==I.shown){I.shown=left;$('intN').textContent=left;const hot=left<=5;this.interEl.classList.toggle('hot',hot);if(hot&&left>0){$('intN').classList.remove('b');void $('intN').offsetWidth;$('intN').classList.add('b');this.audio.play(left===1?'horn':'drum',null,.9)}}
   if(left===0&&I.onEnd){const cb=I.onEnd;I.onEnd=null;cb()}
  }
- endIntermission(fn){this.inter=null;this.starter.ride=1;this.starter.arrive(1);this.interEl.classList.remove('show','hot');this.boardThen(fn)}
- cancelIntermission(){this.inter=null;if(this.interEl)this.interEl.classList.remove('show');this.starter.clearCrowd()}
+ endIntermission(fn){this.tipHide();this.inter=null;this.starter.ride=1;this.starter.arrive(1);this.interEl.classList.remove('show','hot');this.boardThen(fn)}
+ cancelIntermission(){this.tipHide();this.inter=null;if(this.interEl)this.interEl.classList.remove('show');this.starter.clearCrowd()}
  guestInter(m){if(this.inter||this.boarding||this.playing)return;this.beginIntermission({crowd:m.ents.filter(e=>e.id!==m.you),secs:m.secs||INTER_SECS,seed:m.seed,onEnd:null})}
  // ---------- loop
  loop(now){
@@ -1092,6 +1124,6 @@ lobbyUpdate(noBroadcast,full){
   this.input.endFrame();
  }
 }
-Object.assign(App.prototype,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods);
+Object.assign(Game.prototype,extraMethods,darkMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
-startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app}
+startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}

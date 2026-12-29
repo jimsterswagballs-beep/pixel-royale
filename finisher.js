@@ -13,9 +13,9 @@ export const solidOf=e=>COL[e.char]||(e.cdef&&e.cdef.color)||'#ffffff';
 const other={'#ffe100':'#ffffff','#62ccff':'#1f6bff','#b48cff':'#ff5ad0','#ff8a2b':'#ffd23d','#3fd35f':'#c8ff3a','#ff3b30':'#ff9a3a','#2f7dff':'#4fe0ff','#ffc988':'#ff7a6a'};   // when both play the same hero
 
 // everything about one person in one colour: the picture, the arm, the sword
-function solid(a,col){const c=a.solC||(a.solC=new THREE.Color());if(col){c.set(col);if(!a.solM){a.solM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,fog:false});a.keep=[];a.arm.traverse(o=>{if(o.isMesh)a.keep.push([o,o.material])})}a.solM.color.copy(c);for(const[o]of a.keep)o.material=a.solM;a.sol=true}
+export function solid(a,col){const c=a.solC||(a.solC=new THREE.Color());if(col){c.set(col);if(!a.solM){a.solM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,fog:false});a.keep=[];a.arm.traverse(o=>{if(o.isMesh)a.keep.push([o,o.material])})}a.solM.color.copy(c);for(const[o]of a.keep)o.material=a.solM;a.sol=true}
  else if(a.sol){for(const[o,m]of a.keep)o.material=m;a.solM.dispose();a.solM=null;a.keep=null;a.sol=false}}
-function dark(F,on,bg){F.sky.visible=F.sea.visible=!on;if(on){for(const o of F.objs)o.visible=false;if(F.wave)F.wave.visible=false}F.sc.background=on&&bg?(F.bgC||(F.bgC=new THREE.Color())).set(bg):null;F.fx.add.pts.visible=F.fx.smoke.pts.visible=!on}
+export function dark(F,on,bg){F.sky.visible=F.sea.visible=!on;if(on){for(const o of F.objs)o.visible=false;if(F.wave)F.wave.visible=false}F.sc.background=on&&bg?(F.bgC||(F.bgC=new THREE.Color())).set(bg):null;F.fx.add.pts.visible=F.fx.smoke.pts.visible=!on}
 // a slow, heavy walk. s is how many steps have been taken
 function walk(a,s,w=1){const p=s*Math.PI,l=Math.abs(Math.sin(p));a.py=l*.10*w;a.sy=.97+.06*l;a.sx=1.02-.04*l;a.rz=Math.sin(p)*.055*w}
 // spent: down on one knee, leaning on the sword, shaking and breathing hard

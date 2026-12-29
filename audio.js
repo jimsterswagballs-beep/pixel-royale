@@ -96,6 +96,7 @@ export class Audio{
    case'dlFinal':this.tone(80,1.1,1,'sine',dest,22);this.noise(1.3,6000,260,.8,'lowpass',dest);this.tone(1200,1.8,.16,'sine',dest,880);this.tone(2400,1.4,.1,'sine',dest,1800,.05);this.noise(.15,9000,3000,1,'highpass',dest);break;
    case'reload':this.tone(900,.04,.3,'square',dest);this.tone(500,.05,.3,'square',dest,null,.35);this.noise(.05,4000,2000,.2,'highpass',dest,.7);break;
    case'empty':this.tone(300,.05,.3,'square',dest);break;
+   case'snore':this.noise(.75,300,900,.5,'bandpass',dest);this.tone(70,.7,.35,'sawtooth',dest,95);break;
    case'hit':this.tone(1100,.05,.4,'square',dest,700);break;
    case'head':this.tone(1800,.08,.5,'square',dest,1200);this.tone(900,.1,.3,'triangle',dest);break;
    case'hurt':this.tone(180,.15,.6,'sawtooth',dest,80);this.noise(.1,800,200,.4,'lowpass',dest);break;

@@ -132,6 +132,11 @@ export function makeFloorItem(it){
     part(g,new THREE.CylinderGeometry(.19,.19,.6,14),'#2fbf5a',0,.32,0);
     part(g,new THREE.CylinderGeometry(.2,.2,.08,14),'#d8e2ea',0,.64,0);
     part(g,new THREE.ConeGeometry(.1,.24,4),'#f6ff7a',0,.34,.2);break;
+   case 'pills':
+    part(g,new THREE.CylinderGeometry(.17,.17,.36,16),'#c9641c',0,.24,0,1,1,1,0,0,0,.25);
+    part(g,new THREE.CylinderGeometry(.178,.178,.2,16),'#f2f0e6',0,.22,0);
+    part(g,new THREE.CylinderGeometry(.19,.19,.13,16),'#f4f6f8',0,.48,0);
+    part(g,new THREE.BoxGeometry(.1,.03,.01),'#c02a2a',0,.24,.18);part(g,new THREE.BoxGeometry(.03,.1,.01),'#c02a2a',0,.24,.18);break;
    case 'pepper':
     part(g,new THREE.ConeGeometry(.14,.55,8),'#d62a1a',0,.36,0,1,1,1,.25,0,.5);
     part(g,new THREE.CylinderGeometry(.03,.04,.14,6),'#3f8a2a',0,.66,0);break;
@@ -229,6 +234,8 @@ export const lootMethods={
     this.addLootObj({id:id++,x,y,z,chest:1,pod:1,q:2});placed++}}
   // ammo crates
   for(let i=0;i<28;i++){const a=rng()*6.283,r=Math.sqrt(rng())*W.ISL*.8;const x=Math.cos(a)*r,z=Math.sin(a)*r;const y=W.H(x,z);if(y<2.5||W.blocked(x,y+.1,z,.5,1,.05))continue;this.addLootObj({id:id++,x,y:y+.1,z,ammobox:1})}
+  // Dead Air: more of them, indoors, because that is where the pills are
+  if(this.gm==='dead')for(const s of W.lootSpots){if(s.chest||!s.inside||rng()>.13)continue;const a=rng()*6.283,x=s.x+Math.cos(a)*.8,z=s.z+Math.sin(a)*.8;if(W.blocked(x,s.y,z,.4,1,.05))continue;this.addLootObj({id:id++,x,y:s.y,z,ammobox:1})}
  },
  addLootObj(l,fromEv){if(l.item&&l.item.k==='a'&&!l.chest){}this.loot.set(l.id,Object.assign(l,{mesh:null}))},
  removeLoot(id){const l=this.loot.get(id);if(!l)return;
@@ -261,14 +268,14 @@ export const lootMethods={
    for(let k=0;k<10;k++){const a=a0+k*.7,r=1.5+(k>>2)*.5;const px=l.x+Math.cos(a)*r,pz=l.z+Math.sin(a)*r;if(W.H(px,pz)<2&&l.y>2.5)continue;if(!W.blocked(px,l.y+.1,pz,.3,1,.05)&&Math.abs(W.groundAt(px,pz,l.y+.5,.3,.6)-l.y)<1.2){x=px;z=pz;break}}
    this.spawnLoot(it,x,z,W.groundAt(x,z,l.y+.5,.3,.6)+.1)});
   this.loot.delete(l.id)},
- openAmmoBox(l){this.emit({k:'cho',id:l.id,ab:1});for(const t of ['light','med','shells','heavy'])if(Math.random()<.8||t==='light')this.spawnLoot({k:'a',t,n:Math.ceil(AMMO[t].box*.7)},l.x+(Math.random()-.5)*2.5,l.z+(Math.random()-.5)*2.5,l.y+.2);this.loot.delete(l.id)},
+ openAmmoBox(l){this.emit({k:'cho',id:l.id,ab:1});for(const t of ['light','med','shells','heavy'])if(Math.random()<.8||t==='light')this.spawnLoot({k:'a',t,n:Math.ceil(AMMO[t].box*.7)},l.x+(Math.random()-.5)*2.5,l.z+(Math.random()-.5)*2.5,l.y+.2);if(this.dr&&Math.random()<.8)this.spawnLoot({k:'i',id:'pills',n:1},l.x,l.z,l.y+.2);this.loot.delete(l.id)},
  // ---- picking up
  updateNearLoot(me){
   let best=null,bd=3.4;const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw);
   for(const l of this.loot.values()){const dx=l.x-me.pos.x,dz=l.z-me.pos.z,lim=bd*this.lootReach(me,l);if(dx*dx+dz*dz>lim*lim||Math.abs(l.y-me.pos.y)>3)continue;const d=Math.hypot(dx,dz);if(l.item&&l.item.k==='a')continue;
    const dot=d<.01?1:(dx*fx+dz*fz)/d;const score=d/this.lootReach(me,l)-dot*1.2;if(dot>-.2&&score<bd){bd=score;best=l}}
   this.near=best;this.hud.setPrompt(best?this.lootLabel(best):null,best)},
- lootLabel(l){if(l.imp)return 'Open Imperial Chest';if(l.pod)return 'Open Spore Pod';if(l.chest)return l.supply?'Open Supply Drop':'Open Chest';if(l.ammobox)return 'Open Ammo Box';return itemName(l.item)},
+ lootLabel(l){if(l.imp)return 'Open Imperial Chest';if(l.pod)return 'Open Spore Pod';if(l.chest)return l.supply?'Open Supply Drop':'Open Chest';if(l.ammobox)return this.dr?'Open Ammo Box (look for pills)':'Open Ammo Box';return itemName(l.item)},
  pickupLocal(me,l){
   if(this.role==='client'){this.net.toHost({t:'pick',id:l.id});this.audio.play('click');return}
   this.hostPick(me,l)},

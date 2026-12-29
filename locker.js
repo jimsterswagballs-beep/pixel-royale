@@ -23,15 +23,15 @@ export const lockerMethods={
   if(id&&(FX_SLOT[id]!==slot||!this.cosOwned(id)))return;
   if(id)P.eq[slot]=id;else delete P.eq[slot];this.saveProfile()},
  buyCos(id){
-  const P=this.profile,d=SHOP_ITEMS[id];if(!d||this.cosOwned(id))return;
+  const P=this.profile,d0=SHOP_ITEMS[id];if(!d0||this.cosOwned(id))return;const d={name:d0.name,price:this.priceOf('cos',id).now};
   if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
   P.tokens-=d.price;this.achSpend(d.price);(P.ownedCos=P.ownedCos||[]).push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker.');this.enter_shop();this.updateNav(this.screen)},
  buySkin(id){
-  const P=this.profile,d=SKINS[id];if(!d||!d.price||P.ownedSkins.includes(id))return;
+  const P=this.profile,d0=SKINS[id];if(!d0||!d0.price||P.ownedSkins.includes(id))return;const d={name:d0.name,price:this.priceOf('skin',id).now};
   if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
   P.tokens-=d.price;this.achSpend(d.price);P.ownedSkins.push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker, under Outfit.');this.enter_shop();this.updateNav(this.screen)},
  buyTrail(id){
-  const P=this.profile,d=TRAILS[id];if(!d||!d.price||P.ownedTrails.includes(id))return;
+  const P=this.profile,d0=TRAILS[id];if(!d0||!d0.price||P.ownedTrails.includes(id))return;const d={name:d0.name,price:this.priceOf('trail',id).now};
   if((P.tokens||0)<d.price){this.toast('Not enough Swag Tokens ('+(d.price-(P.tokens||0))+' short)');this.sfx('empty');return}
   P.tokens-=d.price;this.achSpend(d.price);P.ownedTrails.push(id);this.saveProfile();this.sfx('chest');this.toast(d.name+' unlocked. Equip it in the Locker.');this.enter_shop();this.updateNav(this.screen)},
  // show previews inside `root` with the player's own character

@@ -21,7 +21,11 @@ export const CARDS=[
  C('blade','Orbit Blades','sword',2,3,'Two blades circle you and cut anybody close','off'),C('drone','Drone Pal','bot',2,3,'A little drone shoots whoever is nearest','off'),C('meteor','Meteor Mark','comet',2,2,'Every 8th hit calls down a meteor','off'),C('mirror','Lucky Coat','clover',2,2,'17% chance that a hit does nothing','def'),
  C('exec','Finisher','medal',2,1,'Enemies under 20 health go down at once','off'),C('greed','Snowball','up',2,2,'+4% damage for every elimination, for good','off'),C('magnet','Pickpocket','cash',2,1,'Eliminations drop an epic weapon','off'),C('regen','Second Breath','bubbles',2,2,'An elimination heals you 50','def'),
  C('second','Second Life','hero',3,1,'Once: get back up with 75 health','def'),C('hole','Black Hole','orb',3,1,'Eliminations open a black hole that pulls people in','off'),C('giant','Giant','hammer',3,1,'+80 health, +20% damage, and you are huge','def'),C('glass','Glass Cannon','gem',3,1,'+60% damage, but half your health','off'),
- C('midas','Card Shark','card',3,1,'Every elimination deals twice','off'),C('storm','Storm Walker','cloud',3,1,'The storm cannot hurt you','def')];
+ C('midas','Card Shark','card',3,1,'Every elimination deals twice','off'),C('storm','Storm Walker','cloud',3,1,'The storm cannot hurt you','def'),
+ // v109: these ten are unlocked by playing Wild Cards (extras.js has the levels). lv is the level that opens the card
+ Object.assign(C('run','Runner','foot',0,3,'+12% damage while you run','off'),{lv:2}),Object.assign(C('stone','Stone Stance','shield',0,3,'Take 18% less damage while you crouch','def'),{lv:3}),Object.assign(C('fresh','First Strike','bolt',1,2,'+35% damage to anybody at full health','off'),{lv:4}),Object.assign(C('sky','Sky Shooter','bird',1,2,'+30% damage while you are in the air','off'),{lv:5}),Object.assign(C('pay','Payback','anger',1,2,'+30% damage to whoever hit you last','off'),{lv:6}),
+ Object.assign(C('leech','Shield Thief','orb',2,2,'15% of the damage you do becomes shield','def'),{lv:7}),Object.assign(C('quake','Heavy Landing','hammer',2,2,'Landing from a height shakes everybody nearby','off'),{lv:8}),Object.assign(C('echo','Echo Shot','target',2,2,'Every hit lands again a second later for 25%','off'),{lv:9}),Object.assign(C('king','Kingmaker','medal',3,1,'Every elimination gives +10 max health','def'),{lv:10}),Object.assign(C('rew','Rewind','hero',3,1,'Heals 60 when you drop under 30 health, once every 45 seconds','def'),{lv:11})];
+const LVL=e=>e.bot?1+e.id*7%11:clamp(((e.cos&&e.cos.rgl)|0)||1,1,11);
 export const BY=new Map(CARDS.map(c=>[c.id,c]));
 // pairs: hold both and this comes on top
 export const COMBO=[{a:'burn',b:'chain',id:'c_wild',n:'Wildfire',d:'Sparks also set people on fire'},{a:'burn',b:'frost',id:'c_steam',n:'Steam Burst',d:'Burning somebody who is frozen bursts for 18'},{a:'chain',b:'meteor',id:'c_storm',n:'Thunderstorm',d:'Meteors come every 5th hit'},{a:'vamp',b:'thorn',id:'c_blood',n:'Blood Pact',d:'Damage you send back heals you'},
@@ -37,8 +41,8 @@ export const rogueMethods={
  // ------------------------------------------------------------------ dealing
  rgDeal(e,k=1){if(!e.rg||!e.alive)return;e.rgQ=Math.min(6,(e.rgQ||0)+k);if(!e.rgO)this.rgNext(e)},
  rgNext(e){if(!(e.rgQ>0)){e.rgO=null;if(!e.bot)this.emit({k:'rg',a:'off',i:e.id,c:null,q:0,r:e.rgR},e.id);return}e.rgQ--;e.rgO=this.rgRoll(e);if(e.bot){e.rgBT=this.t+.8+R()*2}else this.emit({k:'rg',a:'off',i:e.id,c:e.rgO,q:e.rgQ,r:e.rgR},e.id)},
- rgRoll(e){const out=[],late=clamp(this.t/420,0,1),w=[58-26*late,30+4*late,10+14*late,2+8*late];e.rgDry=(e.rgDry||0)+1;let hot=e.rgDry>4;
-  for(let i=0;i<3;i++){let r=0,x=R()*(w[0]+w[1]+w[2]+w[3]);while(r<3&&(x-=w[r])>0)r++;if(hot&&i===1&&r<2)r=2;let L=[];for(let q=r;q>=0&&!L.length;q--)L=CARDS.filter(c=>c.r===q&&n(e,c.id)<c.m&&!out.includes(c.id));if(!L.length)L=CARDS.filter(c=>n(e,c.id)<c.m&&!out.includes(c.id));if(!L.length)break;
+ rgRoll(e){const lv=LVL(e);const out=[],late=clamp(this.t/420,0,1),w=[58-26*late,30+4*late,10+14*late,2+8*late];e.rgDry=(e.rgDry||0)+1;let hot=e.rgDry>4;
+  for(let i=0;i<3;i++){let r=0,x=R()*(w[0]+w[1]+w[2]+w[3]);while(r<3&&(x-=w[r])>0)r++;if(hot&&i===1&&r<2)r=2;let L=[];for(let q=r;q>=0&&!L.length;q--)L=CARDS.filter(c=>c.r===q&&!(c.lv>lv)&&n(e,c.id)<c.m&&!out.includes(c.id));if(!L.length)L=CARDS.filter(c=>!(c.lv>lv)&&n(e,c.id)<c.m&&!out.includes(c.id));if(!L.length)break;
    // half a card you already hold, or the other half of a pair, comes up a little more often
    const wt=L.map(c=>1+(n(e,c.id)?.6:0)+(COMBO.some(q=>q.a===c.id&&n(e,q.b)||q.b===c.id&&n(e,q.a))?1.6:0));let y=R()*wt.reduce((a,b)=>a+b,0),j=0;while(j<L.length-1&&(y-=wt[j])>0)j++;out.push(L[j].id);if(L[j].r>=2)hot=false}
   if(out.some(id=>BY.get(id).r>=2))e.rgDry=0;return out},
@@ -53,13 +57,16 @@ export const rogueMethods={
  // what this hit is really worth
  rgHit(t,by,a,wid,head){
   if(!by||by===t||this._rgx)return a;const c=n;let m=1+.10*c(by,'dmg')+(c(by,'giant')?.2:0)+(c(by,'glass')?.6:0)+.04*c(by,'greed')*(by.rgK||0);const d=D(by.pos.x,by.pos.z,t.pos.x,t.pos.z);
-  if(d<9)m+=.18*c(by,'close');if(d>40)m+=.18*c(by,'far');if(head)m+=.30*c(by,'head');if(by.rg.c_edge&&by.hp<35)m+=.35;a*=m;if(c(by,'twin')&&R()<.2*c(by,'twin'))a*=2;return a},
- rgIn(t,a,wid){if(n(t,'storm')&&wid===-9)return 0;if(this._rgx)return a;if(n(t,'mirror')&&wid!==-9&&R()<.17*n(t,'mirror')){this.emit({k:'rg',a:'miss',i:t.id});return 0}if(n(t,'last')&&t.hp<35)a*=Math.pow(.7,n(t,'last'));return a},
+  if(d<9)m+=.18*c(by,'close');if(d>40)m+=.18*c(by,'far');if(head)m+=.30*c(by,'head');if(by.rg.c_edge&&by.hp<35)m+=.35;a*=m;if(c(by,'run')&&Math.hypot(by.vel.x,by.vel.z)>7)a*=1+.12*c(by,'run');if(c(by,'fresh')&&t.hp>=t.maxHp-1)a*=1+.35*c(by,'fresh');if(c(by,'sky')&&this.rgUp(by))a*=1+.3*c(by,'sky');if(c(by,'pay')&&by.lastBy===t.id)a*=1+.3*c(by,'pay');if(c(by,'twin')&&R()<.2*c(by,'twin'))a*=2;return a},
+ rgUp(e){return e.pos.y-W.groundAt(e.pos.x,e.pos.z,e.pos.y+.3,.3,.5)>.55},
+ rgIn(t,a,wid){if(n(t,'stone')&&t.crouch)a*=Math.pow(.82,n(t,'stone'));if(n(t,'storm')&&wid===-9)return 0;if(this._rgx)return a;if(n(t,'mirror')&&wid!==-9&&R()<.17*n(t,'mirror')){this.emit({k:'rg',a:'miss',i:t.id});return 0}if(n(t,'last')&&t.hp<35)a*=Math.pow(.7,n(t,'last'));return a},
  // small extra damage that never sets off more extras
  rgHurt(t,a,by,wid=-54){if(!t.alive||t.knocked&&false)return;const o=this._rgx;this._rgx=1;try{this.damage(t,a,by,wid,false)}finally{this._rgx=o}},
  rgFoes(e,x,z,r){return this.list.filter(o=>o!==e&&o.alive&&!o.drop&&!this.isAlly(e,o)&&D(o.pos.x,o.pos.z,x,z)<r)},
  rgProc(t,by,a,wid){ // after a hit landed
   if(this._rgx||!by||by===t)return;const S=this.rgS,B=by.rg,T=t.rg;if(!B||!T)return;
+  if(B.leech&&by.alive)by.sh=Math.min(100,by.sh+a*.15*B.leech);if(B.echo)S.late.push({t:this.t+1,k:'echo',v:t,d:a*.25*B.echo,by});
+  if(T.rew&&t.alive&&t.hp>0&&t.hp<30&&!(t.rwT>this.t)){t.rwT=this.t+45;t.hp=Math.min(t.maxHp,t.hp+60);this.emit({k:'rg',a:'rew',i:t.id})}
   if(B.vamp&&by.alive)by.hp=Math.min(by.maxHp,by.hp+a*.12*B.vamp);
   if(T.thorn&&wid!==-54){const x=a*.2*T.thorn;this.rgHurt(by,x,t);if(T.c_blood&&t.alive)t.hp=Math.min(t.maxHp,t.hp+x)}
   if(!t.alive||t.hp<=0)return;
@@ -71,6 +78,7 @@ export const rogueMethods={
  rgFire(t,by,k){t.rgB=3;t.rgBy=by.id;t.rgBd=2.4*k},
  rgBlast(x,z,r,dmg,by,c){const y=W.groundAt(x,z,(by?by.pos.y:0)+30,.3,40);this.emit({k:'ex',x,y:y+.5,z,r,c});for(const o of this.rgFoes(by,x,z,r))this.rgHurt(o,dmg*(1-.5*D(o.pos.x,o.pos.z,x,z)/r),by)},
  rgKill(t,by){const S=this.rgS;if(!S||!by||by===t||!by.rg)return;const B=by.rg,P=t.pos;by.rgK=(by.rgK||0)+1;
+  if(B.king&&(by.kgN||0)<10){by.kgN=(by.kgN||0)+1;by.maxHp+=10;by.hp+=10;this.emit({k:'rg',a:'mh',i:by.id,mh:by.maxHp})}
   if(B.cell)by.sh=Math.min(100,by.sh+12*B.cell);if(B.regen)by.hp=Math.min(by.maxHp,by.hp+50*B.regen);if(B.ammo)this.rgAmmo(by);const long=B.c_rush?2:1;
   if(B.adren||B.ghost){if(B.adren)by.adrT=this.t+6*B.adren*long;if(B.ghost)by.safeT=this.t+1.5*B.ghost*long;this.emit({k:'rg',a:'rush',i:by.id,s:B.adren?6*B.adren*long:0,g:B.ghost?1.5*B.ghost*long:0})}
   if(B.boom)S.late.push({t:this.t+.25,k:'boom',x:P.x,z:P.z,by,r:5.5+B.boom,d:42*B.boom});
@@ -83,8 +91,9 @@ export const rogueMethods={
   if(!S.first&&t>1.5){S.first=1;for(const e of this.list)this.rgDeal(e)}
   if(this.storm.phase!==S.phase){S.phase=this.storm.phase;if(S.phase>0)for(const e of this.list)if(e.alive){e.rgR=Math.min(4,(e.rgR||0)+1);this.rgDeal(e)}}
   for(const e of this.list)if(e.bot&&e.alive&&e.rgO&&t>e.rgBT)this.rgBotPick(e);
-  for(let i=S.late.length-1;i>=0;i--){const q=S.late[i];if(t<q.t)continue;S.late.splice(i,1);if(q.k==='met')this.rgBlast(q.x,q.z,4.6,38,q.by,'#ff7a2e');else this.rgBlast(q.x,q.z,q.r,q.d,q.by,'#ff5aa8')}
+  for(let i=S.late.length-1;i>=0;i--){const q=S.late[i];if(t<q.t)continue;S.late.splice(i,1);if(q.k==='echo'){if(q.v.alive){this.rgHurt(q.v,q.d,q.by);this.emit({k:'rg',a:'steam',x:q.v.pos.x,y:q.v.pos.y+1,z:q.v.pos.z})}}else if(q.k==='met')this.rgBlast(q.x,q.z,4.6,38,q.by,'#ff7a2e');else this.rgBlast(q.x,q.z,q.r,q.d,q.by,'#ff5aa8')}
   for(let i=S.holes.length-1;i>=0;i--){const h=S.holes[i];h.t+=dt;if((h.n=(h.n||0)-dt)<0){h.n=.2;for(const o of this.rgFoes(h.by,h.x,h.z,13)){const l=D(o.pos.x,o.pos.z,h.x,h.z)||1;this.emit({k:'st',i:o.id,s:'kb',vx:(h.x-o.pos.x)/l*4.6,vy:.6,vz:(h.z-o.pos.z)/l*4.6},o.id);if(l<2.6)this.rgHurt(o,4,h.by)}}if(h.t>2.6){S.holes.splice(i,1);if(h.by.rg.c_nova)this.rgBlast(h.x,h.z,8,55,h.by,'#a45cff')}}
+  for(const e of this.list)if(e.rg&&e.rg.quake&&e.alive&&!e.drop){if(this.rgUp(e))e.qkY=Math.max(e.qkY===undefined?e.pos.y:e.qkY,e.pos.y);else if(e.qkY!==undefined){const f=e.qkY-e.pos.y;e.qkY=undefined;if(f>1.9&&!e.swim)this.rgBlast(e.pos.x,e.pos.z,5.5,26*e.rg.quake+Math.min(24,f*3),e,'#e8c07a')}}
   // things that tick
   if((S.tk=(S.tk||0)-dt)>0)return;S.tk=.25;
   for(const e of this.list){if(!e.alive||e.drop||!e.rg)continue;const B=e.rg,P=e.pos;
@@ -105,6 +114,8 @@ export const rogueMethods={
   else if(ev.a==='exec'){fx.burst(ev.x,ev.y+1,ev.z,24,7,'#ffb22e',.6,6);au.play('dlClash',{x:ev.x,y:ev.y,z:ev.z},.6)}
   else if(ev.a==='met'){const y=W.H(ev.x,ev.z);S.fall=(S.fall||[]);const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),new THREE.MeshBasicMaterial({color:'#ff8a3c'}));this.dynamic.add(m);S.fall.push({m,x:ev.x,y,z:ev.z,t:0});fx.ring(V(ev.x,y+.15,ev.z),4.6,'#ff7a2e',.75)}
   else if(ev.a==='hole'){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:'#05020c'}));g.add(b);for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(1.5+i*.55,.05+.03*(2-i),6,40),new THREE.MeshBasicMaterial({color:['#ffffff','#c25cff','#5a3cff'][i],transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));r.rotation.x=1.2+i*.2;g.add(r)}g.position.set(ev.x,ev.y,ev.z);this.dynamic.add(g);(S.hv=S.hv||[]).push({g,t:0});au.play('warp5',{x:ev.x,y:ev.y,z:ev.z},1.2)}
+  else if(ev.a==='mh'){if(e){e.maxHp=ev.mh;if(e===me)me.hp=Math.min(me.maxHp,me.hp+10)}}
+  else if(ev.a==='rew'){if(e){fx.ring(e.pos,3.4,'#7dff8a',.5);fx.burst(e.pos.x,e.pos.y+1,e.pos.z,30,5,'#b8ffc0',.8,-1);au.play('swell',e.pos,.8)}}
   else if(ev.a==='up'){if(e){fx.ring(e.pos,6,'#ffb22e',.7);fx.burst(e.pos.x,e.pos.y+1,e.pos.z,50,9,'#ffd98a',1,2);au.play('drop',e.pos,1.2);this.hud.toast((e===me?'You':e.name)+' got a Second Life','#ffb22e')}}},
  rgTick(dt){const S=this.rgS;if(!S)return;const I=this.input,t=this.t,me=this.me;
   if(S.off&&me.alive){const z=I.down('cardmod');for(let i=0;i<3;i++)if(I.pressed('card'+(i+1))||z&&I.pressed('s'+(i+1)))this.rgAsk(i);if(I.pressed('cardR')||z&&I.pressed('s4'))this.rgAsk(9)}

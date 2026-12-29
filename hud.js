@@ -142,13 +142,13 @@ export class HUD{
    const box=$('elimKillerBox');box.style.display=p.by?'flex':'none';
    $('elimBy').textContent=p.by?'Eliminated by '+p.by:'';$('elimHow').textContent=p.by&&p.how?'with '+p.how:'';
    this.resSprite($('elimImg'),p.killer&&p.killer.char?p.killer:null,null);
-   $('btnSpec').textContent=g.aliveCount()>0?'Keep spectating':'Close';
+   g.dlPaint(p);$('btnSpec').textContent=g.aliveCount()>0?'Keep spectating':'Close';
    $('elimStats').innerHTML=this.statTiles([['Eliminations',p.kills],['Survived',this.fmtTime(g.deathT||g.t)],['Players left',g.aliveCount()]]);this.countUp($('elimStats'));
    $('elimTok').textContent=this.rewardText(r);this.app.showCursor(true)}
  rewardText(r){const a=r.total?`+${r.total} Swag Tokens · ${r.why}`:'',b=r.xp?`+${r.xp} Battle Pass XP`:'';return [a,b].filter(Boolean).join('   |   ')}
  showVictory(g){}
 
- onEnd(g,ev){this.finished=true;$('elim').style.display='none';const won=g.me.team===ev.tm;const v=$('victory');v.classList.toggle('lose',!won);v.style.display='flex';v.classList.remove('play');void v.offsetWidth;v.classList.add('play');
+ onEnd(g,ev){this.finished=true;this.app.voteStart();$('elim').style.display='none';const won=g.me.team===ev.tm;const v=$('victory');v.classList.toggle('lose',!won);v.style.display='flex';v.classList.remove('play');void v.offsetWidth;v.classList.add('play');
   const r=this.app.lastReward||{total:0,why:''};const place=won?1:(g.me.place||0);
   if(won){$('vicTitle').textContent='Victory Royale';$('vicSub').textContent=g.teamMode?'Your team is the last one standing':'You are the last one standing';this.resSprite($('vicImg'),g.me,null)}
   else{const w=g.ents.get(ev.win);$('vicTitle').textContent=(w?w.name:'Nobody')+' wins';$('vicSub').textContent=place>0?'You placed #'+place+' of '+g.list.length:'Better luck next match';this.resSprite($('vicImg'),w&&w.char?w:null,null)}
@@ -160,7 +160,7 @@ export class HUD{
  update(g,dt){
   const me=g.me,tgt=(g.zProxy&&!g.zSpec)?g.me:g.viewEnt(),I=this.app.input,B=I.binds;
   // bars
-  const hp=tgt.hp,sh=tgt.sh+(tgt.ts||0);
+  const hp=Math.max(1*(tgt.hp>0),tgt.hp-(g.dr&&tgt===me?g.dr.fhp||0:0)),sh=tgt.sh+(tgt.ts||0);
   this.q('#hpbar i').style.width=clamp(hp/tgt.maxHp*100,0,100)+'%';this.q('#hpbar b').textContent=Math.ceil(hp);
   this.q('#shbar i').style.width=clamp(sh,0,100)+'%';this.q('#shbar b').textContent=Math.ceil(sh);this.q('#shbar').classList.toggle('temp',(tgt.ts||0)>0);
   this.q('#aliveN').textContent=g.aliveCount();{const q=this.q('#squadsP'),on=g.teamMode&&!g.rb;q.style.display=on?'':'none';if(on)this.q('#squadsN').textContent=g.finUnits()}this.q('#killN').textContent=me.kills;

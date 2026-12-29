@@ -45,9 +45,9 @@ export const replayMethods={
   const d=this.repEl;d.classList.toggle('on',on);document.body.classList.toggle('replaying',on);d.querySelector('.cd').classList.remove('on');if(on){d.querySelector('.fl').style.opacity=0;this.barsEl[1].textContent=this.replay&&this.replay.fin?'':this.app.mobile?'Tap jump to skip':'Press SPACE to skip'}},
  repCard(R){
   const d=this.repEl,k=R.killer,c=d.querySelector('.cd'),x=d.querySelector('canvas').getContext('2d');x.clearRect(0,0,96,96);x.imageSmoothingEnabled=false;
-  const who=k||R.victim,t=charTex(artKey(who.char,who.cos),'front'),im=t&&t.image;if(im&&im.width){const s=Math.min(96/im.width,96/im.height);x.drawImage(im,(96-im.width*s)/2,96-im.height*s,im.width*s,im.height*s)}
-  c.querySelector('small').textContent=R.fin?'Final elimination':k?'You were eliminated by':'Eliminated by';c.querySelector('b').textContent=k?k.name:R.how||'the island';
-  const q=[];if(k){if(R.how)q.push(R.how);if(R.dist>1.5)q.push(Math.round(R.dist)+' m away');if(!R.fin&&k.alive)q.push(Math.max(1,Math.round(k.hp))+' HP left')}else q.push(R.how==='Drowning'?'Watch your air bubbles':'Better luck next time');
+  const who=R.hl?R.victim:k||R.victim,t=charTex(artKey(who.char,who.cos),'front'),im=t&&t.image;if(im&&im.width){const s=Math.min(96/im.width,96/im.height);x.drawImage(im,(96-im.width*s)/2,96-im.height*s,im.width*s,im.height*s)}
+  c.querySelector('small').textContent=R.hl?'Your best moment':R.fin?'Final elimination':k?'You were eliminated by':'Eliminated by';c.querySelector('b').textContent=R.hl?R.victim.name:k?k.name:R.how||'the island';
+  const q=[];if(R.hl){if(R.how)q.push(R.how);if(R.hl!==R.how&&R.hl!==' ')q.push(R.hl)}else if(k){if(R.how)q.push(R.how);if(R.dist>1.5)q.push(Math.round(R.dist)+' m away');if(!R.fin&&k.alive)q.push(Math.max(1,Math.round(k.hp))+' HP left')}else q.push(R.how==='Drowning'?'Watch your air bubbles':'Better luck next time');
   const h=c.querySelector('.ch');h.textContent='';for(const s of q){const e=document.createElement('span');e.textContent=s;h.appendChild(e)}c.classList.add('on')},
  repFlash(v){const f=this.repEl&&this.repEl.querySelector('.fl');if(!f)return;f.style.transition='none';f.style.opacity=v;void f.offsetWidth;f.style.transition='opacity .4s';f.style.opacity=0},
  // ---- playback: the state everyone had at time tau

@@ -172,7 +172,7 @@ export const finaleMethods={
   F.slow={t:0,d:1.5,k:.1};this.audio.play('dlFinal');this.finaleFlash(.75);this.view.shake=1;
   const P=v?v.pos:w&&w.pos;
   if(P){for(let i=0;i<5;i++)this.fx.burst(P.x,P.y+1,P.z,30,5+i*2.4,i%2?'#ffd23d':'#fff3b0',1.8,3,1);for(let i=0;i<4;i++)this.fx.ring(P,3+i*2.4,i%2?'#ffffff':'#ffd23d',.6+i*.25)}
-  later(1500,()=>{                                          // the final elimination once more, from the replay buffer
+  later(1500,()=>{const wrap=()=>{this.finaleFlash(.5);F.gold=1;document.body.classList.remove('fin-on');d.track.classList.remove('on');const won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];if(!this.running||run!==this.t0id)return;if(!this.victoryStart(w,won,done))done()};if(!this.dr&&!this.rumble&&this.finishFilm(wrap))return;                                          // the final elimination once more, from the replay buffer
    if(v&&this.recBuf&&this.recBuf.length&&!this.replay){this.replayGap=this.t-(v.deadAt||this.t);this.replay={w0:performance.now(),tEnd:Math.min(this.t,(v.deadAt||this.t)+.35),killer:w&&w!==v?w:null,victim:v,cam0:this.camera.position.clone(),fin:true};this.replayBars(true);this.barsEl[0].textContent='FINAL ELIMINATION'}
    later(this.replay?3400:200,()=>{if(this.replay&&this.replay.fin)this.endReplay();if(this.barsEl)this.barsEl[0].textContent='REPLAY';F.gold=1;document.body.classList.remove('fin-on');d.track.classList.remove('on');this.finaleFlash(.6);
     if(w&&w.pos)for(let i=0;i<4;i++)this.fx.burst(w.pos.x,w.pos.y+1.5,w.pos.z,30,6+i*2,i%2?'#ffd23d':'#fff3b0',1.6,4,1);

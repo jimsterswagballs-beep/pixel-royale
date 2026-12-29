@@ -82,7 +82,7 @@ export const emoteMethods={
  applyEmote(e,id){
   const d=EMOTE_BY[id];if(!d)return;
   this.clearEmote(e);
-  const em={id,d,t0:this.t,end:this.t+d.dur,tex:null,vid:null,src:null,done:false};e.emote=em;
+  e.lastEmo=id;const em={id,d,t0:this.t,end:this.t+d.dur,tex:null,vid:null,src:null,done:false};e.emote=em;
   if(d.kind==='video'){
    const v=document.createElement('video');v.src=d.video;v.muted=true;v.playsInline=true;v.preload='auto';v.play().catch(()=>{});
    em.vid=v;em.tex=new THREE.VideoTexture(v);em.tex.colorSpace=THREE.SRGBColorSpace;
@@ -127,6 +127,7 @@ export const emoteMethods={
   const total=parts.reduce((a,p)=>a+p[1],0);
   this.app.addTokens(total,parts.filter(p=>p[1]>0).map(p=>p[0]+' +'+p[1]).join(' · '));
   // Battle Pass XP is paid with the tokens, from the same events (season2.js has the rates)
+  if(this.gm==='rogue'){const q=this.app.rgPay(me.kills,won,me.place);this.app.rgPaid(q)}
   const xp=matchXp({kills:me.kills,minutes:Math.floor(survived/60),won,place:me.place});this.app.addXp(xp.total);
   // v49: the match goes into the Stats tab's history (history.js)
   const rec={won:!!won,place:won?1:(me.place||0),kills:me.kills,secs:Math.floor(survived),dmg:Math.round(me.dmgDealt||0),char:me.cdef.id,mode:this.app.profile.mode,gm:this.gm};

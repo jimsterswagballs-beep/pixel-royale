@@ -15,7 +15,7 @@ export const busMethods={
     if(own){this.busOut={t:0,p:this.camera.position.clone(),q:this.camera.quaternion.clone()};this.audio.play('launch',null,.7);this.audio.play('whoosh',null,1);this.view.shake=Math.min(1,this.view.shake+.6);this.camera.fov=Math.min(112,this.camera.fov+22)}else this.audio.play('jump',P,.5)}e.busWas=on}
   // the bus itself: bobbing, a kick for everybody who jumps, white smoke behind it
   const m=this.busMesh;if(m&&m.visible){const t=this.t,k=this.busKick;m.position.y+=Math.sin(t*1.7)*.5+Math.sin(k*9)*k*.8;m.rotation.z=Math.sin(t*1.1)*.045+Math.sin(k*12)*k*.09;m.rotation.x=Math.sin(t*1.7+1)*.025;const q=1+Math.sin(k*10)*k*.10;m.scale.set(1/Math.sqrt(q),q,1/Math.sqrt(q));
-   if(R()<dt*26)this.fx.puff(b.pos.x-b.dx*6+(R()-.5),b.pos.y-.6,b.pos.z-b.dz*6+(R()-.5),-b.dx*9,(R()-.5)*.8,-b.dz*9,'#ffffff',1.5,.7,2.2,.5,0,.6)}},
+   this.rideTick(dt);if(R()<dt*26)this.fx.puff(b.pos.x-b.dx*6+(R()-.5),b.pos.y-.6,b.pos.z-b.dz*6+(R()-.5),-b.dx*9,(R()-.5)*.8,-b.dz*9,'#ffffff',1.5,.7,2.2,.5,0,.6)}},
  // the camera, after its usual place is known
  busCam(cam,dt){
   const o=this.busOut;if(o){o.t+=dt;const u=o.t/OUT;if(u>=1||this.replay)this.busOut=null;else{const k=ss(u),b=this.bus;o.p.x+=b.dx*b.speed*dt*(1-u);o.p.z+=b.dz*b.speed*dt*(1-u);const p=cam.position.clone(),q=cam.quaternion.clone();cam.position.lerpVectors(o.p,p,k);cam.quaternion.copy(o.q).slerp(q,k)}}

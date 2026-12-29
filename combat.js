@@ -201,7 +201,7 @@ export const combatMethods={
   if(t.cloakT>0&&by&&by!==t)this.revealHost(t);
   t.hp-=rem;t.lastHit=this.t;t.lastBy=by?by.id:-1;if(t.bot)this.onBotHit&&this.onBotHit(t,by);
   const p=pos||[t.pos.x,t.pos.y+1,t.pos.z];
-  this.emit({k:'hit',t:t.id,by:by?by.id:-1,d:Math.round(amount),h:head?1:0,sh:shHit,hp:rem>0?1:0,x:p[0],y:p[1],z:p[2]});
+  this.emit({k:'hit',t:t.id,by:by?by.id:-1,w:wid,d:Math.round(amount),h:head?1:0,sh:shHit,hp:rem>0?1:0,x:p[0],y:p[1],z:p[2]});
   if(this.rgS)this.rgProc(t,by,amount,wid);
   if(t.hp<=0&&t.alive){t.hp=0;if(this.canKnock(t))this.knockEnt(t,by,wid,head);else this.killEnt(t,by,wid,head)}},
  killEnt(t,by,wid,head){
@@ -417,6 +417,7 @@ export const combatMethods={
  // ================= items: buffs, air strike, homing, drone and shock trap (host decides, clients predict their own buffs)
  applyBuff(e,it){
   const k=it.buff;
+  if(k==='calm'){if(e.local)this.mdPills();return}
   if(k==='energy'){e.energyT=8;if(it.hp)this.healEnt(e,Math.min(it.hp,e.maxHp-e.hp),0);if(e.local){this.audio.play('buff');this.hud.toast('Energy Drink: +25% speed','#c6ff3d')}}
   else if(k==='spicy'){e.spicyT=8;if(e.local){this.audio.play('spicy');this.hud.toast('Spicy! +30% weapon damage','#ff7a4a')}}
   else if(k==='cloak'){e.cloakT=8;if(e.local){this.audio.play('cloak');this.hud.toast('Invisible for 8 s. Attacking reveals you','#9be0ff')}}

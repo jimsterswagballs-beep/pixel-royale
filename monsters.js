@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {charTex,crispMat} from './shared.js';
+import {MORE} from './monsters2.js';
 const TAU=Math.PI*2,R=Math.random,V=(x,y,z)=>new THREE.Vector3(x,y,z),lerp=(a,b,k)=>a+(b-a)*k,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
 const vn=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),s=f=>f*f*(3-2*f),u=s(x-i),v=s(y-j),w=s(z-k),h=(a,b,c)=>hash(i+a,j+b,k+c);
@@ -156,5 +157,6 @@ function neighbour(key){
   update(dt,s){st.w+=dt;const on=s.st===1||s.scare;st.k=lerp(st.k,on?1:0,Math.min(1,dt*(on?5:2)));const k=st.k,run=clamp((s.speed||0)/6,0,1);bb.rotation.y=(s.face||0)-root.rotation.y;pl.scale.set(1-.34*k,1+1.0*k,1);pl.position.y=.88*(1+1.0*k)+Math.abs(Math.sin(st.w*(9+6*k)))*.12*run*(1-k*.5);pl.rotation.z=Math.sin(st.w*9)*.07*run*(1-k)+Math.sin(st.w*47)*.05*k;mat.jelly(k*(.5*Math.sin(st.w*7)),-.3*k);
    mo.visible=k>.25;mo.position.set(Math.sin(st.w*47)*.05*k,.88*(1+k)+.95*k-.05,.06);const o=clamp((k-.25)*1.4,0,1)*(s.scare?1.7:1);mo.scale.set(o*.8,o*(1.15+.2*Math.sin(st.w*21)),1);np.visible=k<.3&&!s.scare}}}
 
-export const KINDS=['harold','hummer','broadcast','neighbour'];
-export function makeMonster(kind,o={}){const m=kind==='harold'?harold():kind==='hummer'?hummer():kind==='broadcast'?broadcast(o.tele):neighbour(o.key);m.kind=kind;return m}
+export {TAU,V,lerp,clamp,hash,vn,WET,BLACK,paint,at,tube,mesh,tooth,hand,ik};
+export const KINDS=['harold','hummer','broadcast','neighbour','child','crawler','caller','neighbour','passenger','clinger'];
+export function makeMonster(kind,o={}){const m=kind==='harold'?harold():kind==='hummer'?hummer():kind==='broadcast'?broadcast(o.tele):MORE[kind]?MORE[kind](o):neighbour(o.key);m.kind=kind;return m}

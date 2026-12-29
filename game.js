@@ -160,7 +160,7 @@ export class Game{
   // the storm tint (embers, fog) belongs to the last match: start the new one clear
   this.fx.stormy=false;this.fx.stormK=0;
   // game mode and weather: Chaos Rising timers, lightning, rain, fog, night and flare lights
-  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();vehReset();this.armoryReset();this.drSetup();this.squadSetup();this.rgSetup();
+  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();vehReset();this.armoryReset();this.drSetup();this.squadSetup();this.rgSetup();this.xReset();this.rideSetup();
   this.me.pos.copy(this.bus.pos);
   this.view.recoilP=this.view.recoilY=0;this.running=true;this.audio.mode='game';
   const me=this.me;me.yaw=Math.atan2(-this.bus.dx,-this.bus.dz);
@@ -235,7 +235,7 @@ export class Game{
   if(e.ragT>0){e.ragT-=dt;e.ragA=(e.ragA||0)+(e.ragW||10)*dt}
   else if(e.ragA){const tg=Math.round(e.ragA/6.2832)*6.2832;e.ragA+=(tg-e.ragA)*Math.min(1,dt*6);if(Math.abs(e.ragA-tg)<.01)e.ragA=0}
   if(e.ragA)rz2+=e.ragA;
-  if(this.over&&e.id===this.winnerId){const em=e.cos.emote||0;const t=this.t*(em===0?5:em===1?3:4);if(em===0){flip*=Math.cos(t)}else if(em===1){py=Math.abs(Math.sin(t*2))*1.1;rz2=Math.sin(t*2)*.15}else{rz2=(t*2)%6.283;py=.5+Math.sin(t)*.2}}
+  if(this.over&&!this.replay&&e.id===this.winnerId){const em=e.cos.emote||0;const t=this.t*(em===0?5:em===1?3:4);if(em===0){flip*=Math.cos(t)}else if(em===1){py=Math.abs(Math.sin(t*2))*1.1;rz2=Math.sin(t*2)*.15}else{rz2=(t*2)%6.283;py=.5+Math.sin(t)*.2}}
   // ---- hero ability animations
   if(e.animT>0){e.animT=Math.max(0,e.animT-dt);const k=1-e.animT/(e.animDur||.35);
    if(e.anim==='pan'){if(k<.4){const w=k/.4;rz2+=-.35*w*flip;sy*=1+.06*w}else{const w=(k-.4)/.6;rz2+=lerp(.35,0,w)*flip;sx*=1+.25*(1-w)}}
@@ -288,14 +288,14 @@ export class Game{
     else if(ev.e)for(const p of ev.e)fx.tracer(o,new THREE.Vector3(...p),'#ddd',.05,.25);
     if(ev.im)for(const p of ev.im){fx.spark(p[0],p[1],p[2],p[3],p[4],p[5],ev.w>=0&&WEAPONS[ev.w].laser?'#ff6bff':'#ffd070')}
     break}
-   case'hit':{const t=this.ents.get(ev.t);if(!t)break;t.hitT=.16;t.punch=1;
+   case'hit':{const t=this.ents.get(ev.t);if(!t)break;this.xEvent(ev);t.hitT=.16;t.punch=1;
     {const c=ev.h?'#ffd23d':ev.sh&&!ev.hp?'#5ac8ff':'#ff5a4a';fx.burst(ev.x,ev.y,ev.z,ev.h?16:10,ev.h?7:5,c,.35,10);fx.burst(ev.x,ev.y,ev.z,6,4,'#ffffff',.2,6);
      if(ev.h)fx.ring(new THREE.Vector3(ev.x,ev.y-.05,ev.z),1.1,'#ffd23d',.3);if(ev.sh&&ev.hp)fx.burst(ev.x,ev.y,ev.z,10,6,'#5ac8ff',.4,6)}
     if(ev.by===this.myId&&ev.t!==this.myId){buzz(this.app,ev.h?22:10);this.me.dmgDealt=(this.me.dmgDealt||0)+(ev.d||0);this.hud.hitmarker(false,!!ev.h,ev.sh&&!ev.hp);if(ev.h){this.hud.critPop();this.view.shake=Math.min(1,this.view.shake+.16)}else this.view.shake=Math.min(1,this.view.shake+.07);au.play(ev.h?'head':'hit');if(this.settings.dmgNumbers)this.hud.dmgNumber(new THREE.Vector3(ev.x,ev.y,ev.z),ev.d,!!ev.h,this)}
     if(ev.t===this.myId){buzz(this.app,35);this.hud.flashDamage(ev.by>=0&&this.ents.get(ev.by)?this.ents.get(ev.by).pos:null,this);au.play('hurt');this.view.shake=Math.min(1,this.view.shake+Math.min(.6,ev.d/60));if(me.use){me.use=null;this.hud.toast('Interrupted',"#ff7a7a")}}
     break}
-   case'kill':{const v=this.ents.get(ev.v),b=ev.by>=0?this.ents.get(ev.by):null;
-    if(v){v.alive=false;v.hp=0;v.deadT=0;v.deadAt=this.t;this.lastDead=v;v.hide5=false;deathStart(this,v,b,ev);if(b&&b!==v)this.elimFx(v,b)}
+   case'kill':{const v=this.ents.get(ev.v),b=ev.by>=0?this.ents.get(ev.by):null;this.xEvent(ev);
+    if(v){v.alive=false;v.hp=0;v.deadT=0;v.deadAt=this.t;this.lastDead=v;this.lastKill={v,b,w:ev.w,t:this.t};v.hide5=false;deathStart(this,v,b,ev);if(b&&b!==v)this.elimFx(v,b)}
     this.hud.killfeed({code:ev.w,head:!!ev.h,mine:ev.by===this.myId,died:ev.v===this.myId,
      killer:ev.by>=0?(b?{name:b.name,col:b.cdef&&b.cdef.color,me:ev.by===this.myId}:{gone:true}):null,
      victim:{name:v?v.name:'Player',col:v&&v.cdef?v.cdef.color:null,me:ev.v===this.myId}});
@@ -351,11 +351,11 @@ export class Game{
    case'mn-':this.removeMineVis(ev);break;
    case'rg':this.rgEvent(ev);break;
    case'sq':this.squadEvent(ev);break;
-   case'dra':case'drj':case'drh':case'drs':case'drd':case'drg':case'drf':case'drw':case'drx':case'drq':this.drEvent(ev);break;
+   case'dra':case'drj':case'drh':case'drs':case'drd':case'drg':case'drf':case'drw':case'drx':case'drq':case'drv':this.drEvent(ev);break;
   }
  }
  onMeRebooted(ev){
-  const me=this.me;me.alive=true;me.knocked=false;me.deadT=0;
+  const me=this.me;me.alive=true;me.knocked=false;me.deadT=0;this.dmgIn=[];
   if(this.role==='client'){me.pos.set(ev.x,ev.y,ev.z);me.rpos.copy(me.pos);me.vel.set(0,0,0)}
   this.endReplay();this.spectateId=-1;this.zSpec=false;this.hud.hideElim();this.hud.elimShown=false;this.app.showCursor(false);this.app.lock();
  }
@@ -364,14 +364,14 @@ export class Game{
   const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this,this.killHow(ev,killer),killer);this.deathT=this.t;this.awardTokens(false);
   if(this.rumble&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.rbBack=this.t+5}
   else if(fungalCause(ev.w,this.gm)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
-  else if(!this.dr)this.startReplay(killer,me,ev.w<0?KILL_NAMES[ev.w]||'':this.killHow(ev,killer))}
+  else if(this.dr){const q=[-50,-51,-52,-53,-56,-57,-58,-59,-60].indexOf(ev.w);this.app.profile.deadBy=q>=0?q:-1;this.app.saveProfile();if(this.dr.melt)this.hud.pendingElim.at=performance.now()+3900}else if(!this.dr)this.startReplay(killer,me,ev.w<0?KILL_NAMES[ev.w]||'':this.killHow(ev,killer))}
  onEnd(ev){
   if(this.over)return;this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;
   const mine=this.me.team===ev.tm;this.awardTokens(mine);
-  const show=()=>{if(mine){this.audio.play('win');this.hud.showVictory(this)}else this.hud.announce((w?w.name:'Nobody')+' wins!','#ffd23d');this.hud.onEnd(this,ev)};
-  if(this.finaleEnd(ev,show))return;
+  const run0=()=>this.running,fin=()=>{if(run0()&&!this.hlPlay(show))show()};const show=()=>{if(mine){this.audio.play('win');this.hud.showVictory(this)}else this.hud.announce((w?w.name:'Nobody')+' wins!','#ffd23d');this.hud.onEnd(this,ev)};
+  if(this.finaleEnd(ev,fin))return;
   // v104: the winner's victory scene plays in every mode, also when there was no Final Five before it
-  const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();if(!this.victoryStart(w,won,show))show()},this.dr?4300:900)}
+  const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();const next=()=>{if(run!==this.t0id||!this.running)return;if(!this.victoryStart(w,won,fin))fin()};if(this.dr||this.rumble||!this.finishFilm(next))next()},this.dr?4300:900)}
  // ---------- main update
  update(dt){
   if(!this.running)return;const real=Math.min(dt,.05);dt=this.finaleSlow(real);this.t+=dt;this.emoteInput();this.rollInput();
@@ -392,7 +392,7 @@ export class Game{
   this.meleeTick(dt);this.vicTick();
   this.structUpdateUI(dt);this.bldUpdate(dt);
   this.netTick(this.finState&&this.finState.film?real:dt);   // the film stops the match, never the connection
-  this.recordReplay();
+  if(!(this.replay&&this.replay.hl))this.recordReplay();this.xTick(dt);
  }
  updateBus(dt){
   const b=this.bus;if(b.t*b.speed>b.len+60){this.busMesh.visible=false}else{b.t+=dt;this.busPos(b.t);this.busMesh.position.copy(b.pos);this.busMesh.rotation.y=Math.atan2(-b.dx,-b.dz)+Math.PI;
@@ -448,20 +448,20 @@ export class Game{
    cam.position.set(cx,Math.max(cyy,W.H(cx,cz)+.5),cz);cam.lookAt(tgt.rpos.x,tgt.rpos.y+1.2,tgt.rpos.z);
    if(this.over&&this.winnerId===tgt.id){const a=this.t*.5;cam.position.set(tgt.rpos.x+Math.sin(a)*5,tgt.rpos.y+2,tgt.rpos.z+Math.cos(a)*5);cam.lookAt(tgt.rpos.x,tgt.rpos.y+1.1,tgt.rpos.z)}
    cam.fov=lerp(cam.fov,s.fov,.1);cam.rotation.z=0}
-  this.busCam(cam,dt);
+  this.busCam(cam,dt);this.rideCam(cam);
   if(this.replay)this.replayCam(cam);
-  this.duelCam(cam,dt);
+  this.duelCam(cam,dt);if(this.dr&&this.dr.meet)this.meetCam(cam);if(this.dr&&Math.abs(this.dr.roll||0)>.002&&this.me.alive){const q=this.dr.roll;cam.rotateZ(q);cam.fov=clamp(s.fov*(1+Math.sin(this.t*2.3)*Math.abs(q)*.9),50,125);this.dr.fv=1}else if(this.dr&&this.dr.fv){this.dr.fv=0;cam.fov=s.fov}
   // finale: the camera bounces on every beat (the pulse is set by the beat detector in finale.js)
   if(this.finState&&this.finState.on)cam.position.y+=this.finState.beat.pulse*.16;
   cam.updateProjectionMatrix();
   this.sky.position.copy(cam.position);updateSun(this,cam);
   this.audio.listener={x:cam.position.x,y:cam.position.y,z:cam.position.z,yaw:fpv?this.me.yaw:(this.specYaw||0)};
   this.duelApply(dt);
-  if(this.replay)this.replaySwap(true,dt);for(const e of this.list)this.updateSprite(e,dt,cam.position);if(this.replay)this.replaySwap(false);if(this.dr)this.drSprites();
+  if(this.replay)this.replaySwap(true,dt);if(this.dr)this.hzStare(true);for(const e of this.list)this.updateSprite(e,dt,cam.position);if(this.dr)this.hzStare(false);if(this.replay)this.replaySwap(false);if(this.dr)this.drSprites();
   const st=this.storm;const inStorm=!this.over&&this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
-  const wantVm=fpv&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow;
+  const wantVm=fpv&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow&&!(this.dr&&this.dr.meet);
   if(wantVm)this.updateViewmodel(dt);
-  if(this.dr)this.dmSpy();const scr=this.dr&&this.drScareDraw(dt);
+  if(this.dr)this.dmSpy();const scr=this.dr&&(this.drScareDraw(dt)||this.clDraw(dt));
   this.renderWorld(cam,wantVm||scr?(this.drawVmFn||(this.drawVmFn=()=>dry(()=>this.renderer.render(this.vmScene,this.vmCam)))):null);
  }
  setSpriteDepth(use,db,depthTex,cam){

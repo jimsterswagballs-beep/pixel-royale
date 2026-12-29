@@ -41,7 +41,20 @@ export function dreadSound(A){
    case'genon':for(let i=0;i<5;i++){T(48,.16,.9,'sawtooth',d,64,i*.2);Z(.12,500,160,.8,'lowpass',d,i*.2)}T(62,1.6,.7,'sawtooth',d,96,1);break;
    case'engine':T(94,.24,.32,'sawtooth',d,92);Z(.2,420,200,.32,'lowpass',d);break;
    case'genoff':T(92,1.4,.6,'sawtooth',d,24);Z(1.2,500,60,.5,'lowpass',d);break;
-   case'scream':S.shriek(d,.8);break}},
+   case'scream':S.shriek(d,.8);break;
+   case'lull':{const N=[72,71,67,64,65,64,60];N.forEach((n,i)=>{const f=440*Math.pow(2,(n-69)/12)*(1+(R()-.5)*.012);T(f,.42,.26,'triangle',d,f*.985,i*.33);T(f*2.01,.2,.06,'sine',d,null,i*.33)});break}
+   case'skitter':for(let i=0;i<14;i++)Z(.022,3200+R()*2600,1200,.8,'bandpass',d,i*.045+R()*.02);break;
+   case'croak':for(let i=0;i<9;i++){T(62+i*2,.05,.6,'sawtooth',d,48,i*.052);Z(.03,700,260,.4,'lowpass',d,i*.052)}break;
+   case'pipe':{const f=170+R()*120;for(const q of[1,2.76,5.4])T(f*q,1.1/q,.34/q,'sine',d,f*q*.995);Z(.05,2400,700,.4,'bandpass',d);break}
+   case'settle':Z(.12,420,90,.9,'lowpass',d);T(64,.18,.5,'sine',d,40);break;
+   case'gust':{const l=2.2+R()*2;Z(l,240,900+R()*500,.55,'bandpass',d);Z(l*.8,700,260,.35,'bandpass',d,l*.6);T(330+R()*90,l*.7,.03,'sine',d,250+R()*200,.3);break}
+   case'branch':for(let i=0;i<4;i++)Z(.035,3800,800,1.1,'bandpass',d,i*.05+R()*.03);T(130,.08,.6,'triangle',d,60);break;
+   case'leaves':for(let i=0;i<8;i++)Z(.08,5200,2600,.34,'bandpass',d,i*.12+R()*.06);break;
+   case'far':S.play(R()<.5?'call':'hum',d);break;
+   case'cricket':{const f=4100+R()*500;for(let i=0;i<4;i++)T(f,.028,.13,'sine',d,f*1.02,i*.05);break}
+   case'phone':for(const o of[0,.55])for(let i=0;i<9;i++){T(1180,.03,.24,'square',d,null,o+i*.045);T(1420,.03,.2,'square',d,null,o+i*.045+.02)}break;
+   case'box':{const N=[76,79,83,81,79,76,74,76,71];N.forEach((n,i)=>{const f=440*Math.pow(2,(n-69)/12)*(1-(i>5?.012*i:0));T(f,.9,.22,'sine',d,null,i*(.36+i*.02));T(f*3,.25,.05,'sine',d,null,i*(.36+i*.02))});break}
+   case'knock':for(const t of[0,.3,.6])T(150,.09,.9,'triangle',d,80,t);break}},
   shriek(d,g){const w=crush(),o=c.createGain();o.gain.value=g;w.connect(o);o.connect(d);const t=c.currentTime;for(const[f,b]of[[620,1],[655,.8],[935,.7],[1390,.5],[88,1]]){const q=c.createOscillator(),e=c.createGain();q.type='sawtooth';q.frequency.setValueAtTime(f*.6,t);q.frequency.exponentialRampToValueAtTime(f*1.7,t+.09);q.frequency.setValueAtTime(f*1.6,t+.2);q.frequency.exponentialRampToValueAtTime(f*.55,t+1.05);e.gain.setValueAtTime(b*.35,t);e.gain.setValueAtTime(b*.35,t+.6);e.gain.exponentialRampToValueAtTime(.001,t+1.1);q.connect(e);e.connect(w);const l=c.createOscillator(),lg=c.createGain();l.frequency.value=37+R()*22;lg.gain.value=f*.13;l.connect(lg);lg.connect(q.frequency);l.start(t);l.stop(t+1.12);q.start(t);q.stop(t+1.12)}
    Z(1.0,6500,900,.8,'bandpass',w)},
   scream(ty){if(!ok)return;const o=out(1);S.shriek(o,.75);T(42,1.3,1.4,'sine',o,24);Z(.12,9000,3000,1.2,'highpass',o);if(ty===2)S.play('burst',o);else if(ty===0)T(74,1.2,.8,'sawtooth',o,30)},
@@ -51,6 +64,11 @@ export function dreadSound(A){
    if(m.ty===0){if(m.sp>0&&k.s<0){k.s=.42;S.at('thud',p,.9)}if(k.t<0){k.t=2.2+R()*4;S.at(R()<.5?'drip':'creak',p,.8)}}
    else if(m.ty===1){if(k.t<0){k.t=m.st===1?.32:1.15;S.at(m.st===1?'humhunt':'hum',p,m.st===1?1.1:.85)}if(m.sp>4&&k.s<0){k.s=.13;S.at('thud',p,.45)}}
    else if(m.ty===2){if(k.t<0){k.t=.8+R()*1.6;S.at('talk',p,.9)}if(m.sp>0&&k.s<0){k.s=.3;const d=A.spatialNode(p,.6,PX);if(d)T(1900+R()*900,.03,.4,'square',d,900)}}
+   else if(m.ty===4){if(k.t<0){k.t=m.st===1?.9:5+R()*6;S.at(m.st===1?'gasp':'lull',p,m.st===1?1.2:.6)}if(m.st===1&&k.s<0){k.s=.17;S.at('settle',p,.8)}}
+   else if(m.ty===5){if(k.t<0){k.t=m.st===1?.5:1.1+R()*1.2;S.at(m.st===1?'skitter':'drip',{x:p.x,y:p.y-2.6,z:p.z},m.st===1?1.1:.95)}if(m.sp>0&&k.s<0){k.s=.7;S.at('skitter',p,.35)}}
+   else if(m.ty===6){if(m.st===1&&k.t<0){k.t=.5;S.at('croak',p,1.2)}}
+   else if(m.ty===7){if(m.st===1&&k.t<0){k.t=.8;S.at('snap',p,.8)}}
+   else if(m.ty===8){if(k.t<0){k.t=2.4+R();S.at('breath',p,.8)}}
    else if(k.t<0){k.t=m.st===1?.8:6+R()*7;S.at(m.st===1?'snap':'call',p,m.st===1?.8:.75)}},
   gt:0,hb:0,ev:12,
   update(dt,s){if(!ok)return;if(!N)start();if(!N)return;const t=c.currentTime,f=s.fear;if((S.gt-=dt)<0){S.gt=.12;N.o.gain.setTargetAtTime(s.over?0:s.bus?.05:(.13+.30*f)*s.k,t,.8);N.lp.frequency.setTargetAtTime(220+f*900,t,.6);N.hp.gain.setTargetAtTime(f>.5&&!s.over?(f-.5)*.05:0,t,.5)}
