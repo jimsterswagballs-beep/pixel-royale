@@ -10,10 +10,12 @@ import {makeWeaponModel} from './shared.js';
 import {makeFloorItem} from './loot.js';
 import {TRAILS} from './season2.js';
 import {EMOTE_BY,emoteRig} from './emote.js';
+import {KINDS5,art5} from './emote5.js';
+import {ITEMS5,LOOK5,fxArt5,fxHides} from './shop5.js';
 import {FX_SLOT,makeHat,makePack,fungalGlider,finishWeapon,drawNameplate,cosInfo} from './cosmetics.js';
 
-import v1 from './vic_crown.jpg';import v2 from './vic_wave.jpg';import v3 from './vic_moon.jpg';import v4 from './vic_stage.jpg';
-const VIC={vc_crown:v1,vc_wave:v2,vc_moon:v3,vc_stage:v4};
+import v1 from './vic_crown.jpg';import v2 from './vic_wave.jpg';import v3 from './vic_moon.jpg';import v4 from './vic_stage.jpg';import v5 from './vic_feast.jpg';import v6 from './vic_beach.jpg';import v7 from './vic_fungus.jpg';
+const VIC={vc_crown:v1,vc_wave:v2,vc_moon:v3,vc_stage:v4,vc_feast:v5,vc_beach:v6,vc_fungus:v7};
 
 const ctx={img:'',name:'Player',color:'#ffffff'};
 // the preview character: the player's own current look
@@ -66,7 +68,7 @@ function staticUrl(id){
  const slot=FX_SLOT[id];
  if(slot==='ht')return shot(id,()=>makeHat(id),[.7,.5,1]);
  if(slot==='pk')return shot(id,()=>makePack(id),[.8,.25,1]);
- if(slot==='gl')return shot(id,()=>{const g=fungalGlider(id);g.position.y=0;return g},id==='gl_boat'?[1,.3,.55]:id==='gl_manta'?[-.45,.75,-1]:[.25,.3,1]);
+ if(slot==='gl')return shot(id,()=>{const g=fungalGlider(id);g.position.y=0;return g},id==='gl_boat'?[1,.3,.55]:id==='gl_manta'?[-.45,.75,-1]:id==='gl_pizza'||id==='gl_carpet'?[.35,.9,.8]:id==='gl_bat'?[-.35,.95,-.9]:id==='gl_ducky'||id==='gl_ufo'?[-.5,.35,-1]:[.25,.3,1]);
  if(slot==='wa'||slot==='wb'||slot==='wr')return shot(id,()=>{const w=weaponFor(id),m=makeWeaponModel(w,3);return finishWeapon(m,w,{fx:{[slot]:id}})},[1,.35,.25]);
  return ''}
 
@@ -110,7 +112,8 @@ function fxCanvas(id,size){
    parts.push({a,s,x:cx,y:P.k==='burst'||P.k==='coins'?gy-ch*.5:P.k==='confetti'&&!P.up?gy-ch*.6:gy,vx:Math.cos(a)*s*(P.k==='ring'?1:.7),vy:P.k==='ring'?-Math.abs(Math.sin(a))*s*.15-6:-(rnd()*.7+.3)*W*.45,c:P.cols?P.cols[(rnd()*P.cols.length)|0]:['#ff4a6a','#ffd23d','#4adf7a','#4a9aff','#c05aff'][(rnd()*5)|0],r:rnd()*TAU,w:2+rnd()*3})}}
  const draw=(t)=>{
   const u=t%L;if(spawnU<0||u<spawnU){rnd=rngOf(hashOf(id)+((t/L)|0));spawn()}spawnU=u;
-  g.clearRect(0,0,W,H);stage(g,W,H,cx,gy,ch);
+  g.clearRect(0,0,W,H);if(ITEMS5[id]){const e=u-.35,b=id[0]==='l';if(!b&&!fxHides(id,e))stage(g,W,H,cx,gy,ch);fxArt5(g,id,e,W,cx,gy,ch,charImg());if(b)stage(g,W,H,cx,gy-Math.max(0,-e)*W*1.2,ch);return}
+  stage(g,W,H,cx,gy,ch);
   const e=Math.max(0,u-.25);
   if(P.k==='ring'){
    for(let k=0;k<3;k++){const q=e-k*.14;if(q<=0||q>1.3)continue;const r=q*W*.5*(1+k*.15);g.globalAlpha=Math.max(0,1-q/1.3);g.strokeStyle=P.cols[k%P.cols.length];g.lineWidth=P.fat?5-k:3;g.beginPath();g.ellipse(cx,gy,r,r*.3,0,0,TAU);g.stroke()}
@@ -179,7 +182,7 @@ function trailCanvas(tr,size){
   g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(cx,gy,ch*.3,ch*.07,0,0,TAU);g.fill();
   if(im){const k=ch/im.naturalHeight;g.save();g.translate(cx,gy-bob);g.rotate(.08);g.drawImage(im,-im.naturalWidth*k/2,-ch,im.naturalWidth*k,ch);g.restore()}};
  draw(0,.016);addLive(cv,draw);return cv}
-const TRAIL_LOOK={
+const TRAIL_LOOK={...LOOK5,
  'bp:spore':{kind:'rise',cols:['#b6ff6a','#5fe0a0']},'bp:root':{kind:'root',cols:['#b07a3c','#5a8a3a']},'bp:cloud':{kind:'cloud',cols:['#e6ffb8','#9be8ff']},
  'bp:rift':{kind:'spark',cols:['#7ff0ff','#c58bff']},'bp:lantern':{kind:'lantern',cols:['#ff6a3a','#e0322a']},'bp:ink':{kind:'inkt',cols:['#1a1a22','#55556a']},
  'bp:drop':{kind:'rise',cols:['#7fdcff','#ffffff']},'bp:koi':{kind:'koi',cols:['#ff7a2a']},'bp:foam':{kind:'cloud',cols:['#f4feff','#8ff0e0']},
@@ -192,9 +195,9 @@ function emoteEl(id,size){
  if(d.kind==='video'){const v=document.createElement('video');v.src=d.video;v.muted=true;v.loop=true;v.playsInline=true;v.autoplay=true;v.preload='metadata';v.className='pv-vid';box.appendChild(v);v.play().catch(()=>{});return box}
  const im=document.createElement('img');im.alt='';im.draggable=false;
  if(d.kind==='bart'){im.src=d.img;im.className='pv-bart'}else{im.src=ctx.img;im.className='pv-char'}
- box.appendChild(im);
+ box.appendChild(im);let ov=null;if(KINDS5.has(d.kind)){ov=mkCanvas(size*2|0,size*2|0);ov.className='pv-ov';box.appendChild(ov)}
  const draw=t=>{const R=emoteRig(d,t%(d.kind==='rise'||d.kind==='drum'||d.kind==='shanty'?14:d.kind==='gong'?9:d.kind==='hop'?5.2:6));const k=size*.5;
-  im.style.transform=`translate(${R.px*k}px,${-R.py*k}px) rotate(${-R.rz}rad) scale(${R.sx},${R.sy})`};
+  im.style.transform=`translate(${R.px*k}px,${-R.py*k}px) rotate(${-R.rz}rad) scale(${R.sx},${R.sy})`;if(ov)art5(d,ov.getContext('2d'),ov.width,(t%6)+(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2),R)};
  draw(0);addLive(box,draw);return box}
 
 // nameplate: drawn with the same code as the name tags in the game

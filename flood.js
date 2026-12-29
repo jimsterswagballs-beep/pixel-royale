@@ -29,10 +29,12 @@ const CSS=`#flUnder{position:fixed;inset:0;z-index:1;pointer-events:none;opacity
 #flTag{margin-top:6px;padding:4px 8px;text-align:center;border-radius:6px;background:rgba(8,46,92,.88);color:#d8f6ff;font:800 13px var(--disp,Arial);display:none}
 #flTag.rise{background:#0d7fc0;color:#fff}`;
 
+// v106: air comes back only after more than a second with your head up, and then a breath at a time. Popping out and straight back in gives you nothing
+const catchAir=(e,a,dt)=>{e.upT=(e.upT||0)+dt;return e.upT<1.2?a:Math.min(BREATH,a+dt*3.6)};
 export const floodMethods={
  ...debrisMethods,
  floodSetup(){
-  F.y=0;this.flood={on:FLOOD_MODES.has(this.gm),stage:-1,st:'calm',t:0,from:0,to:0};this.breath=BREATH;this.floodMapK='';this.debrisReset();FLW.value.set(0,0);
+  F.y=0;this.flood={on:FLOOD_MODES.has(this.gm),stage:-1,st:'calm',t:0,from:0,to:0};this.breath=BREATH;this.swHint=0;this.floodMapK='';this.debrisReset();FLW.value.set(0,0);
   if(!this.flDom){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);const u=document.createElement('div');u.id='flUnder';document.body.appendChild(u);
    const b=document.createElement('div');b.id='flBreath';b.innerHTML='<i></i>'.repeat(7);this.hud.root.appendChild(b);const t=document.createElement('div');t.id='flTag';this.hud.root.querySelector('#stormbox').after(t);const w=document.createElement('div');w.id='flDrown';w.innerHTML=Array.from({length:14},(_,i)=>{const z=8+((i*37)%22);return`<i style="left:${(i*61)%98}%;width:${z}px;height:${z}px;animation-duration:${1.7+((i*29)%13)/7}s;animation-delay:-${(i*.37).toFixed(2)}s"></i>`}).join('');document.body.appendChild(w);const wr=document.createElement('div');wr.id='flWarn';this.hud.root.appendChild(wr);const sm=document.createElement('div');sm.id='flStam';sm.innerHTML='<i></i>';this.hud.root.appendChild(sm);this.flDom={u,b,t,w,wr,sm}}
   this.flDom.w.style.opacity=0;this.flDom.wr.style.display=this.flDom.sm.style.display='none';this.drK=0;
@@ -58,7 +60,7 @@ export const floodMethods={
   if(f.st==='rise'){f.t-=dt;if(f.t<=0){f.st='calm';f.t=0}}
   for(const e of this.list){if(!e.alive||e.drop||e.bot&&!e.swim&&e.pos.y>F.y){e.air=BREATH;continue}
    const head=e.pos.y+(e.crouch||e.sliding?1:1.55);
-   if(head<F.y){e.air=(e.air===undefined?BREATH:e.air)-dt;if(e.air<=0){e.air=1;this.damage(e,8,null,-46,false)}}else e.air=Math.min(BREATH,(e.air===undefined?BREATH:e.air)+dt*5)}},
+   if(head<F.y){e.upT=0;e.air=(e.air===undefined?BREATH:e.air)-dt;if(e.air<=0){e.air=1;this.damage(e,8,null,-46,false)}}else e.air=catchAir(e,e.air===undefined?BREATH:e.air,dt)}},
  onFlood(ev){
   const f=this.flood;if(!f)return;const au=this.audio,near=this.me&&this.me.alive&&this.me.pos.y<ev.to+1.2;
   if(ev.s==='warn'){f.st='warn';f.t=WARN;f.to=ev.to;f.from=F.y;au.play('horn');this.hud.announce(near?'The water is rising! Get to high ground':'The water is about to rise','#7fe4ff')}
@@ -87,14 +89,14 @@ export const floodMethods={
   if(!f.on)return;
   // splashes and the breath bubbles
   if(me&&me.alive&&!me.drop){
-   const head=me.pos.y+(me.crouch||me.sliding?1:1.55);this.breath=head<F.y?this.breath-dt:Math.min(BREATH,this.breath+dt*5);
+   const head=me.pos.y+(me.crouch||me.sliding?1:1.55);if(head<F.y){me.upL=0;this.breath-=dt}else{const q={upT:me.upL||0};this.breath=catchAir(q,this.breath,dt);me.upL=q.upT}
    const show=this.breath<BREATH-.4;D.b.style.display=show?'flex':'none';if(show){const n=Math.ceil(clamp(this.breath/BREATH,0,1)*7),c=D.b.children;for(let i=0;i<7;i++)c[i].classList.toggle('gone',i>=n);D.b.classList.toggle('low',n<=2)}}
   else D.b.style.display='none';
   // drowning: the dark closes in with the last five seconds of air, with a heartbeat, a blur and a swaying view
   {const on=me&&me.alive&&!me.drop&&!this.over,sub=on&&this.breath<BREATH-.4,want=sub?clamp((5-this.breath)/5.5,0,1):0;this.drK+=(want-this.drK)*Math.min(1,dt*(want>this.drK?3:6));if(this.drK<.004)this.drK=0;
    if(this.drK!==this.drP){this.drP=this.drK;D.w.style.opacity=clamp(this.drK*1.6,0,1).toFixed(3);D.w.style.setProperty('--k',this.drK.toFixed(3));D.w.style.visibility=this.drK?'visible':'hidden';D.w.classList.toggle('on',this.drK>0);D.w.style.backdropFilter=this.drK>.08&&this.app.settings.quality!=='Low'?`blur(${(this.drK*3.5).toFixed(1)}px) saturate(${(1-this.drK*.6).toFixed(2)})`:''}
    if(this.drK>.1){this.view.shake=Math.max(this.view.shake,this.drK*.12);this.drH=(this.drH||0)-dt;if(this.drH<=0){this.drH=1.05-.5*this.drK;this.audio.play('heart',null,.5+.6*this.drK)}}
-   const tired=on&&me.swim?me.tire||0:0,left=26-tired,deep=on&&me.swim&&W.H(me.pos.x,me.pos.z)<F.y-6,msg=this.breath<=0&&sub?'You are drowning!':tired>=26?'Exhausted! You are sinking':tired>15?'Getting tired! Find a boat or shallow water':deep&&tired>1&&tired<5?'Deep water: you can only swim here for a while':'';
+   const tired=on&&me.swim?me.tire||0:0,left=26-tired,deep=on&&me.swim&&W.H(me.pos.x,me.pos.z)<F.y-6,msg=this.breath<=0&&sub&&!(me.upL>0)?'You are drowning!':tired>=26?'Exhausted! You are sinking':tired>15?'Getting tired! Find a boat or shallow water':on&&me.upL>0&&this.breath<BREATH-1&&this.breath>0?'Catch your breath':sub&&me.upL===0&&this.breath<7?'Look up or hold jump to come up':on&&me.swim&&(me.sinkT||0)>.7?'You are sinking! Keep swimming':on&&me.swim&&(this.swHint=(this.swHint||0)+dt)<6?'Look down to dive. Stop swimming and you sink':deep&&tired>1&&tired<5?'Deep water: you can only swim here for a while':'';
    if(D.wr.textContent!==msg){D.wr.textContent=msg;D.wr.style.display=msg?'block':'none';D.wr.classList.toggle('bad',tired>=26||this.breath<=0&&sub)}
    D.sm.style.display=tired>.6?'block':'none';if(tired>.6){D.sm.firstChild.style.width=clamp(left/26,0,1)*100+'%';D.sm.classList.toggle('low',left<9)}}
   for(const e of this.list){if(!e.alive||e.drop||e.car>=0){e.subT=0;e.panic=0;e.under=false;continue}{const hd=e.rpos.y+1.45;e.under=!!e.swim&&hd<F.y-.12;e.subT=e.under?(e.subT||0)+dt:0;const w=e===me?Math.max(clamp((5.5-this.breath)/3,0,1),(e.tire||0)>=26?1:0):clamp((e.subT-8)/3,0,1);e.panic=(e.panic||0)+(w-(e.panic||0))*Math.min(1,dt*3)}const was=e.flIn,wet=e.rpos.y<F.y-.25&&W.H(e.rpos.x,e.rpos.z)<F.y;e.flIn=wet;const dx=e.rpos.x-cam.x,dz=e.rpos.z-cam.z;if(dx*dx+dz*dz>3600)continue;

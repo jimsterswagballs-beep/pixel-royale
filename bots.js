@@ -6,14 +6,16 @@ import {R,HSTAND,HCROUCH,wstat,angDiff,lerpAng} from './shared.js';
 import {itemName} from './loot.js';
 import {PERSONA_WEIGHTS} from './botnames.js';
 import {REVIVE_RANGE} from './knock.js';
+import {vehWarm} from './vehnav.js';
+import {botPlusMethods} from './botplus.js';
 
 // ---------------------------------------------------------------------------------------------
 // Difficulty: reaction/aim/turn speed plus perception (vis = sight range, fov = field of view in degrees,
 // hear = how far footsteps carry).
 const DIFF={
- Easy:{err:.065,react:.9,turn:3.6,vis:55,ab:.25,spd:.88,fov:110,hear:11},
- Normal:{err:.03,react:.45,turn:7,vis:75,ab:.55,spd:.96,fov:130,hear:16},
- Hard:{err:.011,react:.18,turn:13,vis:100,ab:.9,spd:1.02,fov:150,hear:22}};
+ Easy:{err:.065,react:.9,turn:3.6,vis:55,ab:.25,spd:.88,fov:110,hear:11,smart:.22},
+ Normal:{err:.03,react:.45,turn:7,vis:75,ab:.55,spd:.96,fov:130,hear:16,smart:.65},
+ Hard:{err:.011,react:.18,turn:13,vis:100,ab:.9,spd:1.02,fov:150,hear:22,smart:1}};
 // ---------------------------------------------------------------------------------------------
 // Personalities. aggr = appetite for fights, caution = caution when hurt / outgunned, greed = loot appetite,
 // range = preferred fighting range multiplier, camp = tendency to hold a position, fleeHp/hideHp = health
@@ -41,6 +43,7 @@ function pickKey(obj){let t=0;for(const k in obj)t+=obj[k];let r=Math.random()*t
 const d2=(ax,az,bx,bz)=>Math.hypot(ax-bx,az-bz);
 
 export const botMethods={
+ ...botPlusMethods,
  initBot(e,info){
   const key=info&&info.persona&&PERSONAS[info.persona]?info.persona:pickKey(PERSONA_WEIGHTS);
   const base=PERSONAS[key];const p=Object.assign({key},base);
@@ -56,7 +59,7 @@ export const botMethods={
    goal:null,path:null,pathT:0,pathFail:0,lineT:0,direct:false,noPath:0,
    stuck:0,stuckT:0,lastX:0,lastZ:0,sideT:0,side:1,strafeT:0,strafe:1,yawT:e.yaw,crouchT:0,slideCd:0,jumpT:0,dropAt:0,dropTgt:null,
    healing:false,lastSeenPos:null,lastSeenT:-99,hitT:-99,hitN:0,noise:null,glance:null,scanBase:e.yaw,scanT:0,hold:null,campCd:rr(5,25),hideT0:0,
-   lootedN:0,roam:null,fAppT:0,fBlocked:false,firedLast:false,searchT:0,unstickUntil:0,swimTo:null,cornered:false,retreatFire:p.aggr>.45};
+   lootedN:0,roam:null,fAppT:0,fBlocked:false,firedLast:false,searchT:0,unstickUntil:0,swimTo:null,cornered:false,retreatFire:p.aggr>.45,driver:Math.random()<.25+p.aggr*.3,joyRide:rr(18,70)};
   const cfg=this.botCfg();e.botSpeed=cfg.spd;
   // pick where to land based on personality
   let tgt=null;const dw=DROP_W[key];
@@ -69,7 +72,7 @@ export const botMethods={
  botCfg(){return DIFF[this.diff]||DIFF.Normal},
  inZoneAt(x,z,m=0){const s=this.storm;if(Math.hypot(x-s.cx,z-s.cz)>s.r-m)return false;const nz=this.nextZone();if(nz&&Math.hypot(x-nz.x,z-nz.z)>nz.r-m)return false;return true},
  onBotHit(t,by){const ai=t.ai;if(!ai||!by||by===t||!by.alive||this.isAlly(t,by))return;
-  ai.hitN=(this.t-ai.hitT<4?ai.hitN:0)+1;ai.hitT=this.t;ai.lastSeenPos={x:by.pos.x,z:by.pos.z,t:this.t};ai.lastSeenT=this.t;
+  this.botHurtBy(t,by);ai.hitN=(this.t-ai.hitT<4?ai.hitN:0)+1;ai.hitT=this.t;ai.lastSeenPos={x:by.pos.x,z:by.pos.z,t:this.t};ai.lastSeenT=this.t;
   if(!ai.enemy||Math.random()<.5){ai.enemy=by;ai.react=Math.min(ai.react||0,.25);ai.seen=0}
   ai.glance={x:by.pos.x,z:by.pos.z,t:this.t}},
  // sound: gunfire and explosions are heard by nearby bots, who may investigate or take cover
@@ -79,7 +82,7 @@ export const botMethods={
     const n=b.ai.noise;if(!n||this.t-n.t>2||d<n.d)b.ai.noise={x:o[0]+rr(-5,5),z:o[2]+rr(-5,5),t:this.t,d,src:ev.i};b.ai.glance={x:o[0],z:o[2],t:this.t}}}
   else if(ev.k==='ex'){for(const b of this.list){if(!b.bot||!b.alive||b.drop)continue;const d=Math.hypot(b.pos.x-ev.x,b.pos.z-ev.z);if(d<130*b.ai.p.hear){b.ai.noise={x:ev.x+rr(-6,6),z:ev.z+rr(-6,6),t:this.t,d,src:-1};b.ai.glance={x:ev.x,z:ev.z,t:this.t}}}}},
  updateBots(dt){
-  NAV.navTime(this.t);this.navMs=0;
+  NAV.navTime(this.t);this.navMs=0;vehWarm(24);
   for(const e of this.list){if(!e.bot||!e.alive||e.knocked||e.duel)continue;this.botTick(e,dt)}
   this.updateLootHost(dt);
  },
@@ -152,7 +155,7 @@ export const botMethods={
    if(sc>bs){bs=sc;best=[x,z]}}
   return best},
  // nearest land when stranded in water
- landTarget(e){const P=e.pos;for(let r=8;r<=110;r+=8)for(let k=0;k<14;k++){const a=k/14*6.283,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(W.H(x,z)>.5&&NAV.walkable(x,z))return{x,z}}return null},
+ landTarget(e){const P=e.pos;for(let r=8;r<=110;r+=8)for(let k=0;k<14;k++){const a=k/14*6.283,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(W.H(x,z)>Math.max(.5,W.FLOOD.y+.3)&&NAV.walkable(x,z))return{x,z}}return null},
  botUnstick(e){
   const ai=e.ai,P=e.pos;ai.stuck++;
   const embedded=W.blocked(P.x,P.y,P.z,R*.85,HCROUCH,.65);
@@ -199,6 +202,7 @@ export const botMethods={
   const en=ai.enemy&&ai.enemy.alive&&ai.seen>0?ai.enemy:null;
   const d=en?Math.hypot(en.pos.x-P.x,en.pos.z-P.z):1e9;
   const facing=en?Math.abs(angDiff(e.yaw,Math.atan2(-(en.pos.x-P.x),-(en.pos.z-P.z)))):9;
+  if(this.botGadgets(e,mode,dt,find,go,en,d))return;
   if(en&&d>=9&&d<=22&&facing<.25&&Math.random()<dt*2.5){if(go(find(it=>it.kind==='throw')))return}
   if(!en&&ai.lastSeenPos&&(mode==='camp'||mode==='hide')&&Math.hypot(ai.lastSeenPos.x-P.x,ai.lastSeenPos.z-P.z)<30){
    const lf=Math.abs(angDiff(e.yaw,Math.atan2(-(ai.lastSeenPos.x-P.x),-(ai.lastSeenPos.z-P.z))));
@@ -221,6 +225,7 @@ export const botMethods={
   const ai=e.ai,cfg=this.botCfg(),pe=ai.p,P=e.pos,t=this.t;
   const inp={f:0,s:0,jump:false,jumpP:false,sprint:false,crouch:false,crouchP:false};
   const c={fire:false,firePressed:false,reload:false,aim:false,cancel:false,aimErr:cfg.err*pe.aim};
+  if(e.car>=0||e.carAnim){this.botInCar(e,dt);return}
   if(e.drop==='bus'){
    if(this.bus.t*this.bus.speed>=ai.exitS||this.bus.t*this.bus.speed>this.bus.len-30){this.leaveBus(e);e.vel.x*=.4;e.vel.z*=.4}
    e.pos.copy(this.bus.pos);e.flags=this.packFlags(e);return}
@@ -229,6 +234,8 @@ export const botMethods={
    this.move(e,inp,dt);e.flags=this.packFlags(e);e.wi=-1;if(!e.drop){ai.state='loot';ai.think=0;ai.lastX=P.x;ai.lastZ=P.z}return}
   ai.think-=dt;ai.slideCd-=dt;ai.strafeT-=dt;ai.jumpT-=dt;ai.modeT+=dt;
   if(ai.think<=0){ai.think=rr(.15,.25);this.botThink(e,cfg);this.botSupport(e)}
+  if(e.emote){if(ai.enemy&&ai.seen>0||t-ai.hitT<1||e.swim)this.stopEmote(e);else{this.move(e,inp,dt);e.flags=this.packFlags(e);return}}
+  if(e.carAnim)return;
   const mode=ai.mode;
   const en=ai.fight&&ai.enemy&&ai.enemy.alive&&ai.seen>0?ai.enemy:null;
   // revive: hold interact while within reach of the knocked teammate (tickKnock reads holdI on the host)
@@ -242,6 +249,7 @@ export const botMethods={
   if(e.swim){ // stranded in water: swim to the nearest shore
    if(!ai.swimTo||t-ai.swimT>6){ai.swimTo=this.landTarget(e);ai.swimT=t}
    if(ai.swimTo){const dx=ai.swimTo.x-P.x,dz=ai.swimTo.z-P.z,d=Math.hypot(dx,dz)||1;wishX=dx/d;wishZ=dz/d;sprint=true;look={x:ai.swimTo.x,y:P.y+1.6,z:ai.swimTo.z,d,nav:true}}}
+  else if(mode==='ride'&&ai.ride&&ai.ride.boat&&!ai.goal){const dx=ai.ride.x-P.x,dz=ai.ride.z-P.z,d=Math.hypot(dx,dz)||1;wishX=dx/d;wishZ=dz/d;sprint=true;look={x:ai.ride.x,y:P.y+1.6,z:ai.ride.z,d,nav:true}}   // wade out to a boat
   else if(ai.healing){standing=true;crouch=mode==='hide'||mode==='camp'}
   else if(mode==='fight'&&en){
    const ex=en.pos.x,ez=en.pos.z,ey=en.pos.y+1.25;const dx=ex-P.x,dz=ez-P.z,d=Math.hypot(dx,dz)||1,fx=dx/d,fz=dz/d;
@@ -257,6 +265,7 @@ export const botMethods={
    // if a wall/prop is between us and the target path around it instead of walking into it
    ai.fAppT-=dt;if(ai.fAppT<=0){ai.fAppT=.4;const L=Math.min(d,8);ai.fBlocked=mv>0&&!NAV.lineClear(P.x,P.z,P.x+fx*L,P.z+fz*L,.38)}
    if(ai.fBlocked&&mv>0){this.setGoal(e,ex,ez,Math.max(3,ideal*.6),'engage');const n=this.botFollow(e,dt);if(n&&n.wx!==undefined&&!n.arrived){wishX=n.wx;wishZ=n.wz;sprint=true}}
+   if(!ai.fBlocked&&!(wd&&wd.melee)){const fk=this.botFlank(e,en,d,cfg,dt);if(fk){wishX=fk.wx;wishZ=fk.wz;sprint=t-(e.lastShotAt||-9)>.6||d>30;ai.fBlocked=false}}
    // probe a strafe step; flip direction if it would walk into geometry
    {const wl0=Math.hypot(wishX,wishZ)||1;const px=P.x+wishX/wl0*1.1,pz=P.z+wishZ/wl0*1.1;if(!ai.fBlocked&&W.blocked(px,P.y,pz,R,hh,.65)){ai.strafe=-ai.strafe;ai.strafeT=rr(.4,1);if(mv<=0){wishX=wishZ=0}}}
    if(outside){wishX+=(nz.x-P.x)*.01;wishZ+=(nz.z-P.z)*.01}
@@ -279,6 +288,7 @@ export const botMethods={
     else if(mode==='camp'){sprint=nav.d>14&&!(outside)&&pe.caution<.7;crouch=nav.d<4}
     else if(mode==='loot'){sprint=nav.d>8}
     else if(mode==='investigate'){sprint=false;crouch=false}
+    else if(mode==='high'||mode==='ride'||mode==='hunt')sprint=mode!=='hunt'||nav.d>22;
     else sprint=!(pe.caution>.7&&!outside&&mode==='roam'&&Math.random()<.5)||outside;
     look={x:nav.lx,y:P.y+1.6,z:nav.lz,d:nav.d,nav:true};
     // covering fire while retreating
@@ -310,7 +320,7 @@ export const botMethods={
    if(W.blocked(px,P.y,pz,R,hh,.65)){
     if(!W.blocked(px,P.y+1.15,pz,R,hh,.65)&&e.grounded)inp.jump=true; // low obstacle: hop over it
     else if(ai.sideT<=0){ai.sideT=rr(.4,.9);ai.side=Math.random()<.5?-1:1}}
-   if(W.H(px,pz)<-.3&&W.H(P.x,P.z)>-.3){wishX=-wishX;wishZ=-wishZ;ai.sideT=.5}
+   if(W.H(px,pz)<-.3&&W.H(P.x,P.z)>-.3&&mode!=='ride'){wishX=-wishX;wishZ=-wishZ;ai.sideT=.5}
    if(ai.sideT>0){ai.sideT-=dt;const ox=-wishZ*ai.side,oz=wishX*ai.side;wishX=ox*.85+wishX*.35;wishZ=oz*.85+wishZ*.35}
    // separation from other bodies so bots don't pile up in doorways
    for(const o of this.list){if(o===e||!o.alive||o.drop)continue;const ax=P.x-o.pos.x,az=P.z-o.pos.z;if(Math.abs(ax)>1.3||Math.abs(az)>1.3)continue;const dd=Math.hypot(ax,az);if(dd<1.2&&dd>.01){wishX+=ax/dd*.5*(1.2-dd);wishZ+=az/dd*.5*(1.2-dd)}}
@@ -364,7 +374,7 @@ export const botMethods={
    if(!ai.healing&&(mode==='flee'||mode==='hide')&&e.cdef.id==='zach'){if(e.hp<e.maxHp*.7&&e.cd[0]<=0&&!ai.fight)this.useAbility(e,0);else if(mode==='flee'&&e.cd[2]<=0&&Math.random()<dt*2)this.useAbility(e,2)}
    if(!ai.healing&&mode!=='flee'&&mode!=='hide'&&e.hp<e.maxHp*.7&&e.cdef.id==='zach'&&e.cd[0]<=0&&!ai.fight)this.useAbility(e,0);
    if(e.cdef.id==='jay'&&e.hp<e.maxHp*.65&&e.cd[2]<=0&&e.grounded)this.useAbility(e,2)}
-  this.botItems(e,mode,dt);this.botWatch(e);
+  this.botItems(e,mode,dt);this.botWatch(e);this.botJet(e,mode,inp);
   // v47: a use is cancelled only for a close threat, and a cancelled heal waits 4 s before it starts again (it used to restart every tick)
   if(e.use&&ITEMS[e.use.id]&&ITEMS[e.use.id].kind!=='buff'&&en&&ai.seen>0&&e.use.t>.6&&Math.hypot(en.pos.x-e.pos.x,en.pos.z-e.pos.z)<30){c.cancel=true;ai.healing=false;ai.healCd=this.t+4}
   this.move(e,inp,dt);this.tickWeapon(e,c,dt);
@@ -377,7 +387,7 @@ export const botMethods={
   for(const o of this.list){
    if(o===e||this.isAlly(e,o)||!o.alive||o.drop==='bus'||(o.drop&&o.pos.y>P.y+30))continue;
    const dx=o.pos.x-P.x,dz=o.pos.z-P.z,d=Math.hypot(dx,dz);
-   let vis=cfg.vis*(this.wx?this.wx.see:1)*(o.sprinting?1.2:1)*(o.crouch?.7:1)*(o.char==='chillguy'?BAL.chill.quiet.botVisMul:1);if(o.cloakT>0)vis=Math.min(vis,BAL.chill.disappear.botSeeRange);
+   let vis=cfg.vis*(this.wx?this.wx.see:1)*(o.sprinting?1.2:1)*(o.crouch?.7:1)*(o.char==='chillguy'?BAL.chill.quiet.botVisMul:1);if(e.inkEnd>t)vis=Math.min(vis,6);if(o.cloakT>0)vis=Math.min(vis,BAL.chill.disappear.botSeeRange);
    let seen=false;
    if(d<=vis){const dot=d<.01?1:(dx*fx+dz*fz)/d;if((d<10||dot>half||t-(o.lastShotAt||-99)<1.2)&&d<bd&&W.losClear(P.x,eye,P.z,o.pos.x,o.pos.y+1.2,o.pos.z)){bd=d;best=o;seen=true}}
    if(!seen){const loud=(t-(o.lastShotAt||-99)<2.5)?55:(o.sprinting?1:o.crouch?.2:.5)*cfg.hear;const hr=loud*pe.hear;
@@ -450,7 +460,7 @@ export const botMethods={
   let wantFight=false,wantFlee=false,why='';
   const cur=this.curWeapon(e);
   if(best){
-   const ratio=this.powerOf(best)/(this.powerOf(e)+1);
+   const ratio=this.botOdds(e,best,bd,cfg),third=this.botThird(e,best);
    const engaged=hitRecent||bd<14||(best.ai&&best.ai.enemy===e&&best.ai.seen>0);
    const weak=(best.hp+best.sh*.8)<best.maxHp*.5||t-best.lastHit<5;
    let will=pe.aggr+(weak?.18:0)+(pe.key==='opportunist'&&weak?.2:0)-ratio*.22*(1-pe.aggr);
@@ -459,6 +469,7 @@ export const botMethods={
    if(low<pe.fleeHp&&bd>5)wantFlee=true,why='hurt';
    else if(!armed&&bd>6)wantFlee=true,why='unarmed';
    else if(ratio>2.4&&pe.aggr<.85&&bd>9)wantFlee=true,why='outgunned';
+   else if(third&&bd>7)wantFlee=true,why='third';
    // tactical reload: out of ammo in the mag with an enemy nearby -> duck behind cover first
    const slot=e.inv[e.cur];
    if(slot&&slot.k==='w'&&cur&&!cur.melee&&slot.mag<=1&&e.ammo[cur.ammo]>0&&bd>11&&pe.caution>.35)wantFlee=true,why='reload';
@@ -492,6 +503,7 @@ export const botMethods={
    if(ai.mode==='investigate'&&next==='investigate'&&ai.searchT&&t>ai.searchT){ai.noise=null;next=this.botLootOrRoam(e)?'loot':'roam'}
   }
   else{next=ai.mode} // enemy visible, nothing decided -> keep current
+  next=this.botPlus(e,cfg,next,{best,bd,low,armed});if(e.carAnim)return;
   // ---- enter / maintain mode
   const prev=ai.mode;
   if(next!==prev){this.setMode(e,next,next==='flee'?2.5:next==='camp'?3:1);ai.fleeWhy=why;ai.cornered=ai.cornered&&next==='fight'}
@@ -533,7 +545,7 @@ export const botMethods={
    case'regroup':{const tm=sup?sup.mate:near.mate;if(!tm){this.setMode(e,'loot',0);break}
     if(!ai.goal||ai.goal.why!=='regroup'||t-(ai.regroupAt||0)>1.5){ai.regroupAt=t;const a=rr(0,6.283),r=sup?1.2:rr(3,5);this.setGoal(e,tm.pos.x+Math.cos(a)*r,tm.pos.z+Math.sin(a)*r,2,'regroup')}
     break}
-   case'rotate':{const a=Math.atan2(P.z-nz0(this).z,P.x-nz0(this).x);const z=nz0(this);const k=Math.max(4,z.r*.55);this.setGoal(e,z.x+Math.cos(a)*k*.5,z.z+Math.sin(a)*k*.5,4,'rotate');break}
+   case'rotate':{const a=Math.atan2(P.z-nz0(this).z,P.x-nz0(this).x);const z=nz0(this);const q=this.botZoneSpot(e);void z;void a;this.setGoal(e,q[0],q[1],4,'rotate');break}
    case'loot':{if(ai.lootT&&this.loot.has(ai.lootT.id)){const l=ai.lootT;this.setGoal(e,l.x,l.z,1.6,'loot')}else{ai.lootT=null;this.setMode(e,'roam',0)}break}
    case'roam':{
     const z=nz0(this);const need=!ai.roam||Math.hypot(P.x-ai.roam.x,P.z-ai.roam.z)<5||t>ai.roam.until||!this.inZoneAt(ai.roam.x,ai.roam.z,8);
@@ -582,7 +594,7 @@ export const botMethods={
   const maxD=90*Math.min(1.4,pe.greed);
   for(const l of this.loot.values()){const dx=l.x-P.x,dz=l.z-P.z;const d=Math.hypot(dx,dz);if(d>maxD||Math.abs(l.y-P.y)>18)continue;
    const f=e.ai.lootFail.get(l.id);if(f&&this.t-f<40)continue;
-   if(!this.inZoneAt(l.x,l.z,5))continue;
+   if(!this.inZoneAt(l.x,l.z,5)||l.y<W.FLOOD.y-1.4)continue;
    let v=0;
    if(l.chest)v=(l.supply?90:55)*pe.greed;else if(l.ammobox)v=Object.values(need).some(n=>n>0)?28:8;
    else{const it=l.item;if(it.by===e.id)continue; // v47: never go back for a weapon or item this bot just dropped (swap ping-pong)
@@ -591,10 +603,10 @@ export const botMethods={
     else if(it.k==='m'){v=20}
     else{ // v47: value an item by whether the bot uses it (botItems and healing): heals and shields rise when hurt
      const id=it.id,kd=ITEMS[id];
-     if(kd.kind==='heal'||kd.kind==='shield')v=(hc<4?26:8)+(e.hp<e.maxHp*.7?14:0);
+     if(kd.kind==='heal'||kd.kind==='shield')v=(hc<2?38:hc<4?27:8)+(e.hp<e.maxHp*.7?14:0);
      else if(id==='chug')v=hc<5?(e.hp<e.maxHp*.6?34:20):6;
      else if(kd.kind==='throw'||id==='banana'||id==='energy'||id==='pepper'||id==='cloak')v=hc<4?18:6;
-     else v=4}} // grapple, pad, jet, drone, strike, shock: the bot does not use these yet
+     else v=hc<4?(id==='strike'||id==='jet'?16:11):4}} // v106: the gadgets are used too (botplus.js)
    const sc=v-d*.55;if(sc>bs){bs=sc;best=l}}
   return best}
 };

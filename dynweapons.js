@@ -32,7 +32,7 @@ export const dynWeaponMethods={
  },
  // ---- per-frame host update: stinging puddles, burning
  updateDynWeapons(dt){
-  if(this.role==='client')return;this.vortexTick(dt);
+  if(this.role==='client')return;this.vortexTick(dt);this.armoryHost(dt);
   const zs=this.steamZ;
   if(zs&&zs.length)for(let i=zs.length-1;i>=0;i--){
    const z=zs[i];z.t-=dt;z.acc+=dt;

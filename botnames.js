@@ -37,23 +37,27 @@ function gen(rng,persona){
 }
 const NAME_COLS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a','#ffd0d0'];
 import {BOT_FX} from './cosmetics.js';
-import {SKINS} from './season2.js';
+import {SKINS,TRAILS as TRAIL_IDS} from './season2.js';
 // v40: bots wear the Battle Pass skins too (Fungus Jay, Mycelium Zach) on about 45% of their games
 // v64: and the Item Shop skins (Coolgirl, Not So Cool). A bot picks one of the skins that exist for its hero at random.
 const skinFor=(ch,rng)=>{const l=Object.values(SKINS).filter(x=>x.char===ch);return l.length?l[Math.floor(rng()*l.length)].id:''};
 // about a third of bots wear one or two Battle Pass cosmetics (one per slot)
-function botFx(rng){const f={};if(rng()<.35){const n=1+(rng()<.4?1:0);for(let i=0;i<n;i++){const[k,id]=BOT_FX[Math.floor(rng()*BOT_FX.length)];f[k]=id}}return f}
-const TRAILS=['#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
+// v106: most bots dress up. Each part of the outfit is rolled on its own: skins, trails and everything in the shop and the pass
+const BY={};for(const[k,id]of BOT_FX)(BY[k]||(BY[k]=[])).push(id);
+const WEAR={ht:.42,pk:.42,gl:.75,ld:.5,el:.55,fr:.4,wa:.35,wb:.2,wr:.2,vc:.6};
+function botFx(rng){const f={};for(const k in WEAR)if(BY[k]&&rng()<WEAR[k])f[k]=BY[k][Math.floor(rng()*BY[k].length)];return f}
+const TRAILS=[...Object.keys(TRAIL_IDS),'#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
 /** Returns n unique bots: [{name, persona, char, cos}] */
 export function makeBotRoster(n,rng=Math.random){
- const used=new Set(),out=[];
+ const used=new Set(),out=[],off=Math.floor(rng()*6);
  for(let i=0;i<n;i++){
   const persona=pickW(rng,PERSONA_WEIGHTS);let name='',tries=0;
   do{name=gen(rng,persona).trim();tries++}while((used.has(name.toLowerCase())||name.length>16||name.length<2)&&tries<60);
   if(used.has(name.toLowerCase()))name=name.slice(0,12)+' '+(i+2);
   used.add(name.toLowerCase());
-  const ch=CHARS[Math.floor(rng()*CHARS.length)].id;
-  out.push({name,persona,char:ch,cos:{nameColor:rng()<.35?'#ffd0d0':pick(rng,NAME_COLS),trail:rng()<.3?pick(rng,TRAILS):'',emote:Math.floor(rng()*3),fx:botFx(rng),skin:rng()<.45?skinFor(ch,rng):''}});
+  const ch=CHARS[Math.floor(rng()*CHARS.length)].id,plain=(i+off)%6===0;   // one bot in six wears nothing at all
+  let fx={},trail='',skin='';while(!plain&&!skin&&!trail&&!Object.keys(fx).some(k=>k!=='vc'&&k!=='wb'&&k!=='wr')){fx=botFx(rng);trail=rng()<.45?pick(rng,TRAILS):'';skin=rng()<.55?skinFor(ch,rng):''}
+  out.push({name,persona,char:ch,cos:{nameColor:plain?'#ffffff':rng()<.35?'#ffd0d0':pick(rng,NAME_COLS),trail,emote:Math.floor(rng()*3),fx,skin}});
  }
  return out}
 export const NAME_POOL_SIZE=CURATED.length+ADJ.length*NOUN.length;

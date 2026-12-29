@@ -19,8 +19,14 @@ import jsf from './jameson_son_front.png';import cdf from './coolguy15_doodle_fr
 import cpf from './cal_pirate_front.png';import cps from './cal_pirate_side.png';import cpb from './cal_pirate_back.png';
 import ddf from './doran_diver_front.png';import dds from './doran_diver_side.png';import ddb from './doran_diver_back.png';
 import msf from './mason_front.png';import mss from './mason_side.png';import msb from './mason_back.png';
+import jbf5 from './jameson_bbq_front.png';import jbs5 from './jameson_bbq_side.png';import jbb5 from './jameson_bbq_back.png';
+import mkf5 from './mason_streamer_front.png';import mks5 from './mason_streamer_side.png';import mkb5 from './mason_streamer_back.png';
+import cif5 from './chillguy_inverted_front.png';import cis5 from './chillguy_inverted_side.png';import cib5 from './chillguy_inverted_back.png';
 // every character needs front / side / back art: updateSprite() picks the view from the camera angle and mirrors the side view
 export const IMG={zach:{front:zf,side:zs,back:zb},coolguy15:{front:cf,side:cs,back:cb},chillguy:{front:kf,side:ks,back:kb},jay:{front:jf,side:js,back:jb},
+ jameson_bbq:{front:jbf5,side:jbs5,back:jbb5},
+ mason_streamer:{front:mkf5,side:mks5,back:mkb5},
+ chillguy_inverted:{front:cif5,side:cis5,back:cib5},
  jay_fungus:{front:jyf,side:jys,back:jyb},zach_mycelium:{front:zmf,side:zms,back:zmb},
  cal_pirate:{front:cpf,side:cps,back:cpb},doran_diver:{front:ddf,side:dds,back:ddb},
  zach_ancient:{front:zaf,side:zas,back:zab},friday_jay:{front:fjf,side:fjs,back:fjb},coolguy15_coolgirl:{front:cgf,side:cgs,back:cgb},coolguy15_notsocool:{front:nsf,side:nss,back:nsb},doran:{front:df,side:ds,back:db},mason:{front:msf,side:mss,back:msb},jameson:{front:jmf,side:jms,back:jmb},jameson_son:{front:jsf,side:jsf,back:jsf},coolguy15_doodle:{front:cdf,side:cdf,back:cdf},zach_melon:{front:zmlf,side:zmlf,back:zmlf},cal:{front:calf,side:cals,back:calb}};

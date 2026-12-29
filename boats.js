@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import {bakeGroup} from './bake.js';
 import {clamp} from './data.js';
+import {PADDLE} from './armory.js';
 
 export const BOAT_N=20;                 // on the map at once
 const fwd=y=>[-Math.sin(y),-Math.cos(y)],right=y=>[Math.cos(y),-Math.sin(y)];
@@ -84,8 +85,9 @@ export function boatExit(c,i,s){
  if(best)return best;const r=right(c.yaw),q=c.spec.hw+1;return{x:c.x+r[0]*s*q,y:Math.max(F.y-.9,W.H(c.x+r[0]*s*q,c.z+r[1]*s*q)),z:c.z+r[1]*s*q}}
 export function driveBoat(G,c,dt){
  const S=c.spec,drv=G.ents.get(c.seats[0]);let inp=c.inp;if(drv&&drv===G.me&&G.role!=='client')inp=G.carLocalInput();if(!drv)inp={th:0,st:0,br:0};
+ const pd=drv&&drv.inv&&drv.inv[drv.cur],PK=pd&&pd.k==='w'&&pd.w===PADDLE?1.28:1;   // v106: somebody with a paddle rows along
  const th=clamp(inp.th||0,-1,1),st=clamp(inp.st||0,-1,1),wet=!!S.hover||afloat(c.x,c.z,S.draft*.6);
- let v=c.v;v+=th*(th>0?S.acc*(1-.55*clamp(v/S.vmax,0,1)):S.acc*.55)*dt*(wet?1:.25);v-=v*(S.drag*(Math.abs(th)>.1?.35:1)+(inp.br?1.6:0)+(wet?0:4))*dt;v=clamp(v,-S.vmax*.3,S.vmax);
+ let v=c.v;v+=th*(th>0?S.acc*PK*PK*(1-.55*clamp(v/(S.vmax*PK),0,1)):S.acc*.55)*dt*(wet?1:.25);v-=v*(S.drag*(Math.abs(th)>.1?.35:1)+(inp.br?1.6:0)+(wet?0:4))*dt;v=clamp(v,-S.vmax*.3,S.vmax*PK);
  const sp=Math.abs(v);c.yr=(c.yr||0)+(-st*Math.sign(v||1)*S.turn*clamp(sp/5,S.boat==='speed'?0:.35*Math.abs(th),1)-(c.yr||0))*Math.min(1,dt*2.6);c.yaw+=c.yr*dt;
  c.lat=(c.lat||0)-c.yr*v*.55*dt;c.lat-=c.lat*Math.min(1,1.5*dt);      // water holds a hull far less than a road holds a tyre
  const f=fwd(c.yaw),r=right(c.yaw),nx=c.x+(f[0]*v+r[0]*c.lat)*dt,nz=c.z+(f[1]*v+r[1]*c.lat)*dt,s2=v<0?-1:1,bx=nx+f[0]*S.L*.7*s2,bz=nz+f[1]*S.L*.7*s2;

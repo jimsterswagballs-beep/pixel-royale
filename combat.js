@@ -1,4 +1,5 @@
 import {meleeStyle} from './melee.js';
+import {armoryProj} from './armory.js';
 import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,CHARS,AMMO,BAL,clamp,lerp} from './data.js';
 import {fungalCause} from './zombie.js';
@@ -56,7 +57,10 @@ export const combatMethods={
   e.mel=null;e.blocking=false;
   if(c.reload&&!wd.melee&&slot.mag<wd.mag&&e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e);if(e.local)this.audio.play('reload');else this.audio.play('reload',e.pos,.5);return}
   if(wd.spin){const sk=e.spinK||0;e.spinK=(c.fire&&slot.mag>0&&e.reload<=0)?Math.min(1,sk+dt/wd.spin):Math.max(0,sk-dt*1.5)}else e.spinK=0;   // v61: Abacus Gatling spin-up
-  if(e.equipT>0||e.fireCd>0)return;
+  if(e.equipT>0||e.fireCd>0){if(e.equipT>0)e.chg=0;return}
+  if(wd.charge&&slot.mag>0){   // v106: hold to draw, let go to shoot. Bots let go at a full draw
+   if(c.fire&&!(e.bot&&e.chg>=1)){if(!e.chg&&e.local)this.audio.play('bowdraw');e.chg=Math.min(1,(e.chg||0)+dt/wd.charge*(e.auraT>0?1.5:1));return}
+   if(!(e.chg>0))return;e.chgK=e.chg;e.chg=0;slot.mag--;e.fireCd=1/wd.rps;this.fireWeapon(e,slot,wd,c);return}
   const want=wd.auto?c.fire:c.firePressed;if(!want)return;
   if(slot.mag<=0){if(e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e);if(e.local)this.audio.play('reload')}else if(c.firePressed&&e.local){this.audio.play('empty');this.hud.toast('Out of ammo','#ff7a7a')}return}
   slot.mag--;e.fireCd=1/(wd.rps*(wd.spin?.2+.8*(e.spinK||0):1)*(e.auraT>0?1.5:1));
@@ -80,14 +84,14 @@ export const combatMethods={
    this.audio.play(wd.snd||(wd.quiet?'quiet':wd.fungal?'spore':wd.laser?'laser':wd.t==='ar'?'ar':wd.t==='smg'?'smg':wd.t==='sg'?'sg':wd.t==='sn'?'sn':wd.t==='pi'?'pi':wd.t==='ex'?'launch':'fun'),{x:o[0],y:o[1],z:o[2]},wd.quiet?.7:1);
    if(slot.mag<=0&&this.settings&&e.ammo[wd.ammo]>0&&e.reload<=0){}}
   e.shootT=.12;this.revealEnt(e);
-  if(this.role==='client'&&e.local){this.net.toHost({t:'fire',o,d:dirs,w:e.wi});
+  if(this.role==='client'&&e.local){this.net.toHost({t:'fire',o,d:dirs,w:e.wi,k:wd.charge?e.chgK:undefined});
    // local tracer prediction
    if(!wd.speed){const origin=new THREE.Vector3(o[0],o[1]-.15,o[2]);const dir=new THREE.Vector3(dirs[0],dirs[1],dirs[2]);const hit=W.rayWorld(o[0],o[1],o[2],dirs[0],dirs[1],dirs[2],wd.range);const t=hit?hit.t:wd.range;const col=wd.tc||(wd.laser?'#ff3dff':'#ffe9a0');const n=Math.min(wd.pellets,6);for(let i=0;i<n;i++)this.fx.tracer(origin.clone().add(new THREE.Vector3(.2*Math.cos(e.yaw),0,-.2*Math.sin(e.yaw))),new THREE.Vector3(o[0]+dirs[i*3]*t,o[1]+dirs[i*3+1]*t,o[2]+dirs[i*3+2]*t),col)}
    return}
   this.hostFire(e,o,dirs,wd,e.wi);
  },
  hostFire(sh,o,dirs,wd,wi){
-  const ox=o[0],oy=o[1],oz=o[2];
+  const ox=o[0],oy=o[1],oz=o[2];if(wd.charge)wd=this.bowDraw(wd,sh.chgK===undefined?1:sh.chgK);if(wd.pull)this.magnetPull(sh,o,dirs,wd);
   if(wd.speed){ // projectile weapon
    const dx=dirs[0],dy=dirs[1],dz=dirs[2];
    const cm=this.dmgMulOf(sh),wq=cm===1?wd:Object.assign({},wd,{dmg:wd.dmg*cm});
@@ -114,9 +118,11 @@ export const combatMethods={
     if(wd.burn&&bestE.isZombie){const zz=this.zombies.get(-5000-bestE.id);if(zz){zz.burnT=wd.burn;zz.burnBy=sh.id;zz.burnWi=wi;zz.burnDps=wd.dmg*2.5}}
     if(wd.burn){bestE.burnT=wd.burn;bestE.burnBy=sh.id;bestE.burnWi=wi;bestE.burnDps=wd.dmg*2.5}   // v61: Chili Oil keeps burning
     if(wd.sp2==='confetti'&&Math.random()<.35)this.emit({k:'st',i:bestE.id,s:'dance',t:1.2},bestE.id);
+    if(wd.frz)this.frost(sh,bestE,wd,wi);if(wd.wet&&bestE.pos.y<W.FLOOD.y-.25)this.wetZap(sh,bestE.pos.x,bestE.pos.z,wd,wi,bestE);
     if(wd.chain)this.chainZap(sh,bestE,wd,wi);if(wd.loot&&sh.sh<100)sh.sh=Math.min(100,sh.sh+wd.loot);
     didHit.add(bestE)}
-   else if(wh&&p<8)imps.push([ex,ey,ez,-dx,.4,-dz]);
+   else if(wd.wet)this.boltSea(sh,o,[dx,dy,dz],wd,wi);
+   if(!bestE&&wh&&p<8)imps.push([ex,ey,ez,-dx,.4,-dz]);
   }
   this.emit({k:'sh',i:sh.id,w:wi>=0?Math.floor(wi/10):-1,o:[ox,oy-.12,oz],e:ends,im:imps});
  },
@@ -198,7 +204,7 @@ export const combatMethods={
   if(t.hp<=0){t.hp=0;if(this.canKnock(t))this.knockEnt(t,by,wid,head);else this.killEnt(t,by,wid,head)}},
  killEnt(t,by,wid,head){
   if(!t.alive)return;t.alive=false;t.knocked=false;t.deadT=0;t.use=null;
-  t.place=this.placeOf(t);if(by&&by!==t)by.kills++;
+  t.place=this.placeOf(t);if(by&&by!==t){by.kills++;if(by.bot)this.botKill(by,t)}
   this.emit({k:'kill',v:t.id,by:by&&by!==t?by.id:-1,w:wid,h:head?1:0,p:t.place});
   // drop loot
   for(let i=0;i<6;i++){const s=t.inv[i];if(!s)continue;if(s.k==='w'&&s.w===0)continue;
@@ -327,6 +333,7 @@ export const combatMethods={
   for(let i=this.projs.length-1;i>=0;i--){
    const p=this.projs[i];p.age+=dt;p.life-=dt;let dead=false;
    if(p.sp2==='torp')this.torpTick(p,dt);
+   if(p.sp2==='shell'){if(this.shellTick(p,dt)||p.life<=0){this.emit({k:'pjx',id:p.id});this.projs.splice(i,1)}continue}
    if(p.homing&&!p.stuck)this.steerHoming(p,dt);
    if(p.stuck){const t=this.ents.get(p.stuck);if(t&&t.alive){p.x=t.pos.x+p.sx;p.y=t.pos.y+p.sy;p.z=t.pos.z+p.sz}}
    else{
@@ -382,10 +389,10 @@ export const combatMethods={
    this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:'#9bff6a'});this.addZone(p.x,p.y+.6,p.z,5.5,9,owner,.5,-38);
    for(const t of this.list){if(!t.alive||t.drop==='bus')continue;const d=Math.hypot(t.pos.x-p.x,t.pos.z-p.z);if(d<5)this.infect(t,owner,2,-38)}
    return}
-  if(p.sp2==='whirl')this.vortexStart(p);
+  if(p.sp2==='whirl')this.vortexStart(p);if(p.sp2==='hive')this.hiveStart(p);if(p.sp2==='krk')this.krakStart(p);if(p.sp2==='tide'||p.sp2==='squid')this.emit({k:'vfx',t:p.sp2==='tide'?'tide':'ink',x:p.x,y:p.y,z:p.z,r:p.splash});
   if(p.sp2==='jelly')this.steamStart(p);   // the jellyfish leaves a stinging puddle
   if(this.zombieHurtAt)this.zombieHurtAt(p.x,p.z,p.splash+.5,p.dmg,owner,p.wi);
-  const col=p.sp2==='jelly'?'#d08aff':p.sp2==='whirl'?'#7fe4ff':p.sp2==='gull'?'#ffffff':p.sp2==='puffer'?'#ffd23d':p.sp2==='banana'?'#ffe14a':p.sp2==='ball'?'#3cd0ff':p.sp2==='chicken'?'#fff08a':p.kind==='boogie'?'#ff55ff':p.kind==='frost'?'#8fe9ff':'#ff9a3c';
+  const col=p.sp2==='tide'?'#5ac8f4':p.sp2==='squid'?'#3a1a5a':p.sp2==='hive'?'#f0b83a':p.sp2==='krk'?'#c06aff':p.sp2==='jelly'?'#d08aff':p.sp2==='whirl'?'#7fe4ff':p.sp2==='gull'?'#ffffff':p.sp2==='puffer'?'#ffd23d':p.sp2==='banana'?'#ffe14a':p.sp2==='ball'?'#3cd0ff':p.sp2==='chicken'?'#fff08a':p.kind==='boogie'?'#ff55ff':p.kind==='frost'?'#8fe9ff':'#ff9a3c';
   this.emit({k:'ex',x:p.x,y:p.y,z:p.z,r:p.splash,c:col});
   this.structBlast(p.x,p.y,p.z,p.splash,p.dmg*1.5);this.carBlast(p.x,p.y,p.z,p.splash,p.dmg*1.5);
   for(const t of this.list){if(!t.alive||t.drop==='bus'||(!p.food&&this.isAlly(this.ents.get(p.owner),t)))continue;
@@ -395,7 +402,7 @@ export const combatMethods={
    if(p.kind==='boogie'){this.emit({k:'st',i:t.id,s:'dance',t:3},t.id);continue}
    if(p.kind==='frost')this.emit({k:'st',i:t.id,s:'slow',t:3,f:.5},t.id);this.damage(t,dmg,owner,p.wi,false,[t.pos.x,t.pos.y+1,t.pos.z]);
    const l=d||1;const kb=(10*f+(p.kb||0));this.emit({k:'st',i:t.id,s:'kb',vx:dx/l*kb,vy:Math.max(3,dy/l*kb*.8+3),vz:dz/l*kb},t.id);
-   if(p.sp2==='banana')this.emit({k:'st',i:t.id,s:'slip',t:2},t.id)}
+   if(p.sp2==='banana')this.emit({k:'st',i:t.id,s:'slip',t:2},t.id);if(p.sp2==='squid'&&t.id!==p.owner)this.emit({k:'st',i:t.id,s:'ink',t:4.5},t.id)}
   if(p.kind==='boogie')return;
  },
  throwItem(e,id,o,d){
@@ -479,8 +486,9 @@ export const combatMethods={
  updateTrapVis(dt){for(const t of this.traps.values()){if(t.mesh&&t.t==='drone'){t.mesh.children.forEach(c=>{if(c.name==='rotor')c.rotation.y+=dt*30})}}for(const t of this.traps.values()){if(t.mesh&&t.t==='shroompad'){const c=t.mesh.getObjectByName('cap');if(c){const k=1+Math.sin(this.t*3+t.x)*.05;c.scale.set(k,.6/k,k)}}if(t.mesh&&t.t==='pad'){const a=t.mesh.getObjectByName('arr');if(a){a.position.y=.7+Math.sin(this.t*6)*.12;a.rotation.y+=dt*3}}}},
  // ================= projectile visuals
  addProjVis(ev){
-  const col=ev.c||'#fff';let m;
-  if(ev.sh){m=new THREE.Mesh(new THREE.OctahedronGeometry(.25),new THREE.MeshBasicMaterial({color:'#8fdcff'}))}
+  const col=ev.c||'#fff';let m=armoryProj(ev.s);
+  if(m){}
+  else if(ev.sh){m=new THREE.Mesh(new THREE.OctahedronGeometry(.25),new THREE.MeshBasicMaterial({color:'#8fdcff'}))}
   else if(ev.r){m=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.7,8),new THREE.MeshLambertMaterial({color:'#ccc'}));b.rotation.x=Math.PI/2;m.add(b);const c=new THREE.Mesh(new THREE.ConeGeometry(.13,.3,8),new THREE.MeshLambertMaterial({color:'#e33'}));c.rotation.x=-Math.PI/2;c.position.z=-.5;m.add(c)}
   else if(ev.s==='dart'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.025,.025,.5),new THREE.MeshLambertMaterial({color:'#b8c86a'})));const tp=new THREE.Mesh(new THREE.ConeGeometry(.04,.14,4),new THREE.MeshBasicMaterial({color:'#e8efe0'}));tp.rotation.x=-Math.PI/2;tp.position.z=-.3;m.add(tp);const tf=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.1),new THREE.MeshBasicMaterial({color:'#ff7a5a'}));tf.position.z=.28;m.add(tf)}
   else if(ev.s==='bolt'){m=new THREE.Group();m.add(new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.9),new THREE.MeshLambertMaterial({color:'#8a6a3a'})));const tp=new THREE.Mesh(new THREE.ConeGeometry(.08,.24,5),new THREE.MeshBasicMaterial({color:'#dfe6ea'}));tp.rotation.x=Math.PI/2;tp.position.z=.5;m.add(tp);const fl=new THREE.Mesh(new THREE.BoxGeometry(.2,.02,.2),new THREE.MeshBasicMaterial({color:'#2fb37a'}));fl.position.z=-.4;m.add(fl)}
@@ -510,7 +518,7 @@ export const combatMethods={
 
    if(this.role==='client'){p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
    else{const sp=this.projs.find(q=>q.id===undefined)}
-   p.mesh.position.set(p.x,p.y,p.z);const sp=Math.hypot(p.vx,p.vy,p.vz);if(p.tumble){p.mesh.rotation.x+=dt*9;p.mesh.rotation.z+=dt*6}else if(p.rocket||p.shard||sp>20){p.mesh.lookAt(p.x+p.vx,p.y+p.vy,p.z+p.vz)}else p.mesh.rotation.x+=dt*8;
+   p.mesh.position.set(p.x,p.y,p.z);const sp=Math.hypot(p.vx,p.vy,p.vz);if(p.mesh.userData.spin)p.mesh.rotation.y+=dt*22;else if(p.tumble){p.mesh.rotation.x+=dt*9;p.mesh.rotation.z+=dt*6}else if(p.rocket||p.shard||sp>20){p.mesh.lookAt(p.x+p.vx,p.y+p.vy,p.z+p.vz)}else p.mesh.rotation.x+=dt*8;
    p.tr-=dt;if(p.tr<=0){p.tr=.03;this.fx.emit(p.x,p.y,p.z,(Math.random()-.5),(Math.random()-.5),(Math.random()-.5),p.rocket?'#ff9a3c':p.col,.35,0)}}
   if(this.role!=='client'){for(const q of this.projs){const p=this.pvis.get(q.id);if(p){p.x=q.x;p.y=q.y;p.z=q.z;p.vx=q.vx;p.vy=q.vy;p.vz=q.vz}}}
  },

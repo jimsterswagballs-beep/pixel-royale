@@ -105,7 +105,7 @@ export const anticheatMethods={
      const am=wd.ammo;
      if(am&&AC.ledger){const have=(a.led.a[am]||0)-1;if(have<-(AC.ammoSlack+wd.mag*.5)){strike(this,e,a,5,'no ammo');return null}a.led.a[am]=have}
      run.n++;run.t=now}
-    return{t:'fire',o:m.o,d:m.d,w:m.w}}
+    return{t:'fire',o:m.o,d:m.d,w:m.w,k:F(m.k)?m.k:undefined}}
    case'melee':{
     if(!I(m.w)||m.w<0||Math.floor(m.w/10)>=WEAPONS.length||m.w%10>5||![m.y,m.p].every(F)||!Array.isArray(m.o)||m.o.length!==3||!m.o.every(F)){strike(this,e,a,10,'bad melee');return null}
     const wd=wstat(Math.floor(m.w/10),m.w%10);if(!wd||!wd.melee){strike(this,e,a,10,'bad melee');return null}

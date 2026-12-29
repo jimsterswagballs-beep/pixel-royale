@@ -1,3 +1,5 @@
+import {armoryMethods} from './armory.js';
+import {vehReset} from './vehnav.js';
 import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,CHARS,AMMO,BAL,KILL_NAMES,mulberry32,clamp,lerp} from './data.js';
 import {heroMethods,makeChefHat} from './abilities.js';
@@ -154,7 +156,7 @@ export class Game{
   // the storm tint (embers, fog) belongs to the last match: start the new one clear
   this.fx.stormy=false;this.fx.stormK=0;
   // game mode and weather: Chaos Rising timers, lightning, rain, fog, night and flare lights
-  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();
+  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();vehReset();this.armoryReset();
   this.me.pos.copy(this.bus.pos);
   this.view.recoilP=this.view.recoilY=0;this.running=true;this.audio.mode='game';
   const me=this.me;me.yaw=Math.atan2(-this.bus.dx,-this.bus.dz);
@@ -199,7 +201,7 @@ export class Game{
  updateSprite(e,dt,cam){
   const s=e.spr;const spectating=!this.me.alive;const camTarget=this.viewEnt();
   // someone sitting in a car is hidden (the car is what you see); they reappear when they step out
-  const vis=(e.alive||e.deadT<deathLen(e))&&e.drop!=='bus'&&!(e.car>=0&&!(this.cars&&this.cars.get(e.car)&&this.cars.get(e.car).spec.boat))&&!(e===camTarget&&!this.replay&&this.fpv&&(this.tpK||0)<.05);
+  const vis=(e.alive||e.deadT<deathLen(e)&&!e.hide5)&&e.drop!=='bus'&&!(e.car>=0&&!(this.cars&&this.cars.get(e.car)&&this.cars.get(e.car).spec.boat))&&!(e===camTarget&&!this.replay&&this.fpv&&(this.tpK||0)<.05);
   s.group.visible=vis;if(!vis)return;
   const P=e.rpos;s.group.position.copy(P);
   {const gl=s.glider,gliding=e.drop==='glide';s.gK=gliding?Math.min(1,(s.gK||0)+dt*4):0;gl.visible=gliding;
@@ -289,7 +291,7 @@ export class Game{
     if(ev.t===this.myId){buzz(this.app,35);this.hud.flashDamage(ev.by>=0&&this.ents.get(ev.by)?this.ents.get(ev.by).pos:null,this);au.play('hurt');this.view.shake=Math.min(1,this.view.shake+Math.min(.6,ev.d/60));if(me.use){me.use=null;this.hud.toast('Interrupted',"#ff7a7a")}}
     break}
    case'kill':{const v=this.ents.get(ev.v),b=ev.by>=0?this.ents.get(ev.by):null;
-    if(v){v.alive=false;v.hp=0;v.deadT=0;v.deadAt=this.t;this.lastDead=v;deathStart(this,v,b,ev);if(b&&b!==v)this.elimFx(v,b)}
+    if(v){v.alive=false;v.hp=0;v.deadT=0;v.deadAt=this.t;this.lastDead=v;v.hide5=false;deathStart(this,v,b,ev);if(b&&b!==v)this.elimFx(v,b)}
     this.hud.killfeed({code:ev.w,head:!!ev.h,mine:ev.by===this.myId,died:ev.v===this.myId,
      killer:ev.by>=0?(b?{name:b.name,col:b.cdef&&b.cdef.color,me:ev.by===this.myId}:{gone:true}):null,
      victim:{name:v?v.name:'Player',col:v&&v.cdef?v.cdef.color:null,me:ev.v===this.myId}});
@@ -374,7 +376,7 @@ export class Game{
   else{this.updateClientSim(dt);this.updateSporeTraps(dt)}
   for(const e of this.list){if(e===me)continue;this.updateRemoteMotion(e,dt)}
   this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateRift(dt);this.updateChaosVis(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
-  this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.seaFxUpdate(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.floodUpdate(dt);this.updateHeroVis(dt);
+  this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.seaFxUpdate(dt);this.armoryScreen(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.floodUpdate(dt);this.updateHeroVis(dt);
   this.fx.update(dt);
   this.finaleUpdate(dt);this.duelUpdate(dt);
   this.meleeTick(dt);this.vicTick();
@@ -503,7 +505,7 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.assign(Game.prototype,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+Object.assign(Game.prototype,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
 // v102: one broken effect or rule must never stop the match. Each of these parts runs on its own: if it fails, it is skipped for that frame, the error is
 // noted once, and everything else goes on. (A mistake in the drawing of other players' duels used to freeze the whole picture until the duel was over.)
 for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis']){

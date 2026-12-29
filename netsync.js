@@ -37,7 +37,7 @@ export const netMethods={
    case'emo':{if(m.on)this.startEmote(e,m.id);else this.stopEmote(e);break}
    case'fire':{if(m.w<0||!m.d||m.d.length>60)return;this.revealHost(e);const wd=wstat(Math.floor(m.w/10),m.w%10);if(!wd)return;
     const dx=m.o[0]-e.pos.x,dz=m.o[2]-e.pos.z;let o=m.o;if(dx*dx+dz*dz>25||Math.abs(m.o[1]-e.pos.y)>5)o=[e.pos.x,e.pos.y+1.65,e.pos.z];
-    if(this.t-(e.lastFireT||0)<.4/Math.max(1,wd.rps*1.6))return;e.lastFireT=this.t;e.shootT=.12;
+    if(this.t-(e.lastFireT||0)<.4/Math.max(1,wd.rps*1.6))return;const gap=this.t-(e.lastFireT||-9);e.lastFireT=this.t;e.shootT=.12;if(wd.charge)e.chgK=clamp(Number.isFinite(m.k)?m.k:0,0,Math.min(1,gap/wd.charge+.12));
     this.hostFire(e,o,m.d.slice(0,wd.pellets*3),wd,m.w);break}
    case'melee':{const wd=wstat(Math.floor(m.w/10),m.w%10);if(!wd||!wd.melee)return;this.meleeFromNet(e,wd,m);break}
    case'build':{this.structHostBuild(e,m);break}

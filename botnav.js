@@ -76,7 +76,7 @@ export function findPath(sx,sz,tx,tz,maxExp=7000){
    let step=k>=4?1.414:1;
    // keep a little distance from walls and prefer flatter ground
    if(state(nx+1,nz)!==1||state(nx-1,nz)!==1||state(nx,nz+1)!==1||state(nx,nz-1)!==1)step+=.45;
-   step+=Math.abs(GY[ni]-GY[cur])*1.2;
+   step+=Math.abs(GY[ni]-GY[cur])*1.2;if(GY[ni]<W.FLOOD.y-.8)step+=3.5;   // v106: swimming is slow, go round by land when that is not much longer
    const ng=GS[cur]+step;
    if(STAMP[ni]!==stamp||ng<GS[ni]){STAMP[ni]=stamp;GS[ni]=ng;PAR[ni]=cur;hpush(ni,ng+hh(nx,nz)*1.05)}}}
  lastSearch={exp,partial:!found,ok:true};

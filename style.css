@@ -1350,7 +1350,7 @@ body.mobile.tp #ammoBox{display:none!important}body.mobile.tp #bc{gap:9px}
 .sf-buy{display:flex;flex-direction:column;align-items:center;gap:8px}.sf-buy small{color:#c9daf8;font-size:12px}
 @media(max-width:820px){.sh-feat>img{height:130px;margin-left:8px}.sf-tx>b{font-size:27px}.sf-tx ul{display:none}.sh-feat{min-height:140px;gap:10px;padding-right:12px}}
 .sh-card{border:0!important;border-radius:18px!important;background:rgba(120,180,255,.1)!important;padding:10px!important}.sh-card.owned{opacity:1!important;background:rgba(120,180,255,.05)!important}.sh-card.owned .sh-pic{filter:saturate(.55) brightness(.75)}.sh-pic{border-radius:12px}.sh-info{padding:0 4px;flex:1}.sh-own{background:none!important;color:#7fe0a0!important;font:700 14px var(--ui,system-ui)!important}
-.sh-card .btn.poor{filter:saturate(.35) brightness(.82)}.sh-card .btn small{display:inline;margin-left:8px;font-size:12px;opacity:.8}.sh-bal{border:0!important;border-radius:16px!important;clip-path:none!important}.sh-chips{background:none!important}.sh-chips .chip{border-radius:99px!important;border:0!important;background:rgba(18,34,96,.92)!important}.sh-chips .chip.sel{background:#fff!important;color:#0b1846!important}
+.sh-card .btn.poor{filter:saturate(.35) brightness(.82)}.sh-card .btn small{display:inline;margin-left:8px;font-size:12px;opacity:.8}.sh-bal{border:0!important;border-radius:16px!important;clip-path:none!important}.sh-chips{background:rgba(9,18,58,.96)!important;border-radius:0 0 18px 18px;padding:10px 12px!important}.sh-chips .chip{border-radius:99px!important;border:0!important;background:rgba(18,34,96,.92)!important}.sh-chips .chip.sel{background:#fff!important;color:#0b1846!important}
 /* locker */
 .lk-prev{border:0!important;border-radius:20px!important;clip-path:none!important}@media(min-width:1001px){.lk-prev{position:sticky;top:0}}.lk-cats{background:rgba(120,180,255,.09);border-radius:14px;padding:5px;width:fit-content;max-width:100%}.lk-cats .cat{border-radius:10px!important;border:0!important;padding:9px 16px!important}.lk-cats .cat.on{background:#fff!important;color:#0b1846!important;box-shadow:none!important}.lk-cats .cat.on::after,.lk-cats .cat::after{display:none!important}
 /* the lobby: setup on the left, the hero in the middle, what to do next on the right */
@@ -1447,3 +1447,4 @@ body.filming #achPop{opacity:0!important}
 @media (max-height:620px){#bigmap #bm{width:min(94vw,calc(100vh - 118px))!important;height:min(94vw,calc(100vh - 118px))!important}#bigmap{padding:6px!important}}
 body:has(#bigmap[style*=flex]) #wxTag,body:has(#bigmap[style*=flex]) #riftTag{visibility:hidden}
 #bigmap .wm-body{display:flex;justify-content:center}
+.pv-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

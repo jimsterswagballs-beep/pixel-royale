@@ -4,6 +4,7 @@ import {matchXp} from './season2.js';
 import * as THREE from 'three';
 import {keyLabel} from './data.js';
 import {cosEmoteAnim} from './cosmetics.js';
+import {EMOTES5,KINDS5,rig5,emote5,kill5} from './emote5.js';
 import BART from './bart.png';
 import BESTVID from './best_weapon.mp4';
 import LAUGH from './streamer_laugh.mp3';
@@ -31,6 +32,7 @@ EMOTE_LIST.push(
  {id:'emote_joy',name:'Happy Jump',price:400,kind:'joy',dur:6,sfx:'bell',icon:'\u{1F389}',desc:'Squash, stretch and jump for joy.'},
  {id:'emote_shake',name:'Shake It',price:500,kind:'shake',dur:5,sfx:'fun',icon:'\u{1F4F3}',desc:'Wobble and shake like a maraca.'}
 );
+EMOTE_LIST.unshift(...EMOTES5);
 export const COS_KINDS=new Set(['sdance','rise','spin','joy','shake','gong','drum','paddle','shanty']);
 export const EMOTE_BY=Object.fromEntries(EMOTE_LIST.map(e=>[e.id,e]));
 export const CHAR_PRICES={mason:1300,chillguy:900,jay:900,cal:1200,jameson:1500};   // v41: Cal costs 1200 Swag Tokens
@@ -50,6 +52,7 @@ export function emoteRig(d,t){
  else if(d.kind==='hop'){R.py=Math.abs(Math.sin(t*5.5))*.9;R.rz=Math.sin(t*5.5)*.08;const ph=t%2.6;if(ph<.7)R.sx=Math.abs(Math.cos(ph/.7*Math.PI))}
  else if(d.kind==='dab'){const k=Math.min(1,t/.25);R.rz=-.5*k;R.px=-.25*k;R.py=.05*k}
  else if(d.kind==='floss'){R.px=Math.sin(t*9)*.3;R.rz=Math.sin(t*9)*.22;R.py=Math.abs(Math.sin(t*9))*.12}
+ else if(KINDS5.has(d.kind))rig5(d,t+(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2),R);
  else if(COS_KINDS.has(d.kind))cosEmoteAnim(d,t,R);
  return R}
 
@@ -87,13 +90,13 @@ export const emoteMethods={
   }else if(d.kind==='bart')em.tex=bartTexture();
   if(e.spr)e.spr.view='';                       // force the sprite texture to refresh
   // sound: emotes with music play it through the proximity chain; others play a short sound effect
-  if(d.audio)this.audio.playEmote(d.audio,e.pos,.9).then(s=>{if(em.done){if(s)try{s.stop()}catch(_){}}else em.src=s});
+  if(d.audio)this.audio.playEmote(d.audio,e.pos,.9).then(s=>{if(em.done){if(s)try{s.stop()}catch(_){}}else{em.src=s;em.mt=this.t}});
   else if(d.sfx)this.audio.play(d.sfx,e.pos,.8);
   if(e.local)this.hud.toast(d.name+' · press '+keyLabel(this.input.binds.emote)+' to cancel','#9be0ff');
  },
  clearEmote(e){
   const em=e.emote;if(!em)return;
-  em.done=true;
+  em.done=true;kill5(em,e.spr);
   if(em.src){try{em.src.stop()}catch(_){}}
   if(em.vid){em.vid.pause();hideFullscreen(em.vid);em.vid.removeAttribute('src');em.vid.load()}
   if(em.tex&&em.tex.dispose)em.tex.dispose();
@@ -102,13 +105,14 @@ export const emoteMethods={
  },
  // per-frame sprite offsets for the current emote (returned values are added to the normal animation)
  emoteAnim(e,s){
-  const em=e.emote,d=em.d,t=this.t-em.t0;
+  const em=e.emote,d=em.d,t=this.t-(em.mt||em.t0);
   const R={py:0,rz:0,sx:1,sy:1,px:0,asp:1};
   if(d.kind==='video')R.asp=d.asp;
   else if(d.kind==='bart'){R.asp=d.asp;R.px=Math.sin(t*3.1)*.85;R.rz=Math.cos(t*3.1)*.14;R.py=Math.abs(Math.sin(t*6.2))*.06}
   else if(d.kind==='hop'){R.py=Math.abs(Math.sin(t*5.5))*.9;R.rz=Math.sin(t*5.5)*.08;const ph=t%2.6;if(ph<.7)R.sx=Math.abs(Math.cos(ph/.7*Math.PI))}
   else if(d.kind==='dab'){const k=Math.min(1,t/.25);R.rz=-.5*k;R.px=-.25*k;R.py=.05*k}
   else if(d.kind==='floss'){R.px=Math.sin(t*9)*.3;R.rz=Math.sin(t*9)*.22;R.py=Math.abs(Math.sin(t*9))*.12}
+  else if(KINDS5.has(d.kind))emote5(this,e,em,s,t,R);
   else if(COS_KINDS.has(d.kind)){cosEmoteAnim(d,t,R);if(d.kind==='sdance'||d.kind==='rise'||d.kind==='gong'||d.kind==='drum'||d.kind==='paddle'||d.kind==='shanty')this.emoteExtra(e,em,t)}
   s.plane.scale.x=R.asp;
   return R;

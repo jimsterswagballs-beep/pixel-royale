@@ -77,7 +77,7 @@ export const movementMethods={
  },
  leaveBus(e){if(e.drop!=='bus')return;e.drop='free';e.pos.copy(this.bus.pos);e.vel.set(this.bus.dx*this.bus.speed*.6,-2,this.bus.dz*this.bus.speed*.6);e.grounded=false;e.spawnT=this.t},
  move(e,inp,dt){
-  if(e.car>=0||e.carAnim)return;   // in a car, or climbing in or out: the car or the animation moves the body, not the legs
+  if(e.car>=0||e.carAnim){if(e.tire>0)e.tire=Math.max(0,e.tire-dt*6);e.sinkT=0;return}   // in a car, or climbing in or out: the car or the animation moves the body, not the legs
   if(!e.alive||e.drop==='bus')return;
   for(const k of ['stun','slip','dance','dazed','eatT','buffT','auraT','cloakT','coldT','slowT','cookT','energyT','spicyT','sporeT'])if(e[k]>0)e[k]=Math.max(0,e[k]-dt);
   for(let i=0;i<3;i++)if(e.cd[i]>0)e.cd[i]-=dt;
@@ -88,10 +88,13 @@ export const movementMethods={
   let gnd=W.groundAt(P.x,P.z,P.y,R),swim=false;
   // v95: swimming. surf is where your feet are when you float; below it you are under water and come up by yourself, unless you hold crouch to dive
   const surf=W.FLOOD.y-.9;let sub=false;
-  if(gnd<surf){const floor=gnd;gnd=surf;swim=P.y<=surf+.15;if(swim&&!e.dash&&!e.grap){const top=W.ceilingAt(P.x,P.z,P.y+h,R)-h,lim=Math.min(surf,top),deep=!e.bot&&floor<W.FLOOD.y-DEEP,spent=!e.bot&&e.tire>=TIRE,dive=!e.bot&&(inp.crouch||spent)&&!stunned;if(!e.bot)e.tire=deep?Math.min(TIRE,(e.tire||0)+dt*(inp.f||inp.s?1:.6)):Math.max(0,(e.tire||0)-dt*3);
-    if(dive||P.y<lim-.12||surf>top){sub=true;P.y=dive?Math.max(floor,P.y-(spent&&!inp.crouch?(inp.jump?.35:1.15):3.6)*dt):Math.min(lim,P.y+(inp.jump?4.6:2.6)*dt);if(P.y<floor)P.y=floor;V.y=0;if(!dive&&P.y>=surf-.05)sub=false;else gnd=P.y}}}
+  if(gnd<surf){const floor=gnd;gnd=surf;swim=P.y<=surf+.15;if(swim&&!e.dash&&!e.grap){const top=W.ceilingAt(P.x,P.z,P.y+h,R)-h,lim=Math.min(surf,top),deep=!e.bot&&floor<W.FLOOD.y-DEEP,spent=!e.bot&&e.tire>=TIRE,man=!e.bot,go=man&&!stunned&&(inp.f||inp.s),lk=clamp(e.pitch,-1.4,1.4);let dive=man&&(inp.crouch||spent)&&!stunned;e.hopT=Math.max(0,(e.hopT||0)-dt);if(!e.bot)e.tire=deep?Math.min(TIRE,(e.tire||0)+dt*(inp.f||inp.s?1:.6)):Math.max(0,(e.tire||0)-dt*3);
+    // v106: nobody floats for free. Stop swimming and you sink; under water you go where you look, up or down
+    e.sinkT=man&&!go&&!inp.jump?(e.sinkT||0)+dt:0;const deepIn=P.y<lim-.12;let vy=0;
+    if(man&&!dive&&!inp.jump&&!spent){if(go&&(deepIn||lk<-.45&&inp.f>0))vy=Math.sin(lk)*inp.f*(inp.sprint?6.4:5)-(Math.abs(lk)<.12&&deepIn?.25:0);else if(e.sinkT>.7)vy=-Math.min(1.25,(e.sinkT-.7)*1.6);else if(deepIn)vy=-.2;if(vy<-.01||deepIn){sub=true;P.y=clamp(P.y+vy*dt,floor,lim);V.y=0;gnd=P.y;if(P.y>=surf-.05&&vy>=0)sub=false}}
+    else if(dive||P.y<lim-.12||surf>top){sub=true;P.y=dive?Math.max(floor,P.y-(spent&&!inp.crouch?(inp.jump?.35:1.15):3.6)*dt):Math.min(lim,P.y+(inp.jump?4.6:2.6)*dt);if(P.y<floor)P.y=floor;V.y=0;if(!dive&&P.y>=surf-.05)sub=false;else gnd=P.y}}}
   if((swim||W.FLOOD.y-P.y>.7)&&!e.car&&this.floodPull){const q=this.floodPull(P.x,P.z);if(q){const k=(swim?3.4:1.5);V.x+=q[0]*k*dt*4;V.z+=q[1]*k*dt*4;P.x+=q[0]*k*dt;P.z+=q[1]*k*dt}}
-  if(!swim&&e.tire>0)e.tire=Math.max(0,e.tire-dt*6);
+  if(!swim){e.sinkT=0;if(e.tire>0&&(e.bot||W.groundAt(P.x,P.z,P.y,R)>surf-.4))e.tire=Math.max(0,e.tire-dt*6)}   // rest on something solid: a hop out of the water does not count
   e.swim=swim;const wade=!swim&&W.FLOOD.y-P.y>.35;
   const wasG=e.grounded;const onG=P.y<=gnd+.07&&V.y<=.5;e.grounded=onG;
   let hs=Math.hypot(V.x,V.z);
@@ -104,7 +107,7 @@ export const movementMethods={
   let f=stunned?0:inp.f,sd=stunned?0:inp.s;
   let wx=-sy*f+cy*sd,wz=-cy*f-sy*sd;const wl=Math.hypot(wx,wz);if(wl>1){wx/=wl;wz/=wl}
   let sp=WALK;const spr=inp.sprint&&f>0&&!e.crouch&&!e.sliding&&!e.use&&!swim&&!(e.cookT>0);
-  if(spr)sp=SPRINT;if(e.crouch)sp=CROUCH;if(e.knocked)sp=CRAWL;if(e.buffT>0)sp*=1.15;if(e.coldT>0)sp*=BAL.chill.cold.speedMul;if(e.slowT>0)sp*=1-(e.slowK||.4);if(e.cookT>0)sp*=BAL.jay.kitchen.moveMul;if(e.energyT>0)sp*=1.25;if(e.use)sp*=.5;if(swim)sp*=sub?.62:.55;else if(wade)sp*=.8;if(e.dazed>0)sp*=.55;if(e.cdef.id==='zach')sp*=1;if(e.botSpeed)sp*=e.botSpeed;
+  if(spr)sp=SPRINT;if(e.crouch)sp=CROUCH;if(e.knocked)sp=CRAWL;if(e.buffT>0)sp*=1.15;if(e.coldT>0)sp*=BAL.chill.cold.speedMul;if(e.slowT>0)sp*=1-(e.slowK||.4);if(e.cookT>0)sp*=BAL.jay.kitchen.moveMul;if(e.energyT>0)sp*=1.25;if(e.use)sp*=.5;if(swim)sp*=sub?(e.bot?.62:(inp.sprint?.86:.7)*Math.max(.35,Math.cos(clamp(e.pitch,-1.4,1.4)))):.55;else if(wade)sp*=.8;if(e.dazed>0)sp*=.55;if(e.cdef.id==='zach')sp*=1;if(e.botSpeed)sp*=e.botSpeed;
   e.sprinting=spr&&wl>.1&&onG;
   let justJumped=false;
   // grapple
@@ -120,7 +123,7 @@ export const movementMethods={
   else if(e.slip>0){const k=Math.exp(-1.6*dt);V.x*=k;V.z*=k}
   else if(onG){
    const tx=wx*sp,tz=wz*sp;let ax=tx-V.x,az=tz-V.z;const al=Math.hypot(ax,az),md=(wl>.05?85:70)*dt;if(al>md){ax*=md/al;az*=md/al}V.x+=ax;V.z+=az;
-   if(inp.jump&&!stunned&&!e.use){V.y=JUMP+(e.sprinting?.5:0);justJumped=true;e.grounded=false;e.airCap=Math.max(sp,Math.hypot(V.x,V.z));if(e.local)this.audio.play('jump',null,.5)}
+   if(inp.jump&&!stunned&&!e.use&&!sub&&!(swim&&!e.bot&&e.hopT>0)){if(swim)e.hopT=1.1;V.y=JUMP+(e.sprinting?.5:0);justJumped=true;e.grounded=false;e.airCap=Math.max(sp,Math.hypot(V.x,V.z));if(e.local)this.audio.play('jump',null,.5)}
    else e.airCap=Math.hypot(V.x,V.z);
   }else if(!e.grap){
    if(wl>.05){V.x+=wx*14*dt;V.z+=wz*14*dt;const hh=Math.hypot(V.x,V.z),cap=Math.max(sp,e.airCap||sp);if(hh>cap){V.x*=cap/hh;V.z*=cap/hh}}
@@ -151,7 +154,7 @@ export const movementMethods={
  onLand(e,imp){e.landT=.18;if(e.local){this.view.kick=Math.min(1,imp/20);if(imp>10)this.view.shake=Math.min(.5,this.view.shake+.2)}
   // fall damage (v40): a hard landing hurts. Under 13 m/s is free (about a 9 m drop); each m/s over costs 4 hp, up to 90.
   // Water and your own ground slam are safe. Glider landings never reach here, they are slow.
-  if(!e.slamming&&!e.swim&&imp>13)this.damage(e,Math.min(90,(imp-13)*4),null,-27,false,[e.pos.x,e.pos.y+1,e.pos.z]);
+  const ps=e.padSafe;e.padSafe=0;if(!e.slamming&&!e.swim&&imp>(ps?31:13))this.damage(e,Math.min(90,(imp-13)*4),null,-27,false,[e.pos.x,e.pos.y+1,e.pos.z]);
   if(e.slamming){e.slamming=false;this.slamLand(e)}else if(imp>7){const dd=e.pos.distanceTo(this.camera.position),q=e.char==='chillguy';if(dd<(q?BAL.chill.quiet.stepRange:40))this.audio.play('step',e.pos,q?.9*BAL.chill.quiet.stepVol:.9)}},
  moveDrop(e,inp,dt){
   const P=e.pos,V=e.vel;const gnd=W.groundAt(P.x,P.z,P.y,R);const alt=P.y-gnd;
@@ -181,12 +184,13 @@ export const movementMethods={
  },
  applyStatusLocal(e,st){
   switch(st.s){
-   case'launch':e.vel.set(st.vx||0,st.vy||20,st.vz||0);e.grounded=false;e.sliding=false;e.airCap=Math.max(9,Math.hypot(st.vx||0,st.vz||0));if(e.local)this.audio.play('pad');break;
+   case'launch':e.padSafe=1;e.vel.set(st.vx||0,st.vy||20,st.vz||0);e.grounded=false;e.sliding=false;e.airCap=Math.max(9,Math.hypot(st.vx||0,st.vz||0));if(e.local)this.audio.play('pad');break;
    case'rag':e.vel.x+=st.vx||0;e.vel.y+=st.vy||0;e.vel.z+=st.vz||0;e.grounded=false;e.sliding=false;e.ragT=1.6;e.ragW=st.w||10;break;   // thrown by a car: tumbles through the air
    case'warp':e.pos.set(st.x,st.y,st.z);e.vel.set(0,0,0);e.grounded=false;if(e.tgt){e.tgt.x=st.x;e.tgt.y=st.y;e.tgt.z=st.z}break;   // v68: moved out of a wall that appeared
    case'kb':e.vel.x+=st.vx||0;e.vel.y+=st.vy||0;e.vel.z+=st.vz||0;if((st.vy||0)>0){e.grounded=false}e.sliding=false;break;
    case'slip':e.slip=st.t||1.5;e.sliding=false;e.use=null;if(e.local)this.audio.play('slip');break;
    case'dance':e.dance=st.t||3;e.use=null;break;
+   case'ink':e.inkEnd=this.t+(st.t||4);break;
    case'daze':e.dazed=st.t||1;break;
    case'stun':e.stun=st.t||.5;break;
    case'slow':e.slowT=st.t||1.5;e.slowK=st.f||.4;break;

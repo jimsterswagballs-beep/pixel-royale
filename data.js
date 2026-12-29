@@ -63,6 +63,16 @@ export const WEAPONS=[
   w({n:'Swordfish Rapier',t:'melee',dyn:1,melee:true,dmg:37,rps:2,range:4.8,kb:3,col:'#5a7aa8',lw:6,auto:true}),
   // v74: Steel Eclipse exclusive. Only in that mode; a clean hit starts the duel cutscene.
   w({n:'Starfall Katana',t:'melee',xcl:1,duel:1,melee:true,dmg:62,rps:1.5,range:3.8,kb:7,col:'#2a3fa8',lw:5,auto:false}),
+  // v106 (5.0). Models and tricks are in armory.js. nw: turns up more often than the other sea weapons
+  w({n:'Tidal Bow',t:'sn',dyn:1,nw:1,ammo:'heavy',charge:.95,dmg:92,speed:105,grav:9,rps:1.7,mag:6,reload:2,sp:.002,rc:2.4,life:4,zoom:1.9,auto:true,sp2:'tide',snd:'bow',col:'#2a9ade',lw:6}),
+  w({n:'Squid Launcher',t:'fun',dyn:1,nw:1,ammo:'rockets',dmg:36,splash:4.8,speed:34,grav:11,rps:1.1,mag:3,reload:2.8,rc:1.8,life:4,auto:false,sp2:'squid',snd:'squish',col:'#ff5aa0',lw:5}),
+  w({n:'Magnet Gun',t:'fun',dyn:1,nw:1,ammo:'med',dmg:5,rps:15,mag:75,reload:2.4,sp:.008,rc:.15,range:42,kb:-8,pull:1,laser:1,tc:'#ff6a6a',snd:'magnet',col:'#e0342a',lw:6}),
+  w({n:'Lightning Rod',t:'sn',dyn:1,nw:1,ammo:'heavy',dmg:64,rps:1.05,mag:5,reload:2.6,sp:.002,rc:3,range:110,zoom:1.8,chain:8,wet:12,tc:'#8affff',snd:'thunder1',auto:false,col:'#ffe14a',lw:5}),
+  w({n:'Freeze Ray',t:'smg',dyn:1,nw:1,ammo:'light',dmg:10,rps:13,mag:52,reload:2.3,sp:.01,rc:.15,range:46,frz:1,laser:1,tc:'#9feaff',snd:'frostray',col:'#6fd8f8',lw:6}),
+  w({n:'Boomerang Shell',t:'fun',dyn:1,nw:1,ammo:'med',dmg:52,speed:44,grav:0,rps:1.6,mag:3,reload:1.8,rc:1.4,life:4,auto:false,sp2:'shell',snd:'toss',col:'#3a9a4a',lw:7}),
+  w({n:'Bee Hive Launcher',t:'fun',dyn:1,nw:1,ammo:'rockets',dmg:20,splash:2.4,speed:32,grav:12,rps:.9,mag:2,reload:3,rc:1.6,life:5,auto:false,sp2:'hive',col:'#f0b83a',lw:5}),
+  w({n:'Paddle',t:'melee',dyn:1,nw:1,melee:true,dmg:44,rps:1.5,range:3.9,kb:17,col:'#b8864a',lw:7,auto:false}),
+  w({n:'Kraken Staff',t:'fun',dyn:1,nw:1,rare:4,ammo:'rockets',dmg:30,splash:2.5,speed:42,grav:7,rps:.6,mag:2,reload:3.4,rc:2,life:4,auto:false,sp2:'krk',snd:'launch',col:'#5a2a8a',lw:2}),
 ];
 export const ITEMS={
  bandage:{n:'Bandage',kind:'heal',time:2,hp:15,cap:75,col:'#f2f2f2',stack:15,give:5,lw:14,ic:'🩹'},

@@ -34,6 +34,10 @@ export const SKINS={
  doran_diver:{id:'doran_diver',char:'doran',name:'Deep Diver Doran',lvl:10},
  cal_pirate:{id:'cal_pirate',char:'cal',name:'Captain Cal',lvl:20},
  // Item Shop skins (bought with Swag Tokens, no level needed)
+ // v106
+ mason_streamer:{id:'mason_streamer',char:'mason',name:'Streamer Mason',price:900,isNew:1,desc:'Mason with fluffy curls and his favourite T-shirt. Live now.'},
+ jameson_bbq:{id:'jameson_bbq',char:'jameson',name:'BBQ Jameson',price:1000,isNew:1,desc:'Dad is on the grill. Apron, chef hat and a big smile.'},
+ chillguy_inverted:{id:'chillguy_inverted',char:'chillguy',name:'Inverted Chill Guy',price:1100,isNew:1,desc:'Every colour flipped. A pale ghost with long black tears.'},
  coolguy15_coolgirl:{id:'coolguy15_coolgirl',char:'coolguy15',name:'Coolgirl',price:700,desc:'Coolguy15 with pink hair and a cheeky smile.'},
  coolguy15_notsocool:{id:'coolguy15_notsocool',char:'coolguy15',name:'Not So Cool',price:500,desc:'Coolguy15 trying a little too hard in a red cap.'},
  coolguy15_doodle:{id:'coolguy15_doodle',char:'coolguy15',name:'Doodle',price:800,desc:'Coolguy15 as a hand-drawn doodle in a big hat (front view only).'},
@@ -42,6 +46,7 @@ export const SKINS={
 };
 
 // sprint trails earned in the Battle Pass (the locker stores their id in profile.trail)
+import {TRAILS5,trail5} from './shop5.js';
 export const TRAILS={
  'bp:spore':{id:'bp:spore',name:'Spore Trail',c1:'#b6ff6a',c2:'#5fe0a0',lvl:2,legacy:2},
  'bp:root':{id:'bp:root',name:'Root Trail',c1:'#b07a3c',c2:'#5a8a3a',lvl:11,legacy:2},
@@ -58,11 +63,12 @@ export const TRAILS={
  'sh:rainbow':{id:'sh:rainbow',name:'Rainbow Trail',c1:'#ff4a6a',c2:'#4a9aff',price:400,desc:'A trail that cycles through every colour.'},
  'sh:star':{id:'sh:star',name:'Star Trail',c1:'#ffe27a',c2:'#ffffff',price:500,desc:'Twinkling stars drift up behind you.'},
  'sh:ember':{id:'sh:ember',name:'Ember Trail',c1:'#ff9a1a',c2:'#ff3a00',price:500,desc:'Glowing embers rise from your footsteps.'},
- 'sh:bubble':{id:'sh:bubble',name:'Bubble Trail',c1:'#bfeaff',c2:'#6ac8ff',price:400,desc:'Soft bubbles float up as you sprint.'}
+ 'sh:bubble':{id:'sh:bubble',name:'Bubble Trail',c1:'#bfeaff',c2:'#6ac8ff',price:400,desc:'Soft bubbles float up as you sprint.'},
+ ...TRAILS5
 };
 // one burst of a trail behind a sprinting player; `fx` is the game's particle system (fx.js)
 export function trailEmit(fx,pos,id){
- const r=Math.random;
+ const r=Math.random;if(trail5(fx,pos,id))return;
  if(id==='bp:spore'){
   const c=r()<.5?'#b6ff6a':'#5fe0a0';
   fx.emit(pos.x+(r()-.5)*.5,pos.y+.3+r()*.5,pos.z+(r()-.5)*.5,(r()-.5)*.5,.5+r()*.7,(r()-.5)*.5,c,.9,-.1,.3,.6,.4)

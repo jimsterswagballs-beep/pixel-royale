@@ -53,8 +53,12 @@ export class Audio{
  // v104: the little tunes of the victory scenes. They have their own volume, so skipping a scene stops them
  tune(n){this.tuneOff();if(!this.ctx||!this.sfxG)return;const g=this.tuneG=this.ctx.createGain();g.gain.value=.55;g.connect(this.sfxG);const T=(f,d,v,ty,at,to)=>this.tone(f,d,v,ty,g,to||null,at),N=(d,a,b,v,ty,at)=>this.noise(d,a,b,v,ty,g,at),m=k=>440*Math.pow(2,(k-69)/12);
   if(n==='wave'){const b=60/124,ch=[[57,64,69,73],[62,66,69,74],[64,68,71,76],[57,64,69,76]];for(let i=0;i<19;i++){const t=i*b;T(92,.2,.7,'sine',t,38);if(i%2)N(.12,2600,900,.3,'bandpass',t);N(.04,8000,6000,.12,'highpass',t+b/2);const c=ch[(i>>2)%4];for(let k=0;k<4;k++)T(m(c[k%4]+12),.22,.16,'triangle',t+k*b/4);T(m(c[0]-24),.34,.4,'sawtooth',t)}[69,73,76,81,80,76,73,76,78,81,83,81].forEach((k,i)=>T(m(k),.5,.24,'square',i*b*1.5))}
+  if(n==='feast'){const b=60/138,R=[48,55,50,55,52,55,53,55];for(let i=0;i<23;i++){const t=i*b;T(m(R[i%8]-12),.26,.55,'triangle',t);T(92,.12,.5,'sine',t,45);N(.05,6500,3500,.2,'highpass',t+b/2);for(const q of[12,16,19])T(m(R[i%8]+q),.1,.09,'square',t+b/2)}[72,76,79,76,81,79,76,72,74,77,81,77,83,81,79,84,88,84,79,84].forEach((k,i)=>T(m(k),.26,.2,'square',i*b*1.15,m(k)*1.01))}
+  if(n==='beach'){const b=60/112,ch=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];for(let i=0;i<19;i++){const t=i*b,c=ch[(i>>2)%4];T(88,.18,.6,'sine',t,40);if(i%2)N(.1,3000,1200,.28,'bandpass',t);for(const h of[.25,.75])N(.04,7500,5000,.13,'highpass',t+b*h);for(const k of c){T(m(k+12),.12,.13,'triangle',t+b*.5);T(m(k+12),.1,.09,'triangle',t+b*.75)}T(m(c[0]-12),.3,.4,'triangle',t)}[79,76,79,84,81,79,76,72,77,81,84,81,79,83,86,83,84,88].forEach((k,i)=>{T(m(k),.36,.2,'sine',i*b*1.02);T(m(k+12),.22,.07,'triangle',i*b*1.02)})}
+  if(n==='fungus'){[[0,33],[2.3,32],[4.6,29],[6.6,31],[8.2,33]].forEach(([t,k])=>{for(const q of[0,7,12,15])T(m(k+q),2.5,q?.15:.36,'sawtooth',t,m(k+q)*.995);T(m(k-12),2.4,.5,'sine',t)});for(let i=0;i<20;i++){T(58,.34,i%2?.35:.7,'sine',i*.54,30);if(i>7)N(.12,1400,300,.35,'bandpass',i*.54)}[69,72,76,75,72,68,71,74,77,76,72,81,80,81,84].forEach((k,i)=>T(m(k),.8,.15,'triangle',.5+i*.66,m(k)*1.005))}
   if(n==='moon'){[[0,41],[2.4,48],[4.8,45],[7.2,53]].forEach(([t,k])=>{for(const q of[0,7,12,16])T(m(k+q),2.9,.16,'triangle',t);T(m(k-12),2.6,.34,'sine',t)});[72,79,76,84,83,79,76,79,88,86,84,91].forEach((k,i)=>{T(m(k),1.3,.17,'sine',2.6+i*.55);T(m(k),1.1,.07,'sine',2.75+i*.55)})}
   if(n==='rock'){const b=60/152,R=[40,40,43,45,40,40,47,45];for(let i=0;i<24;i++){const t=.95+i*b,k=R[(i>>1)%8];T(92,.17,.9,'sine',t,38);if(i%2)N(.14,3000,700,.45,'bandpass',t);N(.04,9000,7000,.16,'highpass',t);N(.04,9000,7000,.12,'highpass',t+b/2);for(const h of[0,b/2])for(const q of[0,7,12])T(m(k+q),.2,.11,'sawtooth',t+h)}[76,79,81,83,81,79,76,74,76,79,83,86,88,86,83,81,83,79,76,88].forEach((k,i)=>{T(m(k),.3,.16,'sawtooth',.95+i*b*1.15,m(k)*1.02);T(m(k+12),.2,.05,'square',.95+i*b*1.15)});for(let i=0;i<3;i++)T(180,.1,.6,'square',.25+i*.24,140)}}
+  // v106
  tuneOff(){const g=this.tuneG;if(!g)return;this.tuneG=null;try{g.gain.setTargetAtTime(0,this.ctx.currentTime,.08);setTimeout(()=>g.disconnect(),700)}catch(e){}}
  play(name,pos,gain=1){
   if(!this.ctx)return;let pan=0,cut=20000;
@@ -109,6 +113,18 @@ export class Audio{
    case'dlCut':this.noise(.09,11000,3000,1.2,'highpass',dest);this.tone(5200,1.5,.16,'sine',dest,2600);this.tone(3470,1.7,.12,'sine',dest,2900);this.tone(48,1.2,1.1,'sine',dest,24,.03);break;
    case'dlPiano':[[523,0],[784,.22],[1047,.44],[1319,.66],[1175,.98],[988,1.2],[784,1.42]].forEach(([f,t],i)=>{this.tone(f,1.5,.26,'sine',dest,f,t);this.tone(f*2,.9,.09,'sine',dest,f*2,t);if(i%3===0)this.tone(f/4,1.9,.24,'triangle',dest,f/4,t)});break;
    case'conch':{for(const[f,g0]of[[196,.55],[294,.3],[98,.4]])this.tone(f*.85,.75,g0,'sawtooth',dest,f*1.02);this.noise(.5,900,300,.5,'bandpass',dest);break}
+   case'bow':this.noise(.16,1400,5200,.5,'bandpass',dest);this.tone(190,.22,.5,'triangle',dest,95);this.tone(520,.1,.2,'sine',dest,1100);break;
+   case'bowdraw':this.tone(120,.7,.13,'sawtooth',dest,240);this.noise(.7,500,1300,.1,'bandpass',dest);break;
+   case'squish':this.noise(.22,900,260,.8,'lowpass',dest);this.tone(260,.2,.5,'sine',dest,90);this.tone(540,.09,.25,'triangle',dest,900,.05);break;
+   case'magnet':this.tone(92,.09,.3,'sawtooth',dest,104);this.tone(184,.09,.14,'square',dest,190);break;
+   case'thunder1':this.noise(.5,7000,120,1,'lowpass',dest);this.tone(1500,.07,.3,'square',dest,200);this.tone(62,.5,.8,'sine',dest,30);break;
+   case'frostray':this.tone(1700+Math.random()*300,.08,.11,'sine',dest,2500);this.noise(.07,6500,8500,.13,'highpass',dest);break;
+   case'freeze':[1319,1760,2349,3136].forEach((f,i)=>this.tone(f,.4,.17,'sine',dest,f*1.02,i*.05));this.noise(.4,8000,3000,.3,'highpass',dest);break;
+   case'toss':this.noise(.3,500,2600,.6,'bandpass',dest);this.tone(240,.2,.25,'triangle',dest,420);break;
+   case'bees':this.tone(205+Math.random()*40,.34,.13,'sawtooth',dest,225);this.tone(262,.34,.09,'sawtooth',dest,240);break;
+   case'squeak':this.tone(620,.13,.4,'triangle',dest,1250);this.tone(1150,.2,.36,'triangle',dest,540,.13);break;
+   case'warp5':this.tone(260,1.2,.25,'sine',dest,1100);this.tone(267,1.2,.2,'triangle',dest,1140);break;
+   case'pixel5':[880,660,520,390,290,220].forEach((f,i)=>this.tone(f,.07,.28,'square',dest,f*.8,i*.06));break;
    case'zapp':this.tone(1900+Math.random()*900,.06,.16,'square',dest,500);this.noise(.05,5000,2500,.22,'highpass',dest);break;
    case'burp':{const c=this.ctx,t=c.currentTime;for(const[f,g0]of[[82,.5],[123,.22]]){const o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*1.25,t);o.frequency.linearRampToValueAtTime(f*.62,t+.95);l.frequency.value=27;lg.gain.value=f*.22;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.05);g.gain.setValueAtTime(g0,t+.65);g.gain.linearRampToValueAtTime(0,t+1);const q=c.createBiquadFilter();q.type='lowpass';q.frequency.value=900;o.connect(q);q.connect(g);g.connect(dest);o.start(t);l.start(t);o.stop(t+1.05);l.stop(t+1.05)}break}
    case'eat':for(let i=0;i<4;i++)this.noise(.08,1500,400,.5,'bandpass',dest,i*.22);break;

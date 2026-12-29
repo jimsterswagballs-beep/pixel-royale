@@ -8,6 +8,9 @@ import {makeGlider} from './glider.js';
 import {WEAPONS} from './data.js';
 import {ALL_REWARDS,SEASON,TYPE_LABEL} from './season2.js';
 import * as W from './world.js';
+import {charTex,artKey} from './shared.js';
+import {trailEmit} from './season2.js';
+import {ITEMS5,hat5,pack5,packTick5,hatTick5,finish5,plate5,land5,elim5} from './shop5.js';
 
 const TAU=Math.PI*2;
 const $=id=>document.getElementById(id);
@@ -61,8 +64,12 @@ export const SHOP_ITEMS={
  vc_crown:{slot:'vc',name:'Coronation',price:0,desc:'The last one standing gets the crown, right where you won. Everybody has this one.'},
  vc_wave:{slot:'vc',name:'Golden Wave',price:900,desc:'Surf a giant wave into the sunset and land on a mountain of gold.'},
  vc_moon:{slot:'vc',name:'Moon Landing',price:1300,desc:'Take a rocket to the moon and plant a flag with your face on it.'},
+ vc_beach:{slot:'vc',name:'Beach Party',price:1200,isNew:1,desc:'Spike the ball, lead the conga line, and drift off on a flamingo under the fireworks.'},
+ vc_feast:{slot:'vc',name:'Giant Food Feast',price:1500,isNew:1,desc:'Run down the longest table in the world and eat a burger bigger than your house.'},
+ vc_fungus:{slot:'vc',name:'Fungus Overlord',price:2200,isNew:1,desc:'The roots choose you. Rise on a mushroom throne while everybody kneels.'},
  vc_stage:{slot:'vc',name:'Main Stage',price:1800,desc:'Play the solo of your life, then dive into a crowd of everyone you beat.'}
 };
+Object.assign(SHOP_ITEMS,ITEMS5);   // v106
 for(const id in SHOP_ITEMS)FX_SLOT[id]=SHOP_ITEMS[id].slot;
 // name, description and how to get it, for any cosmetic id (Battle Pass ones come from the reward list)
 export function cosInfo(id){
@@ -70,7 +77,7 @@ export function cosInfo(id){
  const r=REWARD_BY_ID[id];if(r)return{id,slot:FX_SLOT[id],name:r.name,desc:r.desc,lvl:r.lvl,icon:r.icon,src:'bp',legacy:r.season<SEASON.id?r.season:0};
  return null}
 // the bots wear some of it too, so a solo match shows it off
-export const BOT_FX=[['vc','vc_wave'],['vc','vc_moon'],['vc','vc_stage'],['ht','hat_snorkel'],['ht','hat_snorkel'],['pk','pk_dive'],['pk','pk_treasure'],['gl','gl_manta'],['gl','gl_boat'],['gl','gl_jelly'],['ld','land_belly'],['ld','land_whirl'],['el','el_splash'],['el','el_tentacle'],['fr','frame_tide'],['wa','wa_barnacle'],['wa','wa_coral'],['ht','hat_puffcap'],['pk','pk_root'],['pk','pk_glow'],['gl','gl_cloud'],['gl','gl_mushroom'],['gl','gl_roots'],['ld','land_ring'],['ld','land_burst'],['el','el_burst'],['el','el_bloom'],['fr','frame_spore'],['fr','np_gold'],['fr','np_neon'],['fr','np_ice'],['ht','hat_crown'],['ht','hat_party'],['ht','hat_tophat'],['pk','pk_wings'],['pk','pk_jet'],['pk','pk_cape'],['gl','gl_stripes'],['gl','gl_flame'],['gl','gl_stars'],['gl','gl_gold'],['gl','gl_legacy'],['ld','land_stars'],['ld','land_confetti'],['el','el_confetti'],['el','el_coins']];
+export const BOT_FX=[...Object.keys(ITEMS5).map(id=>[ITEMS5[id].slot,id]),['vc','vc_feast'],['vc','vc_beach'],['vc','vc_fungus'],['vc','vc_wave'],['vc','vc_moon'],['vc','vc_stage'],['ht','hat_snorkel'],['ht','hat_snorkel'],['pk','pk_dive'],['pk','pk_treasure'],['gl','gl_manta'],['gl','gl_boat'],['gl','gl_jelly'],['ld','land_belly'],['ld','land_whirl'],['el','el_splash'],['el','el_tentacle'],['fr','frame_tide'],['wa','wa_barnacle'],['wa','wa_coral'],['ht','hat_puffcap'],['pk','pk_root'],['pk','pk_glow'],['gl','gl_cloud'],['gl','gl_mushroom'],['gl','gl_roots'],['ld','land_ring'],['ld','land_burst'],['el','el_burst'],['el','el_bloom'],['fr','frame_spore'],['fr','np_gold'],['fr','np_neon'],['fr','np_ice'],['ht','hat_crown'],['ht','hat_party'],['ht','hat_tophat'],['pk','pk_wings'],['pk','pk_jet'],['pk','pk_cape'],['gl','gl_stripes'],['gl','gl_flame'],['gl','gl_stars'],['gl','gl_gold'],['gl','gl_legacy'],['ld','land_stars'],['ld','land_confetti'],['el','el_confetti'],['el','el_coins']];
 const known=(slot,id)=>!!id&&FX_SLOT[id]===slot;
 export const fxOf=cos=>{const f=cos&&cos.fx;return f&&typeof f==='object'?f:{}};
 
@@ -118,6 +125,7 @@ export function makeGlowPack(){
 // ---------- v39 hats, backpacks and glider canopies from the Item Shop
 const GOLD=()=>M('#ffcf3a',{emissive:'#5a3c00'});
 export function makeHat(id){
+ {const q=hat5(id);if(q)return q}
  if(id==='hat_party'){const g=new THREE.Group();
   const c=put(g,new THREE.ConeGeometry(.3,.7,10),M('#ff4a8a'),0,.36,0);c.rotation.z=.1;
   for(let i=0;i<3;i++)put(g,new THREE.TorusGeometry(.26-i*.07,.025,4,10),M(i%2?'#ffd23d':'#4ad0ff'),.04*i,.14+i*.18,0,Math.PI/2,0,0).rotation.z=.1;
@@ -149,6 +157,7 @@ export function makeHat(id){
   return g}
  return makePuffcap()}
 export function makePack(id){
+ {const q=pack5(id);if(q)return q}
  const g=new THREE.Group();
  if(id==='pk_balloon'){
   put(g,cyl(.008,.008,.8,3),M('#eeeeee'),0,.4,0);put(g,sph(.27,10,7),M('#e8322a',{emissive:'#400806'}),0,.98,0).scale.set(1,1.2,1);
@@ -193,6 +202,7 @@ const tail0=bb=>bb.max.z-.04;
 // ---------- weapon finishes: the Fungal Blaster and the Root Shooter get a new coat. `cos` is the owner's cosmetics.
 export function finishWeapon(model,w,cos){
  const wd=WEAPONS[w],f=fxOf(cos);if(!wd||!model)return model;
+ if(known('wa',f.wa)&&finish5(model,f.wa))return model;
  if(known('wa',f.wa)){ // v39: one coat for every weapon
   const P={wa_gold:['#ffcf3a',.85,'#5a3c00'],wa_frost:['#8fd8ff',.78,'#0c3a5a'],wa_neon:['#15152a',.8,'#00cfff'],wa_flint:['#8a6a3a',.82,'#2a1a00'],wa_jade:['#3fd69a',.8,'#0a5a3a'],wa_barnacle:['#3a7a7a',.78,'#06282a'],wa_coral:['#ff7a8a',.76,'#5a1420']}[f.wa],tint=new THREE.Color(P[0]);
   model.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();o.material.color.lerp(tint,P[1]);if(o.material.emissive){o.material.emissive.set(P[2]);o.material.emissiveIntensity=f.wa==='wa_neon'?.9:.45}}});
@@ -231,7 +241,7 @@ export const NAMEPLATE_CLS='np-spore';
 export const npClass=id=>id?'np-'+id.replace(/^(frame|np)_/,''):'';
 const rr=(x,a,b,w,hh,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,w,hh,r);else x.rect(a,b,w,hh)};
 export function drawNameplate(x,id){ // x: the 256x64 name-tag canvas context, name text at y=24
- x.save();
+ x.save();if(plate5(x,id)){x.restore();return}
  if(id==='np_gold'){
   const g=x.createLinearGradient(0,4,0,36);g.addColorStop(0,'#ffe27a');g.addColorStop(.5,'#e0a21e');g.addColorStop(1,'#a8700a');x.fillStyle=g;x.strokeStyle='#fff3b0';x.lineWidth=2;rr(x,22,4,212,32,6);x.fill();x.stroke();
   x.fillStyle='#fff3b0';for(const px of[30,226]){x.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,r=k%2?3:7;x.lineTo(px+Math.cos(a)*r,20+Math.sin(a)*r)}x.closePath();x.fill()}
@@ -274,7 +284,7 @@ export const cosGameMethods={
  },
  // every frame for a visible sprite: the pack hangs on the back, so it shows from behind and the side and hides from the front
  updateCosSprite(e,s,view,dt){
-  const p=s.cosPack;
+  const p=s.cosPack;if(s.cosHat)hatTick5(s.cosHat,this.t+e.id,e);if(p&&p.visible)packTick5(p,s.cosPackId,this.t+e.id,e);
   if(p){
    if(view==='front')p.visible=false;
    else{p.visible=true;if(view==='back')p.position.set(0,.98,.2);else p.position.set(-.34,.98,.02)}
@@ -299,6 +309,9 @@ export const cosGameMethods={
  // every frame: landing effects (any player, any machine) and the mushrooms that sprout and fade
  updateCosFx(dt){
   for(const e of this.list){
+   if(fxOf(e.cos).gl==='gl_ducky'){if(e.drop==='glide')e.dk5=1;else if(e.dk5&&!e.drop){e.dk5=0;this.audio.play('squeak',e.pos,1)}}
+   // v106: everybody's sprint trail shows, not only your own
+   if(e!==this.me&&e.sprinting&&e.alive&&e.cos&&e.cos.trail&&!(e.cloakT>0)&&this.camera.position.distanceToSquared(e.rpos)<3600&&Math.random()<dt*30){const tr=String(e.cos.trail);if(/^(bp|sh):/.test(tr))trailEmit(this.fx,e.rpos,tr);else this.fx.emit(e.rpos.x,e.rpos.y+.2,e.rpos.z,(Math.random()-.5)*.6,.5,(Math.random()-.5)*.6,tr,.6,0)}
    const ld=fxOf(e.cos).ld;if(!ld||!e.alive)continue;
    const air=!(e.grounded&&!e.drop)&&e.drop!=='bus';
    if(air)e.cosAir=(e.cosAir||0)+dt;
@@ -322,7 +335,7 @@ export const cosGameMethods={
  },
  // landing effects: Spore Ring (a ring of spores) and Mushroom Burst (mushrooms sprout round you)
  landFx(e,id,airT){
-  const P=e.pos,fx=this.fx,big=Math.min(1.4,.7+airT*.25);
+  const P=e.pos,fx=this.fx,big=Math.min(1.4,.7+airT*.25);if(land5(this,id,P.clone(),big))return;
   if(id==='land_ring'){
    fx.ring(P,3.2*big,'#b6ff9a',.6);fx.ring(P,2.2*big,'#c9a8ff',.45);
    for(let i=0;i<22;i++){const a=i/22*TAU,s=3.2*big;fx.emit(P.x+Math.cos(a)*.4,P.y+.15,P.z+Math.sin(a)*.4,Math.cos(a)*s,.5+Math.random()*.6,Math.sin(a)*s,i%2?'#b6ff6a':'#7ff0ff',.9,-.1,.22,.4,.9,.7)}
@@ -354,7 +367,7 @@ export const cosGameMethods={
  // elimination effects, drawn where the victim fell, for the player who got the kill
  elimFx(v,by){
   const id=by&&fxOf(by.cos).el;if(!id||!v)return;
-  const P=v.pos,fx=this.fx;
+  const P=v.pos,fx=this.fx;if(elim5(this,id,v,charTex(artKey(v.char,v.cos),'front'))){v.hide5=true;return}
   if(id==='el_burst'){
    fx.burst(P.x,P.y+1,P.z,46,7,'#b6ff6a',.9,2);fx.burst(P.x,P.y+1,P.z,30,5,'#c58bff',1,2);fx.burst(P.x,P.y+1,P.z,20,4,'#7ff0ff',1,1);fx.ring(P,3.4,'#b6ff9a',.6);
    for(let i=0;i<14;i++)fx.puff(P.x,P.y+1,P.z,(Math.random()-.5)*5,.4+Math.random()*1.6,(Math.random()-.5)*5,Math.random()<.5?'#a8ff7a':'#c9a8ff',1.5,1.1,1.6,.55,-.1,1.2);

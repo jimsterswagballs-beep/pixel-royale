@@ -2,6 +2,7 @@
 // It inflates when you deploy it, folds up when you dive, and banks into sideways movement.
 // One glider is one mesh for the canopy (vertex colours) plus a few small decorations, so 100 bots gliding stay cheap.
 import * as THREE from 'three';
+import {GL5,glider5,gliderTick5} from './shop5.js';
 
 export const GLIDER_R=2.3;           // canopy radius at the rim, same size as the original glider
 const DOME_Y=.72;                    // how tall the dome is compared with its width when fully open
@@ -45,7 +46,7 @@ const onDome=(th,ph,k=1)=>[GLIDER_R*k*Math.sin(th)*Math.cos(ph),GLIDER_R*k*Math.
 const mat=(c,e)=>new THREE.MeshLambertMaterial(Object.assign({color:c},e?{emissive:e,emissiveIntensity:.6}:{}));
 
 export function makeGlider(col,id){
- const st=STYLE[id]||STYLE.default;
+ const st=GL5[id]?{panels:()=>GL5[id]}:STYLE[id]||STYLE.default;
  const root=new THREE.Group();
  const canopy=new THREE.Group();root.add(canopy);
  const colors=st.panels(col);
@@ -55,7 +56,8 @@ export function makeGlider(col,id){
  const trim=new THREE.Mesh(new THREE.TorusGeometry(GLIDER_R,.06,6,36),mat(id==='gl_gold'?'#fff0a0':id==='gl_mushroom'?'#e9dcc0':'#222222'));trim.rotation.x=Math.PI/2;canopy.add(trim);
  // decorations per style, placed on the dome surface
  const deco=(th,ph,geo,m)=>{const[x,y,z]=onDome(th,ph,1.02);const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);canopy.add(o);return o};
- if(id==='gl_mushroom'){
+ if(GL5[id])glider5(id,canopy,dome,trim);
+ else if(id==='gl_mushroom'){
   for(let i=0;i<9;i++)deco(.35+(i%3)*.3,i*2.1,new THREE.SphereGeometry(.13+(i%2)*.05,6,5),mat('#ffffff','#bbbbff'));
   for(let i=0;i<8;i++){const ph=i/8*6.283+.2;const gill=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,.9),mat('#e9dcc0'));gill.position.set(Math.cos(ph)*GLIDER_R*.82,.02,Math.sin(ph)*GLIDER_R*.82);gill.rotation.y=-ph;canopy.add(gill)}
  }else if(id==='gl_cloud'){
@@ -113,6 +115,7 @@ export function updateGlider(g,dt,st){
  const f=u.inf,d=u.dv,cn=u.canopy;
  cn.scale.set(1,.3+.42*f-.12*d,1);
  cn.rotation.x=-.8*d;
+ gliderTick5(cn,st.t||0);
  for(const c of cn.children)if(c.userData.flame){c.scale.y=.8+.5*Math.sin((st.t||0)*18+c.position.x)*.5*(1-d)}
  for(const c of cn.children){const ud=c.userData;if(ud.wing)c.rotation.z=-ud.wing*(Math.PI/2+Math.sin((st.t||0)*3.2)*.28*(1-d));else if(ud.arm!==undefined){c.rotation.x=Math.sin((st.t||0)*2.6+ud.arm*.9)*.22;c.rotation.z=Math.cos((st.t||0)*2.1+ud.arm)*.18;c.scale.y=2/(.6+.84*f)*(1-.6*d)*.72}}
  const bankT=Math.max(-.35,Math.min(.35,-(st.lat||0)*.05))*(1-d);

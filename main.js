@@ -32,7 +32,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=105; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=106; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -278,6 +278,16 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.0</div><h3>Brains, bows and burgers</h3><ul>
+     <li><b>Smarter bots</b>: they drive cars, sail boats, run people over and jump out before a car blows up. They get to high ground before the flood, weigh up a fight before they start it, go round your side, use jetpacks, grapples, air strikes and traps, and come back for whoever hurt them.</li>
+     <li><b>Nine new weapons</b>: Tidal Bow, Squid Launcher, Magnet Gun, Lightning Rod, Freeze Ray, Boomerang Shell, Bee Hive Launcher, Paddle and the rare Kraken Staff.</li>
+     <li><b>Swim under water</b>: you go where you look. Stop swimming and you sink. Air only comes back after a moment with your head up, so a quick hop out of the water gives you nothing.</li>
+     <li><b>Three new skins</b>: Streamer Mason, BBQ Jameson and Inverted Chill Guy.</li>
+     <li><b>Three big emotes</b>: Jumping Jacks and Rich Man, each with its own song, and Hang Ten.</li>
+     <li><b>Three new victory scenes</b>: Giant Food Feast, Beach Party and Fungus Overlord.</li>
+     <li><b>42 more things in the Item Shop</b>: nameplates, hats, backpacks, gliders, trails, weapon finishes, landing effects and elimination effects.</li>
+     <li>Launch pads no longer hurt you when you come back down.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 4.9</div><h3>High water</h3><ul>
      <li><b>A flood you can see</b>: the first water comes in early in the match, foaming at the edge, with crates and logs floating on it. The map shows what is under water and what goes under next, and the purple storm tint no longer covers the whole map.</li>
      <li><b>A new map</b>: the big island is now seven islands, with channels you can sail right through the middle, eight small green islands inside them, and roads that cross on bridges.</li>
