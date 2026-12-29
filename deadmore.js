@@ -57,8 +57,8 @@ export const deadMore={
  dmEvent(ev){const d=this.dr,me=this.me;if(ev.k==='drw'){const e=this.ents.get(ev.i);if(!e)return;const was=e.hid;e.hid=ev.n;const o=d.ro[ev.n>=0?ev.n:was];if(o){d.snd.at('creak',{x:o.x,y:o.y+1,z:o.z},.8);if(e===me){if(ev.n>=0){me.pos.set(o.x,o.y+.05,o.z);me.vel.set(0,0,0);me.yaw=o.ry+Math.PI;me.pitch=0;d.breath=1}else{me.pos.x=o.x+Math.sin(o.ry)*1.2;me.pos.z=o.z+Math.cos(o.ry)*1.2}}}}
   else if(ev.k==='drx'){d.out=this.t;for(const g of d.gens)g.on=0;d.blk=7;d.bat=Math.min(d.bat,.5);d.txt=['LIGHTS OUT',this.teamMode?'THREE TEAMS LEFT':'THREE OF YOU LEFT'];d.nm=null;d.lie=false;d.typed=0;d.airT=7;d.snd.play&&this.audio.ctx&&this.dmSilence(3.2);this.audio.play('boom',null,.9)}
   else if(ev.k==='drq'){this.dmSilence(3+R()*2)}},
- dmSilence(s){const d=this.dr,A=this.audio;if(!d||d.hush>0||!A.ctx)return;d.hush=s;d.hushT=50+R()*60;A.sfxG.gain.cancelScheduledValues(A.ctx.currentTime);A.sfxG.gain.setTargetAtTime(.0001,A.ctx.currentTime,.06)},
- dmLoud(){const d=this.dr,A=this.audio;d.hush=0;if(A.ctx){A.sfxG.gain.cancelScheduledValues(A.ctx.currentTime);A.sfxG.gain.setTargetAtTime(A.vol.sfx,A.ctx.currentTime,.05)}},
+ dmSilence(s){const d=this.dr,A=this.audio;if(!d||d.hush>0||!A.ctx)return;d.hush=s;d.hushT=50+R()*60;A.worldG.gain.cancelScheduledValues(A.ctx.currentTime);A.worldG.gain.setTargetAtTime(.0001,A.ctx.currentTime,.06)},
+ dmLoud(){const d=this.dr,A=this.audio;d.hush=0;if(A.ctx){A.worldG.gain.cancelScheduledValues(A.ctx.currentTime);A.worldG.gain.setTargetAtTime(1,A.ctx.currentTime,.05)}},
  dmSay(text){this.mdSay(text,{how:'deep',fx:'glitch',gain:1.5,echo:.5,cap:false})},
  dmTorchKey(){ // the torch button: shake it when it is running out, otherwise switch it
   const d=this.dr,me=this.me;if(!d||!me.alive||me.hid>=0)return;if(d.torch&&d.bat<.45){if((d.shT||0)>this.t)return;d.shT=this.t+.55;d.bat=Math.min(1,d.bat+.24);d.shk=.4;d.snd.at('rattle',me.pos,1.2);this.view.shake=Math.max(this.view.shake,.35);if(this.role==='client')this.net.toHost({t:'shake'});else this.drNoise(me.pos.x,me.pos.z,26,me.id);return}this.drTorch()},

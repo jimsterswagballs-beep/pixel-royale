@@ -41,6 +41,6 @@ export function twist(Y,k){if(k==='back'){const o=Y.slice().reverse();return o}
 // ---------------------------------------------------------------- playing it. A = the game's audio object
 let IR=null;
 export function sayIt(A,text,{how='low',fx='',at=null,gain=1,echo=.35,rate=1,PX}={}){const c=A.ctx;if(!c||!A.sfxG)return 0;try{
-  const Y=twist(synth(text,how),fx),b=c.createBuffer(1,Y.length,SR);b.getChannelData(0).set(Y);const s=c.createBufferSource();s.buffer=b;s.playbackRate.value=rate;let d;if(at){d=A.spatialNode(at,gain*1.5,PX||{ref:9,max:70,lp:9000,lpD:18});if(!d)return 0}else{d=c.createGain();d.gain.value=gain;d.connect(A.sfxG)}s.connect(d);
+  const Y=twist(synth(text,how),fx),b=c.createBuffer(1,Y.length,SR);b.getChannelData(0).set(Y);const s=c.createBufferSource();s.buffer=b;s.playbackRate.value=rate;let d;if(at){d=A.spatialNode(at,gain*1.5,PX||{ref:9,max:70,lp:9000,lpD:18},A.voxG);if(!d)return 0}else{d=c.createGain();d.gain.value=gain;d.connect(A.voxG)}s.connect(d);
   if(echo>0){if(!IR){IR=c.createBuffer(2,c.sampleRate*1.7,c.sampleRate);for(let q=0;q<2;q++){const x=IR.getChannelData(q);for(let i=0;i<x.length;i++)x[i]=(R()*2-1)*Math.pow(1-i/x.length,3.2)}}const v=c.createConvolver(),g=c.createGain();v.buffer=IR;g.gain.value=echo;s.connect(v);v.connect(g);g.connect(d);setTimeout(()=>{try{g.disconnect();v.disconnect()}catch(e){}},Y.length/SR/rate*1000+2200)}
   s.start();return Y.length/SR/rate}catch(e){console.error(e);return 0}}

@@ -6,7 +6,7 @@ import {shopMethods} from './shop.js';
 import {passMethods} from './pass.js';
 import {cosAppMethods,npClass,FX_SLOT} from './cosmetics.js';
 import {lockerMethods,LOCKER_TABS} from './locker.js';
-import {CHAR_PRICES} from './emote.js';
+import {CHAR_PRICES,EMOTE_BY} from './emote.js';
 import {CHARS,ACTIONS,DEFAULT_SETTINGS,keyLabel,clamp,WEAPONS,RARITY,GFX_KEYS,GFX_PRESETS,ULTRA_PRESETS,Q_TABLE} from './data.js';
 import {Game} from './game.js';
 import {Loading} from './loading.js';
@@ -39,7 +39,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=110; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=112; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -93,7 +93,7 @@ class App{
   {const u=s.ultra&&typeof s.ultra==='object'?s.ultra:(s.quality==='Ultra'?Object.fromEntries(GFX_KEYS.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])):{});s.ultra=Object.assign({},GFX_PRESETS.Ultra,u);if(!s.ultraPreset)s.ultraPreset='Realistic'}
   if(s.quality==='Ultra')for(const k of['bounce','contact','relief','ssr'])if(s[k]===undefined)s[k]=s.ultra[k];   // v98: someone already on Ultra gets its new effects
   if(s.quality==='High'&&s.tone==='Soft'&&!s.toneV){s.tone='Filmic'}s.toneV=99;   // v99: High gets the tone curve that keeps white walls from burning out
-  this.settings=Object.assign({},DEFAULT_SETTINGS,s);
+  this.settings=Object.assign({},DEFAULT_SETTINGS,s);if(s.sfx!==undefined&&s.emo===undefined)for(const k of['emo','amb','ui','vox','steps','cuts'])this.settings[k]=s.sfx;   // v112: the new volumes start where Sound effects was
   // v81: first launch on a weak device: start from a lighter preset instead of High
   if(!localStorage.getItem('brg_settings')){const t=this.deviceTier();if(t<2){Object.assign(this.settings,GFX_PRESETS[t?'Medium':'Low'],{quality:t?'Medium':'Low',scale:t?90:75,particles:t?'Medium':'Low',dist:t?'Medium':'Near',targetFps:t?60:30});this.autoTiered=true;try{localStorage.setItem('brg_settings',JSON.stringify(this.settings))}catch(e){}}}}
  // 0 = weak, 1 = middling, 2 = fine. Looks at touch, cores, memory and a software/low-end GPU name.
@@ -109,7 +109,7 @@ class App{
  get cos(){return{nameColor:this.profile.nameColor,trail:this.profile.trail,emote:this.profile.emote,em:this.profile.equipEmote||'',rgl:this.rgLevel?this.rgLevel().l:1,skin:(this.profile.skin||{})[this.profile.char]||'',fx:this.cosFx()}}
  applySettings(){
   const s=this.settings;const q=Q_TABLE[s.quality]||Q_TABLE.High;
-  this.q=q;this.audio.setVol(s.master,s.sfx,s.music);if(this.game.fx)this.game.fx.density=q.fx*(s.particles==='Low'?.4:s.particles==='Medium'?.7:1);
+  this.q=q;this.audio.setVol(s);if(this.game.fx)this.game.fx.density=q.fx*(s.particles==='Low'?.4:s.particles==='Medium'?.7:1);
   const fogF={Near:.55,Medium:.8,Far:1}[s.dist]||1;this.game.scene.fog.far=q.fog*fogF;this.game.scene.fog.near=this.game.scene.fog.far*.1;this.game.camera.far=1600;
   this.game.camera.fov=s.fov;document.documentElement.style.setProperty('--xc',s.xcol);document.documentElement.style.setProperty('--xs',s.xsize);this.cssFilter=`saturate(${s.vib/100}) brightness(${(s.bright||108)/100}) contrast(1.05)`;this.filterOn=null;if(this.game.initGfx)this.game.initGfx();if(this.hud.q&&this.hud.root)this.hud.q('#fps').style.display=s.fps?'block':'none';if(this.hud&&this.hud.fit)this.hud.fit();this.resize()}
  resize(){
@@ -287,6 +287,16 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.6</div><h3>Three new shows</h3><ul>
+     <li><b>New emotes in the shop</b>: Grandmaster, Fella Thing and Jolly. Each has its own song, stage and full routine.</li>
+     <li><b>Rich Man has a secret.</b> One time in ten, something else happens.</li>
+     <li><b>Emote songs sound like they are really there</b>: they follow you and the dancer as you move, get dull behind walls, echo from far away, and the closest song leads.</li>
+     <li><b>More audio settings</b>: separate volumes for emotes, footsteps, ambience, voices, cutscenes and menus, how far emotes carry, night mode and mono.</li>
+    </ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.5</div><h3>Set the scene</h3><ul>
+     <li><b>The lobby changes with the mode you pick.</b> A pirate ship for Pirate Siege, a tornado for Chaos Rising, and something on the beach for Dead Air. Your hero holds something different too.</li>
+     <li><b>New inspect area in the shop</b>: a lit stage with floating islands, in a colour that depends on the price, and a strip to jump between items.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.4</div><h3>Take your pills</h3><ul>
      <li><b>Dead Air has an insanity meter.</b> It climbs in the dark, near monsters and when you are alone. Light and friends bring it down, and so do pills from ammo boxes.</li>
      <li><b>You start seeing things</b>: people staring at you, damage that is not real, boxes that are not there. The higher the meter, the worse it gets.</li>
@@ -815,7 +825,14 @@ buildTitle(){
    uh.slider('Chromatic aberration','ca',0,100,5,'',v=>v?v+'%':'Off');
    uh.slider('Film grain','grain',0,100,5,'',v=>v?v+'%':'Off');
   }
-  if(this.stTab==='Audio'){slider('Master volume','master',0,100,1,'',v=>v);slider('Sound effects','sfx',0,100,1,'',v=>v);slider('Music','music',0,100,1,'',v=>v)}
+  if(this.stTab==='Audio'){const hd=t=>body.appendChild(h(`<div class="set-hd">${t}</div>`)),pc=v=>v?v+'%':'Off',A=this.audio;
+   // let go of a slider and you hear one sound at the new volume
+   const vol=(l,k,d,snd)=>{slider(l,k,0,100,1,d,pc);if(snd)body.lastElementChild.querySelector('input').addEventListener('change',()=>{A.resume();snd()})},say=(bus,f,q=.35)=>()=>{if(!A.ctx)return;const g=A.ctx.createGain();g.gain.value=q;g.connect(A[bus]);f(g);setTimeout(()=>g.disconnect(),2500)};
+   hd('Volume');vol('Master volume','master','',()=>A.play('pick'));vol('Sound effects','sfx','Weapons, hits, chests and abilities',()=>A.play('ar',null,.6));vol('Music','music','');vol('Emotes','emo','Songs and sounds of emotes, yours and everyone else\'s',say('emoG',g=>[523,659,784,1047].forEach((f,i)=>A.tone(f,.22,.6,'triangle',g,null,i*.11))));
+   vol('Footsteps','steps','',()=>{for(let i=0;i<3;i++)setTimeout(()=>A.play('step'),i*230)});vol('Ambience','amb','Rain, wind, thunder and the hum of infected places',say('ambG',g=>A.noise(1.6,700,240,.9,'lowpass',g)));vol('Voices','vox','The voices in Dead Air',say('voxG',g=>A.noise(.7,2400,900,.6,'bandpass',g)));vol('Cutscenes','cuts','Season intro and victory scenes',say('cutG',g=>[262,330,392].forEach(f=>A.tone(f,.9,.4,'triangle',g))));vol('Menu sounds','ui','',()=>A.play('ui'));
+   hd('Emotes near you');sel('Other players\' emotes','emoOthers',[['On','On'],['Quiet','Quiet'],['Off','Off']],'You always hear your own');sel('How far emotes carry','emoDist',[['Near','Near (40 m)'],['Normal','Normal (85 m)'],['Far','Far (150 m)']],'');tog('Turn music down near emotes','emoDuck');
+   hd('Output');tog('Night mode','nightA','Quiet sounds get louder and loud sounds get quieter');tog('Mono audio','mono','The same sound in both ears');tog('Mute in the background','bgMute','No sound while you are in another tab or app');
+   {const rs=h(`<div class="set"><label>Reset audio settings</label><button class="btn sm red">Reset</button></div>`);rs.querySelector('button').onclick=()=>{for(const k of['master','sfx','music','emo','amb','ui','vox','steps','cuts','emoOthers','emoDist','emoDuck','nightA','mono','bgMute'])S[k]=DEFAULT_SETTINGS[k];set();this.sfx('ui');this.renderSettings()};body.appendChild(rs)}}
   if(this.stTab==='Controls'){
    if(this.mobile){const pc=v=>v+'%',re=f=>v=>{if(this.touch)this.touch.place();return f(v)};
     const eb=h(`<div class="set"><label>Button layout<span class="d">Move and resize every button</span></label><button class="btn sm">Edit layout</button></div>`);eb.querySelector('button').onclick=()=>{this.sfx('ui');this.touch.edit()};body.appendChild(eb);
@@ -889,7 +906,7 @@ buildTitle(){
   cfg.crowd=ents.filter(e=>e!==me).map(e=>({name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
   return cfg;
  }
- beginGame(cfg){
+ beginGame(cfg){{const q=EMOTE_BY[this.profile.equipEmote];if(q&&q.audio)setTimeout(()=>this.audio.preloadSong(q.audio),4000)}
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
   this.starter.hide();this.game.teamMode=!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
   if(this.net)this.net.onMsg=(f,m)=>{

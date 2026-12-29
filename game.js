@@ -86,7 +86,7 @@ function updateSun(g,cam){
  if(g.shN%rate===0||rate===1||!sun.shadow.map)r.shadowMap.needsUpdate=true}
 export class Game{
  constructor(app){
-  this.app=app;this.renderer=app.renderer;this.input=app.input;this.audio=app.audio;this.hud=app.hud;
+  this.app=app;this.renderer=app.renderer;this.input=app.input;this.audio=app.audio;this.audio.los=W.losClear;this.hud=app.hud;
   this.scene=new THREE.Scene();this.scene.fog=new THREE.Fog('#b9dcf5',80,800);
   this.camera=new THREE.PerspectiveCamera(92,1,.08,1600);this.scene.add(this.camera);
   const sky=makeWeatherSky();sky.renderOrder=-10;sky.frustumCulled=false;this.sky=sky;this.scene.add(sky);
@@ -124,7 +124,7 @@ export class Game{
   if(e.alive){e.bot=true;this.initBot(e);e.ai.state='loot';e.name+=' (bot)'}}
  get settings(){return this.app.settings}
  get me(){return this.ents.get(this.myId)}
- cleanup(){
+ cleanup(){if(this.audio)this.audio.stopEmotes();
   if(this.fieldMeshes)for(const m of this.fieldMeshes.values())this.dynamic.remove(m);
   for(const e of this.list){if(e.spr)this.dynamic.remove(e.spr.group)}
   for(const l of this.loot.values())if(l.mesh)this.dynamic.remove(l.mesh);
@@ -423,7 +423,7 @@ export class Game{
  tpPose(me,pos,quat){
   const pitch=me.pitch,yaw=me.yaw,cp=Math.cos(pitch);
   const fwd=[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp];
-  const tgt=[me.pos.x,me.pos.y+1.5,me.pos.z],dist=4.8;
+  const tgt=[me.pos.x,me.pos.y+1.5,me.pos.z],dist=4.8+(me.emote&&me.emote.d.wide?2.1:0);
   const hit=W.rayWorld(tgt[0],tgt[1],tgt[2],-fwd[0],-fwd[1],-fwd[2],dist+.3);
   const d=hit?Math.max(.6,hit.t-.3):dist;
   pos.set(tgt[0]-fwd[0]*d,tgt[1]-fwd[1]*d,tgt[2]-fwd[2]*d);

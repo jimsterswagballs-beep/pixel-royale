@@ -21,7 +21,7 @@ const fear=g=>(g.app.settings||{}).fear||'Full';
 export const deadMind={
  // ------------------------------------------------------------------ setup
  mdSetup(){const d=this.dr;Object.assign(d,{ins:0,hzT:26,hz:null,crowd:null,fhp:0,vT:16+R()*8,runT:0,stT:0,cl:null,clT:70,clN:0,roll:0,amT:5,crT:1,cr:0,wrT:35+R()*30,ring:null,fig:null,said:{},alT:0,rename:0});const q=d.dom;if(!q.querySelector('.in')){for(const[c,h]of[['in','<i></i>'],['il',''],['sq',''],['bl','']]){const e=document.createElement('div');e.className=c;e.innerHTML=h;q.appendChild(e)}}d.iE=q.querySelector('.in');d.iL=q.querySelector('.il');d.sq=q.querySelector('.sq');d.bl=q.querySelector('.bl');d.sq.className='sq';d.bl.className='bl';
-  const A=this.audio;if(A.ctx&&!A.muf)try{const f=A.muf=A.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=20000;A.sfxG.disconnect();A.sfxG.connect(f);f.connect(A.master)}catch(e){}},
+  const A=this.audio;if(A.ctx&&!A.muf)try{const f=A.muf=A.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=20000;A.worldG.disconnect();A.worldG.connect(f);f.connect(A.master)}catch(e){}},
  mdClear(d){this.hzEnd(d,true);if(d.cl)this.clEnd(d,true);if(d.box)this.dynamic.remove(d.box.m);if(d.fig)d.g.remove(d.fig.v.root);if(d.cr2)d.cr2=0;const A=this.audio;if(A.muf)A.muf.frequency.value=20000;const m=document.getElementById('melt');if(m&&!d.melt)m.classList.remove('on');document.body.classList.remove('clung');if(d.dom){d.dom.style.transform='';d.bl.className='bl'}if(this.camera)this.camera.rotation.z=0},
  // ------------------------------------------------------------------ speaking
  // text at a place (or inside your head), with the words shown for people who cannot hear them

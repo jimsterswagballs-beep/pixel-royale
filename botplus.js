@@ -11,7 +11,7 @@ import {WEAPONS,ITEMS,clamp,lerp} from './data.js';
 import {angDiff,HSTAND} from './shared.js';
 import {vehPath,vehTime,vehBad} from './vehnav.js';
 const rr=(a,b)=>a+Math.random()*(b-a),D=(a,b,c,d)=>Math.hypot(a-c,b-d),F=W.FLOOD;
-const JOY=['dab','floss','emote_spin','emote_joy','emote_shake','emote_jacks','emote_jacks','emote_rich','emote_rich','emote_surf','emote_surf'];
+const JOY=['dab','floss','emote_spin','emote_joy','emote_shake','emote_jacks','emote_jacks','emote_rich','emote_rich','emote_surf','emote_surf','emote_grand','emote_grand','emote_fella','emote_fella','emote_jolly','emote_jolly'];
 // how well a kind of gun does at a distance
 const FIT={sg:d=>d<12?1.5:d<24?.6:.15,smg:d=>d<25?1.2:d<50?.7:.35,sn:d=>d>45?1.5:d>20?1:.45,ex:d=>d<7?.3:d<45?1:.5,ar:d=>d<90?1:.7,pi:d=>d<35?.9:.5,fun:d=>d<30?.8:.35,melee:d=>d<4?1.3:.1};
 

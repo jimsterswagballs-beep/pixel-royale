@@ -1,5 +1,6 @@
 // proximity profiles: ref = distance where a sound is at half strength, max = silent beyond this (metres),
 // lp / lpD = how fast distant sounds lose their highs
+import {emoteSound} from './emosound.js';
 import NOCTURNE from './nocturne-op9-no2.mp3';
 import GYM1 from './gymnopedie-1.mp3';
 const GUN={ref:9,max:170,lp:15000,lpD:20};
@@ -15,15 +16,24 @@ const PROX={
  default:{ref:7,max:90,lp:16000,lpD:18}
 };
 export class Audio{
- constructor(){this.ctx=null;this.master=null;this.sfxG=null;this.musG=null;this.vol={master:.8,sfx:.9,music:.4};this.listener={x:0,y:0,z:0,yaw:0};this.musicOn=false;this.step=0;this.mode='menu';this.bufs=new Map()}
- init(){if(this.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;this.ctx=new C();this.master=this.ctx.createGain();this.sfxG=this.ctx.createGain();this.musG=this.ctx.createGain();this.sfxG.connect(this.master);this.musG.connect(this.master);this.master.connect(this.ctx.destination);
+ constructor(){this.ctx=null;this.master=null;this.sfxG=null;this.musG=null;this.vol={master:.8,sfx:.9,music:.4};this._l={x:0,y:0,z:0,yaw:0};this.emos=new Set();this.opt={};this.musicOn=false;this.step=0;this.mode='menu';this.bufs=new Map()}
+ get listener(){return this._l}
+ set listener(v){this._l=v;if(this.emos.size)this.tickEmotes()}
+ init(){if(this.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;this.ctx=new C();this.master=this.ctx.createGain();this.sfxG=this.ctx.createGain();this.musG=this.ctx.createGain();this.wire();
   const len=this.ctx.sampleRate;this.noiseBuf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=this.noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;this.apply();this.startMusic()}catch(e){this.ctx=null}}
- apply(){if(!this.ctx)return;this.master.gain.value=this.vol.master;this.sfxG.gain.value=this.vol.sfx;this.musG.gain.value=this.vol.music*.35}
+ // v112: every kind of sound has its own volume. Everything out in the world goes through worldG, so Dead Air can hush or muffle all of it at once
+ wire(){const c=this.ctx,g=()=>c.createGain();this.worldG=g();this.worldG.connect(this.master);this.sfxG.connect(this.worldG);for(const k of['ambG','voxG','stepG','emoG']){this[k]=g();this[k].connect(this.worldG)}for(const k of['uiG','cutG']){this[k]=g();this[k].connect(this.master)}this.duckG=g();this.musG.connect(this.duckG);this.duckG.connect(this.master);
+  this.comp=c.createDynamicsCompressor();this.comp.threshold.value=-34;this.comp.knee.value=22;this.comp.ratio.value=9;this.comp.attack.value=.004;this.comp.release.value=.28;this.compG=g();this.compG.gain.value=1.7;this.comp.connect(this.compG);this.outG=g();this.outG.connect(c.destination);
+  document.addEventListener('visibilitychange',()=>this.apply())}
+ apply(){if(!this.ctx)return;const v=this.vol,o=this.opt,n=x=>x===undefined?v.sfx:x;this.master.gain.value=o.bgMute!==false&&document.hidden?0:v.master;this.sfxG.gain.value=v.sfx;this.musG.gain.value=v.music*.35;this.ambG.gain.value=n(v.amb);this.voxG.gain.value=n(v.vox);this.stepG.gain.value=n(v.step);this.emoG.gain.value=n(v.emo);this.uiG.gain.value=n(v.ui);this.cutG.gain.value=n(v.cut);
+  const r=(o.night?1:0)+(o.mono?2:0);if(r!==this.route){this.route=r;this.master.disconnect();this.compG.disconnect();let q=this.master;if(o.night){q.connect(this.comp);q=this.compG}q.connect(this.outG);this.outG.channelCount=o.mono?1:2;this.outG.channelCountMode=o.mono?'explicit':'max'}this.duckTo(this.emos.size?undefined:0);this.tickEmotes()}
+ // which volume a sound belongs to
+ busOf(name){return name==='step'?this.stepG:name==='ui'||name==='click'||name==='popup'||name==='quest'?this.uiG:this.sfxG}
  // Season 2: the low hum of an infected place. g is 0..1; created on first use, then only its volume moves.
  setFungusHum(g){
   const c=this.ctx;if(!c||!this.sfxG)return;
   if(!this.hum){if(g<.02)return;
-   const out=c.createGain();out.gain.value=0;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;lp.connect(out);out.connect(this.sfxG);
+   const out=c.createGain();out.gain.value=0;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;lp.connect(out);out.connect(this.ambG);
    const mk=(f,type,gain)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f;const q=c.createGain();q.gain.value=gain;o.connect(q);q.connect(lp);o.start();return o};
    const a=mk(55,'sine',.55),b=mk(82.6,'triangle',.3),d=mk(110.4,'sine',.18);
    const lfo=c.createOscillator();lfo.frequency.value=.17;const lg=c.createGain();lg.gain.value=9;lfo.connect(lg);lg.connect(b.frequency);lfo.start();
@@ -35,16 +45,16 @@ export class Audio{
   const c=this.ctx;if(!c||!this.sfxG)return;
   if(!this.wxA){if(rain<.02&&wind<.08)return;
    const L=c.sampleRate*5,mk=(col)=>{const b=c.createBuffer(1,L,c.sampleRate),d=b.getChannelData(0);let l=0,p=0;for(let i=0;i<L;i++){const w=Math.random()*2-1;l=l*.97+w*.03;p=.6*p+w*.4;d[i]=col?l*9:p*.8+(Math.random()<.0011?(Math.random()*2-1)*1.7:0)}for(let i=0;i<4000;i++){const k=i/4000;d[i]=d[i]*k+d[L-4000+i]*(1-k)}const s=c.createBufferSource();s.buffer=b;s.loop=true;s.loopEnd=(L-4000)/c.sampleRate;return s};
-   const out=c.createGain();out.gain.value=.9;out.connect(this.sfxG);const F=(t,f,q)=>{const x=c.createBiquadFilter();x.type=t;x.frequency.value=f;if(q)x.Q.value=q;return x},G=()=>{const g=c.createGain();g.gain.value=0;return g};
+   const out=c.createGain();out.gain.value=.9;out.connect(this.ambG);const F=(t,f,q)=>{const x=c.createBiquadFilter();x.type=t;x.frequency.value=f;if(q)x.Q.value=q;return x},G=()=>{const g=c.createGain();g.gain.value=0;return g};
    const hiss=mk(0),low=mk(1),hp=F('highpass',900),lp=F('lowpass',9000),gr=G(),dl=F('lowpass',420),gd=G(),bw=F('bandpass',380,.7),gw=G(),ww=F('bandpass',1150,5),gh=G();
    hiss.connect(hp);hp.connect(lp);lp.connect(gr);gr.connect(out);low.connect(dl);dl.connect(gd);gd.connect(out);low.connect(bw);bw.connect(gw);gw.connect(out);hiss.connect(ww);ww.connect(gh);gh.connect(out);hiss.start();low.start();this.wxA={gr,gd,gw,gh,lp,bw,ww}}
   const A=this.wxA,t=c.currentTime,S=(p,v,k=.35)=>p.setTargetAtTime(v,t,k),o=.12+.88*open;
   S(A.gr.gain,rain*.15*o);S(A.lp.frequency,1400+7600*open);S(A.gd.gain,rain*(.30*(1-open)+.10));S(A.gw.gain,wind*.55*(.35+.65*open),.6);S(A.bw.frequency,240+wind*520,.5);S(A.gh.gain,Math.max(0,wind-.35)*.10*(1.2-open*.5),.5);S(A.ww.frequency,700+wind*900,.7)}
  // thunder from d metres away: close by it cracks, far off only the rolling is left
- thunder(d,k=1){const c=this.ctx;if(!c||!this.sfxG)return;const g=c.createGain();g.gain.value=k*Math.max(.16,1.1-d/1900);g.connect(this.sfxG);const near=Math.max(0,1-d/420);
+ thunder(d,k=1){const c=this.ctx;if(!c||!this.sfxG)return;const g=c.createGain();g.gain.value=k*Math.max(.16,1.1-d/1900);g.connect(this.ambG);const near=Math.max(0,1-d/420);
   if(near>0){this.noise(.18,9000,1200,1.1*near,'highpass',g);this.noise(.5,5200,240,1.1*near,'lowpass',g,.03);this.tone(64,.7,.7*near,'sine',g,26)}
   const n=4+(Math.random()*4|0);let t=near>0?.1:0;for(let i=0;i<n;i++){this.noise(1.1+Math.random()*1.5,(520-Math.min(330,d*.2))*(.6+Math.random()*.7),42,(.95-i*.09)*(.55+Math.random()*.5),'lowpass',g,t);t+=.16+Math.random()*.55}}
- setVol(m,s,mu){this.vol={master:m/100,sfx:s/100,music:mu/100};this.apply()}
+ setVol(s){const p=k=>(s[k]===undefined?s.sfx:s[k])/100;this.vol={master:s.master/100,sfx:s.sfx/100,music:s.music/100,emo:p('emo'),amb:p('amb'),ui:p('ui'),vox:p('vox'),step:p('steps'),cut:p('cuts')};this.opt={emoOthers:s.emoOthers,emoDist:s.emoDist,emoDuck:s.emoDuck,night:!!s.nightA,mono:!!s.mono,bgMute:s.bgMute};this.apply()}
  resume(){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume();this.resumeMusic()}
  // v107: at most so many voices at once. A big fight can ask for hundreds, and nobody can hear the difference, but a phone can feel it
  full(s){this.nv=(this.nv||0)+1;s.onended=()=>{this.nv--}}
@@ -53,7 +63,7 @@ export class Audio{
  // play a sound; pos optional {x,y,z}. Positional sounds fade with distance from the listener,
  // get muffled as they travel (low-pass), and are dropped entirely past their max range.
  // v104: the little tunes of the victory scenes. They have their own volume, so skipping a scene stops them
- tune(n){this.tuneOff();if(!this.ctx||!this.sfxG)return;const g=this.tuneG=this.ctx.createGain();g.gain.value=.55;g.connect(this.sfxG);const T=(f,d,v,ty,at,to)=>this.tone(f,d,v,ty,g,to||null,at),N=(d,a,b,v,ty,at)=>this.noise(d,a,b,v,ty,g,at),m=k=>440*Math.pow(2,(k-69)/12);
+ tune(n){this.tuneOff();if(!this.ctx||!this.sfxG)return;const g=this.tuneG=this.ctx.createGain();g.gain.value=.55;g.connect(this.cutG);const T=(f,d,v,ty,at,to)=>this.tone(f,d,v,ty,g,to||null,at),N=(d,a,b,v,ty,at)=>this.noise(d,a,b,v,ty,g,at),m=k=>440*Math.pow(2,(k-69)/12);
   if(n==='wave'){const b=60/124,ch=[[57,64,69,73],[62,66,69,74],[64,68,71,76],[57,64,69,76]];for(let i=0;i<19;i++){const t=i*b;T(92,.2,.7,'sine',t,38);if(i%2)N(.12,2600,900,.3,'bandpass',t);N(.04,8000,6000,.12,'highpass',t+b/2);const c=ch[(i>>2)%4];for(let k=0;k<4;k++)T(m(c[k%4]+12),.22,.16,'triangle',t+k*b/4);T(m(c[0]-24),.34,.4,'sawtooth',t)}[69,73,76,81,80,76,73,76,78,81,83,81].forEach((k,i)=>T(m(k),.5,.24,'square',i*b*1.5))}
   if(n==='feast'){const b=60/138,R=[48,55,50,55,52,55,53,55];for(let i=0;i<23;i++){const t=i*b;T(m(R[i%8]-12),.26,.55,'triangle',t);T(92,.12,.5,'sine',t,45);N(.05,6500,3500,.2,'highpass',t+b/2);for(const q of[12,16,19])T(m(R[i%8]+q),.1,.09,'square',t+b/2)}[72,76,79,76,81,79,76,72,74,77,81,77,83,81,79,84,88,84,79,84].forEach((k,i)=>T(m(k),.26,.2,'square',i*b*1.15,m(k)*1.01))}
   if(n==='beach'){const b=60/112,ch=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];for(let i=0;i<19;i++){const t=i*b,c=ch[(i>>2)%4];T(88,.18,.6,'sine',t,40);if(i%2)N(.1,3000,1200,.28,'bandpass',t);for(const h of[.25,.75])N(.04,7500,5000,.13,'highpass',t+b*h);for(const k of c){T(m(k+12),.12,.13,'triangle',t+b*.5);T(m(k+12),.1,.09,'triangle',t+b*.75)}T(m(c[0]-12),.3,.4,'triangle',t)}[79,76,79,84,81,79,76,72,77,81,84,81,79,83,86,83,84,88].forEach((k,i)=>{T(m(k),.36,.2,'sine',i*b*1.02);T(m(k+12),.22,.07,'triangle',i*b*1.02)})}
@@ -66,16 +76,16 @@ export class Audio{
   if(!this.ctx||this.nv>90)return;let pan=0,cut=20000;
   if(pos){
    const L=this.listener,P=PROX[name]||PROX.default;
-   const dx=pos.x-L.x,dz=pos.z-L.z,d=Math.hypot(dx,dz,(pos.y-L.y)*.5);
-   if(d>P.max)return;
+   const dx=pos.x-L.x,dz=pos.z-L.z,d=Math.hypot(dx,dz,((pos.y===undefined?L.y:pos.y)-L.y)*.5);
+   if(!(d<=P.max))return;
    const q=d/P.ref;gain*=1/(1+q*q);if(gain<.02)return;
    cut=Math.max(650,P.lp/(1+d/P.lpD));
    const rx=Math.cos(L.yaw),rz=-Math.sin(L.yaw);pan=Math.max(-1,Math.min(1,(dx*rx+dz*rz)/(d+1)));
   }
-  const c=this.ctx;
+  const c=this.ctx,bus=this.busOf(name);
   const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;f.Q.value=.6;
   const g=c.createGain();g.gain.value=gain;f.connect(g);
-  if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(this.sfxG)}else g.connect(this.sfxG);
+  if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(bus)}else g.connect(bus);
   const dest=f;
   switch(name){
    case'ar':this.noise(.12,5000,600,.8,'lowpass',dest);this.tone(140,.1,.5,'square',dest,60);break;
@@ -187,26 +197,16 @@ export class Audio{
  }
 
  // same falloff and muffling as play(), but returns the node to connect a buffer source into (or null when out of range)
- spatialNode(pos,gain,P){
+ spatialNode(pos,gain,P,bus=this.sfxG){
   if(this.nv>90)return null;
-  const L=this.listener;const dx=pos.x-L.x,dz=pos.z-L.z,d=Math.hypot(dx,dz,(pos.y-L.y)*.5);
-  if(d>P.max)return null;const q=d/P.ref;gain*=1/(1+q*q);if(gain<.02)return null;
+  const L=this.listener;const dx=pos.x-L.x,dz=pos.z-L.z,d=Math.hypot(dx,dz,((pos.y===undefined?L.y:pos.y)-L.y)*.5);
+  if(!(d<=P.max))return null;const q=d/P.ref;gain*=1/(1+q*q);if(gain<.02)return null;
   const cut=Math.max(650,P.lp/(1+d/P.lpD));const rx=Math.cos(L.yaw),rz=-Math.sin(L.yaw);
   const pan=Math.max(-1,Math.min(1,(dx*rx+dz*rz)/(d+1)));
   const c=this.ctx;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;f.Q.value=.6;
   const g=c.createGain();g.gain.value=gain;f.connect(g);
-  if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(this.sfxG)}else g.connect(this.sfxG);
+  if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(bus)}else g.connect(bus);
   return f;
- }
- // emote music: decoded once per track, then played from the position of whoever is emoting
- async playEmote(url,pos,gain=1){
-  if(!this.ctx)return null;
-  try{
-   let buf=this.bufs.get(url);
-   if(!buf){const bytes=await (await fetch(url)).arrayBuffer();buf=await this.ctx.decodeAudioData(bytes);this.bufs.set(url,buf)}
-   const dest=this.spatialNode(pos,gain,PROX.emote);if(!dest)return null;
-   const src=this.ctx.createBufferSource();src.buffer=buf;src.connect(dest);src.start();return src;
-  }catch(e){return null}
  }
  startMusic(){if(this.musicOn||!this.ctx)return;this.musicOn=true;
   this.musicTracks=[NOCTURNE,GYM1];
@@ -225,3 +225,4 @@ export class Audio{
  note(pos,f){if(!this.ctx)return;const L=this.listener,d=pos?Math.hypot(pos.x-L.x,pos.z-L.z):0;if(d>45)return;const g=this.ctx.createGain();g.gain.value=.35/(1+d*d/160);g.connect(this.sfxG);this.tone(f,.24,.5,'sawtooth',g,f);this.tone(f*2,.2,.2,'square',g,f*2);this.tone(f*.5,.26,.35,'triangle',g,f*.5)}
  resumeMusic(){if(this.musicEl&&this.musicEl.paused)this.musicEl.play().catch(()=>{})}
 }
+Object.assign(Audio.prototype,emoteSound);

@@ -4,7 +4,7 @@ import {matchXp} from './season2.js';
 import * as THREE from 'three';
 import {keyLabel} from './data.js';
 import {cosEmoteAnim} from './cosmetics.js';
-import {EMOTES5,KINDS5,rig5,emote5,kill5} from './emote5.js';
+import {EMOTES5,KINDS5,SECRET,rig5,emote5,kill5} from './emote5.js';
 import BART from './bart.png';
 import BESTVID from './best_weapon.mp4';
 import LAUGH from './streamer_laugh.mp3';
@@ -34,7 +34,7 @@ EMOTE_LIST.push(
 );
 EMOTE_LIST.unshift(...EMOTES5);
 export const COS_KINDS=new Set(['sdance','rise','spin','joy','shake','gong','drum','paddle','shanty']);
-export const EMOTE_BY=Object.fromEntries(EMOTE_LIST.map(e=>[e.id,e]));
+export const EMOTE_BY=Object.fromEntries([...EMOTE_LIST,SECRET].map(e=>[e.id,e]));
 export const CHAR_PRICES={mason:1300,chillguy:900,jay:900,cal:1200,jameson:1500};   // v41: Cal costs 1200 Swag Tokens
 export const TOKENS={kill:15,perMinute:2,top10:25,win:100,played:10};
 
@@ -52,7 +52,7 @@ export function emoteRig(d,t){
  else if(d.kind==='hop'){R.py=Math.abs(Math.sin(t*5.5))*.9;R.rz=Math.sin(t*5.5)*.08;const ph=t%2.6;if(ph<.7)R.sx=Math.abs(Math.cos(ph/.7*Math.PI))}
  else if(d.kind==='dab'){const k=Math.min(1,t/.25);R.rz=-.5*k;R.px=-.25*k;R.py=.05*k}
  else if(d.kind==='floss'){R.px=Math.sin(t*9)*.3;R.rz=Math.sin(t*9)*.22;R.py=Math.abs(Math.sin(t*9))*.12}
- else if(KINDS5.has(d.kind))rig5(d,t+(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2),R);
+ else if(KINDS5.has(d.kind))rig5(d,t+(d.at||(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2)),R);
  else if(COS_KINDS.has(d.kind))cosEmoteAnim(d,t,R);
  return R}
 
@@ -73,6 +73,8 @@ export const emoteMethods={
  // host only: validate, then broadcast the start event (emit also applies it locally)
  startEmote(e,id){
   if(!EMOTE_BY[id]||!e.alive||e.emote||e.drop||e.use||e.eatT>0||e.stun>0||e.knocked)return;
+  if(EMOTE_BY[id].secret)return;                 // nobody can ask for the secret one, the host rolls for it
+  if(id==='emote_rich'&&Math.random()<.1)id=SECRET.id;
   this.emit({k:'emo',i:e.id,id,on:1});
  },
  stopEmote(e){if(e.emote)this.emit({k:'emo',i:e.id,on:0})},
@@ -82,7 +84,7 @@ export const emoteMethods={
  applyEmote(e,id){
   const d=EMOTE_BY[id];if(!d)return;
   this.clearEmote(e);
-  e.lastEmo=id;const em={id,d,t0:this.t,end:this.t+d.dur,tex:null,vid:null,src:null,done:false};e.emote=em;
+  e.lastEmo=d.secret?'emote_rich':id;const em={id,d,t0:this.t,end:this.t+d.dur,tex:null,vid:null,src:null,done:false};e.emote=em;
   if(d.kind==='video'){
    const v=document.createElement('video');v.src=d.video;v.muted=true;v.playsInline=true;v.preload='auto';v.play().catch(()=>{});
    em.vid=v;em.tex=new THREE.VideoTexture(v);em.tex.colorSpace=THREE.SRGBColorSpace;
@@ -90,9 +92,11 @@ export const emoteMethods={
   }else if(d.kind==='bart')em.tex=bartTexture();
   if(e.spr)e.spr.view='';                       // force the sprite texture to refresh
   // sound: emotes with music play it through the proximity chain; others play a short sound effect
-  if(d.audio)this.audio.playEmote(d.audio,e.pos,.9).then(s=>{if(em.done){if(s)try{s.stop()}catch(_){}}else{em.src=s;em.mt=this.t}});
+  if(d.audio)this.audio.playEmote(d.audio,e,.9).then(s=>{if(em.done){if(s)try{s.stop()}catch(_){}}else if(s){em.src=s;
+   // a song that was ready at once sets the start of the dance. One that came late joins in where the dance is now
+   if(this.t-em.t0<.7){em.mt=this.t;s.begin(0)}else s.begin(this.t-(em.mt||em.t0))}});
   else if(d.sfx)this.audio.play(d.sfx,e.pos,.8);
-  if(e.local)this.hud.toast(d.name+' · press '+keyLabel(this.input.binds.emote)+' to cancel','#9be0ff');
+  if(e.local)this.hud.toast((d.secret?'You found a secret! ':d.name)+' · press '+keyLabel(this.input.binds.emote)+' to cancel','#9be0ff');
  },
  clearEmote(e){
   const em=e.emote;if(!em)return;

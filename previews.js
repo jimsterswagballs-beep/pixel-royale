@@ -197,7 +197,7 @@ function emoteEl(id,size){
  if(d.kind==='bart'){im.src=d.img;im.className='pv-bart'}else{im.src=ctx.img;im.className='pv-char'}
  box.appendChild(im);let ov=null;if(KINDS5.has(d.kind)){ov=mkCanvas(size*2|0,size*2|0);ov.className='pv-ov';box.appendChild(ov)}
  const draw=t=>{const R=emoteRig(d,t%(d.kind==='rise'||d.kind==='drum'||d.kind==='shanty'?14:d.kind==='gong'?9:d.kind==='hop'?5.2:6));const k=size*.5;
-  im.style.transform=`translate(${R.px*k}px,${-R.py*k}px) rotate(${-R.rz}rad) scale(${R.sx},${R.sy})`;if(ov)art5(d,ov.getContext('2d'),ov.width,(t%6)+(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2),R)};
+  im.style.transform=`translate(${R.px*k}px,${-R.py*k}px) rotate(${-R.rz}rad) scale(${R.sx},${R.sy})`;if(ov)art5(d,ov.getContext('2d'),ov.width,(t%6)+(d.at||(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2)),R)};
  draw(0);addLive(box,draw);return box}
 
 // nameplate: drawn with the same code as the name tags in the game

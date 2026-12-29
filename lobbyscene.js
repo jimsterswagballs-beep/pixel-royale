@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import {Actor,put} from './cutset.js';
 import {artKey,makeWeaponModel} from './shared.js';
+import {LOBBY} from './lobbymodes.js';
 const R=Math.random,sm=t=>t*t*(3-2*t),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 export const SPOT={x:0,z:385,a:Math.PI/2};   // the south beach: palms, the beach hut and the wind turbines behind you
 export class LobbyScene{
@@ -20,20 +21,24 @@ export class LobbyScene{
   // a rowing boat tied up alongside
   const b=this.boat=new THREE.Group(),red=L('#d2432f'),wh=L('#f2ede0');put(b,B(1.3,.12,3.4),w[1],0,0,0);for(const s of[-1,1]){put(b,B(.12,.62,3.6),red,s*.72,.3,0,0,0,-s*.2);put(b,B(.17,.09,3.7),wh,s*.8,.62,0)}put(b,B(1.4,.62,.14),red,0,.3,-1.8);put(b,B(1.0,.62,.14),red,0,.3,1.85);for(const z of[-.8,.7])put(b,B(1.4,.08,.36),w[2],0,.42,z);b.position.set(3.75,.1,1.2);b.rotation.y=.12;g.add(b);
   addEventListener('pointermove',e=>{this.mx=e.clientX/innerWidth*2-1;this.my=e.clientY/innerHeight*2-1},{passive:true})}
+ at(x,y,z){return this.g.localToWorld(new THREE.Vector3(x,y,z))}
+ // v111: the mode that is picked (your party's, when you are in one) decides the hour, the weather and what stands about
+ mode(){const A=this.game.app,gm=(A.lobbyActive&&A.lobby&&A.lobby.gm)||A.profile.gm||'br',k=LOBBY[gm]?gm:'br';if(k===this.gm)return;const first=!this.gm;if(this.set)this.set.g.visible=false;this.gm=k;const M=this.M=LOBBY[k];this.sets=this.sets||{};let q=this.sets[k];if(!q){q=this.sets[k]={g:new THREE.Group()};try{M.make(q.g,q)}catch(e){console.error(e)}this.g.add(q.g)}q.g.visible=true;this.set=q;this.pop=0;this.lampK=1;this.key='';this.game.mSkyT=0;
+  if(!first){const c=this.game.fx,h=this.at(.1,1.6,2.5);for(let i=0;i<26;i++)c.puff(h.x+(R()-.5)*4,h.y+R()*2,h.z+(R()-.5)*3,(R()-.5)*3,1+R()*2,(R()-.5)*3,'#ffffff',.7,.8,1.8,.7,0,.9)}}
  // the hero wears what your profile wears
- hero(){const A=this.game.app,k=artKey(A.profile.char,A.cos);if(k===this.key)return;this.key=k;if(this.a){this.game.scene.remove(this.a.g,this.a.sh);this.a.m.dispose()}const a=this.a=new Actor(this.game.scene,k,1.28);a.arm=new THREE.Group();a.arm.position.set(.52,.72,.14);a.p.add(a.arm);try{const m=makeWeaponModel(0,2);m.scale.setScalar(1.35);m.rotation.y=-Math.PI/2;a.arm.add(m)}catch(e){}a.kick(5)}
+ hero(){const A=this.game.app,k=artKey(A.profile.char,A.cos);if(k===this.key)return;this.key=k;if(this.a){this.game.scene.remove(this.a.g,this.a.sh);this.a.m.dispose()}const a=this.a=new Actor(this.game.scene,k,1.28);a.arm=new THREE.Group();a.arm.position.set(.52,.72,.14);a.p.add(a.arm);const hw=this.M?(typeof this.M.hold==='function'?this.M.hold():this.M.hold):0;if(hw>=0)try{const m=makeWeaponModel(hw,2);m.scale.setScalar(1.35);m.rotation.y=-Math.PI/2;a.arm.add(m)}catch(e){}a.kick(5)}
  poke(){if(!this.a)return;this.a.kick(-6.5);this.hop=0;this.game.audio.play('jump');}
  show(v){if(this.on===v)return;this.on=v;this.g.visible=v;if(this.a){this.a.on=v;this.a.g.visible=this.a.sh.visible=v}if(!v)this.lamp.intensity=0}
  frame(dt){
-  this.show(true);this.hero();const t=this.t+=dt,a=this.a,g=this.game,c=g.camera,asp=c.aspect;
+  this.show(true);this.mode();this.hero();const t=this.t+=dt,a=this.a,g=this.game,c=g.camera,asp=c.aspect;
   const W3=(x,y,z)=>this.g.localToWorld(new THREE.Vector3(x,y,z));this.g.updateMatrixWorld();
   this.px=(this.px||0)+(this.mx-(this.px||0))*Math.min(1,dt*3);this.py=(this.py||0)+(this.my-(this.py||0))*Math.min(1,dt*3);
   // out on the water, a little to one side: the dock, the shore behind it, and room for the menu
   const tall=asp<.8,k=tall?1.28:1,P=W3(-4.5+this.px*.35+Math.sin(t*.21)*.12,2.35-this.py*.16+Math.sin(t*.33)*.05,3.2+7.3*k),T=W3(-.12,tall?2.0:2.62,2.2);c.position.copy(P);c.up.set(0,1,0);c.lookAt(T);c.fov=tall?52:asp<1.5?46:42;c.updateProjectionMatrix();
   const h=W3(.1,1.1,2.5);let y=0;if(this.hop!==undefined){this.hop+=dt;const u=this.hop/.62;if(u<1)y=Math.sin(u*Math.PI)*1.15;else{this.hop=undefined;a.kick(6);g.fx.ring(h,1.6,'#ffffff',.35)}}
   a.at(h.x,h.y+y,h.z);a.ground=h.y;a.idle(t);a.view('front',1);a.arm.rotation.z=.22+.04*Math.sin(t*2.2);
-  const e=g.sunEl===undefined?40:g.sunEl,n=clamp((4-e)/12,0,1),b=1-.32*n;a.step(dt,c,[b*(1-.04*n),b,b*(1+.10*n)]);
-  this.lamp.intensity=26*n*(1+.06*Math.sin(t*9)*Math.sin(t*5.3));this.lampM.color.set(n>.3?'#ffe2a0':'#d9c9a0');
+  const e=g.sunEl===undefined?40:g.sunEl,n=clamp((4-e)/12,0,1),b=(1-.32*n)*(this.M.dim||1);if(this.pop<1){this.pop=Math.min(1,this.pop+dt*2.2);const u=this.pop,q=1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2);this.set.g.scale.set(1,Math.max(.01,q),1)}try{this.M.tick(t,dt,this,this.set)}catch(err){if(!this.bad){this.bad=1;console.error(err)}}a.step(dt,c,[b*(1-.04*n),b,b*(1+.10*n)]);
+  this.lamp.color.set(this.M.lamp||'#ffb35c');this.lamp.intensity=(this.lampK===undefined?1:this.lampK)*26*n*(1+.06*Math.sin(t*9)*Math.sin(t*5.3));this.lampM.color.set(n>.3?'#ffe2a0':'#d9c9a0');
   const wy=g.world.water.position.y;this.boat.position.y=wy+.14+Math.sin(t*1.1)*.05;this.boat.rotation.z=Math.sin(t*.9)*.035;this.boat.rotation.x=Math.sin(t*.7+1)*.02;
   if(R()<dt*.5){const p=W3(-9+R()*20,0,-2+R()*8);g.fx.ring(p,1.2,'#dff4ff',.9)}
   if(dt>0)g.fx.update(dt)}

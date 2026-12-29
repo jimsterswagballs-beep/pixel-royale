@@ -66,7 +66,7 @@ export class Cutscene{
   // everything is drawn once behind black, so no shot stutters when it first appears
   this.reset();for(const o of[this.town,this.rift,this.fall,this.wave,this.ship,this.roof,this.kr.g,this.dock])o.visible=true;this.q('.bk').style.opacity=1;this.mood('sunset');this.cam.position.set(0,30,120);this.cam.lookAt(0,0,0);A.renderer.setRenderTarget(null);A.renderer.shadowMap.needsUpdate=true;try{A.renderer.render(sc,this.cam)}catch(e){}
   const au=A.audio;try{au.resume();this.musWas=au.musicEl&&!au.musicEl.paused;if(au.musicEl)au.musicEl.pause()}catch(e){}
-  au.listener={x:0,y:0,z:0,yaw:0};const v=au.vol;this.song=new Audio(SONG);this.song.volume=clamp(v.master*Math.min(1,v.music*1.7),0,1);this.song.play().catch(()=>{});
+  au.listener={x:0,y:0,z:0,yaw:0};const v=au.vol;this.song=new Audio(SONG);this.song.volume=clamp(v.master*Math.min(1,(v.cut===undefined?.7:v.cut)*.76),0,1);this.song.play().catch(()=>{});
   this.key=e=>{if(e.code==='Escape'||e.code==='Enter'){e.preventDefault();e.stopPropagation();this.finish()}};addEventListener('keydown',this.key,true);this.ready=true}
  finish(){
   if(this.done)return;this.done=true;if(this.key)removeEventListener('keydown',this.key,true);const A=this.app;

@@ -216,8 +216,8 @@ export const weatherMethods={
   this.fogFar=q*f;this.scene.fog.far=this.fogFar;this.scene.fog.near=this.fogFar*.1;
  },
  // the lobby sky: your own clock, but never so dark that the island disappears
- menuSky(h){if(h===undefined){const d=new Date();h=d.getHours()+d.getMinutes()/60}
-  if(!this.wxDr)this.wxDr=[12,40,0,0];const S={segs:[{k:'fair',t0:0,t1:1e9}],windA:1.1,hour0:h,moon:.6},p=weatherAt(S,0);p.cu=.42;this.wxS=S;this.wx=p;this.weatherLight(p,0);if(this.skyBake)this.skyBake.refresh()},
+ menuSky(h){const LM=this.lobby3d&&this.lobby3d.M,LK=(LM&&LM.k)||'fair';if(h===undefined&&LM&&LM.h!==undefined)h=LM.h;if(h===undefined){const d=new Date();h=d.getHours()+d.getMinutes()/60}
+  if(!this.wxDr)this.wxDr=[12,40,0,0];const S={segs:[{k:LK,t0:0,t1:1e9}],windA:1.1,hour0:h,moon:.6},p=weatherAt(S,0);if(LK==='fair')p.cu=.42;p.rain=0;this.wxS=S;this.wx=p;this.weatherLight(p,0);if(this.skyBake)this.skyBake.refresh()},
  wxSegAt(t){for(let i=0;i<this.wxSegs.length;i++)if(t<this.wxSegs[i].t1)return i;return this.wxSegs.length-1},
  // sky, sun, light, haze and water for one moment. p is what weatherAt returned
  weatherLight(p,dt){
