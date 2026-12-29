@@ -85,9 +85,10 @@ function grand(C,t,P,s){
  else{const a=seg(t,15.6,17.4),c=sm(seg(t,15.7,16.5));U.uSat.value=1.18*c;U.uCon.value=1.08;U.uGrain.value=.03;C.floor=1;C.at(lerp(.15,-.1,sm(a)),lerp(1.45,1.2,a),lerp(5.0,4.7,sm(a)),.05,lerp(1.75,1.58,sm(a)),0);C.fov=42;C.roll=lerp(-.05,.03,a);U.uCA.value=.15+.2*h;U.uBk.value=sm(seg(t,18.35,18.65))}
 }
 const RUN={gm:grand,fella};
+export const isFilm=d=>!!(d&&RUN[d.kind]);
 export const emofilmMethods={
  emoFilm(dt){
-  const me=this.me,em=me&&me.emote;if(!em||!RUN[em.d.kind]||!me.alive||!me.spr||this.over||this.replay||this.settings.emoFilm===false||em.noFilm){if(this.emoF)this.emoFilmEnd();return false}
+  const me=this.me,em=me&&me.emote;if(!em||!RUN[em.d.kind]||!me.alive||!me.spr||this.over||this.replay||this.settings.emoFilm===false&&!this.shopFilm||em.noFilm){if(this.emoF)this.emoFilmEnd();return false}
   try{this.emoFrame(me,em,Math.min(dt||.016,.05))}catch(e){console.error(e);em.noFilm=true;this.emoFilmEnd();return false}return true},
  emoFrame(me,em,dt){
   const F=make(this),{sc,cam,U}=F,s=me.spr,r=this.renderer,p=me.rpos;p.copy(me.pos);if(!this.emoF)this.emoFilmStart(em);
@@ -105,7 +106,7 @@ export const emofilmMethods={
   finally{r.setRenderTarget(null);r.autoClear=ac;r.toneMapping=tm;r.shadowMap.enabled=sh;if(home)home.add(s.group);s.pivot.visible=pv}
   this.audio.listener=this.audio.listener},
  emoFilmStart(em){
-  this.emoF=em;this.filmOn(true);const el=document.createElement('div'),touch=this.app.mobile;el.id='emoHint';el.textContent=touch?'Tap to stop':`${keyLabel(this.input.binds.emote)} to stop`;el.style.cssText='position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;font:600 14px var(--ui,system-ui);color:#fff;opacity:.85;pointer-events:none;transition:opacity .8s';document.body.appendChild(el);setTimeout(()=>{el.style.opacity=0},3200);
+  this.emoF=em;this.filmOn(true);const el=document.createElement('div'),touch=this.app.mobile||this.shopFilm;el.id='emoHint';el.textContent=this.app.mobile?'Tap to stop':this.shopFilm?'Click to stop':`${keyLabel(this.input.binds.emote)} to stop`;el.style.cssText='position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;font:600 14px var(--ui,system-ui);color:#fff;opacity:.85;pointer-events:none;transition:opacity .8s';document.body.appendChild(el);setTimeout(()=>{el.style.opacity=0},3200);
   // keys and taps do not reach the match during a film, so stopping has its own listener
   const t0=performance.now(),stop=()=>{if(performance.now()-t0>500&&this.me&&this.me.emote)this.requestEmote(this.me,false)},kd=e=>{if(e.code===this.input.binds.emote||e.code==='Escape'){e.preventDefault();e.stopPropagation();stop()}},pd=()=>{if(touch)stop()};addEventListener('keydown',kd,true);addEventListener('pointerdown',pd,true);this.emoOff=()=>{removeEventListener('keydown',kd,true);removeEventListener('pointerdown',pd,true);el.remove()}},
  emoFilmEnd(){this.emoF=null;this.filmOn(false);this.tpK=0;if(this.emoOff){this.emoOff();this.emoOff=null}}

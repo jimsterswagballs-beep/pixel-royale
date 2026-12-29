@@ -39,7 +39,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=115; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=116; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -290,6 +290,7 @@ buildTitle(){
     <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.7</div><h3>Two shows, remade</h3><ul>
      <li><b>Fella Thing, remade.</b> Every fella is solid now and really dances. There is a new train, eight views out of the window, a duel with a chain sword and a much bigger finish.</li>
      <li><b>Grandmaster, remade.</b> A clock with no end, flying cards, a real eye and a real Earth, and a new giant to stand up to.</li>
+     <li><b>Watch them in the shop</b>: inspect either one and press Watch cutscene. And keep inspecting Rich Man.</li>
     </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.6</div><h3>Three new shows</h3><ul>
      <li><b>New emotes in the shop</b>: Grandmaster, Fella Thing and Jolly. Each has its own song, stage and full routine.</li>
