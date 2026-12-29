@@ -10,6 +10,7 @@ import {heroMethods,makeChefHat} from './abilities.js';
 import * as W from './world.js';
 import {FX} from './fx.js';
 import {emoteMethods} from './emote.js';
+import {emofilmMethods} from './emofilm.js';
 import {R,HSTAND,HCROUCH,EYE,EYEC,EYES,charTex,artKey,wstat,makeWeaponModel,mat,angDiff,lerpAng,crispMat,makeBusModel} from './shared.js';
 import {movementMethods} from './movement.js';
 import {knockMethods} from './knock.js';
@@ -124,7 +125,7 @@ export class Game{
   if(e.alive){e.bot=true;this.initBot(e);e.ai.state='loot';e.name+=' (bot)'}}
  get settings(){return this.app.settings}
  get me(){return this.ents.get(this.myId)}
- cleanup(){if(this.audio)this.audio.stopEmotes();
+ cleanup(){if(this.audio)this.audio.stopEmotes();if(this.emoF)this.emoFilmEnd();
   if(this.fieldMeshes)for(const m of this.fieldMeshes.values())this.dynamic.remove(m);
   for(const e of this.list){if(e.spr)this.dynamic.remove(e.spr.group)}
   for(const l of this.loot.values())if(l.mesh)this.dynamic.remove(l.mesh);
@@ -433,7 +434,7 @@ export class Game{
  sunAt(cam){updateSun(this,cam)}
  render(dt){this.syncFieldVis();
   const cam=this.camera,s=this.settings,v=this.view;const tgt=this.viewEnt();if(!tgt)return;
-  if(this.duelFilm()){this.usedPost=true;return}if(this.vicFilm(dt)){this.usedPost=true;return}if(this.finalFilm())return;this.filmOn(false);   // v101: a film takes the whole picture (film.js)
+  if(this.duelFilm()){this.usedPost=true;return}if(this.vicFilm(dt)){this.usedPost=true;return}if(this.finalFilm())return;if(this.emoFilm(dt)){this.usedPost=true;return}this.filmOn(false);   // v101: a film takes the whole picture (film.js)
   const fpv=this.fpv;
   // third person while diving and gliding; blends back to first person when the player lands
   const me=this.me;if(me)me.rpos.copy(me.pos); // the local hero's sprite is drawn from its live position
@@ -516,7 +517,7 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,deadMore,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.assign(Game.prototype,emofilmMethods);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,deadMore,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
 // v102: one broken effect or rule must never stop the match. Each of these parts runs on its own: if it fails, it is skipped for that frame, the error is
 // noted once, and everything else goes on. (A mistake in the drawing of other players' duels used to freeze the whole picture until the duel was over.)
 for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis','drHost','drUpdate','drLight','drSprites','drScareDraw','drEvent','dmSpy','dmTick','dmHost','squadHost','squadTick','squadEvent','rgHost','rgTick','rgEvent']){
