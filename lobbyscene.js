@@ -5,6 +5,7 @@ import * as W from './world.js';
 import {Actor,put} from './cutset.js';
 import {artKey,makeWeaponModel} from './shared.js';
 import {LOBBY} from './lobbymodes.js';
+import {PartyDock} from './partydock.js';
 const R=Math.random,sm=t=>t*t*(3-2*t),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 export const SPOT={x:0,z:385,a:Math.PI/2};   // the south beach: palms, the beach hut and the wind turbines behind you
 export class LobbyScene{
@@ -27,19 +28,20 @@ export class LobbyScene{
   if(!first){const c=this.game.fx,h=this.at(.1,1.6,2.5);for(let i=0;i<26;i++)c.puff(h.x+(R()-.5)*4,h.y+R()*2,h.z+(R()-.5)*3,(R()-.5)*3,1+R()*2,(R()-.5)*3,'#ffffff',.7,.8,1.8,.7,0,.9)}}
  // the hero wears what your profile wears
  hero(){const A=this.game.app,k=artKey(A.profile.char,A.cos);if(k===this.key)return;this.key=k;if(this.a){this.game.scene.remove(this.a.g,this.a.sh);this.a.m.dispose()}const a=this.a=new Actor(this.game.scene,k,1.28);a.arm=new THREE.Group();a.arm.position.set(.52,.72,.14);a.p.add(a.arm);const hw=this.M?(typeof this.M.hold==='function'?this.M.hold():this.M.hold):0;if(hw>=0)try{const m=makeWeaponModel(hw,2);m.scale.setScalar(1.35);m.rotation.y=-Math.PI/2;a.arm.add(m)}catch(e){}a.kick(5)}
- poke(){if(!this.a)return;this.a.kick(-6.5);this.hop=0;this.game.audio.play('jump');}
+ poke(){if(!this.a||this.party&&this.party.on)return;this.a.kick(-6.5);this.hop=0;this.game.audio.play('jump');}
  // v117: the far side of the island cannot be seen from the dock, so it is not drawn while you are in the lobby. Everything comes back when you leave
  trim(on){if(!on){for(const o of this.cut||[])o.visible=true;this.cut=null;return}const L=this.cut=[],c=this.at(0,2,6),s=new THREE.Sphere(),skip=new Set([this.g,this.a&&this.a.g,this.game.dynamic]);const go=o=>{if(!o.visible||skip.has(o))return;if((o.isMesh||o.isPoints)&&o.frustumCulled&&o.geometry){const b=o.isInstancedMesh?(o.boundingSphere||(o.computeBoundingSphere(),o.boundingSphere)):(o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere));if(b&&b.radius<140){s.copy(b).applyMatrix4(o.matrixWorld);if(s.center.distanceTo(c)-s.radius>345){o.visible=false;L.push(o);return}}}for(const k of o.children)go(k)};this.game.scene.updateMatrixWorld();go(this.game.scene)}
- show(v){if(this.on===v)return;this.on=v;try{this.trim(v)}catch(e){console.error(e)}this.g.visible=v;if(this.a){this.a.on=v;this.a.g.visible=this.a.sh.visible=v}if(!v)this.lamp.intensity=0}
+ show(v){if(this.on===v)return;this.on=v;if(!v&&this.party)this.party.show(false);try{this.trim(v)}catch(e){console.error(e)}this.g.visible=v;if(this.a){this.a.on=v;this.a.g.visible=this.a.sh.visible=v}if(!v)this.lamp.intensity=0}
  frame(dt){
-  this.show(true);this.mode();this.hero();const t=this.t+=dt,a=this.a,g=this.game,c=g.camera,asp=c.aspect;
+  const pt=this.game.app.inParty();if(pt&&!this.party)this.party=new PartyDock(this);this.show(true);this.mode();if(this.party&&!!this.party.on!==pt){this.party.show(pt);if(!pt)this.party.clear();else this.party.sync();if(this.a){this.a.on=!pt;this.a.g.visible=this.a.sh.visible=!pt}}
+  if(pt&&this.party.gm!==this.gm){this.party.clear();this.party.sync()}if(!pt)this.hero();const t=this.t+=dt,a=this.a,g=this.game,c=g.camera,asp=c.aspect;
   const W3=(x,y,z)=>this.g.localToWorld(new THREE.Vector3(x,y,z));this.g.updateMatrixWorld();
   this.px=(this.px||0)+(this.mx-(this.px||0))*Math.min(1,dt*3);this.py=(this.py||0)+(this.my-(this.py||0))*Math.min(1,dt*3);
   // out on the water, a little to one side: the dock, the shore behind it, and room for the menu
-  const tall=asp<.8,k=tall?1.28:1,P=W3(-4.5+this.px*.35+Math.sin(t*.21)*.12,2.35-this.py*.16+Math.sin(t*.33)*.05,3.2+7.3*k),T=W3(-.12,tall?2.0:2.62,2.2);c.position.copy(P);c.up.set(0,1,0);c.lookAt(T);c.fov=tall?52:asp<1.5?46:42;c.updateProjectionMatrix();
-  const h=W3(.1,1.1,2.5);let y=0;if(this.hop!==undefined){this.hop+=dt;const u=this.hop/.62;if(u<1)y=Math.sin(u*Math.PI)*1.15;else{this.hop=undefined;a.kick(6);g.fx.ring(h,1.6,'#ffffff',.35)}}
-  a.at(h.x,h.y+y,h.z);a.ground=h.y;a.idle(t);a.view('front',1);a.arm.rotation.z=.22+.04*Math.sin(t*2.2);
-  const e=g.sunEl===undefined?40:g.sunEl,n=clamp((4-e)/12,0,1),b=(1-.32*n)*(this.M.dim||1);if(this.pop<1){this.pop=Math.min(1,this.pop+dt*2.2);const u=this.pop,q=1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2);this.set.g.scale.set(1,Math.max(.01,q),1)}try{this.M.tick(t,dt,this,this.set)}catch(err){if(!this.bad){this.bad=1;console.error(err)}}a.step(dt,c,[b*(1-.04*n),b,b*(1+.10*n)]);
+  if(!pt){const tall=asp<.8,k=tall?1.28:1,P=W3(-4.5+this.px*.35+Math.sin(t*.21)*.12,2.35-this.py*.16+Math.sin(t*.33)*.05,3.2+7.3*k),T=W3(-.12,tall?2.0:2.62,2.2);c.position.copy(P);c.up.set(0,1,0);c.lookAt(T);c.fov=tall?52:asp<1.5?46:42;c.updateProjectionMatrix()}
+  if(!pt){const h=W3(.1,1.1,2.5);let y=0;if(this.hop!==undefined){this.hop+=dt;const u=this.hop/.62;if(u<1)y=Math.sin(u*Math.PI)*1.15;else{this.hop=undefined;a.kick(6);g.fx.ring(h,1.6,'#ffffff',.35)}}
+  a.at(h.x,h.y+y,h.z);a.ground=h.y;a.idle(t);a.view('front',1);a.arm.rotation.z=.22+.04*Math.sin(t*2.2)}
+  const e=g.sunEl===undefined?40:g.sunEl,n=clamp((4-e)/12,0,1),b=(1-.32*n)*(this.M.dim||1);if(this.pop<1){this.pop=Math.min(1,this.pop+dt*2.2);const u=this.pop,q=1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2);this.set.g.scale.set(1,Math.max(.01,q),1)}try{this.M.tick(t,dt,this,this.set)}catch(err){if(!this.bad){this.bad=1;console.error(err)}}const lit=[b*(1-.04*n),b,b*(1+.10*n)];if(pt)this.party.frame(dt,lit,n);else a.step(dt,c,lit);
   this.lamp.color.set(this.M.lamp||'#ffb35c');this.lamp.intensity=(this.lampK===undefined?1:this.lampK)*26*n*(1+.06*Math.sin(t*9)*Math.sin(t*5.3));this.lampM.color.set(n>.3?'#ffe2a0':'#d9c9a0');
   const wy=g.world.water.position.y;this.boat.position.y=wy+.14+Math.sin(t*1.1)*.05;this.boat.rotation.z=Math.sin(t*.9)*.035;this.boat.rotation.x=Math.sin(t*.7+1)*.02;
   if(R()<dt*.5){const p=W3(-9+R()*20,0,-2+R()*8);g.fx.ring(p,1.2,'#dff4ff',.9)}

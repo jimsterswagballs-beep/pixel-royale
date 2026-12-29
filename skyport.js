@@ -24,9 +24,10 @@ export const skyportMethods={
  lob(from,to,own){const c=['#ff5a7a','#3fb8ff','#ffd23d','#7fe06a','#c58bff'],k=R()*5|0,m=new THREE.Mesh(this.ballG,this.ballM[k]),p=from.clone();p.y+=1.5;m.position.copy(p);this.scene.add(m);let v;
   if(to){const T=.55+Math.hypot(to.x-p.x,to.z-p.z)/22;v=new THREE.Vector3((to.x-p.x)/T,(to.y+1-p.y)/T+7*T,(to.z-p.z)/T)}else{const y=this.camYaw;v=new THREE.Vector3(-Math.sin(y)*19,6.2,-Math.cos(y)*19);this.heroYaw=y}
   this.shots.push({m,v,own,c:c[k],t:0});this.play('dlWhoosh',.35)},
- throwNow(){if(this.dep||(this.thT||0)>this.t)return;this.thT=this.t+.42;this.lob(this.hero.position,null,true);this.sq=-.22},
- jumpNow(){if(this.hy>0||this.dep)return;this.hv=8.6;this.sq=.3;this.play('jump',.8)},
- danceNow(){if(this.dance>0)return;this.dance=2.4;this.partyNear();this.note('islandDance')},
+ throwNow(){if(this.dep||(this.thT||0)>this.t||this.eG&&this.eG.ew)return;this.emoStop('me');this.thT=this.t+.42;this.lob(this.hero.position,null,true);this.sq=-.22},
+ jumpNow(){if(this.hy>0||this.dep)return;this.emoStop('me');this.hv=8.6;this.sq=.3;this.play('jump',.8)},
+ // the Emote button on a phone: the wheel, or stop
+ emoteNow(){if(this.emoOf('me')){this.emoStop('me');return}const G=this.emoG();if(G.ew){G.wheelEnd(-1);return}if(this.canEmote())G.wheelOpen()},
  note(k){const a=this.input.app;if(a&&a.achAdd)a.achAdd(k)},
  // everything that is not walking
  skyTick(dt){
@@ -42,10 +43,11 @@ export const skyportMethods={
  arrive(k){let n=1;for(const c of this.crowd){if(!c.in&&k>=c.at){c.in=true;c.g.visible=true;c.drop=13;c.g.position.y=99;if(this.onJoin)this.onJoin(c)}if(c.in)n++}return n},
  // ---- the ride: the island's scene hangs inside the game's own scene, and the game draws the picture
  render(dt=.016){
+  if(this.emoFilmNow(dt)){this.usedPost=true;return}
   const app=this.input.app,g=app.game,c=g.camera,r=this.scene,k=this.ride===undefined?0:this.ride;if(!r.parent)g.scene.add(r);if(!this.on){this.on=true;r.visible=true;if(g.lobby3d)g.lobby3d.show(false);this.fogK=[g.scene.fog.near,g.scene.fog.far,c.far];}
   const q=sm(k*.9+.05*0),t=this.t;r.position.set(Math.sin(t*.13)*6,lerp(HIGH,LOW,q)+Math.sin(t*.5)*1.1,lerp(FAR_Z,NEAR_Z,k*(2-k)*.35+q*.65));r.rotation.set(Math.sin(t*.37)*.006-.012*(this.dep?0:1),0,Math.sin(t*.29)*.012);r.updateMatrixWorld(true);
   this.speed=8+34*4*k*(1-k)*.5;const m=this.camera;m.aspect=c.aspect;m.updateMatrix();c.position.copy(m.position).applyMatrix4(r.matrixWorld);c.quaternion.copy(r.quaternion).multiply(m.quaternion);c.up.set(0,1,0);c.fov=m.fov;c.far=3600;c.updateProjectionMatrix();c.updateMatrixWorld();
-  g.aerial(dt);g.scene.fog.near=420;g.scene.fog.far=2500;g.sky.scale.setScalar(2.8);g.sky.position.copy(c.position);g.sunAt(c);const b=clamp((g.hemi?g.hemi.intensity:1.2)*.62,.5,1);this.heroMat.color.setScalar(b);for(const p of this.crowd)p.mat.color.setScalar(b);this.wispM.color.setScalar(b);
+  g.aerial(dt);g.scene.fog.near=420;g.scene.fog.far=2500;g.sky.scale.setScalar(2.8);g.sky.position.copy(c.position);g.sunAt(c);const b=clamp((g.hemi?g.hemi.intensity:1.2)*.62,.5,1);this.lum=b;this.heroMat.color.setScalar(b);for(const p of this.crowd)p.mat.color.setScalar(b);this.wispM.color.setScalar(b);
   g.renderWorld(c,null);this.usedPost=g.usedPost},
  hide(){if(!this.on)return;this.on=false;const g=this.input.app.game;this.scene.visible=false;g.sky.scale.setScalar(1);if(this.fogK){g.scene.fog.near=this.fogK[0];g.scene.fog.far=this.fogK[1];g.camera.far=this.fogK[2];g.camera.updateProjectionMatrix()}}
 };

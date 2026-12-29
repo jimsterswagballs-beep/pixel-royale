@@ -2,6 +2,7 @@
 import {EMOTE_BY,EMOTE_LIST} from './emote.js';
 import {pvSpan} from './previews.js';
 import {keyLabel} from './data.js';
+let OWN=null;   // whose wheel it is: the match's, or the starter island's
 const HOLD=.22,N=6,TAU=Math.PI*2;
 {const s=document.createElement('style');s.textContent=`#ewh{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;font-family:var(--ui,system-ui);color:#fff;touch-action:none}#ewh.on{display:flex}#ewh .w{position:relative;width:min(430px,84vh);height:min(430px,84vh);animation:ewi .14s ease-out}@keyframes ewi{from{transform:scale(.86);opacity:0}}#ewh svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#ewh path{fill:rgba(8,16,52,.82);stroke:rgba(150,190,255,.25);stroke-width:1.500;cursor:pointer}#ewh path.sel{fill:#ffd021}#ewh path.no{opacity:.6}
 #ewh .s{position:absolute;width:27%;margin:-15% 0 0 -13.500%;text-align:center;pointer-events:none;font:700 13px/1.15 var(--ui,system-ui)}#ewh .s .pv,#ewh .s canvas{width:62px!important;height:62px!important;max-width:100%;margin:0 auto;display:block}#ewh .s.sel{color:#14204c}#ewh .m{position:absolute;left:50%;top:50%;width:30%;transform:translate(-50%,-50%);text-align:center;font:700 13px/1.25 var(--ui,system-ui);pointer-events:none;aspect-ratio:1;border-radius:50%;background:rgba(8,16,52,.82);display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box}@media(max-height:460px){#ewh .s .pv,#ewh .s canvas{width:46px!important;height:46px!important}#ewh .s{font-size:12px}}
@@ -18,7 +19,7 @@ export const wheelApp={
 };
 // match side
 export const wheelMethods={
- wheelBuild(){let d=document.getElementById('ewh');if(!d){d=document.createElement('div');d.id='ewh';document.body.appendChild(d);d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(performance.now()-this.ewT0<180)return;const p=e.target.closest&&e.target.closest('path');this.wheelEnd(p?+p.dataset.i:-1)})}
+ wheelBuild(){let d=document.getElementById('ewh');if(!d){d=document.createElement('div');d.id='ewh';document.body.appendChild(d);d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!OWN||performance.now()-OWN.ewT0<180)return;const p=e.target.closest&&e.target.closest('path');OWN.wheelEnd(p?+p.dataset.i:-1)})}OWN=this;
   const w=this.app.wheel(),R=100,r=36;let sv='',tx='';for(let i=0;i<N;i++){const a0=(i-.5)*TAU/N-Math.PI/2+.02,a1=(i+.5)*TAU/N-Math.PI/2-.02,am=i*TAU/N-Math.PI/2,P=(a,q)=>(Math.cos(a)*q).toFixed(2)+' '+(Math.sin(a)*q).toFixed(2);sv+=`<path data-i="${i}" class="${w[i]?'':'no'}" d="M${P(a0,r)}L${P(a0,R)}A${R} ${R} 0 0 1 ${P(a1,R)}L${P(a1,r)}A${r} ${r} 0 0 0 ${P(a0,r)}Z"/>`;tx+=`<div class="s" data-s="${i}" style="left:${50+Math.cos(am)*34}%;top:${50+Math.sin(am)*34+3}%">${w[i]?pvSpan('emote:'+w[i])+EMOTE_BY[w[i]].name:'Empty'}</div>`}
   d.innerHTML=`<div class="w"><svg viewBox="-101 -101 202 202">${sv}</svg>${tx}<div class="m">${this.app.mobile?'Tap an emote':'Point and let go'}</div></div>`;d.classList.add('on');this.app.pvMount(d,62);return d},
  wheelOpen(){this.ewT0=performance.now();this.ew={x:0,y:0,i:-1,w:this.app.wheel(),d:this.wheelBuild()};this.audio.play('ui')},

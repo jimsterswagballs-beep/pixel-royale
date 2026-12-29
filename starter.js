@@ -9,6 +9,8 @@ import {Departure} from './departure.js';
 import {charTex,artKey,makeBusModel} from './shared.js';
 import {skyportMethods} from './skyport.js';
 import {partyMethods} from './party.js';
+import {islandEmotes} from './islemo.js';
+import {EMOTE_BY} from './emote.js';
 
 const ISLAND_R=50;               // walkable radius (the land and its floating base reach a little further)
 const SEA_Y=-24;                 // the sea sits well below, so the island floats above it
@@ -82,7 +84,7 @@ export class StarterIsland{
   this.scene=new THREE.Group();this.scene.visible=false;   // v102: a piece of the game's own world (skyport.js)
   this.camera=new THREE.PerspectiveCamera(50,1,.35,1400);
   this.camYaw=0;this.camPos=new THREE.Vector3(0,6,12);
-  this.t=0;this.heroYaw=Math.PI;this.dance=0;this.char=null;this.view='front';this.dep=null;
+  this.t=0;this.heroYaw=Math.PI;this.char=null;this.view='front';this.dep=null;
   this.sunDir=new THREE.Vector3(-330,330,-560).normalize();this.crowd=[];this.flames=[];this.lamps=[];this.flags=[];this.hero=new THREE.Group();this.scene.add(this.hero);
   this.sky=new THREE.Object3D();this.clouds=[];this.landH=islandH;this.buildIsland();this.buildPlaza();this.buildTrees();this.buildDecor();this.buildBus();this.buildEngines();this.buildHero();
   this.reset();
@@ -299,8 +301,7 @@ export class StarterIsland{
 
  update(dt,charId){
   if(charId!==this.char)this.setChar(charId);
-  this.t+=dt;
-  const keys=this.input.keys,pr=this.input.pr;
+  this.t+=dt;const emo=this.emoTick(dt);   // v121: real emotes (islemo.js)
   // mouse turns the camera: moving the mouse (pointer locked) or dragging across the island
   const look=this.input.takeLook(),drag=this.input.takeDrag();
   const sens=(this.input.app&&this.input.app.settings&&this.input.app.settings.sens)||1;
@@ -313,13 +314,11 @@ export class StarterIsland{
   const len=Math.hypot(dx,dz);
   if(len>.01){
    dx/=len;dz/=len;
-   const sp=5.8*(this.input.down('sprint')?1.6:1)*(this.dance>0?0:1);
+   const sp=5.8*(this.input.down('sprint')?1.6:1)*(emo?0:1);
    this.hero.position.x+=dx*sp*dt;this.hero.position.z+=dz*sp*dt;
    const target=Math.atan2(-dx,-dz);let d=target-this.heroYaw;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;
    this.heroYaw+=d*Math.min(1,dt*12);
   }
-  if(pr.has('KeyG'))this.danceNow();
-  if(this.dance>0)this.dance-=dt;
   // stay on the island
   const hr=Math.hypot(this.hero.position.x,this.hero.position.z);
   if(hr>ISLAND_R){const k=ISLAND_R/hr;this.hero.position.x*=k;this.hero.position.z*=k}
@@ -327,7 +326,7 @@ export class StarterIsland{
   const groundY=islandH(hx,hz);
   const bob=len>.01?Math.abs(Math.sin(this.t*9))*.12:Math.sin(this.t*2)*.03;
   this.hv=(this.hv||0)-24*dt;this.hy=Math.max(0,(this.hy||0)+this.hv*dt);if(this.hy===0){if(this.hv<-6)this.sq=.32;this.hv=0}this.sq=(this.sq||0)*Math.exp(-dt*7);
-  const hop=this.hy+(this.dance>0?Math.abs(Math.sin(this.t*9))*.6:0);
+  const hop=this.hy;
   this.hero.position.y=groundY+hop;
   this.heroSprite.position.y=bob;
   this.hero.rotation.y=0;
@@ -341,16 +340,16 @@ export class StarterIsland{
   const facing=fx*tcx+fz*tcz;
   const view=facing>.55?'front':facing<-.55?'back':'side';
   this.setView(view);
-  {const e=1-this.sq*Math.cos(this.t*22)+clampS((this.hv||0)*.02)+(this.dance>0?Math.sin(this.t*18)*.12:len>.01?Math.sin(this.t*18)*.05:Math.sin(this.t*2.2)*.02);this.heroPlane.scale.set(((view==='side'&&fx*tcz-fz*tcx<0)?-1:1)*Math.pow(e,-.7),e,1);this.heroPlane.position.y=.88+(e-1)*1.05;this.heroPlane.rotation.z=this.dance>0?Math.sin(this.t*9)*.25:0}
+  {const e=1-this.sq*Math.cos(this.t*22)+clampS((this.hv||0)*.02)+(len>.01?Math.sin(this.t*18)*.05:Math.sin(this.t*2.2)*.02);this.heroPlane.scale.set(((view==='side'&&fx*tcz-fz*tcx<0)?-1:1)*Math.pow(e,-.7),e,1);this.heroPlane.position.y=.88+(e-1)*1.05;this.heroPlane.rotation.z=0}
   // third-person camera behind the hero
-  const want=new THREE.Vector3(hx+Math.sin(this.camYaw)*7,groundY+3.2,hz+Math.cos(this.camYaw)*7);
+  const mq=emo&&this.emoOf('me'),wd=mq&&EMOTE_BY[mq.id].wide,cr=mq?wd?9.5:7.4:7;this.emoUp=(this.emoUp||0)+((mq?wd?.9:.2:0)-(this.emoUp||0))*Math.min(1,dt*5);const want=new THREE.Vector3(hx+Math.sin(this.camYaw)*cr,groundY+(mq?2.3:3.2),hz+Math.cos(this.camYaw)*cr);
   this.camPos.lerp(want,Math.min(1,dt*8));
   this.camera.position.copy(this.camPos);
-  this.camera.lookAt(hx,groundY+1.5,hz);
+  this.camera.lookAt(hx,groundY+1.5+this.emoUp,hz);
   // the wait opens with a look from outside: the island under way, and where it is going
   if(this.intro>0){this.intro-=dt;const k=1-Math.max(0,this.intro)/4.6,w=sstep(.62,1,k),a=.95-.55*k,P=new THREE.Vector3(Math.sin(a)*118,lerp1(46,34,k),Math.cos(a)*132),q0=this.camera.quaternion.clone();this.camera.position.copy(P).lerp(this.camPos,w);const c=this.camera.position.clone();this.camera.lookAt(-20,-26,-190);this.camera.quaternion.slerp(q0,sstep(.55,1,k));this.camera.position.copy(c)}
   this.sky.position.copy(this.camera.position);
-  this.animateWorld(dt);
+  this.animateWorld(dt);this.emoDraw(dt);
  }
 
  // ---- crowd: the other players, standing and wandering on the island during the intermission
@@ -363,11 +362,11 @@ export class StarterIsland{
    const plane=new THREE.Mesh(geo,mat);plane.position.y=.88;g.add(plane);
    const tag=nameTag(p.name,p.nameColor||(p.cos&&p.cos.nameColor));g.add(tag);
    const s=this.spot();g.position.set(s.x,islandH(s.x,s.z),s.z);this.scene.add(g);
-   this.crowd.push({name:p.name,g,plane,tag,mat,x:s.x,z:s.z,tx:s.x,tz:s.z,wait:Math.random()*2,speed:1.6+Math.random()*1.2,ph:Math.random()*6.28,at:0,in:true,vy:0,h:0,sq:0,mad:0,dn:0})}
+   this.crowd.push({id:p.id,bot:!!p.bot,team:p.team,char:p.char,cos:p.cos,em:null,join:null,name:p.name,g,plane,tag,mat,x:s.x,z:s.z,tx:s.x,tz:s.z,wait:Math.random()*2,speed:1.6+Math.random()*1.2,ph:Math.random()*6.28,at:0,in:true,vy:0,h:0,sq:0,mad:0})}
   this.crowd.forEach((c,i)=>{c.at=.02+.5*(i/Math.max(1,this.crowd.length))+Math.random()*.03;c.in=false;c.g.visible=false});this.hits=0}
 
  clearCrowd(){
-  this.partyEnd();
+  this.emoEnd();this.partyEnd();
   for(const c of this.crowd){this.scene.remove(c.g);c.mat.dispose();c.tag.material.map.dispose();c.tag.material.dispose()}
   this.crowd=[];
  }
@@ -379,13 +378,13 @@ export class StarterIsland{
  updateCrowd(dt){
   if(!this.crowd.length)return;
   const cam=this.camera.position;
-  for(const c of this.crowd){if(!c.in)continue;if(c.dnA>0&&(c.dnA-=dt)<=0)c.dn=2.2+Math.random();
+  for(const c of this.crowd){if(!c.in)continue;if(c.em)continue;
    // a drop from above when they join, jumps, a dance now and then, and a balloon back at you when you hit them
    if(c.drop>0){c.drop=Math.max(0,c.drop-dt*(9+13-c.drop));if(c.drop===0){c.sq=.6;c.wait=.6}}
    c.h=Math.max(0,c.h+c.vy*dt);c.vy=c.h>0||c.vy>0?c.vy-22*dt:0;if(c.h===0&&c.vy<0){c.vy=0;c.sq=.3}c.sq*=Math.exp(-dt*6);
    if(!(c.drop>0)&&this.partyDancer(c,dt,cam))continue;
    if(c.mad>0&&(c.mad-=dt)<=0){const h=this.hero.position;this.lob(new THREE.Vector3(c.x,c.g.position.y,c.z),{x:h.x+(Math.random()-.5)*1.6,y:h.y,z:h.z+(Math.random()-.5)*1.6},false)}
-   if(c.dn>0)c.dn-=dt;else if(c.wait>0&&Math.random()<dt*.10)c.dn=1.6+Math.random()*2;if(Math.random()<dt*.07&&c.h===0)c.vy=6+Math.random()*2.5;
+   if(Math.random()<dt*.07&&c.h===0)c.vy=6+Math.random()*2.5;
    if(c.wait>0)c.wait-=dt;
    else{const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);
     if(d<.3){c.wait=1+Math.random()*3;const s=this.spot();c.tx=s.x;c.tz=s.z}
@@ -393,7 +392,7 @@ export class StarterIsland{
    const walking=c.wait<=0;
    c.g.position.set(c.x,islandH(c.x,c.z)+c.h+c.drop,c.z);
    c.plane.position.y=.88+(walking?Math.abs(Math.sin(this.t*9+c.ph))*.12:Math.sin(this.t*2+c.ph)*.03);
-   {const st=walking?Math.abs(Math.sin(this.t*9+c.ph)):.5+Math.sin(this.t*2.1+c.ph)*.18,sy=(1+(st-.5)*.2)*(1-c.sq*Math.cos(this.t*20))*(c.dn>0?1+Math.sin(this.t*16+c.ph)*.16:1)*(c.drop>0?1.22:1);c.plane.scale.set(Math.pow(sy,-.72),sy,1);c.plane.position.y+=(sy-1)*1.05;c.plane.rotation.z=c.dn>0?Math.sin(this.t*8+c.ph)*.3:walking?Math.sin(this.t*9+c.ph)*.09:Math.sin(this.t*.9+c.ph)*.02}   // v94: squishy, like in a match
+   {const st=walking?Math.abs(Math.sin(this.t*9+c.ph)):.5+Math.sin(this.t*2.1+c.ph)*.18,sy=(1+(st-.5)*.2)*(1-c.sq*Math.cos(this.t*20))*(c.drop>0?1.22:1);c.plane.scale.set(Math.pow(sy,-.72),sy,1);c.plane.position.y+=(sy-1)*1.05;c.plane.rotation.z=walking?Math.sin(this.t*9+c.ph)*.09:Math.sin(this.t*.9+c.ph)*.02}   // v94: squishy, like in a match
    c.plane.rotation.y=Math.atan2(cam.x-c.x,cam.z-c.z);
   }
  }
@@ -418,4 +417,4 @@ export class StarterIsland{
   if(this.stageStrip)this.stageStrip.material.emissiveIntensity=.5+.4*Math.sin(this.t*6);
  }
 }
-Object.assign(StarterIsland.prototype,skyportMethods,partyMethods);
+Object.assign(StarterIsland.prototype,skyportMethods,partyMethods,islandEmotes);

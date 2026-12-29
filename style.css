@@ -394,7 +394,6 @@ table.hist td.pl{font-weight:700}
 .sl-card .backbtn{margin-top:4px}
 
 /* party lobby: the starter island shows through the middle, the panels sit at the sides */
-#lobby{display:flex;flex-direction:column;padding:78px 26px 22px;background:linear-gradient(180deg,rgba(4,8,30,.8),rgba(4,8,30,0) 24%,rgba(4,8,30,0) 72%,rgba(4,8,30,.82))}
 .pl-top{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .pl-tt{flex:1;min-width:260px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .pl-tt .sub{color:#e4ecff;text-shadow:0 2px 6px #000}
@@ -531,7 +530,6 @@ input[type=text]{border-radius:3px;background:rgba(2,6,30,.75)}
 .sl-ab span{background:rgba(255,255,255,.12);border-left:3px solid #fff;font-family:var(--disp);font-style:italic;font-size:14px;letter-spacing:.5px}
 .sl-pad{background:radial-gradient(ellipse,rgba(25,220,255,.75),rgba(25,220,255,.1) 60%,transparent 70%)}
 /* party lobby */
-#lobby{background:linear-gradient(180deg,rgba(4,8,36,.82),rgba(4,8,36,0) 24%,rgba(4,8,36,0) 70%,rgba(3,5,28,.9))}
 .pl-tt h2{font:italic 900 clamp(34px,calc(5.4*var(--vh)),50px) var(--disp)}
 .pl-code{clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);background:linear-gradient(90deg,rgba(20,60,180,.8),rgba(6,12,60,.85));border:1px solid rgba(160,230,255,.28)}
 .pl-h b{font:italic 900 18px var(--disp);color:#ffd21f}
@@ -682,19 +680,8 @@ input[type=text]{border-radius:3px;background:rgba(2,6,30,.75)}
 .sl-h{font-size:clamp(44px,calc(9*var(--vh)),84px)!important}
 @media(max-height:760px){.sl-p{display:none}.sl-setup .tip{display:none}.sl-modes .tip{display:none}.sl-card .sl-info{display:none}.sl-stage{width:min(calc(28*var(--vh)),220px);height:min(calc(28*var(--vh)),220px)}}
 /* party lobby fits the screen */
-#lobby{overflow:hidden;height:100%;padding:72px 22px 18px;box-sizing:border-box}
-#lobby .pl-top{flex:none}
-#lobby .pl-main{min-height:0;margin-top:12px;flex:1 1 auto;overflow:hidden}
-#lobby .pl-side{max-height:100%;overflow:hidden}
-#lobby .pl-gap{min-height:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:12px}
-#lobby .pl-herobar{width:min(560px,100%);margin:0 0 4px}
-#lobby .pl-slots{gap:6px}
-#lobby .pl-slot{padding:4px 10px 4px 4px}
-#lobby .pl-slot img{width:46px;height:46px}
-#lobby .code{font-size:34px!important;letter-spacing:6px!important}
-#lobby .pl-code .code{font-size:30px!important}
 @media(max-height:760px){#lobby .pl-tt .sub{display:none}#lobby #lbChars .tile{height:96px}#lobby .pl-herobar{padding:12px 14px}}
-@media(max-width:1000px){#lobby{overflow:auto}#title{overflow:auto}}
+@media(max-width:1000px){#title{overflow:auto}}
 /* solo lobby: game modes run as a strip along the bottom, the setup and hero sit above it */
 #title .sl{grid-template-rows:minmax(0,1fr) auto;align-content:stretch;padding-bottom:18px}
 #title .sl-modes{grid-column:1/-1;flex-direction:row;align-items:center;gap:18px;padding:12px 18px}
@@ -703,7 +690,6 @@ input[type=text]{border-radius:3px;background:rgba(2,6,30,.75)}
 #title .sl-modes .sl-row{margin:0;flex:none;gap:12px}
 #title .sl-modes .mc small{white-space:nowrap}
 .sl-h{font-size:clamp(40px,calc(7.2*var(--vh)),72px)!important;line-height:.92!important}
-#lobby .btn.play{white-space:nowrap}
 /* solo lobby: the hero column scales with the screen height so it always fits above the mode strip */
 #title .sl-stage{width:clamp(150px,calc(26*var(--vh)),250px);height:clamp(150px,calc(26*var(--vh)),250px)}
 #title .sl-modes{padding:10px 16px}
@@ -1242,15 +1228,7 @@ body.mobile #specBar{bottom:96px}
 #nav .nav-me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
 #nav .tok{padding-left:10px;padding-right:10px}
 /* party lobby: a full squad scrolls inside its panel instead of being cut off */
-#lobby .pl-side{overflow-y:auto;scrollbar-width:thin}
-#lobby .pl-slots{padding-bottom:4px}
-#lobby .pl-who .ps{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lobby .pl-slot{flex:none}
-#lobby .pl-slot img{width:42px;height:42px}
-#lobby .pl-slot{padding:3px 10px 3px 3px}
 /* v87: party lobby chat (left panel, under the squad) */
-#lobby .pl-left{display:flex;flex-direction:column;gap:8px}
-#lobby .pl-left .pl-slots{flex:1 1 0;min-height:84px;overflow-y:auto;scrollbar-width:thin}
 .pl-chat{flex:none;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
 .pl-clog{height:clamp(64px,calc(15*var(--vh)),140px);overflow-y:auto;scrollbar-width:thin;font-size:13px;line-height:1.35;background:rgba(3,6,30,.5);border-radius:4px;padding:6px 8px;word-break:break-word}
 .pl-cm b{color:#9fdcff}.pl-cm.sys{color:#ffd84a;font-weight:800;font-size:12px}
@@ -1259,8 +1237,6 @@ body.mobile #specBar{bottom:96px}
 .pl-q:hover{background:var(--cy);color:#021a33}
 .pl-cin{display:flex;gap:6px}
 .pl-cin input{flex:1;min-width:0;background:rgba(3,6,30,.8);border:2px solid #34407f;border-radius:6px;color:#fff;padding:6px 8px;font-size:14px;font-family:inherit}
-#lobby .pl-rdy{font-size:11px!important;padding:3px 7px!important;letter-spacing:.5px;flex:none}
-#lobby #lbReady{white-space:normal!important;font-size:22px!important;line-height:1.1}
 
 .pl-add{margin-top:3px;padding:2px 9px;border-radius:10px;border:1px solid #5fe0ff;background:rgba(95,224,255,.14);color:#dff7ff;font:800 11px var(--disp);cursor:pointer}.pl-add:hover{background:#5fe0ff;color:#06122e}
 
@@ -1422,7 +1398,6 @@ body.mobile.tp #ammoBox{display:none!important}body.mobile.tp #bc{gap:9px}
 
 #nav .nav-tabs button{color:#d3e2ff!important;text-shadow:0 1px 5px rgba(0,14,40,.8)}#nav .nav-tabs button.on{color:#fff!important}#nav .nav-tabs button.on::after{background:#ffd84a!important;box-shadow:none!important}
 /* the party lobby in the same clothes */
-#lobby .glass{background:rgba(4,20,52,.74)!important;border:1.5px solid rgba(255,255,255,.26)!important;border-radius:14px!important;clip-path:none!important;box-shadow:none!important}#lobby .btn.play{background:#ffd21f!important;color:#1b1503!important;text-shadow:none!important;border-radius:12px!important;clip-path:none!important;box-shadow:0 5px 0 #b67a00!important}#lobby .btn.play:disabled{opacity:.55}#lobby .btn.sec{background:rgba(4,20,52,.62)!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.34)!important;border-radius:10px!important;clip-path:none!important;box-shadow:none!important;text-shadow:none!important}
 
 /* v102: the wait on the flying island */
 #inter{position:fixed;inset:0;z-index:40;display:none;pointer-events:none;color:#fff;font-family:var(--txt)}#inter.show{display:block}
@@ -1434,6 +1409,7 @@ body.mobile.tp #ammoBox{display:none!important}body.mobile.tp #bc{gap:9px}
 .in-go{position:absolute;right:22px;top:max(16px,env(safe-area-inset-top));pointer-events:auto;font:800 16px var(--txt);color:#1b1503;background:#ffd21f;border:0;border-radius:10px;padding:12px 18px;cursor:pointer}
 .in-stick,.in-btns{display:none}body.mobile .in-stick{display:grid;place-items:center;position:absolute;left:max(28px,env(safe-area-inset-left));bottom:28px;width:124px;height:124px;border-radius:50%;background:rgba(4,20,52,.4);border:2px solid rgba(255,255,255,.45);pointer-events:auto;touch-action:none}.in-stick i{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85)}
 body.mobile .in-btns{display:flex;align-items:flex-end;gap:12px;position:absolute;right:max(24px,env(safe-area-inset-right));bottom:28px;pointer-events:auto}.in-btns button{width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(4,20,52,.6);color:#fff;font:800 14px var(--txt);touch-action:none}.in-btns .big{width:96px;height:96px;font-size:17px;background:#ffd21f;color:#1b1503;border-color:#fff}
+#inter.film .in-feed,#inter.film .in-keys,#inter.film .in-stick,#inter.film .in-btns{display:none!important}
 body.mobile .in-feed{bottom:auto;top:26%}@media(max-width:700px){.in-top{min-width:210px;left:14px;transform:none}}
 
 #gfxLost{position:fixed;inset:0;z-index:120;display:none;place-content:center;gap:8px;text-align:center;background:#071c3e;color:#fff;font-family:var(--txt)}#gfxLost b{font-size:28px;font-weight:800}#gfxLost span{font-size:16px;opacity:.85}

@@ -35,6 +35,7 @@ import {deadMind} from './deadmind.js';
 import {extraMethods,extraAppMethods} from './extras.js';
 import {perfMethods,pixelCap} from './perf.js';
 import {socialMethods} from './social.js';
+import {partyMethods} from './partydock.js';
 import {transMethods} from './trans.js';
 import {wheelApp} from './wheel.js';
 import {wishMethods} from './wish.js';
@@ -45,7 +46,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=120; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=121; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -172,12 +173,13 @@ class App{
  toast(m){const t=$('toastG');t.textContent=m;t.style.display='block';clearTimeout(this.tt);this.tt=setTimeout(()=>t.style.display='none',2600)}
  go(name){
   if(name==='chars'){name='locker';this.lkTab='Outfit'}
+  if(this.inParty()&&!this.playing&&(name==='title'||name==='online'))name='lobby';   // v121: a party stands in the main lobby
   const was=this.screen,old=document.querySelector('#ui>.screen.show');for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');
   const e=$(name);if(e){e.classList.add('show')}this.tabAnim(old,e,was,name);this.screen=name;this.audio.mode='menu';
   if(this.achGo)this.achGo(name);if(this['enter_'+name])this['enter_'+name]();this.updateNav(name)}
  // ---------- screens
  buildScreens(){
-  this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildAccount();this.buildCredits();this.buildUpdateLog();this.initBanner();this.socialBuild();this.wishCheck();
+  this.mapVer=MAPVER;this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildAccount();this.buildCredits();this.buildUpdateLog();this.initBanner();this.socialBuild();this.wishCheck();
   $('btnSpec').onclick=()=>this.hud.closeResults();
   $('btnElimMenu').onclick=()=>this.leaveMatch();$('btnAgain').onclick=()=>this.leaveMatch();$('btnPlayAgain').onclick=$('btnPlayAgainV').onclick=()=>this.playAgain();
   document.addEventListener('pointerdown',()=>{this.audio.init();this.audio.resume()},{once:false});
@@ -190,8 +192,8 @@ class App{
   $('navInfo').onclick=()=>{this.sfx('ui');this.go('credits')};$('navQuit').onclick=()=>{this.sfx('ui');this.exit()};
  }
  updateNav(name){
-  const nav=$('nav');if(!nav)return;nav.querySelector('#navTok b').textContent=this.profile.tokens||0;nav.classList.toggle('show',!['lobby','loading','pause'].includes(name));
-  const act={chars:'locker'}[name]||name;for(const b of $('navTabs').children)b.classList.toggle('on',b.dataset.go===act);this.navBar(name);this.questDot();
+  const nav=$('nav');if(!nav)return;nav.querySelector('#navTok b').textContent=this.profile.tokens||0;nav.classList.toggle('show',!['loading','pause'].includes(name));
+  const act={chars:'locker',lobby:'title'}[name]||name;$('navTabs').classList.toggle('inp',this.inParty());for(const b of $('navTabs').children)b.classList.toggle('on',b.dataset.go===act);this.navBar(name);this.questDot();
   const c=CHARS.find(x=>x.id===this.profile.char)||CHARS[0];nav.querySelector('.nav-me img').src=IMG[artKey(c.id,this.cos)].front;const sp=nav.querySelector('.nav-me span');sp.textContent=this.profile.name;sp.style.color=this.profile.nameColor;sp.classList.toggle('np-spore',this.nameplateOn());this.updatePassDot()}
 buildTitle(){
   const t=$('title');
@@ -205,20 +207,21 @@ buildTitle(){
    <div class="lx-set" id="lxSet"><label class="sl-f"><span class="sl-lab">Name</span><input type="text" id="slName" maxlength="14"></label>
     <div class="sl-f"><div class="sl-lab"><span>Bots</span><b id="slBotN"></b></div><input type="range" id="slBots" min="0" max="75"></div>
     <div class="sl-f"><div class="sl-lab"><span>Difficulty</span></div><div class="sl-chips" id="slDiff"></div></div></div>
-   <div class="lx-two"><button class="lx-b" data-go="online"><span>Play with friends</span></button><button class="lx-b" id="lxOpt"><span id="lxOptT"></span></button></div>
+   <div class="lx-fr" id="lxFr"></div>
+   <div class="lx-two"><button class="lx-b" id="lxFrB"><span>Play with friends</span></button><button class="lx-b" id="lxOpt"><span id="lxOptT"></span></button></div>
    <button class="lx-mode gm-open" id="slGm"></button>
    <button class="lx-play" id="playBtn">Play</button>
   </div>`;
   for(const b of t.querySelectorAll('[data-go]'))b.onclick=()=>{this.sfx('ui');this.go(b.dataset.go)};
   $('playBtn').onclick=()=>this.soloStart();$('lxPoke').onclick=()=>{if(this.game.lobby3d)this.game.lobby3d.poke()};
-  $('lxOpt').onclick=()=>{this.sfx('ui');$('lxSet').classList.toggle('on');$('lxOpt').classList.toggle('on',$('lxSet').classList.contains('on'))};
+  $('lxOpt').onclick=()=>{this.sfx('ui');$('lxFr').classList.remove('on');$('lxFrB').classList.remove('on');$('lxSet').classList.toggle('on');$('lxOpt').classList.toggle('on',$('lxSet').classList.contains('on'))};
   $('slName').onchange=e=>{this.profile.name=e.target.value.trim()||'Player';this.saveProfile();this.updateStage();this.updateNav('title')};
   $('slBots').oninput=e=>{this.profile.bots=+e.target.value;this.saveProfile();this.setupLine()};
   const dd=$('slDiff');for(const d of ['Easy','Normal','Hard']){const c=h(`<span class="chip">${d}</span>`);c.onclick=()=>{this.profile.diff=d;this.saveProfile();this.refreshChips(dd,d);this.setupLine();this.sfx('ui')};dd.appendChild(c)}
-  $('slGm').onclick=()=>this.openGamemodes('solo');
+  $('slGm').onclick=()=>this.openGamemodes('solo');this.buildFr();
  }
  setupLine(){const P=this.profile;$('slBotN').textContent=P.bots;$('lxOptT').textContent=P.bots?P.bots+(P.bots===1?' bot':' bots')+' · '+P.diff:'No bots'}
- enter_title(){const P=this.profile;this.updateStage();$('slName').value=P.name;$('slBots').value=P.bots;this.setupLine();$('lxSet').classList.remove('on');$('lxOpt').classList.remove('on');this.refreshChips($('slDiff'),P.diff);this.refreshMode();this.quickCards()}
+ enter_title(){const P=this.profile;$('lxFr').classList.remove('on');$('lxFrB').classList.remove('on');$('lxErr').textContent='';this.updateStage();$('slName').value=P.name;$('slBots').value=P.bots;this.setupLine();$('lxSet').classList.remove('on');$('lxOpt').classList.remove('on');this.refreshChips($('slDiff'),P.diff);this.refreshMode();this.quickCards()}
  // three live cards beside Play: today's quests, the Battle Pass and what is new in the shop
  quickCards(){
   const box=$('slQuick');if(!box)return;const P=this.profile,Q=this.questRoll(),all=Q.q.l,dn=all.filter(q=>q.done).length,L=this.bpInfo(),cl=this.claimable().length,nw=CHARS.find(c=>c.id==='mason'),own=this.owns('char','mason');
@@ -295,6 +298,11 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.2</div><h3>Party on the dock</h3><ul>
+     <li><b>Your party stands next to you.</b> Make a party and you stay in the main lobby. Friends who join run down the beach and stand on the dock beside you.</li>
+     <li><b>Start one from the lobby.</b> Tap Play with friends to create a party or type a code. Tap a name to add a friend or see their profile.</li>
+     <li><b>Look around while you wait.</b> The shop, locker and quests stay open to you in a party, and what you say appears over your head.</li>
+     <li><b>Real emotes on the starter island.</b> Your own emotes, the emote wheel, songs and cutscenes. Your party sees them, and other players join in.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.1</div><h3>The Kraken</h3><ul>
      <li><b>A boss in the middle of the match.</b> Halfway through, the Kraken breaks out of the middle of the island. The storm waits while you fight it, and the bots fight it too.</li>
      <li><b>The Abysscaller.</b> The first exotic weapon. Only the Kraken drops it, and it has its own cutscene and finisher.</li>
@@ -944,7 +952,7 @@ buildTitle(){
  soloStart(){
   if(this.boarding||this.inter||this.swT)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
   const cfg=this.soloConfig();
-  this.sweep(()=>this.beginIntermission({crowd:cfg.crowd,seed:cfg.seed,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))}));
+  this.sweep(()=>this.beginIntermission({crowd:cfg.crowd,me:cfg.ents.find(e=>e.id===cfg.myId),seed:cfg.seed,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))}));
  }
  // straight into a solo match with no intermission (used by the headless tests)
  startOffline(){this.audio.init();this.audio.resume();this.beginGame(this.soloConfig())}
@@ -953,7 +961,7 @@ buildTitle(){
   const ents=buildEntrants({mode:P.mode,humans:[{name:P.name,char:P.char,cos:this.cos,hostMe:true}],roster:makeBotRoster(P.gm==='rumble'?Math.max(7,P.bots):P.bots),fill:P.fill,gm:P.gm});
   const me=ents.find(e=>e.hostMe);
   this.net=new LocalNet();const cfg=this.makeCfg('host',this.net,(Math.random()*1e9)|0,ents,me.id,P.diff);cfg.mode=P.mode;cfg.gm=P.gm||'br';
-  cfg.crowd=ents.filter(e=>e!==me).map(e=>({name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
+  cfg.crowd=ents.filter(e=>e!==me).map(e=>({id:e.id,team:e.team,bot:!!e.bot,name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
   return cfg;
  }
  beginGame(cfg){{const q=EMOTE_BY[this.profile.equipEmote];if(q&&q.audio)setTimeout(()=>this.audio.preloadSong(q.audio,q.long),4000)}
@@ -975,7 +983,7 @@ buildTitle(){
   this.playing=false;this.paused=false;this.endCursor=false;if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;
   this.game.running=false;this.game.leaveReset();this.hud.hide();for(const id of ['elim','victory'])$(id).style.display='none';$('pause').classList.remove('show');$('bigmap').style.display='none';
   this.hud.finished=false;this.audio.mode='menu';
-  this.beginIntermission({crowd:cfg.crowd,seed:cfg.seed,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))});this.lock()});
+  this.beginIntermission({crowd:cfg.crowd,me:cfg.ents.find(e=>e.id===cfg.myId),seed:cfg.seed,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))});this.lock()});
  }
  // alone: the wave first. In a party the others are already moving, so the picture is covered at once
  leaveMatch(){if(this.playing&&!(this.lobby&&this.net&&this.net.peer)){this.sweep(()=>this.leaveNow());return}if(this.playing)this.sweepCut();this.leaveNow()}
@@ -985,7 +993,7 @@ buildTitle(){
   this.playing=false;this.paused=false;this.endCursor=false;if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;
   this.game.running=false;this.game.leaveReset();this.hud.hide();for(const id of ['elim','victory'])$(id).style.display='none';$('pause').classList.remove('show');$('bigmap').style.display='none';
   if(inParty){
-   if(this.net.isHost)this.net.broadcast({t:'toLobby'});
+   if(this.net.isHost){this.net.broadcast({t:'toLobby'});for(const p of this.lobby.players)p.ready=false}
    if(this.lobbyOnMsg)this.net.onMsg=this.lobbyOnMsg;
    this.lobbyActive=true;this.voteEnd();this.audio.mode='menu';this.go('lobby');this.lobbyUpdate();return}
   if(this.net&&this.net.close&&this.net.peer){this.net.close();this.net=null}
@@ -1004,13 +1012,14 @@ buildTitle(){
   const m=location.hash.match(/join=([A-Za-z0-9]{5})/);if(m){this.pendingJoin=m[1].toUpperCase()}
  }
  // v79: while a connection is being made show what is happening, and let the player cancel
- onBusy(on,txt){const e=$('onErr');if(!e)return;e.style.color=on?'#ffd84a':'';if(!on){e.textContent='';this.busy=false;return}this.busy=true;e.innerHTML='';const s=document.createElement('span');s.textContent=txt+' ';e.appendChild(s);
+ onErrEl(){return $(this.screen==='title'?'lxErr':'onErr')}
+ onBusy(on,txt){const e=this.onErrEl();if(!e)return;e.style.color=on?'#ffd84a':'';if(!on){e.textContent='';this.busy=false;return}this.busy=true;e.innerHTML='';const s=document.createElement('span');s.textContent=txt+' ';e.appendChild(s);
   const b=document.createElement('button');b.className='btn sm sec';b.textContent='Cancel';b.style.marginLeft='10px';b.onclick=()=>{const n=this.net;this.net=null;try{n&&n.close()}catch(x){}this.onBusy(false);e.textContent='Cancelled.'};e.appendChild(b)}
  enter_online(){this.onFriends();$('onName').value=this.profile.name;$('onErr').textContent='';if(this.pendingJoin){const c=this.pendingJoin;this.pendingJoin=null;$('onCode').value=c;setTimeout(()=>{if(this.screen==='online'&&!this.busy&&!this.lobbyActive)this.joinLobby(c)},400)}}   // invite link or friend invite: join straight away
  saveOnName(){const v=$('onName').value.trim();if(v){this.profile.name=v;this.saveProfile()}}
  hostLobby(){
   this.saveOnName();this.onBusy(true,'Creating lobby…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
-  net.host((err,code)=>{this.onBusy(false);if(err){$('onErr').textContent=netErr(err);this.net=null;return}
+  net.host((err,code)=>{this.onBusy(false);if(err){this.onErrEl().textContent=netErr(err);this.net=null;return}
    this.lobby={host:true,code,players:[{pid:'host',name:this.profile.name,char:this.profile.char,cos:this.cos,u:this.acct&&this.acctFire()?this.acct.user:''}],bots:0,diff:'Normal',mode:this.profile.mode,gm:this.profile.gm||'br',fill:this.profile.fill};this.lobbyActive=true;this.lobbyChat=[];this.achAdd('onlineHost');this.go('lobby')});
   net.onMsg=(pid,m)=>this.lobbyMsgHost(pid,m);this.lobbyOnMsg=net.onMsg;
   net.onLeave=pid=>{if(!this.lobby)return;{const lp=this.lobby.players.find(p=>p.pid===pid);if(lp&&!this.playing)this.lobbyChatPost({sys:1,text:lp.name+' left the lobby'})}this.lobby.players=this.lobby.players.filter(p=>p.pid!==pid);if(this.playing)this.game.peerLeft(pid);else this.lobbyUpdate()};
@@ -1022,17 +1031,22 @@ buildTitle(){
    L.players.push({pid,name:(String(m.name||'').replace(/[\u0000-\u001f<>]/g,'').trim()||'Player').slice(0,14),char:CHARS.some(c=>c.id===m.char)?m.char:'coolguy15',cos:m.cos&&typeof m.cos==='object'&&JSON.stringify(m.cos).length<4000?m.cos:{},u});this.lobbyUpdate();this.sfx('ui');this.lobbyChatPost({sys:1,text:(m.name||'Player').slice(0,14)+' joined the lobby'});this.net.send(pid,{t:'chath',log:(this.lobbyChat||[]).slice(-30)})}
   else if(m.t==='ready'){const p=L.players.find(x=>x.pid===pid);if(p){const was=!!p.ready;p.ready=!!m.v;this.lobbyUpdate();if(was!==p.ready){this.lobbyChatPost({sys:1,text:p.name+(p.ready?' is ready':' is not ready')});const gs=L.players.filter(x=>x.pid!=='host');if(p.ready&&gs.length&&gs.every(x=>x.ready))this.lobbyChatPost({sys:1,text:'Everyone is ready. The host can board the bus!'})}}}
   else if(m.t==='chat'){const p=L.players.find(x=>x.pid===pid);if(p)this.lobbyChatFrom(p,m.text)}
-  else if(m.t==='setchar'){const p=L.players.find(x=>x.pid===pid);if(p){p.char=m.char;if(m.cos)p.cos=m.cos;this.lobbyUpdate()}}
+  else if(m.t==='setchar'){const p=L.players.find(x=>x.pid===pid);if(p){if(CHARS.some(c=>c.id===m.char))p.char=m.char;if(m.cos&&typeof m.cos==='object'&&JSON.stringify(m.cos).length<4000)p.cos=m.cos;this.lobbyUpdate()}}
+  else if(m.t==='iemo'){const p=L.players.find(x=>x.pid===pid),e=p&&this.inter&&this.starter.crowd.find(c=>c.id===p.iid);if(e){const o={t:'iemo',on:m.on?1:0,id:String(m.id||'').slice(0,30),i:e.id};this.starter.emoHeard(o);this.net.broadcast(o)}}
+  else if(m.t==='hop'){const p=L.players.find(x=>x.pid===pid),n=performance.now();if(p&&n-(p._hp||0)>500){Object.defineProperty(p,'_hp',{value:n,configurable:true,enumerable:false});this.pdHopFrom(pid)}}
  }
  joinLobby(code){
-  this.saveOnName();code=(code||'').trim().toUpperCase();if(code.length<4){$('onErr').textContent='Enter the 5-letter room code';return}
+  this.saveOnName();code=(code||'').trim().toUpperCase();if(code.length<4){this.onErrEl().textContent='Enter the 5-letter code';return}
   this.onBusy(true,'Connecting…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
-  net.join(code,err=>{this.onBusy(false);if(err){if(this.net===net)$('onErr').textContent=netErr(err);this.net=null;return}
+  net.join(code,err=>{this.onBusy(false);if(err){if(this.net===net)this.onErrEl().textContent=netErr(err);this.net=null;return}
    this.lobby={host:false,code,players:[],bots:0,diff:'Normal',mode:'solo',gm:'br',fill:true};this.lobbyActive=true;this.lobbyChat=[];net.toHost({t:'hello',ver:MAPVER,u:this.acct&&this.acctFire()?this.acct.user:'',name:this.profile.name,char:this.profile.char,cos:this.cos});this.achAdd('onlineJoin');this.go('lobby')});
   net.onMsg=(f,m)=>{if(this.voteMsg(f,m))return;
    if(this.playing){this.game.onNetMessage(f,m);return}
+   if(!this.lobby)return;   // a message that was still on its way when you left
    if(m.t==='lobby'){if(m.ver!==MAPVER){this.toast('The host has a different game version. Everyone needs the newest one.');this.leaveLobby();return}this.lobby.players=m.players;this.lobby.bots=m.bots;this.lobby.diff=m.diff;this.lobby.mode=m.mode||'solo';this.lobby.gm=m.gm||'br';this.lobby.fill=!!m.fill;this.lobby.myPid=m.you;this.lobbyUpdate()}
    else if(m.t==='chatm'){this.lobbyChatAdd(m)}else if(m.t==='chath'){this.lobbyChat=Array.isArray(m.log)?m.log.slice(-60):[];this.lobbyChatPaint(true)}
+   else if(m.t==='iemo'){if(m.i!==this.starter.myId)this.starter.emoHeard(m)}
+   else if(m.t==='hopm'){if(m.pid!==this.pdMe())this.pdHopFrom(m.pid)}
    else if(m.t==='kicked'){this.toast('The host removed you from the lobby');this.leaveLobby(true)}
    else if(m.t==='inter'){this.guestInter(m)}else if(m.t==='start'){this.startOnlineClient(m)}
    else if(m.t==='oldver'){this.toast('The host has a different game version. Everyone needs the newest one.');this.leaveLobby()}
@@ -1040,44 +1054,6 @@ buildTitle(){
    else if(m.t==='toLobby'){this.leaveMatch()}};
   this.lobbyOnMsg=net.onMsg;
   net.onClosed=()=>{this.toast('Disconnected from host');this.cancelIntermission();if(this.playing){this.playing=false;this.game.running=false;this.hud.hide();if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;for(const id of ['elim','victory'])$(id).style.display='none'}this.leaveLobby(true)};
- }
-buildLobby(){
-  const p=$('lobby');
-  p.innerHTML=`<div class="pl-top">
-   <div class="pl-tt"><h2>Party</h2><div class="sub" id="lbModeTxt"></div></div>
-   <div class="lc"><button class="code" id="lbCode" title="Copy the room code">-----</button><button class="lb" id="lbInvite">Share link</button><button class="lb y" id="lbFriends">Invite friends</button></div>
-   <button class="lb r" id="lbLeave">Leave</button>
-  </div>
-  <div class="pl-main">
-   <div class="bx fit"><div class="bh"><span>Squad</span><b id="lbCount"></b></div><div class="pl-slots" id="lbPlayers"></div></div>
-   <div class="bx"><div class="bh"><span>Chat</span><span id="lbPing"></span></div><div class="pl-clog" id="lbLog"></div><div class="pl-cq" id="lbQuick"></div><div class="pl-cin"><input type="text" id="lbMsg" maxlength="120" placeholder="Say something" autocomplete="off"><button class="lb" id="lbSend">Send</button></div></div>
-   <div class="bx fit">
-    <button class="gm-open" id="lbGm"></button>
-    <div id="lbHostCtl">
-     <div class="sl-f"><div class="sl-lab"><span>Bots</span><b id="lbBotN">0</b></div><input type="range" id="lbBots" min="0" max="75" value="0"></div>
-     <div class="sl-f"><div class="sl-lab"><span>Bot difficulty</span></div><div class="sl-chips" id="lbDiff"></div></div>
-     <p class="hint" id="lbRdyTxt" style="margin:8px 0"></p><button class="btn play" id="lbStart">Board Bus</button>
-    </div>
-    <div id="lbWait"><p class="hint" id="lbInfo" style="margin:4px 0 8px"></p><button class="btn play" id="lbReady">I'm ready</button><p class="hint" style="margin-top:8px">The host starts the match</p></div>
-   </div>
-  </div>
-  <div id="lbHero"><div class="bx"><div class="bh"><span>Pick your hero</span><button class="lb" id="lbHeroX">Done</button></div><div id="lbChars"></div></div></div>`;
-  $('lbLeave').onclick=()=>this.leaveLobby();
-  setInterval(()=>{const e=$('lbPing'),n=this.net;if(e)e.textContent=!n||!this.lobby?'':n.isHost?(n.conns.size+' connected'):(n.rtt?'Ping '+n.rtt+' ms':'')},2000);
-  $('lbCode').onclick=()=>{this.sfx('ui');this.copy(this.lobby.code);this.toast('Room code copied')};$('lbHeroX').onclick=()=>{this.sfx('ui');this.lobbyHero(false)};$('lbHero').onclick=e=>{if(e.target.id==='lbHero')this.lobbyHero(false)};
-  $('lbFriends').onclick=()=>this.inviteFriends();
-  $('lbInvite').onclick=()=>this.lobbyShare();
-  $('lbBots').oninput=e=>{this.lobby.bots=+e.target.value;$('lbBotN').textContent=e.target.value;this.lobbyUpdate(true)};
-  const dd=$('lbDiff');for(const d of ['Easy','Normal','Hard']){const c=h(`<span class="chip">${d}</span>`);c.onclick=()=>{this.lobby.diff=d;this.lobbyUpdate()};dd.appendChild(c)}
-  $('lbGm').onclick=()=>this.openGamemodes('party');
-  $('lbStart').onclick=()=>this.hostStart();
-  $('lbReady').onclick=()=>{const L=this.lobby,me=L&&L.players.find(p=>p.pid===(this.net&&this.net.myPeer||L.myPid));if(!me||!this.net)return;me.ready=!me.ready;this.net.toHost({t:'ready',v:me.ready});this.lobbyUpdate(true)};
-  const msg=$('lbMsg'),send=()=>{const t=msg.value.trim();if(t){this.lobbyChatSend(t);msg.value=''}};
-  $('lbSend').onclick=send;msg.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')send()};msg.onkeyup=e=>e.stopPropagation();msg.onkeypress=e=>e.stopPropagation();
-  for(const q of ['Ready!','Give me a sec','Let\'s go!','GG']){const b=h(`<button class="pl-q"></button>`);b.textContent=q;b.onclick=()=>{
-    const L=this.lobby;if(!L)return;
-    if(q==='Ready!'&&!L.host){const me=L.players.find(p=>p.pid===(this.net&&this.net.myPeer||L.myPid));if(me&&!me.ready&&this.net){me.ready=true;this.net.toHost({t:'ready',v:true});this.lobbyUpdate(true)}return}
-    this.lobbyChatSend(q)};$('lbQuick').appendChild(b)}
  }
  // ---- v87: party lobby chat. Guests send {t:'chat'} to the host, who checks it and broadcasts {t:'chatm'} to everyone (so names cannot be faked). Ready / join / leave show up as system lines.
  lobbyChatSend(text){const L=this.lobby;if(!L||!this.net)return;text=String(text).slice(0,120);if(L.host){const me=L.players.find(p=>p.pid==='host');if(me)this.lobbyChatFrom(me,text)}else this.net.toHost({t:'chat',text})}
@@ -1088,7 +1064,7 @@ buildLobby(){
  lobbyChatPost(m){const L=this.lobby;if(!L||!L.host)return;const o={t:'chatm',sys:m.sys?1:0,from:m.from||'',pid:m.pid||'',text:m.text,col:/^#[0-9a-f]{3,8}$/i.test(m.col||'')?m.col:''};this.lobbyChatAdd(o);if(this.net)this.net.broadcast(o)}
  lobbyChatAdd(m){
   if(!this.lobbyChat)this.lobbyChat=[];const o={sys:m.sys?1:0,from:String(m.from||'').slice(0,14),pid:String(m.pid||''),text:String(m.text||'').slice(0,120),col:/^#[0-9a-f]{3,8}$/i.test(m.col||'')?m.col:''};
-  this.lobbyChat.push(o);if(this.lobbyChat.length>60)this.lobbyChat.shift();this.lobbyChatPaint();
+  this.lobbyChat.push(o);if(this.lobbyChat.length>60)this.lobbyChat.shift();this.lobbyChatPaint();this.pdChatNew(o);
   const L=this.lobby,mine=L&&(o.pid==='host'?L.host:o.pid&&o.pid===(this.net&&this.net.myPeer||L.myPid));if(!o.sys&&!mine&&this.screen==='lobby')this.sfx('ui')}
  lobbyChatPaint(full){
   const el=$('lbLog');if(!el)return;const log=this.lobbyChat||[];
@@ -1098,24 +1074,7 @@ buildLobby(){
   if(stick||full)el.scrollTop=el.scrollHeight}
 
  copy(t){try{navigator.clipboard.writeText(t)}catch(e){const i=document.createElement('input');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}}
- enter_lobby(){this.lobbyUpdate(false,true);this.lobbyChatPaint(true)}
-lobbyUpdate(noBroadcast,full){
-  const L=this.lobby;if(!L||this.screen!=='lobby'&&!full)return;
-  $('lbCode').textContent=L.code;$('lbHostCtl').style.display=L.host?'block':'none';$('lbWait').style.display=L.host?'none':'block';
-  $('lbBots').value=L.bots;$('lbBotN').textContent=L.bots;this.refreshChips($('lbDiff'),L.diff);
-  this.gmSummary('lbGm',L.mode,L.gm);$('lbModeTxt').textContent=(L.gm==='rumble'?'':(MODES[L.mode]||MODES.solo).name+' · ')+(GM[L.gm]||GM.br).name+(L.mode!=='solo'&&L.fill&&L.gm!=='rumble'?' · empty slots get bots':'');
-  $('lbCount').textContent=L.players.length+' / 8';
-  this.lobbySquad(IMG,artKey,p=>p.cos&&p.cos.fx&&FX_SLOT[p.cos.fx.fr]==='fr'?npClass(p.cos.fx.fr):'');this.noteRecent(L.players);
-  $('lbInfo').textContent=(L.bots?L.bots+' bots, '+L.diff:'No bots');
-  const guests=L.players.filter(p=>p.pid!=='host'),rd=guests.filter(p=>p.ready).length;
-  if(L.host){$('lbRdyTxt').textContent=!guests.length?'Waiting for friends to join':rd===guests.length?'Everyone is ready!':`${rd} of ${guests.length} ready`}
-  else{const me=L.players.find(p=>p.pid===(this.net&&this.net.myPeer||L.myPid));const rb=$('lbReady');rb.textContent=me&&me.ready?'Ready! (tap to undo)':'I\'m ready';rb.classList.toggle('on',!!(me&&me.ready))}
-  if($('lbHero').classList.contains('on'))this.lobbyHeroPaint();
-  if(L.host)this.net.broadcast({t:'lobby',ver:MAPVER,players:L.players,bots:L.bots,diff:L.diff,mode:L.mode,gm:L.gm,fill:L.fill});
- }
- lobbyHeroPaint(){const L=this.lobby;if(!L)return;
-  const box=$('lbChars');box.innerHTML='';box.appendChild(this.charPicker(()=>this.profile.char,id=>{this.profile.char=id;this.saveProfile();if(L.host){const me=L.players.find(x=>x.pid==='host');if(me){me.char=id;me.cos=this.cos}this.lobbyUpdate()}else this.net.toHost({t:'setchar',char:id,cos:this.cos})},true));}
- leaveLobby(silent){this.lobbyActive=false;this.lobbyHero(false);this.socClose();this.lobbyChat=[];if(this.net&&this.net.close){this.net.close()}this.net=null;this.lobby=null;this.go('title')}
+
  // Board Bus (party host): the roster is fixed, guests get the intermission, then 'start' and the bus together.
  hostStart(){
   if(this.boarding||this.inter||!this.lobby||!this.net)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
@@ -1126,9 +1085,10 @@ lobbyUpdate(noBroadcast,full){
   const slim=ents.map(e=>({id:e.id,name:e.name,char:e.char,bot:e.bot,cos:e.cos,team:e.team}));
   const me=ents.find(e=>e.hostMe);
   const guests=ents.filter(e=>e.pid&&e.pid!=='host');
+  for(const e of guests){const p=L.players.find(x=>x.pid===e.pid);if(p)Object.defineProperty(p,'iid',{value:e.id,configurable:true,enumerable:false})}
   for(const e of guests)this.net.send(e.pid,{t:'inter',ents:slim,secs:INTER_SECS,you:e.id,seed});
   const cfg=this.makeCfg('host',this.net,seed,ents,me.id,L.diff);cfg.mode=L.mode;cfg.gm=L.gm||'br';
-  this.beginIntermission({crowd:slim.filter(e=>e.id!==me.id),seed,onEnd:()=>{
+  this.beginIntermission({crowd:slim.filter(e=>e.id!==me.id),me,seed,onEnd:()=>{
    for(const e of guests){this.net.send(e.pid,{t:'start',seed,diff:L.diff,mode:L.mode,gm:L.gm||'br',ents:slim,you:e.id});const p=L.players.find(x=>x.pid===e.pid);if(p)p.eid=e.id}
    this.endIntermission(()=>this.beginGame(cfg))}});
  }
@@ -1136,18 +1096,18 @@ lobbyUpdate(noBroadcast,full){
  // ---------- intermission: everyone waits on the starter island, then the bus leaves
  buildInter(){
   const d=document.createElement('div');d.id='inter';
-  d.innerHTML='<div class="in-top"><span class="in-a"><b id="intT">Waiting for players</b><small id="intP"></small></span><span class="in-n" id="intN"></span><i class="in-bar"><i id="intB"></i></i></div><div class="in-feed" id="intF"></div><div class="in-keys" id="intK"></div><div class="in-stick" id="intS"><i></i></div><div class="in-btns"><button id="intJ">Jump</button><button id="intD">Dance</button><button id="intW" class="big">Throw</button></div>';
-  document.body.appendChild(d);this.interEl=d;const S=()=>this.starter,on=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();f()});on('intJ',()=>S().jumpNow());on('intD',()=>S().danceNow());on('intW',()=>S().throwNow());
+  d.innerHTML='<div class="in-top"><span class="in-a"><b id="intT">Waiting for players</b><small id="intP"></small></span><span class="in-n" id="intN"></span><i class="in-bar"><i id="intB"></i></i></div><div class="in-feed" id="intF"></div><div class="in-keys" id="intK"></div><div class="in-stick" id="intS"><i></i></div><div class="in-btns"><button id="intJ">Jump</button><button id="intD">Emote</button><button id="intW" class="big">Throw</button></div>';
+  document.body.appendChild(d);this.interEl=d;const S=()=>this.starter,on=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();f()});on('intJ',()=>S().jumpNow());on('intD',()=>S().emoteNow());on('intW',()=>S().throwNow());
   this.canvas.addEventListener('mousedown',e=>{if(this.inter&&!this.mobile&&e.button===0&&this.input.locked)S().throwNow()});
   // a thumb stick for phones
   const st=$('intS'),kn=st.firstChild;let id=null;const mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}S().stick={x,y:-y};kn.style.transform=`translate(${x*36}px,${y*36}px)`};st.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();id=e.pointerId;st.setPointerCapture(id);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const n of['pointerup','pointercancel'])st.addEventListener(n,()=>{id=null;S().stick=null;kn.style.transform=''});
  }
- beginIntermission({crowd,secs=INTER_SECS,onEnd,seed}){
+ beginIntermission({crowd,secs=INTER_SECS,onEnd,seed,me}){
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
   const now=performance.now();this.inter={t0:now,secs,end:now+secs*1000,shown:-1,onEnd:onEnd||null,n:crowd.length+1,k:0,last:now};this.game.weatherPreview(seed);
-  this.starter.setCrowd(crowd);this.starter.reset();this.starter.ride=0;this.starter.intro=4.6;$('intF').replaceChildren();this.starter.onParty=()=>{const e=document.createElement('div');e.textContent='The DJ started a dance party';$('intF').append(e);setTimeout(()=>e.remove(),4200)};
+  this.starter.setCrowd(crowd);this.starter.myId=me?me.id:-1;this.starter.team=me?me.team:undefined;this.starter.reset();this.starter.ride=0;this.starter.intro=4.6;$('intF').replaceChildren();this.starter.onParty=()=>{const e=document.createElement('div');e.textContent='The DJ started a dance party';$('intF').append(e);setTimeout(()=>e.remove(),4200)};
   this.starter.onJoin=c=>{const f=$('intF'),e=document.createElement('div');e.textContent=(c.name||'A player')+' joined';f.append(e);while(f.children.length>4)f.firstChild.remove();setTimeout(()=>e.remove(),3200)};
-  $('intK').textContent=this.mobile?'':'WASD move   Space jump   Click throw   G dance';
+  $('intK').textContent=this.mobile?'':'WASD move   Space jump   Click throw   '+keyLabel(this.input.binds.emote)+' emote (hold for all six)';
   this.interEl.classList.add('show');this.tickInter();this.tipShow(this.lobbyActive&&this.lobby?this.lobby.gm||'br':this.profile.gm||'br');
  }
  tickInter(){
@@ -1160,7 +1120,7 @@ lobbyUpdate(noBroadcast,full){
  }
  endIntermission(fn){this.tipHide();this.inter=null;this.starter.ride=1;this.starter.arrive(1);this.interEl.classList.remove('show','hot');this.boardThen(fn)}
  cancelIntermission(){this.tipHide();this.inter=null;if(this.interEl)this.interEl.classList.remove('show');this.starter.clearCrowd()}
- guestInter(m){if(this.inter||this.boarding||this.playing)return;this.beginIntermission({crowd:m.ents.filter(e=>e.id!==m.you),secs:m.secs||INTER_SECS,seed:m.seed,onEnd:null})}
+ guestInter(m){if(this.inter||this.boarding||this.playing)return;this.beginIntermission({crowd:m.ents.filter(e=>e.id!==m.you),me:m.ents.find(e=>e.id===m.you),secs:m.secs||INTER_SECS,seed:m.seed,onEnd:null})}
  // ---------- loop
  loop(now){
   requestAnimationFrame(t=>this.loop(t));
@@ -1177,11 +1137,11 @@ lobbyUpdate(noBroadcast,full){
     g.render(dt);
     this.hud.update(g,dt);
     this.syncFilter(g.usedPost);
-   }else if(!this.menuDraw(now)){this.mAcc=Math.min(.1,(this.mAcc||0)+dt);if(this.inter)this.tickInter()}else if((dt=Math.min(.1,dt+(this.mAcc||0)),this.mAcc=0,this.screen==='lobby')||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render(dt);this.syncFilter(this.starter.usedPost)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
+   }else if(!this.menuDraw(now)){this.mAcc=Math.min(.1,(this.mAcc||0)+dt);if(this.inter)this.tickInter()}else if((dt=Math.min(.1,dt+(this.mAcc||0)),this.mAcc=0,this.inter||this.boarding)){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render(dt);this.syncFilter(this.starter.usedPost)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
   }catch(e){console.error(e);window.__err=(window.__err||'')+e.stack+'\n'}
   this.input.endFrame();
  }
 }
-Object.assign(Game.prototype,extraMethods,darkMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,transMethods,wheelApp,wishMethods);
+Object.assign(Game.prototype,extraMethods,darkMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
 startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={KRK,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}
