@@ -1451,8 +1451,9 @@ body:has(#bigmap[style*=flex]) #wxTag,body:has(#bigmap[style*=flex]) #riftTag{vi
 
 /* v107 Dead Air */
 #dread{position:fixed;inset:0;pointer-events:none;z-index:7;display:none;overflow:hidden}
-#dread canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;mix-blend-mode:screen;display:none}
-#dread .dv{position:absolute;inset:0;--r:0;background:radial-gradient(ellipse at 50% 50%,transparent 34%,rgba(0,0,0,.72) 78%,#000 105%),radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(120,0,8,var(--r)) 110%)}
+#dread canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:none}
+#dread .dv{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 34%,rgba(0,0,0,.72) 78%,#000 105%)}
+#dread .dr{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,#780008 110%)}
 #dread .dc{position:absolute;left:50%;top:21%;transform:translateX(-50%);min-width:min(560px,84vw);padding:18px 26px 20px;background:rgba(6,10,14,.9);border:1px solid rgba(200,220,235,.35);text-align:center;font-family:'Courier New',monospace;color:#dfe9ee;opacity:0;transition:opacity .15s;text-shadow:2px 0 rgba(255,40,60,.55),-2px 0 rgba(60,190,255,.5)}
 #dread .dc.on{opacity:1;animation:drj .19s steps(2) infinite}
 #dread .dc small{display:block;font-size:13px;font-weight:700;color:#ff6a5e;margin-bottom:8px}
@@ -1461,7 +1462,7 @@ body:has(#bigmap[style*=flex]) #wxTag,body:has(#bigmap[style*=flex]) #riftTag{vi
 @keyframes drj{0%{margin-left:0}50%{margin-left:1.5px}100%{margin-left:-1px}}
 body.dread #announce{font-family:'Courier New',monospace}
 body.dread #wxTag{display:none!important}
-body.dread #gl{filter:saturate(.6) contrast(1.05)}
+body.dread:not(.mobile) #gl{filter:saturate(.6) contrast(1.05)}
 /* v107 choosing a mode */
 .gm-panel.gm2{width:min(980px,calc(95*var(--vw)));background:#0d1a3c;border:1px solid rgba(140,190,255,.28);border-radius:20px;padding:22px 24px}
 .gm2 h3{font-size:17px;margin:4px 0 10px;font-weight:800}
@@ -1522,3 +1523,10 @@ body.tp #hud #team,body.tp #team{top:222px}body.tp .rmb{width:240px}
 #build em{font-style:normal;font-size:12px;font-weight:800;color:#0a1030;background:#ffd23d;border-radius:7px;padding:5px 8px}
 body.tp #cards{bottom:92px;gap:7px}body.tp #cards .cd{width:116px;min-height:112px;padding:5px 7px 19px;border-radius:11px}body.tp #cards .cd .gi{width:28px;height:28px}body.tp #cards .cd b{font-size:13px;margin:1px 0 2px}body.tp #cards .cd small{font-size:10.5px;line-height:1.2}body.tp #cards .cd i,body.tp #cards .cd em{font-size:9.5px;bottom:4px}body.tp #cards .ct{display:none}body.tp #cards .cr{width:44px;height:50px}
 body.tp #build{right:70px;top:44px;width:260px}body.tp #build span{width:24px;height:24px}body.tp #build .gi{width:16px;height:16px}
+
+#dread .dc u{display:block;text-decoration:none;font-size:clamp(12px,1.5vw,16px);margin-top:10px;color:#ff6a5e;font-weight:700;min-height:1.2em}
+#dread .db{position:absolute;left:50%;bottom:112px;margin-left:-32px}#dread .bt{position:relative;width:64px;height:13px;border:2px solid rgba(255,236,200,.75);border-radius:4px;padding:1px}#dread .bt:after{content:'';position:absolute;right:-6px;top:2px;width:3px;height:6px;background:rgba(255,236,200,.75);border-radius:0 2px 2px 0}#dread .bt i{display:block;height:100%;background:#ffe2a8;border-radius:1px}#dread .bt.low i{background:#ff5a4a}#dread .bt.low{animation:tmk2 .5s infinite alternate}@keyframes tmk2{to{opacity:.35}}#dread .bt.off{opacity:.35}
+#dread .sl{position:absolute;inset:0;display:none;background:repeating-linear-gradient(180deg,#0b0705 0 7.2vh,#1d120a 7.2vh 7.8vh,transparent 7.8vh 10.6vh,#160d07 10.6vh 11.2vh)}#dread .sl.on{display:block}#dread .sl:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2.2vw;margin-left:-1.1vw;background:#0d0805}
+#dread .br{position:absolute;left:50%;bottom:26%;width:240px;margin-left:-120px;z-index:1;font-weight:700;font-size:14px;color:#e6eef5;text-align:center}#dread .br span{display:block;margin-bottom:5px;text-shadow:0 1px 4px #000}#dread .br i{display:block;height:9px;border-radius:5px;background:#bfe4ff}
+body.tp #dread .db{bottom:auto;top:12px}
+body.tp #hud #team,body.tp #team{flex-direction:row;left:216px;top:84px;width:auto}body.tp .tm2{width:150px}body.tp.dread #team{top:84px}body.tp .rmw{align-self:center}

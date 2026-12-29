@@ -1015,9 +1015,13 @@ function fixLootSpots(){
 
 // ---------------- rays
 const _q=[];
-export function rayBoxT(b,ox,oy,oz,dx,dy,dz,maxT){let t0=0,t1=maxT;
- const sl=(o,d,mn,mx)=>{if(Math.abs(d)<1e-9){return o>=mn&&o<=mx}let a=(mn-o)/d,c=(mx-o)/d;if(a>c){const t=a;a=c;c=t}if(a>t0)t0=a;if(c<t1)t1=c;return t0<=t1};
- if(!sl(ox,dx,b.x0,b.x1)||!sl(oy,dy,b.y0,b.y1)||!sl(oz,dz,b.z0,b.z1))return Infinity;return t0}
+export function rayBoxT(b,ox,oy,oz,dx,dy,dz,maxT){let t0=0,t1=maxT,a,c;   // v108: written out, because this runs a hundred thousand times a second and must not make garbage
+ if(Math.abs(dx)<1e-9){if(!(ox>=b.x0&&ox<=b.x1))return Infinity}else{a=(b.x0-ox)/dx;c=(b.x1-ox)/dx;if(a>c){const t=a;a=c;c=t}if(a>t0)t0=a;if(c<t1)t1=c;if(!(t0<=t1))return Infinity}
+ if(Math.abs(dy)<1e-9){if(!(oy>=b.y0&&oy<=b.y1))return Infinity}else{a=(b.y0-oy)/dy;c=(b.y1-oy)/dy;if(a>c){const t=a;a=c;c=t}if(a>t0)t0=a;if(c<t1)t1=c;if(!(t0<=t1))return Infinity}
+ if(Math.abs(dz)<1e-9){if(!(oz>=b.z0&&oz<=b.z1))return Infinity}else{a=(b.z0-oz)/dz;c=(b.z1-oz)/dz;if(a>c){const t=a;a=c;c=t}if(a>t0)t0=a;if(c<t1)t1=c;if(!(t0<=t1))return Infinity}
+ return t0}
+// does this ray touch the box before maxT? The same test without a number to hand back
+function hitsBox(b,ox,oy,oz,dx,dy,dz,maxT){return rayBoxT(b,ox,oy,oz,dx,dy,dz,maxT)<maxT}
 export function rayCircleT(c,ox,oy,oz,dx,dy,dz,maxT){const fx=ox-c.x,fz=oz-c.z;const a=dx*dx+dz*dz;if(a<1e-9)return Infinity;const bb=2*(fx*dx+fz*dz),cc=fx*fx+fz*fz-c.r*c.r;const disc=bb*bb-4*a*cc;if(disc<0)return Infinity;const s=Math.sqrt(disc);let t=(-bb-s)/(2*a);if(t<0)t=(-bb+s)/(2*a);if(t<0||t>maxT)return Infinity;const y=oy+dy*t;if(y<c.y0||y>c.y1)return Infinity;return t}
 // returns {t,kind} or null ; kind: 'box','tree','rock','ground'
 export function rayWorld(ox,oy,oz,dx,dy,dz,maxT){
@@ -1030,7 +1034,18 @@ export function rayWorld(ox,oy,oz,dx,dy,dz,maxT){
   if(y<h){let a=prev,b=tt;for(let k=0;k<5;k++){const m=(a+b)/2;if(oy+dy*m<H(ox+dx*m,oz+dz*m))b=m;else a=m}if(b<best){best=b;kind='ground'}break}prev=tt;if(tt>=best)break}
  return kind?{t:best,kind,obj:bobj}:null;
 }
-export function losClear(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,dz=bz-az;const d=Math.hypot(dx,dy,dz);if(d<.01)return true;return !rayWorld(ax,ay,az,dx/d,dy/d,dz/d,d-.3)}
+// v108: can a see b? The same answer as rayWorld(...)===null, but it stops at the first thing in the way and visits each cell of the grid once
+// v108: collision against the island as it was built and nothing else: no cars, no player walls, no reefs. Every machine gets the same answer, so
+// things that are placed from the match seed stand in the same spot for everybody
+const _s=[];
+// called once, when the island has just been built: everything in the grid now belongs to the island
+export function sealStatic(){for(const a of grid.values())for(const o of a)o.isl=1}
+export function groundStatic(x,z,feet,r,step=.65){let g=H(x,z);queryStatic(x,z,r+1,_s);for(let i=0;i<_s.length;i++){const b=_s[i];if(b.circ!==false||!b.isl)continue;if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&b.y1<=feet+step&&b.y1>g)g=b.y1}return g}
+export function blockedStatic(x,y,z,r,h,step=.65){queryStatic(x,z,r+1,_s);for(let i=0;i<_s.length;i++){const b=_s[i];if(!b.isl)continue;if(b.circ===false){if(x+r<=b.x0||x-r>=b.x1||z+r<=b.z0||z-r>=b.z1)continue;if(b.y1<=y+step||b.y0>=y+h)continue;return true}const dx=x-b.x,dz=z-b.z,q=r+b.r;if(dx*dx+dz*dz<q*q&&y<b.y1&&y+h>b.y0)return true}return false}
+export function losClear(ax,ay,az,bx,by,bz){let dx=bx-ax,dy=by-ay,dz=bz-az;const d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<.01)return true;dx/=d;dy/=d;dz/=d;const L=d-.3;stamp++;const st0=stamp,r=8;
+ for(let t=0;t<=L+10;t+=10){const q=t<L?t:L,px=ax+dx*q,pz=az+dz*q,x0=Math.floor((px-r)/CELL),x1=Math.floor((px+r)/CELL),z0=Math.floor((pz-r)/CELL),z1=Math.floor((pz+r)/CELL);
+  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const a=grid.get(gk(i,j));if(!a)continue;for(let k=0;k<a.length;k++){const o=a[k];if(o._q===st0)continue;o._q=st0;if(o.gone)continue;if(o.circ===false?hitsBox(o,ax,ay,az,dx,dy,dz,L):rayCircleT(o,ax,ay,az,dx,dy,dz,L)<L)return false}}}
+ const st=L>80?2:1;for(let t=st;t<=L+st;t+=st){const q=t<L?t:L;if(ay+dy*q<H(ax+dx*q,az+dz*q))return false;if(q>=L)break}return true}
 // ---------------- movement collision
 const _b=[];
 export function groundAt(x,z,feet,r,step=.65){let g=H(x,z);query(x,z,r+1,_b);

@@ -226,6 +226,7 @@ export const botMethods={
   const inp={f:0,s:0,jump:false,jumpP:false,sprint:false,crouch:false,crouchP:false};
   const c={fire:false,firePressed:false,reload:false,aim:false,cancel:false,aimErr:cfg.err*pe.aim};
   if(e.car>=0||e.carAnim){this.botInCar(e,dt);return}
+  if(e.hid>=0){e.vel.set(0,0,0);e.flags=this.packFlags(e);const o=this.dr&&this.dr.ro[e.hid];if(o){e.pos.set(o.x,o.y+.05,o.z);return}e.hid=-1}
   if(e.drop&&ai.lead>=0&&this.botDropWith(e)){e.pos.copy(this.bus.pos);e.flags=this.packFlags(e);return}
   if(e.drop==='bus'){
    if(this.bus.t*this.bus.speed>=ai.exitS||this.bus.t*this.bus.speed>this.bus.len-30){this.leaveBus(e);e.vel.x*=.4;e.vel.z*=.4}
@@ -386,7 +387,7 @@ export const botMethods={
   const ai=e.ai,P=e.pos,t=this.t,pe=ai.p;let best=null,bd=1e9,heard=null,hd=1e9;
   const fx=-Math.sin(e.yaw),fz=-Math.cos(e.yaw);const half=Math.cos(cfg.fov*(pe.paranoid?1.15:1)*Math.PI/360);
   for(const o of this.list){
-   if(o===e||this.isAlly(e,o)||!o.alive||o.drop==='bus'||(o.drop&&o.pos.y>P.y+30))continue;
+   if(o===e||this.isAlly(e,o)||!o.alive||o.hid>=0||o.drop==='bus'||(o.drop&&o.pos.y>P.y+30))continue;
    const dx=o.pos.x-P.x,dz=o.pos.z-P.z,d=Math.hypot(dx,dz);
    let vis=cfg.vis*(this.wx?this.wx.see:1)*(o.sprinting?1.2:1)*(o.crouch?.7:1)*(o.char==='chillguy'?BAL.chill.quiet.botVisMul:1);if(e.inkEnd>t)vis=Math.min(vis,6);if(o.cloakT>0)vis=Math.min(vis,BAL.chill.disappear.botSeeRange);
    let seen=false;

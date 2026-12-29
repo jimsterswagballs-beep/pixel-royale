@@ -29,8 +29,8 @@ function makeShockMesh(){
  const bolt=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,4),new THREE.MeshBasicMaterial({color:'#fff3a0'}));bolt.position.y=.27;g.add(bolt);
  return g}
 export const combatMethods={
- packFlags(e){return (e.crouch?1:0)|(e.sliding?2:0)|(e.sprinting?4:0)|(e.grounded?8:0)|(e.drop==='free'?16:0)|(e.drop==='glide'?32:0)|(e.drop==='bus'?64:0)|(e.use||e.eatT>0?128:0)|(e.stun>0?256:0)|(e.auraT>0?512:0)|((e.buffT>0||e.ts>0)?1024:0)|(e.dance>0?2048:0)|(e.slip>0?8192:0)|(e.swim?16384:0)|(e.cloakT>0?4096:0)|(e.coldT>0?32768:0)|(e.slowT>0?65536:0)|(e.cookT>0?131072:0)|(e.spicyT>0?262144:0)|(e.knocked?524288:0)|(e.dive?1048576:0)|(e.torchOff?2097152:0)},
- unpackFlags(e,f){e.flags=f;e.crouch=!!(f&1);e.sliding=!!(f&2);e.sprinting=!!(f&4);e.grounded=!!(f&8);e.drop=(f&16)?'free':(f&32)?'glide':(f&64)?'bus':null;e.eatT=(f&128)?1:0;e.stun=(f&256)?1:0;e.auraT=(f&512)?1:0;e.buffT=(f&1024)?1:0;e.dance=(f&2048)?1:0;e.slip=(f&8192)?1:0;e.swim=!!(f&16384);e.cloakT=(f&4096)?1:0;e.coldT=(f&32768)?1:0;e.slowT=(f&65536)?1:0;e.cookT=(f&131072)?1:0;e.spicyT=(f&262144)?1:0;e.knocked=!!(f&524288);e.dive=!!(f&1048576);e.torchOff=!!(f&2097152)},
+ packFlags(e){return (e.crouch?1:0)|(e.sliding?2:0)|(e.sprinting?4:0)|(e.grounded?8:0)|(e.drop==='free'?16:0)|(e.drop==='glide'?32:0)|(e.drop==='bus'?64:0)|(e.use||e.eatT>0?128:0)|(e.stun>0?256:0)|(e.auraT>0?512:0)|((e.buffT>0||e.ts>0)?1024:0)|(e.dance>0?2048:0)|(e.slip>0?8192:0)|(e.swim?16384:0)|(e.cloakT>0?4096:0)|(e.coldT>0?32768:0)|(e.slowT>0?65536:0)|(e.cookT>0?131072:0)|(e.spicyT>0?262144:0)|(e.knocked?524288:0)|(e.dive?1048576:0)|(e.torchOff?2097152:0)|(e.hid>=0?4194304:0)},
+ unpackFlags(e,f){e.flags=f;e.crouch=!!(f&1);e.sliding=!!(f&2);e.sprinting=!!(f&4);e.grounded=!!(f&8);e.drop=(f&16)?'free':(f&32)?'glide':(f&64)?'bus':null;e.eatT=(f&128)?1:0;e.stun=(f&256)?1:0;e.auraT=(f&512)?1:0;e.buffT=(f&1024)?1:0;e.dance=(f&2048)?1:0;e.slip=(f&8192)?1:0;e.swim=!!(f&16384);e.cloakT=(f&4096)?1:0;e.coldT=(f&32768)?1:0;e.slowT=(f&65536)?1:0;e.cookT=(f&131072)?1:0;e.spicyT=(f&262144)?1:0;e.knocked=!!(f&524288);e.dive=!!(f&1048576);e.torchOff=!!(f&2097152);if(e.hab===undefined||this.role==='client')e.hidF=!!(f&4194304)},
  eyeOf(e){return e.pos.y+(e.sliding?.85:e.crouch?1.1:1.65)},
  curWeapon(e){const c=e.inv[e.cur];return c&&c.k==='w'?wstat(c.w,c.r):null},
  hbH(e){return (e.crouch||e.sliding)?HCROUCH:HSTAND},
@@ -38,7 +38,7 @@ export const combatMethods={
  tickWeapon(e,c,dt){
   const slot=e.inv[e.cur];const v=this.view;
   e.fireCd=Math.max(0,e.fireCd-dt);e.equipT=Math.max(0,e.equipT-dt);e.bloom=Math.max(0,e.bloom-dt*.05);
-  if(e.drop||!e.alive||e.stun>0||e.emote||e.slip>0||e.dance>0||e.eatT>0||e.cookT>0){e.aiming=false;if(e.use&&(e.slip>0||e.dance>0||e.stun>0))e.use=null;if(e.local)v.reloadK=0;return}
+  if(e.hid>=0||e.drop||!e.alive||e.stun>0||e.emote||e.slip>0||e.dance>0||e.eatT>0||e.cookT>0){e.aiming=false;if(e.use&&(e.slip>0||e.dance>0||e.stun>0))e.use=null;if(e.local)v.reloadK=0;return}
   // using item
   if(e.use){e.use.t-=dt;if(e.local)this.hud.useBar&&this.hud.useBar(e.use);
    if(c.cancel||e.inv[e.cur]!==e.use.slot){e.use=null}
@@ -212,6 +212,7 @@ export const combatMethods={
   for(let i=0;i<6;i++){const s=t.inv[i];if(!s)continue;if(s.k==='w'&&s.w===0)continue;
    const a=Math.random()*6.283;this.spawnLoot(s.k==='w'?{k:'w',w:s.w,r:s.r,mag:s.mag,d:1}:{k:'i',id:s.id,n:s.n},t.pos.x+Math.cos(a)*1.2,t.pos.z+Math.sin(a)*1.2,t.pos.y+.1);t.inv[i]=null}
   for(const k in t.ammo)if(t.ammo[k]>0){const a=Math.random()*6.283;this.spawnLoot({k:'a',t:k,n:t.ammo[k]},t.pos.x+Math.cos(a)*1.5,t.pos.z+Math.sin(a)*1.5,t.pos.y+.1);t.ammo[k]=0}
+  if(this.dr&&this.dr.dead)this.dr.dead.push(t.name);
   if(this.rb){this.rbKill(t,by);return}
   if(this.rgS)this.rgKill(t,by);this.squadOut(t,by);this.dropCard(t);this.checkWin();
   if(fungalCause(wid,this.gm))this.zombify(t,wid)},

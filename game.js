@@ -1,5 +1,6 @@
 import {rogueMethods} from './rogue.js';
 import {squadMethods} from './squad.js';
+import {deadMore} from './deadmore.js';
 import {deadMethods} from './deadair.js';
 import {armoryMethods} from './armory.js';
 import {vehReset} from './vehnav.js';
@@ -110,7 +111,7 @@ export class Game{
   yield'Filling the sea';this.scenery=buildScenery(this.scene,this.world.water);
   yield'Planting trees';this.fungus=buildFungus(this.scene);this.sporeTrapVis=buildSporeTrapVis(this.scene);this.decor=W.addDecor(this.scene);bankDetails();
   yield'Furnishing the houses';this.dress=dressWorld(this.scene,lo);this.wet=new Wet(this.scene,lo);
-  yield'Checking the weather';this.worldBuilt=true;this.weatherMenuReset()}
+  yield'Checking the weather';W.sealStatic();this.worldBuilt=true;this.weatherMenuReset()}
  ensureWorld(){if(!this.worldBuilt){const g=this._ws||this.worldSteps();while(!g.next().done);}}
  renderMenu(dt){this.menuT=(this.menuT||0)+dt;if(this.fgK||this.fgTintV)this.fungusMenu();if(this.decor)this.decor.update(this.menuT);if(this.scenery)this.scenery.update(dt,this.menuT);if(this.fungus)this.fungus.update(dt,this.menuT,this.camera.position,null);if(this.sporeFx)this.sporeFx.update(dt,0);const cam=this.camera;if(!this.lobby3d)this.lobby3d=new LobbyScene(this);this.app.starter.hide();this.lobby3d.frame(dt);if((this.mSkyT=(this.mSkyT||0)-dt)<=0){this.mSkyT=60;this.menuSky()}else this.weatherLight(this.wx,dt);this.sky.material.uniforms.uTime.value=this.menuT;this.sky.position.copy(cam.position);updateSun(this,cam);if(this.wxFog)this.scene.fog.color.setRGB(...this.wxFog);if(this.worldBuilt)this.world.water.position.y=Math.sin(this.menuT*.8)*.08;this.renderWorld(cam)}
  // the world seen from the flying starter island: everything that moves in the menu, but the camera is somebody else's
@@ -204,7 +205,7 @@ export class Game{
  updateSprite(e,dt,cam){
   const s=e.spr;const spectating=!this.me.alive;const camTarget=this.viewEnt();
   // someone sitting in a car is hidden (the car is what you see); they reappear when they step out
-  const vis=(e.alive||e.deadT<deathLen(e)&&!e.hide5)&&e.drop!=='bus'&&!(e.car>=0&&!(this.cars&&this.cars.get(e.car)&&this.cars.get(e.car).spec.boat))&&!(e===camTarget&&!this.replay&&this.fpv&&(this.tpK||0)<.05);
+  const vis=(e.alive||e.deadT<deathLen(e)&&!e.hide5)&&e.drop!=='bus'&&!(e.hid>=0)&&!(e.car>=0&&!(this.cars&&this.cars.get(e.car)&&this.cars.get(e.car).spec.boat))&&!(e===camTarget&&!this.replay&&this.fpv&&(this.tpK||0)<.05);
   s.group.visible=vis;if(!vis)return;
   const P=e.rpos;s.group.position.copy(P);
   {const gl=s.glider,gliding=e.drop==='glide';s.gK=gliding?Math.min(1,(s.gK||0)+dt*4):0;gl.visible=gliding;
@@ -350,7 +351,7 @@ export class Game{
    case'mn-':this.removeMineVis(ev);break;
    case'rg':this.rgEvent(ev);break;
    case'sq':this.squadEvent(ev);break;
-   case'dra':case'drj':case'drh':case'drs':case'drd':case'drg':case'drf':this.drEvent(ev);break;
+   case'dra':case'drj':case'drh':case'drs':case'drd':case'drg':case'drf':case'drw':case'drx':case'drq':this.drEvent(ev);break;
   }
  }
  onMeRebooted(ev){
@@ -460,7 +461,7 @@ export class Game{
   const st=this.storm;const inStorm=!this.over&&this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
   const wantVm=fpv&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow;
   if(wantVm)this.updateViewmodel(dt);
-  const scr=this.dr&&this.drScareDraw(dt);
+  if(this.dr)this.dmSpy();const scr=this.dr&&this.drScareDraw(dt);
   this.renderWorld(cam,wantVm||scr?(this.drawVmFn||(this.drawVmFn=()=>dry(()=>this.renderer.render(this.vmScene,this.vmCam)))):null);
  }
  setSpriteDepth(use,db,depthTex,cam){
@@ -515,10 +516,10 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,deadMore,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
 // v102: one broken effect or rule must never stop the match. Each of these parts runs on its own: if it fails, it is skipped for that frame, the error is
 // noted once, and everything else goes on. (A mistake in the drawing of other players' duels used to freeze the whole picture until the duel was over.)
-for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis','drHost','drUpdate','drLight','drSprites','drScareDraw','drEvent','squadHost','squadTick','squadEvent','rgHost','rgTick','rgEvent']){
+for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis','drHost','drUpdate','drLight','drSprites','drScareDraw','drEvent','dmSpy','dmTick','dmHost','squadHost','squadTick','squadEvent','rgHost','rgTick','rgEvent']){
  const f=Game.prototype[n];if(typeof f!=='function'){console.warn('no part called',n);continue}
  Game.prototype[n]=function(...a){try{return f.apply(this,a)}catch(e){noteError(n,e)}}}
 const noted={};function noteError(n,e){const k=n+': '+(e&&e.message);if(noted[k])return;noted[k]=1;console.error(n,e);try{const L=JSON.parse(localStorage.getItem('brg_errs')||'[]');L.push(new Date().toISOString().slice(0,16)+' '+k+' '+String(e&&e.stack).split('\n').slice(1,3).join(' ').slice(0,200));localStorage.setItem('brg_errs',JSON.stringify(L.slice(-8)))}catch(q){}}

@@ -15,7 +15,8 @@ export function* buildZoneGen(i,seed){   // a generator: the game runs a few mil
  const p=ZONES[i],r=mulberry32((seed|0)+3131+i*97),solid=[],glow=[],cols=[],chests=[],vents=[],taken=[];
  const gy0=W.H(p.x,p.z);
  const add0=(list,geo,col,x,yg,z,ry=0,rx=0,rz=0)=>{ // x,z offsets from the zone centre; yg up from the group (the ground at the zone centre)
-  const g=geo.clone();g.rotateX(rx);g.rotateZ(rz);g.rotateY(ry);g.translate(x,yg,z);
+  // v108: never geo.clone(): for a sphere or a cylinder that first builds a whole default one and throws it away
+  const g=new THREE.BufferGeometry().copy(geo);g.rotateX(rx);g.rotateZ(rz);g.rotateY(ry);g.translate(x,yg,z);
   const c=new THREE.Color(col),n=g.attributes.position.count,a=new Float32Array(n*3);for(let k=0;k<n;k++){a[k*3]=c.r;a[k*3+1]=c.g;a[k*3+2]=c.b}
   g.setAttribute('color',new THREE.BufferAttribute(a,3));list.push(g.index?g.toNonIndexed():g)};
  const add=(list,geo,col,x,y,z,ry=0,rx=0,rz=0)=>add0(list,geo,col,x,y+W.H(p.x+x,p.z+z)-gy0,z,ry,rx,rz);   // y is up from the ground at that spot

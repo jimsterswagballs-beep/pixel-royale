@@ -29,7 +29,7 @@ export function bakeGroup(group,opts={}){
   const lit=o.standard?mt.isMeshStandardMaterial:mt.isMeshLambertMaterial;
   if(!lit)return;
   if(mt.side===THREE.DoubleSide)doubleSide=true;
-  const ge=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
+  const ge=m.geometry.index?m.geometry.toNonIndexed():new THREE.BufferGeometry().copy(m.geometry);
   ge.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld));
   for(const k of Object.keys(ge.attributes))if(k!=='position'&&k!=='normal')ge.deleteAttribute(k);
   if(!ge.attributes.normal)ge.computeVertexNormals();

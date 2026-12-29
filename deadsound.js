@@ -23,6 +23,11 @@ export function dreadSound(A){
    case'breath':Z(.9,500,1700,.45,'bandpass',d);Z(1.2,1500,320,.5,'bandpass',d,.95);break;
    case'knockwall':for(const t of[0,.24,.48,1.1])if(t<1||R()<.4){T(110,.12,1,'sine',d,60,t);Z(.06,1400,300,.8,'lowpass',d,t)}break;
    case'creak':{const f=90+R()*60;T(f,.9,.22,'sawtooth',d,f*1.9);T(f*2.02,.9,.10,'square',d,f*3.7,.02);Z(.4,700,300,.3,'bandpass',d,.1);break}
+   case'rattle':for(let i=0;i<7;i++){Z(.03,5200,2600,.9,'highpass',d,i*.055);T(900+R()*500,.03,.3,'square',d,600,i*.055)}break;
+   case'slam':T(80,.3,1.3,'sine',d,34);Z(.2,1200,160,1.3,'lowpass',d);break;
+   case'scrape':Z(.5,900,420,.6,'bandpass',d);T(130,.45,.2,'sawtooth',d,88);break;
+   case'gasp':Z(.5,700,2600,1.1,'bandpass',d);Z(.8,1800,400,.7,'bandpass',d,.5);break;
+   case'wetstep':Z(.10,900,240,1.2,'lowpass',d);Z(.09,2600,900,.5,'bandpass',d,.05);T(95,.08,.6,'sine',d,50);break;
    case'drip':T(900+R()*700,.07,.4,'sine',d,2200);T(400,.05,.2,'sine',d,900,.07);break;
    case'thud':T(56,.22,1.1,'sine',d,30);Z(.16,380,90,1,'lowpass',d);break;
    case'hum':{const f=128+R()*8;for(const q of[1,1.5,2.01,3.02])T(f*q,1.35,.20/q,'triangle',d,f*q*.985);T(f*.5,1.35,.26,'sine',d,f*.49);break}

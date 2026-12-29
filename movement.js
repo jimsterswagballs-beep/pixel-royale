@@ -30,6 +30,7 @@ export const movementMethods={
   // climbing in or out: the body follows the animation and nothing else moves it (the host runs it for everyone)
   if(me.carAnim){if(this.role==='client'){this.stepCarAnim(me,dt);this.guestCarTick(me)}return}
   const inp=this.readInput();
+  if(me.hid>=0){inp.f=inp.s=0;inp.jump=inp.jumpP=inp.sprint=inp.crouchP=false}
   if(me.knocked){inp.jump=false;inp.jumpP=false;inp.sprint=false;inp.crouch=false;inp.crouchP=false}
   // bus
   if(me.drop==='bus'){

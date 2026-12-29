@@ -85,7 +85,8 @@ export function fillRoom(api,R,list,keep,wins,r,near=true){
  const tall=(D,dir,a0,a1)=>D.tall&&(wins||[]).some(w=>w.dir===dir&&w.s<a1+.1&&w.e>a0-.1);
  for(const it of list){const D=F[it];if(!D)continue;const up=D.up||0,y=R.y+up;if((up||0)+D.z[1]>R.h-.05)continue;let done=false;
   if(D.mid){const flip=r()<.5&&!D.keepDir;for(let t=0;t<26&&!done;t++){const f=t%2?!flip:flip,w=f?D.z[2]:D.z[0],d=f?D.z[0]:D.z[2],x=R.x0+w/2+.5+r()*Math.max(0,R.x1-R.x0-w-1),z=R.z0+d/2+.5+r()*Math.max(0,R.z1-R.z0-d-1),q=[x-w/2,z-d/2,x+w/2,z+d/2];if(!free(q,.62)||!walks(q))continue;placed.push(q);build(it,x,z,f?'w':'n',y);done=true}}
-  else{const dirs=['n','s','w','e'].sort(()=>r()-.5);
+  else{const dirs=['n','s','w','e'];for(let k=3;k>0;k--){const j=r()*(k+1)|0,t=dirs[k];dirs[k]=dirs[j];dirs[j]=t}   // v108: a real shuffle. sort() with a random answer came out differently on different machines, and so did the furniture
+   
    for(const dir of dirs){if(done)break;const al=dir==='n'||dir==='s',a0=al?R.x0:R.z0,a1=al?R.x1:R.z1,len=a1-a0-D.z[0];if(len<.05)continue;const off=r();
     for(let t=0;t<=12&&!done;t++){const a=a0+.04+D.z[0]/2+((off+t/13)%1)*(len-.06),W=D.z[0]/2,d=D.z[2],q=dir==='n'?[a-W,R.z0+.03,a+W,R.z0+.03+d]:dir==='s'?[a-W,R.z1-.03-d,a+W,R.z1-.03]:dir==='w'?[R.x0+.03,a-W,R.x0+.03+d,a+W]:[R.x1-.03-d,a-W,R.x1-.03,a+W];
      if(up){if((wins||[]).some(w=>w.dir===dir&&w.s<a+W&&w.e>a-W))continue;if(placed.some(p=>p[4]!==1&&hits(q,p)&&p[5]))continue;let bad=false;for(const[x,z,k]of keep){const dx=Math.max(q[0]-x,0,x-q[2]),dz=Math.max(q[1]-z,0,z-q[3]);if(dx*dx+dz*dz<k*k)bad=true}if(bad)continue;build(it,al?a:dir==='w'?q[0]-.03:q[2]+.03,al?(dir==='n'?q[1]-.03:q[3]+.03):a,dir,y);done=true;break}

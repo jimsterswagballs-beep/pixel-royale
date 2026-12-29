@@ -33,7 +33,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=107; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=108; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -281,6 +281,16 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.2</div><h3>Do not breathe</h3><ul>
+     <li><b>Dead Air is slower and much worse.</b> Sometimes every sound stops. The monsters often only follow you and leave. When one does grab you, it hurts more.</li>
+     <li><b>Hide in wardrobes</b> and hold Crouch to hold your breath while something stands outside. Stay too long and it looks inside.</li>
+     <li><b>Your torch runs down.</b> Shake it to get light back. Everything hears you do it.</li>
+     <li><b>The houses change.</b> Doors, chairs, and a television that shows you from behind.</li>
+     <li><b>It learns how you play</b>, the broadcast reads out names, the dead stand in the fog, and there is a fifth one that nobody has seen.</li>
+     <li>With three left, every light on the island goes out.</li>
+     <li><b>Online fix</b>: the furniture in the houses is now the same for everybody in the match.</li>
+     <li>The game makes far less work for your phone in the first minute of a match.</li>
+    </ul></section>
     <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.1</div><h3>Dead Air</h3><ul>
      <li><b>Dead Air</b>, a horror battle royale. The island is dark, you have a torch, and four monsters hunt everybody. You cannot kill them. Last one standing sees the sun come up.</li>
      <li><b>Long Harold</b> only moves while nobody looks. <b>The Hummer</b> is blind and hunts by sound. <b>The Broadcast</b> hurts you if you watch it. <b>The Neighbour</b> looks like somebody you know.</li>
