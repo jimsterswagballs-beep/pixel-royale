@@ -52,7 +52,7 @@ export function emoteRig(d,t){
  else if(d.kind==='hop'){R.py=Math.abs(Math.sin(t*5.5))*.9;R.rz=Math.sin(t*5.5)*.08;const ph=t%2.6;if(ph<.7)R.sx=Math.abs(Math.cos(ph/.7*Math.PI))}
  else if(d.kind==='dab'){const k=Math.min(1,t/.25);R.rz=-.5*k;R.px=-.25*k;R.py=.05*k}
  else if(d.kind==='floss'){R.px=Math.sin(t*9)*.3;R.rz=Math.sin(t*9)*.22;R.py=Math.abs(Math.sin(t*9))*.12}
- else if(KINDS5.has(d.kind))rig5(d,t+(d.at||(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2)),R);
+ else if(KINDS5.has(d.kind))rig5(d,t+(d.at||(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2)),R),R.ry&&(R.sx*=Math.cos(R.ry)||.02);
  else if(COS_KINDS.has(d.kind))cosEmoteAnim(d,t,R);
  return R}
 
