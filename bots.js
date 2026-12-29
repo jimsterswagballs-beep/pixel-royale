@@ -83,7 +83,11 @@ export const botMethods={
   else if(ev.k==='ex'){for(const b of this.list){if(!b.bot||!b.alive||b.drop)continue;const d=Math.hypot(b.pos.x-ev.x,b.pos.z-ev.z);if(d<130*b.ai.p.hear){b.ai.noise={x:ev.x+rr(-6,6),z:ev.z+rr(-6,6),t:this.t,d,src:-1};b.ai.glance={x:ev.x,z:ev.z,t:this.t}}}}},
  updateBots(dt){
   NAV.navTime(this.t);this.navMs=0;vehWarm(24);
-  for(const e of this.list){if(!e.bot||!e.alive||e.knocked||e.duel)continue;this.botTick(e,dt)}
+  // v120: a bot that no player is near thinks and walks every second frame (every third on the lightest graphics), in steps twice as long
+  const n=this.app.settings.lite&&dt<.034?3:dt<.038?2:1,F=this.botF=(this.botF||0)+1,hu=n>1?this.list.filter(q=>!q.bot&&q.alive):null,cp=this.camera.position;let i=0;
+  for(const e of this.list){i++;if(!e.bot||!e.alive||e.knocked||e.duel)continue;
+   if(n>1){const P=e.pos,x=e.ai.enemy,far=!(x&&!x.bot)&&!e.drop&&!(e.car>=0)&&(P.x-cp.x)**2+(P.z-cp.z)**2>14400&&!hu.some(q=>(q.pos.x-P.x)**2+(q.pos.z-P.z)**2<14400);if(far){e.ai.acc=(e.ai.acc||0)+dt;if((F+i)%n)continue;const d=Math.min(.11,e.ai.acc);e.ai.acc=0;this.botTick(e,d);continue}}
+   const d=e.ai.acc?Math.min(.11,e.ai.acc+dt):dt;e.ai.acc=0;this.botTick(e,d)}
   this.updateLootHost(dt);
  },
  // ------------------------------------------------------------------ helpers
@@ -236,10 +240,10 @@ export const botMethods={
    this.move(e,inp,dt);e.flags=this.packFlags(e);e.wi=-1;if(!e.drop){ai.state='loot';ai.think=0;ai.lastX=P.x;ai.lastZ=P.z}return}
   ai.think-=dt;ai.slideCd-=dt;ai.strafeT-=dt;ai.jumpT-=dt;ai.modeT+=dt;
   if(ai.think<=0){ai.think=rr(.15,.25);this.botThink(e,cfg);this.botSupport(e)}
-  if(e.emote){if(ai.enemy&&ai.seen>0||t-ai.hitT<1||e.swim)this.stopEmote(e);else{this.move(e,inp,dt);e.flags=this.packFlags(e);return}}
+  if(e.emote){if(!this.joyKeep(e)&&(ai.enemy&&ai.seen>0||t-ai.hitT<1)||e.swim)this.stopEmote(e);else{this.move(e,inp,dt);e.flags=this.packFlags(e);return}}
   if(e.carAnim)return;
   const mode=ai.mode;
-  const en=ai.fight&&ai.enemy&&ai.enemy.alive&&ai.seen>0?ai.enemy:null;
+  const en=ai.fight&&ai.enemy&&ai.enemy.alive&&ai.seen>0&&!this.joyTruce(e,ai.enemy)?ai.enemy:null;
   // revive: hold interact while within reach of the knocked teammate (tickKnock reads holdI on the host)
   const rk=mode==='revive'?ai.kmate:null;
   e.holdI=!!(rk&&rk.knocked&&rk.alive&&!en&&d2(P.x,P.z,rk.pos.x,rk.pos.z)<REVIVE_RANGE-.4&&Math.abs(P.y-rk.pos.y)<2.5)||ai.genHold>t;
@@ -315,6 +319,7 @@ export const botMethods={
   }
   // glance toward recent noise / unseen shooter while otherwise unoccupied
   if(look&&look.nav&&ai.glance&&t-ai.glance.t<1.4&&!en){look={x:ai.glance.x,y:P.y+1.5,z:ai.glance.z,d:20,nav:true}}
+  if(this.krBusy){const q=this.krDodge(e);if(q){if(q.jump&&e.grounded)inp.jump=true;if(q.x!==undefined){wishX=q.x;wishZ=q.z;sprint=true;standing=false}}}
   // ---- obstacle avoidance + stuck detection (only when actually trying to travel)
   let wl=Math.hypot(wishX,wishZ);
   if(wl>.01){wishX/=wl;wishZ/=wl;ai.lastWish={x:wishX,z:wishZ};
@@ -398,6 +403,7 @@ export const botMethods={
   if(this.zombies&&this.zombies.size){let zb=null,zd=1e9;
    for(const z of this.zombies.values()){if(z.st==='rise'||z.st==='dorm'||z.kid&&z.team===e.team)continue;const d=Math.hypot(z.x-P.x,z.z-P.z);if(z.ty==='hive'&&d>25)continue;if(d<Math.min(cfg.vis,45)&&d<zd&&W.losClear(P.x,eye,P.z,z.x,z.y+1.2,z.z)){zd=d;zb=z}}
    if(zb&&(!best||zd<10&&zd<bd*.6)){best=this.zombieProxy(zb);bd=zd}}
+  if(this.krBusy&&this.kr.st==='fight'){const q=this.krBotTarget(e,best,bd,eye);if(q){best=q;bd=Math.max(1,d2(P.x,P.z,q.pos.x,q.pos.z))}}
   return{best,bd,heard}},
  // ------------------------------------------------------------------ decision making
  // ---------------------------------------------------------------- team play
@@ -507,6 +513,7 @@ export const botMethods={
   else{next=ai.mode} // enemy visible, nothing decided -> keep current
   if(this.botOrder(e,best,bd)&&!(this.dr&&this.drBot(e))){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=false;return}
   if(this.dr&&(this.drBot(e)||!best&&this.drBotGen(e))){if(ai.mode!=='roam'&&ai.mode!=='flee')this.setMode(e,'roam');ai.fight=false;return}
+  if(this.kr&&this.kr.g&&this.krBotGo(e,best)){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=false;return}
   next=this.botPlus(e,cfg,next,{best,bd,low,armed});if(e.carAnim)return;
   // ---- enter / maintain mode
   const prev=ai.mode;

@@ -11,7 +11,6 @@ import {WEAPONS,ITEMS,clamp,lerp} from './data.js';
 import {angDiff,HSTAND} from './shared.js';
 import {vehPath,vehTime,vehBad} from './vehnav.js';
 const rr=(a,b)=>a+Math.random()*(b-a),D=(a,b,c,d)=>Math.hypot(a-c,b-d),F=W.FLOOD;
-const JOY=['dab','floss','emote_spin','emote_joy','emote_shake','emote_jacks','emote_jacks','emote_rich','emote_rich','emote_surf','emote_surf','emote_grand','emote_grand','emote_fella','emote_fella','emote_jolly','emote_jolly','emote_larp','emote_larp','emote_tune','emote_tune','emote_forgot'];
 // how well a kind of gun does at a distance
 const FIT={sg:d=>d<12?1.5:d<24?.6:.15,smg:d=>d<25?1.2:d<50?.7:.35,sn:d=>d>45?1.5:d>20?1:.45,ex:d=>d<7?.3:d<45?1:.5,ar:d=>d<90?1:.7,pi:d=>d<35?.9:.5,fun:d=>d<30?.8:.35,melee:d=>d<4?1.3:.1};
 
@@ -19,8 +18,7 @@ export const botPlusMethods={
  // ------------------------------------------------------------------ the extra decisions, asked on every think. Returns the mode to be in
  botPlus(e,cfg,next,s){
   const ai=e.ai,pe=ai.p,t=this.t,P=e.pos,sm=cfg.smart,{best,bd,low,armed}=s;
-  if(best&&bd<60)ai.joyAt=0;
-  if(ai.joyAt&&t>ai.joyAt){ai.joyAt=0;if(e.grounded&&!e.swim&&!e.use&&!ai.healing&&!this.foesNear(e,45)&&t-ai.hitT>4)this.startEmote(e,JOY[Math.random()*JOY.length|0])}
+  this.joyThink(e,best,bd,low);
   // --- the water: act on the warning, not when the feet are wet
   const f=this.flood,L=f&&f.on?(f.st==='calm'?F.y:sm>.4||f.st==='rise'?f.to:F.y):-9,wet=L>.4&&P.y<L-.2&&W.H(P.x,P.z)<L-.2;
   if(!wet)ai.high=null;
@@ -48,7 +46,7 @@ export const botPlusMethods={
   return next},
  huntersOf(o){let n=0;for(const b of this.list)if(b.bot&&b.alive&&b.ai.grudge&&b.ai.grudge.on&&b.ai.grudge.id===o.id)n++;return n},
  botHurtBy(e,by){const ai=e.ai;ai.hitBy=by.id;if(by.isZombie||by.id<0)return;if(!ai.grudge||ai.grudge.id!==by.id){if(ai.grudge&&ai.grudge.on)return;ai.grudge={id:by.id,t:this.t,k:Math.random()*1.25}}else ai.grudge.t=this.t},
- botKill(e,v){const ai=e.ai;if(!ai)return;if(ai.grudge&&ai.grudge.id===v.id)ai.grudge=null;if(Math.random()<.4&&!v.isZombie)ai.joyAt=this.t+1.4},
+ botKill(e,v){const ai=e.ai;if(!ai)return;if(ai.grudge&&ai.grudge.id===v.id)ai.grudge=null;if(!v.isZombie&&Math.random()<(v.bot?.6:.92))ai.joyAt=this.t+rr(.7,1.6)},
  // the nearest dry, walkable place above a water level, inside the circle if there is one
  botDry(e,L){const P=e.pos;let b=null,bs=1e9;for(let i=0;i<60;i++){const r=6+i*2.4,a=i*2.4+P.x,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r,h=W.H(x,z);if(h<L+.5||!NAV.walkable(x,z))continue;const s=r+(this.inZoneAt(x,z,4)?0:70)+Math.max(0,6-(h-L))*2;if(s<bs){bs=s;b=[x,z]}}return b},
  // where to go inside the next circle: close to the way the bot is coming from, and dry when the water is up

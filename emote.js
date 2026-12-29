@@ -12,10 +12,10 @@ import HOMER from './homer_barts_out.mp3';
 
 export const EMOTE_LIST=[
  {id:'bestweapon',name:'Best Weapon',price:1000,kind:'video',dur:39.5,video:BESTVID,audio:BESTVID,icon:'\u{1F52B}',asp:480/360,desc:'Become the best weapon. The video fills your screen until you cancel.'},
- {id:'streamer',name:'Streamer Jumps',price:600,kind:'hop',dur:30,audio:LAUGH,icon:'\u{1F3AE}',desc:'Hop around and twirl to the baby laugh.'},
+ {id:'streamer',name:'Streamer Jumps',price:600,kind:'hop',dur:30,audio:LAUGH,icon:'\u{1F3AE}',wide:1,desc:'You are live. Hop and twirl to the baby laugh while the chat goes past.'},
  {id:'bart',name:'Bart',price:700,kind:'bart',dur:36.5,audio:HOMER,img:BART,asp:204/567,desc:'Become Bart and slide around to Let the Barts Out.'},
- {id:'dab',name:'Dab',price:300,kind:'dab',dur:4,sfx:'bell',icon:'\u{1F646}',desc:'A quick pose with a chime.'},
- {id:'floss',name:'Floss',price:400,kind:'floss',dur:6,sfx:'fun',icon:'\u{1F483}',desc:'Sway side to side.'},
+ {id:'dab',name:'Dab',price:300,kind:'dab',dur:4,sfx:'bell',icon:'\u{1F646}',desc:'Wind up, snap, and the picture goes off like a comic. Then the other side.'},
+ {id:'floss',name:'Floss',price:400,kind:'floss',dur:6,sfx:'fun',icon:'\u{1F483}',desc:'With an actual piece of floss, on a floor that lights up.'},
  // Season 2 Battle Pass emotes (bp: earned in the pass, never sold in the shop)
  {id:'emote_dance',name:'Spore Dance',bp:1,lvl:5,kind:'sdance',dur:12,sfx:'spore',icon:'\u{1F483}',desc:'Dance in a swirl of glowing spores.',legacy:2},
  {id:'emote_rise',name:'Mycelium Rise',bp:1,lvl:15,kind:'rise',dur:14,sfx:'pod',icon:'\u{1F331}',desc:'Four stages: roots creep in, you rise, mushrooms sprout, then a burst of spores.',legacy:2},
@@ -28,12 +28,12 @@ export const EMOTE_LIST=[
 ];
 // v39 Item Shop emotes (same motions as the Battle Pass ones, drawn in cosmetics.js)
 EMOTE_LIST.push(
- {id:'emote_spin',name:'Whirl',price:350,kind:'spin',dur:5,sfx:'fun',icon:'\u{1F300}',desc:'Spin round and round on the spot.'},
- {id:'emote_joy',name:'Happy Jump',price:400,kind:'joy',dur:6,sfx:'bell',icon:'\u{1F389}',desc:'Squash, stretch and jump for joy.'},
- {id:'emote_shake',name:'Shake It',price:500,kind:'shake',dur:5,sfx:'fun',icon:'\u{1F4F3}',desc:'Wobble and shake like a maraca.'}
+ {id:'emote_spin',name:'Whirl',price:350,kind:'spin',dur:5,sfx:'fun',icon:'\u{1F300}',desc:'Spin until you are a small tornado, leaves and all.'},
+ {id:'emote_joy',name:'Happy Jump',price:400,kind:'joy',dur:6,sfx:'bell',icon:'\u{1F389}',desc:'A trampoline, balloons, a twirl and a backflip.'},
+ {id:'emote_shake',name:'Shake It',price:500,kind:'shake',dur:5,sfx:'fun',icon:'\u{1F4F3}',desc:'Two maracas and one can of fizz that should not be shaken.'}
 );
 EMOTE_LIST.unshift(...EMOTES5);
-export const COS_KINDS=new Set(['sdance','rise','spin','joy','shake','gong','drum','paddle','shanty']);
+export const COS_KINDS=new Set(['sdance','rise','gong','drum','paddle','shanty']);
 export const EMOTE_BY=Object.fromEntries([...EMOTE_LIST,SECRET].map(e=>[e.id,e]));
 export const CHAR_PRICES={mason:1300,chillguy:900,jay:900,cal:1200,jameson:1500};   // v41: Cal costs 1200 Swag Tokens
 export const TOKENS={kill:15,perMinute:2,top10:25,win:100,played:10};
@@ -49,23 +49,11 @@ export function emoteRig(d,t){
  const R={py:0,rz:0,sx:1,sy:1,px:0,asp:1};
  if(d.kind==='video')R.asp=d.asp;
  else if(d.kind==='bart'){R.asp=d.asp;R.px=Math.sin(t*3.1)*.85;R.rz=Math.cos(t*3.1)*.14;R.py=Math.abs(Math.sin(t*6.2))*.06}
- else if(d.kind==='hop'){R.py=Math.abs(Math.sin(t*5.5))*.9;R.rz=Math.sin(t*5.5)*.08;const ph=t%2.6;if(ph<.7)R.sx=Math.abs(Math.cos(ph/.7*Math.PI))}
- else if(d.kind==='dab'){const k=Math.min(1,t/.25);R.rz=-.5*k;R.px=-.25*k;R.py=.05*k}
- else if(d.kind==='floss'){R.px=Math.sin(t*9)*.3;R.rz=Math.sin(t*9)*.22;R.py=Math.abs(Math.sin(t*9))*.12}
- else if(KINDS5.has(d.kind))rig5(d,t+(d.at||(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2)),R),d.kind==='larp'||d.kind==='forgot'?(R.px=0,R.ry=0,R.py=.10*Math.abs(Math.sin(t*5)),R.rz=.07*Math.sin(t*5),R.sx=R.sy=1):R.ry&&(R.sx*=Math.cos(R.ry)||.02);
+ else if(KINDS5.has(d.kind))rig5(d,t+(d.at||(d.kind==='rich'?6.6:d.kind==='surf'?1.2:0)),R),d.kind==='larp'||d.kind==='forgot'?(R.px=0,R.ry=0,R.py=.10*Math.abs(Math.sin(t*5)),R.rz=.07*Math.sin(t*5),R.sx=R.sy=1):R.ry&&(R.sx*=Math.cos(R.ry)||.02);
  else if(COS_KINDS.has(d.kind))cosEmoteAnim(d,t,R);
  return R}
 
 export const emoteMethods={
- // local player: the emote key starts the equipped emote, or cancels one that is playing
- emoteInput(){
-  const me=this.me;if(!me||!me.alive||!this.app.inputActive()||!this.input.pressed('emote'))return;
-  if(me.emote){this.requestEmote(me,false);return}
-  const id=this.app.profile.equipEmote;
-  if(!id){this.hud.toast('Pick an emote in the Locker first','#ffb347');return}
-  if(me.drop||me.use||me.eatT>0||me.stun>0){this.hud.toast("Can't emote right now",'#ffb347');return}
-  this.requestEmote(me,true,id);
- },
  requestEmote(e,on,id){
   if(this.role==='client'){if(e.local)this.net.toHost({t:'emo',on:on?1:0,id});return}
   if(on)this.startEmote(e,id);else this.stopEmote(e);
@@ -75,7 +63,7 @@ export const emoteMethods={
   if(!EMOTE_BY[id]||!e.alive||e.emote||e.drop||e.use||e.eatT>0||e.stun>0||e.knocked)return;
   if(EMOTE_BY[id].secret)return;                 // nobody can ask for the secret one, the host rolls for it
   if(id==='emote_rich'&&Math.random()<.1)id=SECRET.id;
-  this.emit({k:'emo',i:e.id,id,on:1,s:1+(Math.random()*1e9|0)});
+  this.emit({k:'emo',i:e.id,id,on:1,s:1+(Math.random()*1e9|0)});if(!e.bot&&e.emote)this.joyCopy(e,id);
  },
  stopEmote(e){if(e.emote)this.emit({k:'emo',i:e.id,on:0})},
  // host only: emotes end after their length, or when the player dies
@@ -113,9 +101,6 @@ export const emoteMethods={
   const R={py:0,rz:0,sx:1,sy:1,px:0,asp:1};
   if(d.kind==='video')R.asp=d.asp;
   else if(d.kind==='bart'){R.asp=d.asp;R.px=Math.sin(t*3.1)*.85;R.rz=Math.cos(t*3.1)*.14;R.py=Math.abs(Math.sin(t*6.2))*.06}
-  else if(d.kind==='hop'){R.py=Math.abs(Math.sin(t*5.5))*.9;R.rz=Math.sin(t*5.5)*.08;const ph=t%2.6;if(ph<.7)R.sx=Math.abs(Math.cos(ph/.7*Math.PI))}
-  else if(d.kind==='dab'){const k=Math.min(1,t/.25);R.rz=-.5*k;R.px=-.25*k;R.py=.05*k}
-  else if(d.kind==='floss'){R.px=Math.sin(t*9)*.3;R.rz=Math.sin(t*9)*.22;R.py=Math.abs(Math.sin(t*9))*.12}
   else if(KINDS5.has(d.kind))emote5(this,e,em,s,t,R);
   else if(COS_KINDS.has(d.kind)){cosEmoteAnim(d,t,R);if(d.kind==='sdance'||d.kind==='rise'||d.kind==='gong'||d.kind==='drum'||d.kind==='paddle'||d.kind==='shanty')this.emoteExtra(e,em,t)}
   s.plane.scale.x=R.asp;

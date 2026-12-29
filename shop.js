@@ -31,7 +31,7 @@ export const shopMethods={
   return P.ownedEmotes.includes(id)},
  addTokens(n,why){
   const P=this.profile;P.tokens=(P.tokens||0)+n;if(n>0)this.achAdd('tokensEarned',n);this.lastReward={total:n,why:why||''};this.saveProfile();this.updateNav(this.screen);
-  setTimeout(()=>this.toast('+'+n+' Swag Tokens'+(why?' · '+why:'')),1400)},
+  setTimeout(()=>this.toast('+'+n+' Swag Tokens'+(why?' · '+why:'')),1400);if(n>0)this.wishCheck()},
  buy(kind,id){
   if(kind==='cos')return this.buyCos(id);if(kind==='trail')return this.buyTrail(id);if(kind==='skin')return this.buySkin(id);
   const price=this.priceOf(kind,id).now;const P=this.profile;
@@ -45,17 +45,17 @@ export const shopMethods={
   <div class="sh-feat" id="shFeat"></div>
   <div class="sh-top"><div class="sh-bal"><span class="sh-coin">&#9670;</span><div><small>Swag Tokens</small><b id="shBal">0</b></div></div>
    <p class="sh-how">Earn tokens from eliminations, surviving longer, placing in the top 10 and winning. Heroes come with their own abilities; everything else changes looks only.</p></div>
-  <div class="sh-find"><input type="search" id="shQ" placeholder="Search the shop" aria-label="Search the shop" maxlength="30"><select id="shOwn" aria-label="Show"><option value="all">Everything</option><option value="new">New</option><option value="not">Not owned</option><option value="own">Owned</option><option value="can">I can afford</option></select><select id="shSort" aria-label="Sort"><option value="">Newest first</option><option value="lo">Cheapest first</option><option value="hi">Priciest first</option></select></div><div class="sh-chips" id="shChips"></div><div id="shSecs"></div>
+  <div class="sh-find"><input type="search" id="shQ" placeholder="Search the shop" aria-label="Search the shop" maxlength="30"><select id="shOwn" aria-label="Show"><option value="all">Everything</option><option value="new">New</option><option value="not">Not owned</option><option value="own">Owned</option><option value="can">I can afford</option><option value="wish">Wishlist</option></select><select id="shSort" aria-label="Sort"><option value="">Newest first</option><option value="lo">Cheapest first</option><option value="hi">Priciest first</option></select></div><div class="sh-chips" id="shChips"></div><div id="shSecs"></div>
   <div class="tip">Emotes are played with ${keyLabel(this.input.binds.emote)} (change it in Settings). Equip what you buy in the Locker.</div></div>`;
   $('shBack').appendChild(this.back());
   const chips=$('shChips');this.shopFilter=this.shopFilter||'All';
   for(const c of ['All',...SECTIONS.map(x=>x[1])]){const b=h(`<button class="chip">${c}</button>`);b.onclick=()=>{this.shopFilter=c;this.sfx('ui');this.enter_shop()};chips.appendChild(b)}
   let qt;$('shQ').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>this.enter_shop(),180)};$('shOwn').onchange=$('shSort').onchange=()=>this.enter_shop();
-  p.addEventListener('click',e=>{const w=e.target.closest('[data-watch]');if(w){this.watchVic(w.dataset.watch);return}const b=e.target.closest('[data-buy]');if(!b){const c=e.target.closest('[data-item]');if(c)this.inspect(c.dataset.item,[...new Set([...document.querySelectorAll('#shSecs [data-item]')].map(q=>q.dataset.item))]);return}const i=b.dataset.buy.indexOf(':');this.buy(b.dataset.buy.slice(0,i),b.dataset.buy.slice(i+1))});
+  p.addEventListener('click',e=>{const s=e.target.closest('[data-wish]');if(s){this.wishToggle(s.dataset.wish);for(const b of document.querySelectorAll('#shop [data-wish="'+s.dataset.wish+'"]'))this.wishPaint(b);if($('shOwn').value==='wish')this.enter_shop();return}const w=e.target.closest('[data-watch]');if(w){this.watchVic(w.dataset.watch);return}const b=e.target.closest('[data-buy]');if(!b){const c=e.target.closest('[data-item]');if(c)this.inspect(c.dataset.item,[...new Set([...document.querySelectorAll('#shSecs [data-item]')].map(q=>q.dataset.item))]);return}const i=b.dataset.buy.indexOf(':');this.buy(b.dataset.buy.slice(0,i),b.dataset.buy.slice(i+1))});
  },
  // one shop card: a preview, the name and what it is, then a price button or "Owned"
  shopCard(o){const kk=o.key.indexOf(':'),pr=this.priceOf(o.key.slice(0,kk),o.key.slice(kk+1)),off=!o.owned&&pr.now<pr.was;if(pr.now)o.price=pr.now;
-  return `<div class="sh-card${o.owned?' owned':''}" data-item="${o.key}">${o.isNew&&!o.owned?'<span class="sh-new">New</span>':''}${off?'<span class="sh-off">25% off</span>':''}<div class="sh-pic ${o.picCls||''}">${o.pic}</div>
+  return `<div class="sh-card${o.owned?' owned':''}" data-item="${o.key}">${o.isNew&&!o.owned?'<span class="sh-new">New</span>':''}${off?'<span class="sh-off">25% off</span>':''}${o.owned?'':this.wishBtn(o.key)}<div class="sh-pic ${o.picCls||''}">${o.pic}</div>
    <div class="sh-info"><b>${o.name}</b><small>${o.desc||''}</small></div>
    ${o.watch?`<button class="btn sm sh-watch" data-watch="${o.watch}">&#9654; Watch</button>`:`<button class="btn sec sm sh-watch">${o.hear?'See and hear it':'See it on you'}</button>`}${o.owned?`<div class="sh-own">&#10003; ${o.price===0?'Free':'Owned'}</div>`:`<button class="btn play sm${o.price>(this.profile.tokens||0)?' poor':''}" data-buy="${o.key}">&#9670; ${o.price}${off?`<s>${pr.was}</s>`:''}${o.price>(this.profile.tokens||0)?`<small>${o.price-(this.profile.tokens||0)} short</small>`:''}</button>`}</div>`},
  // the big banner: the newest hero until you own him, then the priciest thing you do not have yet
@@ -76,10 +76,10 @@ export const shopMethods={
    else cards=Object.entries(SHOP_ITEMS).filter(([,d])=>d.slot===kind).map(([id,d])=>this.shopCard({key:'cos:'+id,watch:kind==='vc'&&d.price?id:'',owned:this.cosOwned(id),isNew:d.isNew,price:d.price,name:d.name,desc:d.desc,pic:pvSpan('cos:'+id)}));
    const val=c=>{const k=c.match(/data-item="([^"]+)"/)[1],i=k.indexOf(':');return this.priceOf(k.slice(0,i),k.slice(i+1)).now};for(const c of cards)all.set(c.match(/data-item="([^"]+)"/)[1],c);if(this.shopFilter!=='All'&&this.shopFilter!==chip)continue;
    const isOwn=c=>c.includes('class="sh-card owned"'),own=cards.filter(isOwn).length;const nw=c=>c.includes('class="sh-new"');cards=[...cards.filter(c=>!isOwn(c)&&nw(c)),...cards.filter(c=>!isOwn(c)&&!nw(c)),...cards.filter(isOwn)];   // what you do not have yet comes first
-   const tot=cards.length;cards=cards.filter(c=>{const o=isOwn(c);if(fo==='new'&&!c.includes('class="sh-new"')||fo==='not'&&o||fo==='own'&&!o||fo==='can'&&(o||val(c)>(P.tokens||0)))return false;return !q||c.replace(/<[^>]*>/g,' ').toLowerCase().includes(q)||chip.toLowerCase().includes(q)});if(!cards.length)continue;if(so)cards.sort((a,b)=>(val(a)-val(b))*(so==='lo'?1:-1));
+   const tot=cards.length;cards=cards.filter(c=>{const o=isOwn(c);if(fo==='new'&&!c.includes('class="sh-new"')||fo==='not'&&o||fo==='own'&&!o||fo==='can'&&(o||val(c)>(P.tokens||0))||fo==='wish'&&!this.wished(c.match(/data-item="([^"]+)"/)[1]))return false;return !q||c.replace(/<[^>]*>/g,' ').toLowerCase().includes(q)||chip.toLowerCase().includes(q)});if(!cards.length)continue;if(so)cards.sort((a,b)=>(val(a)-val(b))*(so==='lo'?1:-1));
    html.push(`<div class="sh-sec"><div class="k">${title}<span class="cnt">${own}/${tot} owned</span></div><div class="sh-grid">${cards.join('')}</div></div>`)}
   if(this.shopFilter==='All'&&!q&&fo==='all'&&!so){const left=864e5-Date.now()%864e5;html.unshift(`<div class="sh-sec"><div class="k">Today only<span class="sh-day">25% off. New picks in ${Math.floor(left/36e5)} h ${Math.floor(left/6e4)%60} min</span></div><div class="sh-grid">${dk.map(k=>all.get(k)||'').join('')}</div></div>`)}
-  $('shSecs').innerHTML=html.join('')||'<div class="sh-empty">Nothing matches. Try another word or filter.</div>';
+  $('shSecs').innerHTML=html.join('')||(fo==='wish'?'<div class="sh-empty">Your wishlist is empty. Tap the star on anything in the shop, and your inbox tells you when it is on sale or when you can afford it.</div>':'<div class="sh-empty">Nothing matches. Try another word or filter.</div>');
   this.pvMount($('shSecs'),150);
   if(this.shopFocus){const f=this.shopFocus;this.shopFocus=null;const el=$('shSecs').querySelector(`[data-item="${f}"]`);if(el){el.classList.add('focus');setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),60)}}
  },
@@ -87,13 +87,14 @@ export const shopMethods={
  emotePicker(){
   const P=this.profile,wrap=document.createElement('div');
   wrap.appendChild(h(`<div class="k lk-sub">Emote · press ${keyLabel(this.input.binds.emote)} to play, press again to cancel</div>`));
+  wrap.replaceChildren(this.wheelPicker());const W=this.wheel();
   const box=h(`<div class="tiles"></div>`);
   const rc=i=>RARITY[Math.min(5,i+1)].c;
   EMOTE_LIST.filter(d=>!d.legacy||this.owns('emote',d.id)).forEach((d,i)=>{
    const owned=this.owns('emote',d.id);
-   box.appendChild(this.mkTile({rc:rc(i),pic:pvSpan('emote:'+d.id),label:d.name+(owned?'':`<small class="tl">&#128274; ${d.bp?'Lv '+d.lvl:'&#9670; '+d.price}</small>`),sel:P.equipEmote===d.id,fn:()=>{
+   box.appendChild(this.mkTile({rc:rc(i),pic:pvSpan('emote:'+d.id),label:d.name+(owned?'':`<small class="tl">&#128274; ${d.bp?'Lv '+d.lvl:'&#9670; '+d.price}</small>`),sel:W.includes(d.id),fn:()=>{
     if(!owned){if(d.bp){this.toast('Unlock it in the Battle Pass (level '+d.lvl+')');this.sfx('empty')}else{this.shopFocus='emote:'+d.id;this.go('shop')}return}
-    P.equipEmote=d.id;this.saveProfile();this.enter_locker()}}));
+    this.wheelSet(this.ewI||0,d.id);this.sfx('ui');this.enter_locker()}}));
   });
   wrap.appendChild(box);
   wrap.appendChild(h(`<div class="k lk-sub" style="margin-top:22px">Victory pose · shown on the win screen</div>`));

@@ -108,7 +108,7 @@ export const movementMethods={
   let f=stunned?0:inp.f,sd=stunned?0:inp.s;
   let wx=-sy*f+cy*sd,wz=-cy*f-sy*sd;const wl=Math.hypot(wx,wz);if(wl>1){wx/=wl;wz/=wl}
   let sp=WALK;const spr=inp.sprint&&f>0&&!e.crouch&&!e.sliding&&!e.use&&!swim&&!(e.cookT>0);
-  if(spr)sp=SPRINT;if(e.crouch)sp=CROUCH;if(e.knocked)sp=CRAWL;if(e.buffT>0)sp*=1.15;if(e.rg)sp*=this.rgMul(e,'speed');if(e.coldT>0)sp*=BAL.chill.cold.speedMul;if(e.slowT>0)sp*=1-(e.slowK||.4);if(e.cookT>0)sp*=BAL.jay.kitchen.moveMul;if(e.energyT>0)sp*=1.25;if(e.use)sp*=.5;if(swim)sp*=sub?(e.bot?.62:(inp.sprint?.86:.7)*Math.max(.35,Math.cos(clamp(e.pitch,-1.4,1.4)))):.55;else if(wade)sp*=.8;if(e.dazed>0)sp*=.55;if(e.cdef.id==='zach')sp*=1;if(e.botSpeed)sp*=e.botSpeed;
+  if(spr)sp=SPRINT;if(e.crouch)sp=CROUCH;if(e.knocked)sp=CRAWL;if(e.buffT>0)sp*=1.15;if(e.rg)sp*=this.rgMul(e,'speed');if(this.evOn('speed'))sp*=1.55;else if(this.evOn('tiny'))sp*=1.12;if(e.coldT>0)sp*=BAL.chill.cold.speedMul;if(e.slowT>0)sp*=1-(e.slowK||.4);if(e.cookT>0)sp*=BAL.jay.kitchen.moveMul;if(e.energyT>0)sp*=1.25;if(e.use)sp*=.5;if(swim)sp*=sub?(e.bot?.62:(inp.sprint?.86:.7)*Math.max(.35,Math.cos(clamp(e.pitch,-1.4,1.4)))):.55;else if(wade)sp*=.8;if(e.dazed>0)sp*=.55;if(e.cdef.id==='zach')sp*=1;if(e.botSpeed)sp*=e.botSpeed;
   e.sprinting=spr&&wl>.1&&onG;
   let justJumped=false;
   // grapple
@@ -143,9 +143,9 @@ export const movementMethods={
   // vertical
   let ng=W.groundAt(P.x,P.z,P.y,R);if(sub)ng=Math.max(ng,P.y);else if(ng<surf)ng=surf;
   if(e.grap){P.y+=V.y*dt;if(P.y<ng)P.y=ng;e.grounded=false}
-  else if(V.y>0||justJumped){P.y+=V.y*dt;V.y-=GRAV*dt;if(P.y<ng)P.y=ng;const c=W.ceilingAt(P.x,P.z,P.y+h,R);if(P.y+h>c){P.y=c-h;V.y=Math.min(V.y,0)}e.grounded=false}
+  else if(V.y>0||justJumped){P.y+=V.y*dt;V.y-=GRAV*(this.evOn('lowg')?.32:1)*dt;if(P.y<ng)P.y=ng;const c=W.ceilingAt(P.x,P.z,P.y+h,R);if(P.y+h>c){P.y=c-h;V.y=Math.min(V.y,0)}e.grounded=false}
   else{
-   V.y-=GRAV*(swim?.3:1)*dt;P.y+=V.y*dt;
+   V.y-=GRAV*(swim?.3:this.evOn('lowg')?.32:1)*dt;P.y+=V.y*dt;
    if(P.y<=ng){const imp=-V.y;P.y=ng;V.y=0;e.grounded=true;if(!wasG&&imp>5)this.onLand(e,imp)}
    else if(wasG&&P.y-ng<.5&&V.y<=0&&!e.dash){P.y=ng;V.y=0;e.grounded=true}
    else e.grounded=false}

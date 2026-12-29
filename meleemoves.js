@@ -11,6 +11,7 @@ export const MOVES={
  'Crab Claws':{tip:'The third hit grabs. Hold attack: Double Snap',c:'#ff9a7a',s:[{a:'jabR',arc:1.2,wu:.05,kb:.3},{a:'jabL',arc:1.2,wu:.05,kb:.3},{a:'pinch',arc:1.2,wu:.1,fx:'hold',kb:0}],h:{a:'pinch',arc:1.8,mul:1.25,fx:'hold',kb:.1,multi:[1,.2,1]}},
  'Fishing Rod':{tip:'Hooks people and pulls them in. Hold attack: Long Cast',c:'#fff0c8',s:[{a:'cast',arc:.6,wu:.14},{a:'cast',arc:.6,wu:.14},{a:'whipR',arc:2,rng:.8,wu:.1,mul:1.25}],h:{a:'cast',arc:.4,rng:1.9,mul:1.4,kb:2.1,fx:'hook'}},
  'Starfall Katana':{tip:'A clean hit starts a duel',c:'#8fc4ff',s:[{a:'draw',arc:2.4,wu:.08},{a:'cutL',arc:2.2,wu:.08},{a:'cutDown',arc:1.5,wu:.1,mul:1.4,rng:1.2}],h:{a:'draw',arc:2.8,rng:1.25,mul:2,lu:8}},
+ 'Abysscaller':{tip:'A clean hit drags them into the deep. Hold attack: Reap all round',c:'#2ef2e0',s:[{a:'sweep',arc:2.7,wu:.13},{a:'cutL',arc:2.5,wu:.11},{a:'slam',arc:1.6,wu:.2,mul:1.45,rng:1.15}],h:{a:'spin',arc:6.3,rng:1.15,mul:1.5,kb:1.5,lu:6}},
  'Paddle':{tip:'Boats go faster while you hold it. Hold attack: Tidal Swat',c:'#ffb08a',s:[{a:'slapR',arc:2,wu:.12},{a:'slapL',arc:2,wu:.12},{a:'bonk',arc:1.1,mul:1.4,fx:'daze',wu:.2,kb:.6}],h:{a:'homerun',arc:1.9,mul:1.6,fx:'launch',kb:1.5}},
  'Anchor Hammer':{tip:'Slams shake the ground. Hold attack: Whirl',c:'#b8c4d8',s:[{a:'slam',arc:1.5,wu:.3},{a:'sweep',arc:2.6,wu:.28,mul:.9,kb:1.6},{a:'slam',arc:1.7,wu:.34,mul:1.4,kb:1.4}],h:{a:'spin',arc:6.3,mul:.72,kb:1.3,multi:[2,.26,.5],lu:4}}
 };

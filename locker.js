@@ -84,7 +84,7 @@ export const lockerMethods={
   // cosmetics from an earlier season's pass are only shown to players who earned them
   const idsOf=slot=>IDS(slot).filter(id=>!(cosInfo(id).legacy&&!this.cosOwned(id)));
   if(tab==='Outfit'){add(this.charPicker(()=>P.char,id=>{P.char=id;this.saveProfile();this.enter_locker()}));add(this.skinPicker())}
-  else if(tab==='Emotes'){add(this.vicSection());add(this.emotePicker())}
+  else if(tab==='Emotes'){add(this.emotePicker());add(this.vicSection())}
   else if(tab==='Gliders')add(this.cosSection('Glider','gl',idsOf('gl'),'Default'));
   else if(tab==='Wearables'){add(this.cosSection('Hat','ht',idsOf('ht')));add(this.cosSection('Backpack','pk',idsOf('pk')))}
   else if(tab==='Name'){

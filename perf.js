@@ -9,11 +9,11 @@ const DM=[new THREE.MeshDepthMaterial(),new THREE.MeshDepthMaterial()];
 export function tuneScene(scene){scene.traverse(o=>{if(o.isInstancedMesh&&(!o.customDepthMaterial||o.customDepthMaterial===DM[0]||o.customDepthMaterial===DM[1]))o.customDepthMaterial=DM[o.instanceColor?1:0]})}
 export const pixelCap=(q,w,h)=>Math.sqrt((MAXPX[q]||2.2e6)/Math.max(1,w*h));
 // what a slow device gets, step by step
-const STEPS=[['High',{shadowRate:2}],['Medium',{scale:90,particles:'Medium',dist:'Medium'}],['Low',{scale:90,particles:'Medium',dist:'Medium'}],['Low',{scale:70,particles:'Low',dist:'Near',lite:1}]];
+const STEPS=[['High',{shadowRate:2}],['Medium',{scale:90,particles:'Medium',dist:'Medium'}],['Low',{scale:90,particles:'Medium',dist:'Medium'}],['Low',{scale:70,particles:'Low',dist:'Near',lite:1}],['Low',{scale:52,particles:'Low',dist:'Near',lite:2,targetFps:30,fpsCap:30}]];
 export const perfMethods={
- autoLevel(){const s=this.settings;return s.quality==='High'?0:s.quality==='Medium'?1:s.quality==='Low'?(s.lite?3:2):-1},
+ autoLevel(){const s=this.settings;return s.quality==='High'?0:s.quality==='Medium'?1:s.quality==='Low'?(s.lite?2+s.lite:2):-1},
  // one step lighter. False when there is nothing left to take away, or when you chose the graphics yourself
- stepDown(why){const s=this.settings,l=this.autoLevel();if(s.autoQ===false||l<0||l>=3)return false;const[q,x]=STEPS[l+1];Object.assign(s,GFX_PRESETS[q],{quality:q,autoQ:true,lite:0},x);this.saveSettings();this.dynK=1;this.adBad=0;this.adSlow=0;this.adHold=performance.now()+4000;this.applySettings();if(!why)this.toast('Graphics set to '+(s.lite?'Very low':q)+' to keep the game smooth. You can change this in Settings.');return true},
+ stepDown(why){const s=this.settings,l=this.autoLevel();if(s.autoQ===false||l<0||l>=4)return false;const[q,x]=STEPS[l+1];Object.assign(s,GFX_PRESETS[q],{quality:q,autoQ:true,lite:0},x);this.saveSettings();this.dynK=1;this.adBad=0;this.adSlow=0;this.adHold=performance.now()+4000;this.applySettings();if(!why)this.toast('Graphics set to '+(s.lite?'Very low':q)+' to keep the game smooth. You can change this in Settings.');return true},
  // true when this menu frame should be drawn
  menuDraw(now){
   const live=this.screen==='title'||this.screen==='lobby'||this.inter||this.boarding;

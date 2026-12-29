@@ -1,5 +1,5 @@
 // v102: the launch. Everyone piles in, the bus is pulled back on a giant rubber band, shot off the end of the pier, drops towards the sea, pulls up in a roll,
-// and the real map lies in front of it (skyport.js). Solo players can skip it with jump.
+// and the real map lies in front of it (skyport.js). Nobody can skip it.
 import * as THREE from 'three';
 const ss=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t,V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const CSS=`#dep{position:fixed;inset:0;z-index:55;pointer-events:none;color:#fff;font-family:var(--disp,Arial),sans-serif}#dep .bar{position:absolute;left:0;right:0;height:9vh;background:#04070f;transform:scaleY(0);transition:transform .5s cubic-bezier(.2,.9,.3,1)}#dep .bar.t{top:0;transform-origin:top}#dep .bar.b{bottom:0;transform-origin:bottom}#dep.on .bar{transform:none}

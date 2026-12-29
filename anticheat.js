@@ -65,7 +65,7 @@ export const anticheatMethods={
     const vx=clamp1(m.vx,AC.maxDrop),vz=clamp1(m.vz,AC.maxDrop);
     if(e.car>=0||e.carAnim)return{t:'p',x,y,z,yw:m.yw,pt:m.pt,f,w,vx,vz};   // the host ignores positions while you drive
     if(a.last&&now-a.last.t>.3){a.lag=Math.min(8,now-a.last.t);a.lagT=now}   // a gap: the movement made during it is still to come
-    const drop=(f&(16|32|64))!==0,grounded=(f&8)!==0,rgm=e.rg?this.rgMul(e,'speed')*1.04:1,cap=(drop?AC.maxDrop:grounded?AC.maxGround:AC.maxAir)*rgm,pv=a.last;
+    const drop=(f&(16|32|64))!==0,grounded=(f&8)!==0,rgm=(e.rg?this.rgMul(e,'speed')*1.04:1)*(this.evOn('speed')?1.6:this.evOn('tiny')?1.15:1),cap=(drop?AC.maxDrop:grounded?AC.maxGround:AC.maxAir)*rgm,pv=a.last;
     if(pv){
      const dt=Math.min(1.5,now-pv.t),allow=cap*Math.max(dt,.05)+AC.teleSlack;
      const dprev=Math.hypot(x-pv.x,z-pv.z),dpos=Math.hypot(x-P.x,z-P.z);
@@ -102,7 +102,7 @@ export const anticheatMethods={
      if(dot<AC.aimDot){strike(this,e,a,6,'shot away from view');return null}}
     this.acAim(e,a,m,now);
     if(!bucket(a,'fire:'+m.w,now,4,(wd.rps*1.7+1)*(e.rg?this.rgMul(e,'rate'):1))){strike(this,e,a,2,'fire rate');return null}
-    if(!wd.fungal&&m.w!==0){
+    if(!wd.fungal&&m.w!==0&&!this.evOn('ammo')){
      if(AC.ledger&&!(a.led.w[m.w]>0)){strike(this,e,a,8,'weapon not owned');return null}
      // the magazine: after about a magazine and a half the gun must have been left alone for most of a reload
      const run=a.runs[m.w]||(a.runs[m.w]={n:0,t:now});

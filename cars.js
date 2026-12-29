@@ -127,7 +127,7 @@ export function makeCarGroup(id,t){
   const pivot=new THREE.Group();pivot.rotation.order='YXZ';pivot.position.set(x*(hw-.02),t.wr,z*L*.62);
   const w=new THREE.Mesh(new THREE.CylinderGeometry(t.wr,t.wr,.32,10),tyreMat);w.rotation.z=Math.PI/2;w.castShadow=true;pivot.add(w);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(t.wr*.55,t.wr*.55,.34,8),cmat('#c9ced6'));hub.rotation.z=Math.PI/2;pivot.add(hub);
-  g.add(pivot);wheels.push({pivot,front:z<0});
+  bakeGroup(pivot,{keep:o=>o.userData.nob});g.add(pivot);wheels.push({pivot,front:z<0});   // tyre and hub in one piece
  }
  // flames for a burning car: three flickering cones
  const flame=new THREE.Group();flame.visible=false;

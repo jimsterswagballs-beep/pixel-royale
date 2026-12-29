@@ -280,6 +280,7 @@ export const heroMethods={
   switch(ev.t){
    case'carcrash':{fx.spark(P.x,P.y,P.z,0,1,0,'#ffd070');fx.spark(P.x,P.y,P.z,1,.2,0,'#ffb040');fx.burst(P.x,P.y+.6,P.z,18,5,'#cfd6de',.7,-1);fx.puff(P.x,P.y+.6,P.z,0,1.2,0,'#6b6b70',1.1,.7,1.8,.5);break}
    case'sporehit':{const c=ev.c||'#9bff78';fx.burst(P.x,P.y,P.z,14,4,c,.5,2);fx.burst(P.x,P.y,P.z,8,3,'#c58bff',.6,1);fx.puff(P.x,P.y,P.z,0,.5,0,c,.6,.9,1.3,.5,-.05,1);break}
+   case'warp':fx.ring(new THREE.Vector3(P.x,P.y-.8,P.z),2.4,'#c9a0ff',.5);fx.burst(P.x,P.y,P.z,26,6,'#d9c0ff',.7,2);au.play('warp5',P,.5);break;
    case'sporecloud':this.addCloudVis(ev);break;
    case'vent':{for(let i=0;i<16;i++)fx.puff(P.x+(Math.random()-.5)*1.4,P.y+Math.random(),P.z+(Math.random()-.5)*1.4,(Math.random()-.5),7+Math.random()*7,(Math.random()-.5),i%3?'#dffcff':'#7ff4ff',.9,.35,.5,.8,.5,.8);fx.ring(P,2.4,'#bff8ff',.5);this.audio.play('splash',P,1);break}
    case'steam':{for(let i=0;i<5;i++){const a=Math.random()*6.283,rr=Math.random()*(ev.r||3);fx.puff(P.x+Math.cos(a)*rr,P.y+.2,P.z+Math.sin(a)*rr,0,1.1,0,i%2?'#d08aff':'#8af0ff',1,.7,1.3,.5,-.05,1)}fx.burst(P.x,P.y+.4,P.z,6,4,'#e8c0ff',.3,2);break}   // a jellyfish's stinging puddle

@@ -26,7 +26,8 @@ export const skyportMethods={
   this.shots.push({m,v,own,c:c[k],t:0});this.play('dlWhoosh',.35)},
  throwNow(){if(this.dep||(this.thT||0)>this.t)return;this.thT=this.t+.42;this.lob(this.hero.position,null,true);this.sq=-.22},
  jumpNow(){if(this.hy>0||this.dep)return;this.hv=8.6;this.sq=.3;this.play('jump',.8)},
- danceNow(){if(this.dance<=0)this.dance=2.4},
+ danceNow(){if(this.dance>0)return;this.dance=2.4;this.partyNear();this.note('islandDance')},
+ note(k){const a=this.input.app;if(a&&a.achAdd)a.achAdd(k)},
  // everything that is not walking
  skyTick(dt){
   for(const p of this.props)p.rotation.y+=dt*22;
@@ -35,7 +36,7 @@ export const skyportMethods={
   for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i],p=s.m.position;s.t+=dt;s.v.y-=14*dt;p.addScaledVector(s.v,dt);s.m.scale.set(1-.12*Math.sin(s.t*30),1+.12*Math.sin(s.t*30),1);let hit=p.y<this.floor(p.x,p.z)||s.t>4,who=null;
    if(!hit&&s.own)for(const c of this.crowd)if(c.in&&Math.hypot(c.x-p.x,c.z-p.z)<.85&&Math.abs(p.y-(c.g.position.y+.9))<1.2){who=c;hit=true;break}
    if(!hit&&!s.own&&s.t>.2&&Math.hypot(this.hero.position.x-p.x,this.hero.position.z-p.z)<.8&&Math.abs(p.y-this.hero.position.y-.9)<1.2){hit=true;this.sq=.45;this.soak=1.2}
-   if(hit){this.splash(p.x,p.y,p.z,s.c);if(who){who.vy=5.5;who.sq=.5;who.mad=.5+R()*.6;this.hits=(this.hits||0)+1}this.scene.remove(s.m);this.shots.splice(i,1)}}},
+   if(hit){this.splash(p.x,p.y,p.z,s.c);if(who){who.vy=5.5;who.sq=.5;who.mad=.5+R()*.6;this.hits=(this.hits||0)+1;this.note('balloons')}this.scene.remove(s.m);this.shots.splice(i,1)}}},
  floor(x,z){return this.landH(x,z)},
  // players arrive one after another during the first half of the wait
  arrive(k){let n=1;for(const c of this.crowd){if(!c.in&&k>=c.at){c.in=true;c.g.visible=true;c.drop=13;c.g.position.y=99;if(this.onJoin)this.onJoin(c)}if(c.in)n++}return n},

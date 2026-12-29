@@ -68,6 +68,7 @@ export function dreadSound(A){
    else if(m.ty===5){if(k.t<0){k.t=m.st===1?.5:1.1+R()*1.2;S.at(m.st===1?'skitter':'drip',{x:p.x,y:p.y-2.6,z:p.z},m.st===1?1.1:.95)}if(m.sp>0&&k.s<0){k.s=.7;S.at('skitter',p,.35)}}
    else if(m.ty===6){if(m.st===1&&k.t<0){k.t=.5;S.at('croak',p,1.2)}}
    else if(m.ty===7){if(m.st===1&&k.t<0){k.t=.8;S.at('snap',p,.8)}}
+   else if(m.ty===9){if(m.sp>0&&k.s<0){k.s=m.st===1?.2:.62;S.at('thud',p,m.st===1?.7:.4)}if(k.t<0){k.t=m.st===1?.8:5+R()*5;S.at(m.st===1?'gasp':m.pose===1?'whisper':'lull',p,.8)}}
    else if(m.ty===8){if(k.t<0){k.t=2.4+R();S.at('breath',p,.8)}}
    else if(k.t<0){k.t=m.st===1?.8:6+R()*7;S.at(m.st===1?'snap':'call',p,m.st===1?.8:.75)}},
   gt:0,hb:0,ev:12,

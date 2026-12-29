@@ -1,4 +1,5 @@
 import * as NAVX from "./botnav.js";
+import * as KRK from './kraken.js';
 import {startGlyphs,GLYPHS,glyph,GLYPH_MAP} from "./glyph.js";
 import {makeWeaponModel} from "./shared.js";
 import * as THREE from 'three';
@@ -34,6 +35,9 @@ import {deadMind} from './deadmind.js';
 import {extraMethods,extraAppMethods} from './extras.js';
 import {perfMethods,pixelCap} from './perf.js';
 import {socialMethods} from './social.js';
+import {transMethods} from './trans.js';
+import {wheelApp} from './wheel.js';
+import {wishMethods} from './wish.js';
 import {VIC_LEN} from './victory.js';
 import {makeMonster,Tele} from './monsters.js';
 import {historyMethods} from './history.js';
@@ -41,7 +45,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=118; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=120; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -163,17 +167,17 @@ class App{
   // Enter while you are out: the results card comes back (or goes away again) without leaving the spectator view
   if(e.code==='Enter'&&!this.paused&&this.game.running&&this.game.me&&!this.game.me.alive&&!this.game.over){e.preventDefault();this.hud.openResults(this.game);return}
   if(e.code==='F3'){this.settings.fps=!this.settings.fps;this.applySettings();return}
-  if(this.input.pressed('map')){const m=$('bigmap');const on=m.style.display!=='flex';m.style.display=on?'flex':'none';if(on)this.hud.drawMinimap(this.game,this.game.viewEnt(),$('bm'))}
+  if(this.input.pressed('map')){const m=$('bigmap');const on=m.style.display!=='flex';m.style.display=on?'flex':'none';m.onclick=()=>{m.style.display='none'};if(on)this.hud.drawMinimap(this.game,this.game.viewEnt(),$('bm'))}
  }
  toast(m){const t=$('toastG');t.textContent=m;t.style.display='block';clearTimeout(this.tt);this.tt=setTimeout(()=>t.style.display='none',2600)}
  go(name){
   if(name==='chars'){name='locker';this.lkTab='Outfit'}
-  for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');
-  const e=$(name);if(e){e.classList.add('show')}this.screen=name;this.audio.mode='menu';
+  const was=this.screen,old=document.querySelector('#ui>.screen.show');for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');
+  const e=$(name);if(e){e.classList.add('show')}this.tabAnim(old,e,was,name);this.screen=name;this.audio.mode='menu';
   if(this.achGo)this.achGo(name);if(this['enter_'+name])this['enter_'+name]();this.updateNav(name)}
  // ---------- screens
  buildScreens(){
-  this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildAccount();this.buildCredits();this.buildUpdateLog();this.initBanner();this.socialBuild();
+  this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildAccount();this.buildCredits();this.buildUpdateLog();this.initBanner();this.socialBuild();this.wishCheck();
   $('btnSpec').onclick=()=>this.hud.closeResults();
   $('btnElimMenu').onclick=()=>this.leaveMatch();$('btnAgain').onclick=()=>this.leaveMatch();$('btnPlayAgain').onclick=$('btnPlayAgainV').onclick=()=>this.playAgain();
   document.addEventListener('pointerdown',()=>{this.audio.init();this.audio.resume()},{once:false});
@@ -187,7 +191,7 @@ class App{
  }
  updateNav(name){
   const nav=$('nav');if(!nav)return;nav.querySelector('#navTok b').textContent=this.profile.tokens||0;nav.classList.toggle('show',!['lobby','loading','pause'].includes(name));
-  const act={chars:'locker'}[name]||name;for(const b of $('navTabs').children)b.classList.toggle('on',b.dataset.go===act);
+  const act={chars:'locker'}[name]||name;for(const b of $('navTabs').children)b.classList.toggle('on',b.dataset.go===act);this.navBar(name);this.questDot();
   const c=CHARS.find(x=>x.id===this.profile.char)||CHARS[0];nav.querySelector('.nav-me img').src=IMG[artKey(c.id,this.cos)].front;const sp=nav.querySelector('.nav-me span');sp.textContent=this.profile.name;sp.style.color=this.profile.nameColor;sp.classList.toggle('np-spore',this.nameplateOn());this.updatePassDot()}
 buildTitle(){
   const t=$('title');
@@ -217,9 +221,9 @@ buildTitle(){
  enter_title(){const P=this.profile;this.updateStage();$('slName').value=P.name;$('slBots').value=P.bots;this.setupLine();$('lxSet').classList.remove('on');$('lxOpt').classList.remove('on');this.refreshChips($('slDiff'),P.diff);this.refreshMode();this.quickCards()}
  // three live cards beside Play: today's quests, the Battle Pass and what is new in the shop
  quickCards(){
-  const box=$('slQuick');if(!box)return;const P=this.profile,Q=this.questRoll(),all=[...Q.d,Q.w],dn=all.filter(q=>q.done).length,L=this.bpInfo(),cl=this.claimable().length,nw=CHARS.find(c=>c.id==='mason'),own=this.owns('char','mason');
+  const box=$('slQuick');if(!box)return;const P=this.profile,Q=this.questRoll(),all=Q.q.l,dn=all.filter(q=>q.done).length,L=this.bpInfo(),cl=this.claimable().length,nw=CHARS.find(c=>c.id==='mason'),own=this.owns('char','mason');
   const card=(go,ic,t,sub,pc,k='')=>`<button class="qk ${k}" data-q="${go}"><span class="qk-i">${ic}</span><span class="qk-t"><b>${t}</b><small>${sub}</small><span class="qk-b"><i style="width:${Math.round(pc*100)}%"></i></span></span></button>`;
-  box.innerHTML=card('quests',glyph('target'),'Quests',dn===all.length?'All done for today':dn+' of '+all.length+' done',dn/all.length,'q')+card('pass',glyph('star'),'Battle Pass',cl?cl+' reward'+(cl>1?'s':'')+' to claim!':L.max?'Finished!':'Level '+L.lvl+' · '+(L.need-L.into)+' XP to go',L.pct,'p')+card('shop',`<img src="${IMG.mason.front}" alt="">`,own?'Item Shop':'New: '+nw.name,own?(P.tokens||0)+' tokens to spend':'◆ '+CHAR_PRICES.mason+(P.tokens>=CHAR_PRICES.mason?' · You can get him!':' · you have '+(P.tokens||0)),own?1:Math.min(1,(P.tokens||0)/CHAR_PRICES.mason),'s');
+  box.innerHTML=card('quests',glyph('target'),'Quests',Q.owe?'Your chest is ready!':dn===all.length?'All done. New ones soon':dn+' of '+all.length+' quick quests done',dn/all.length,'q')+card('pass',glyph('star'),'Battle Pass',cl?cl+' reward'+(cl>1?'s':'')+' to claim!':L.max?'Finished!':'Level '+L.lvl+' · '+(L.need-L.into)+' XP to go',L.pct,'p')+card('shop',`<img src="${IMG.mason.front}" alt="">`,own?'Item Shop':'New: '+nw.name,own?(P.tokens||0)+' tokens to spend':'◆ '+CHAR_PRICES.mason+(P.tokens>=CHAR_PRICES.mason?' · You can get him!':' · you have '+(P.tokens||0)),own?1:Math.min(1,(P.tokens||0)/CHAR_PRICES.mason),'s');
   box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{this.sfx('ui');if(b.dataset.q==='shop'&&!own)this.shopFocus='char:mason';this.go(b.dataset.q)});
  }
  refreshMode(){this.gmSummary('slGm',this.profile.mode,this.profile.gm)}
@@ -291,6 +295,27 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.1</div><h3>The Kraken</h3><ul>
+     <li><b>A boss in the middle of the match.</b> Halfway through, the Kraken breaks out of the middle of the island. The storm waits while you fight it, and the bots fight it too.</li>
+     <li><b>The Abysscaller.</b> The first exotic weapon. Only the Kraken drops it, and it has its own cutscene and finisher.</li>
+     <li><b>20 new Wild Cards</b> (15 cards and 5 combos) and <b>10 new Chaos events.</b></li>
+     <li><b>Dead Air:</b> the Usher is new and real. The Dangler and the Buried are only in your head.</li>
+     <li><b>Old emotes, made again.</b> Jumping Jacks and Hang Ten are cutscenes now. Dab, Floss, Whirl, Happy Jump, Shake It and Streamer Jumps have new moves and props.</li>
+     <li><b>Cleaner menus, HUD and map.</b> One look for every screen, tidier roads and bridges, real bushes and flowers.</li>
+     <li><b>Faster.</b> Far less to draw in every match, a Very low graphics level and a frame rate limit in Settings.</li></ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.0</div><h3>Quests every 15 minutes</h3><ul>
+     <li><b>Quick quests.</b> Three new ones every 15 minutes, some of them silly. You can swap one for free.</li>
+     <li><b>Quest chest.</b> Finish all three for a chest. Full sets in a row make it bigger.</li>
+     <li><b>Emote wheel.</b> Hold the emote button and pick from six. Choose them in the Locker.</li>
+     <li><b>Bots have fun.</b> They emote when they win and taunt you. Teammates join in when you emote, and now and then a stranger does.</li>
+     <li><b>Dance parties</b> on the starter island, with a light-up floor, a mirror ball and music.</li>
+     <li><b>Replays tell you more.</b> Every hit, your health, both paths on a map, and one thing to try next time.</li>
+     <li><b>Wishlist.</b> Star something in the shop and your inbox tells you when it is on sale or when you can afford it.</li>
+     <li><b>New transitions</b> between tabs, the lobby, the island, matches and cutscenes.</li>
+     <li><b>Cheaper emotes.</b> Tune 1000, Larp Park 1300, Grandmaster 1500, The Forgotten 1700.</li>
+     <li><b>Rich Man's secret, remade.</b> One time in ten it is now a whole cutscene.</li>
+     <li><b>The starter island can no longer be skipped.</b></li>
+     <li><b>Fixed:</b> achievements for eliminations with a certain kind of weapon now count correctly.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 5.9</div><h3>Three new shows</h3><ul>
      <li><b>Larp Park.</b> You and three random fellas: a sword fight, a wizard and a lot of snow.</li>
      <li><b>Tune.</b> You sit on the table and feel nothing. Four fellas around you sing their hearts out.</li>
@@ -754,6 +779,7 @@ buildTitle(){
    tog('Automatic quality','autoQ','Picks lighter graphics by itself when your device cannot keep up. Turns off when you choose a preset');
    tog('Adaptive resolution','adaptive','Lowers the render scale automatically when the game dips under your target, and restores it when there is headroom');
    sel('Target frame rate','targetFps',[[30,'30 FPS'],[45,'45 FPS'],[60,'60 FPS'],[90,'90 FPS'],[120,'120 FPS'],[144,'144 FPS']],'What adaptive resolution aims for');
+   sel('Frame rate limit','fpsCap',[[0,'No limit'],[30,'30 FPS'],[60,'60 FPS']],'30 is steadier on weak phones and saves battery');
    hd('Image quality');
    sel('Anti-aliasing','aa',['Off','FXAA','TAA','MSAA 2x','MSAA 4x','MSAA 8x'],'Smooths jagged edges. TAA also cleans up thin lines and shimmer (slightly soft; pair with Sharpening). MSAA is sharpest. MSAA and TAA are skipped while the Pixel effect is on');
    slider('Sharpening','sharp',0,100,5,'Crisps up detail',v=>v+'%');
@@ -786,8 +812,8 @@ buildTitle(){
    slider('Vignette','vig',0,100,5,'Darkens the screen corners',v=>v?v+'%':'Off');
    slider('Chromatic aberration','ca',0,100,5,'Slight colour fringing at the edges',v=>v?v+'%':'Off');
    slider('Film grain','grain',0,100,5,'',v=>v?v+'%':'Off');
-   {const pm=h(`<div class="set"><label>Performance mode<span class="d">One click for slow devices: Low preset, 75% render scale, fewer particles, near view distance, 30 FPS target</span></label><button class="btn sm">Apply</button></div>`);pm.querySelector('button').onclick=()=>{Object.assign(S,GFX_PRESETS.Low,{quality:'Low',adaptive:true,targetFps:30,scale:75,particles:'Low',dist:'Near',pix:'Medium'});this.saveSettings();this.applySettings();this.renderSettings();this.toast('Performance mode on')};body.appendChild(pm)}
-   {const rg=h(`<div class="set"><label>Reset graphics<span class="d">Puts every graphics setting back to the High preset</span></label><button class="btn sm red">Reset</button></div>`);rg.querySelector('button').onclick=()=>{Object.assign(S,GFX_PRESETS.High,{quality:'High',adaptive:true,targetFps:60,scale:100,vib:132,bright:108});this.saveSettings();this.applySettings();this.renderSettings()};body.appendChild(rg)}
+   {const pm=h(`<div class="set"><label>Performance mode<span class="d">One click for slow devices: Low preset, smaller picture, fewer particles, near view distance and a steady 30 frames a second</span></label><button class="btn sm">Apply</button></div>`);pm.querySelector('button').onclick=()=>{Object.assign(S,GFX_PRESETS.Low,{quality:'Low',adaptive:true,targetFps:30,fpsCap:30,scale:70,particles:'Low',dist:'Near',pix:'Medium',lite:1});this.saveSettings();this.applySettings();this.renderSettings();this.toast('Performance mode on')};body.appendChild(pm)}
+   {const rg=h(`<div class="set"><label>Reset graphics<span class="d">Puts every graphics setting back to the High preset</span></label><button class="btn sm red">Reset</button></div>`);rg.querySelector('button').onclick=()=>{Object.assign(S,GFX_PRESETS.High,{fpsCap:0,lite:0,quality:'High',adaptive:true,targetFps:60,scale:100,vib:132,bright:108});this.saveSettings();this.applySettings();this.renderSettings()};body.appendChild(rg)}
    hd('Display');
    const fs=h(`<div class="set"><label>Fullscreen<span class="d">Toggle fullscreen mode</span></label><button class="btn sm sec">${document.fullscreenElement?'Exit Fullscreen':'Go Fullscreen'}</button></div>`);fs.querySelector('button').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>this.toast('Fullscreen blocked by browser'));setTimeout(()=>this.renderSettings(),300)};body.appendChild(fs);
    slider('Field of view','fov',60,120,1,'',v=>v+'°');
@@ -912,13 +938,13 @@ buildTitle(){
    setTimeout(()=>{try{fn();if(this.playing)this.game.busIntroStart()}finally{this.boarding=false;this.starter.reset();this.starter.clearCrowd()}
     requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('show')))},650)};
   const gm=(this.lobby&&this.lobby.gm)||this.profile.gm||'br',md=(this.lobby&&this.lobby.mode)||this.profile.mode||'solo',N=this.starter.crowd.length+1;
-  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:(gm==='rumble'?'':(MODES[md]||MODES.solo).name+' · ')+N+' players',skip:!this.net,touch:document.body.classList.contains('mobile'),audio:this.audio});
+  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:(gm==='rumble'?'':(MODES[md]||MODES.solo).name+' · ')+N+' players',touch:document.body.classList.contains('mobile'),audio:this.audio});
  }
  // Play (solo): everyone in the match is shown on the island, then the countdown ends and the bus leaves.
  soloStart(){
-  if(this.boarding||this.inter)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
+  if(this.boarding||this.inter||this.swT)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
   const cfg=this.soloConfig();
-  this.beginIntermission({crowd:cfg.crowd,seed:cfg.seed,solo:true,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))});
+  this.sweep(()=>this.beginIntermission({crowd:cfg.crowd,seed:cfg.seed,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))}));
  }
  // straight into a solo match with no intermission (used by the headless tests)
  startOffline(){this.audio.init();this.audio.resume();this.beginGame(this.soloConfig())}
@@ -945,13 +971,15 @@ buildTitle(){
  playAgain(){
   this.sfx('ui');
   if(this.lobby&&this.net){this.leaveMatch();return}   // party: back to the lobby to board again
-  this.audio.init();this.audio.resume();
+  if(this.swT)return;this.audio.init();this.audio.resume();const cfg=this.soloConfig();this.sweep(()=>{
   this.playing=false;this.paused=false;this.endCursor=false;if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;
   this.game.running=false;this.game.leaveReset();this.hud.hide();for(const id of ['elim','victory'])$(id).style.display='none';$('pause').classList.remove('show');$('bigmap').style.display='none';
-  this.hud.finished=false;
-  this.startOffline();
+  this.hud.finished=false;this.audio.mode='menu';
+  this.beginIntermission({crowd:cfg.crowd,seed:cfg.seed,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))});this.lock()});
  }
- leaveMatch(){
+ // alone: the wave first. In a party the others are already moving, so the picture is covered at once
+ leaveMatch(){if(this.playing&&!(this.lobby&&this.net&&this.net.peer)){this.sweep(()=>this.leaveNow());return}if(this.playing)this.sweepCut();this.leaveNow()}
+ leaveNow(){
   const inParty=!!(this.lobby&&this.net&&this.net.peer);
   if(inParty&&!this.net.isHost&&this.playing&&!this.hud.finished)this.net.toHost({t:'quit'}); // mid-match quit: host hands our character to a bot
   this.playing=false;this.paused=false;this.endCursor=false;if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;
@@ -1108,19 +1136,18 @@ lobbyUpdate(noBroadcast,full){
  // ---------- intermission: everyone waits on the starter island, then the bus leaves
  buildInter(){
   const d=document.createElement('div');d.id='inter';
-  d.innerHTML='<div class="in-top"><span class="in-a"><b id="intT">Waiting for players</b><small id="intP"></small></span><span class="in-n" id="intN"></span><i class="in-bar"><i id="intB"></i></i></div><div class="in-feed" id="intF"></div><div class="in-keys" id="intK"></div><div class="in-stick" id="intS"><i></i></div><div class="in-btns"><button id="intJ">Jump</button><button id="intD">Dance</button><button id="intW" class="big">Throw</button></div><button class="in-go" id="intGo">Launch now</button>';
-  document.body.appendChild(d);this.interEl=d;const S=()=>this.starter,on=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();f()});on('intJ',()=>S().jumpNow());on('intD',()=>S().danceNow());on('intW',()=>S().throwNow());$('intGo').onclick=()=>this.skipInter();
-  this.canvas.addEventListener('mousedown',e=>{if(this.inter&&!this.mobile&&e.button===0&&this.input.locked)S().throwNow()});addEventListener('keydown',e=>{if(this.inter&&e.code==='Enter')this.skipInter()});
+  d.innerHTML='<div class="in-top"><span class="in-a"><b id="intT">Waiting for players</b><small id="intP"></small></span><span class="in-n" id="intN"></span><i class="in-bar"><i id="intB"></i></i></div><div class="in-feed" id="intF"></div><div class="in-keys" id="intK"></div><div class="in-stick" id="intS"><i></i></div><div class="in-btns"><button id="intJ">Jump</button><button id="intD">Dance</button><button id="intW" class="big">Throw</button></div>';
+  document.body.appendChild(d);this.interEl=d;const S=()=>this.starter,on=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();f()});on('intJ',()=>S().jumpNow());on('intD',()=>S().danceNow());on('intW',()=>S().throwNow());
+  this.canvas.addEventListener('mousedown',e=>{if(this.inter&&!this.mobile&&e.button===0&&this.input.locked)S().throwNow()});
   // a thumb stick for phones
   const st=$('intS'),kn=st.firstChild;let id=null;const mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}S().stick={x,y:-y};kn.style.transform=`translate(${x*36}px,${y*36}px)`};st.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();id=e.pointerId;st.setPointerCapture(id);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const n of['pointerup','pointercancel'])st.addEventListener(n,()=>{id=null;S().stick=null;kn.style.transform=''});
  }
- skipInter(){const I=this.inter;if(I&&I.onEnd&&!this.net?.conns?.size)I.end=Math.min(I.end,performance.now()+1500)}
- beginIntermission({crowd,secs=INTER_SECS,onEnd,seed,solo}){
+ beginIntermission({crowd,secs=INTER_SECS,onEnd,seed}){
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
   const now=performance.now();this.inter={t0:now,secs,end:now+secs*1000,shown:-1,onEnd:onEnd||null,n:crowd.length+1,k:0,last:now};this.game.weatherPreview(seed);
-  this.starter.setCrowd(crowd);this.starter.reset();this.starter.ride=0;this.starter.intro=4.6;$('intF').replaceChildren();$('intGo').style.display=solo?'block':'none';
+  this.starter.setCrowd(crowd);this.starter.reset();this.starter.ride=0;this.starter.intro=4.6;$('intF').replaceChildren();this.starter.onParty=()=>{const e=document.createElement('div');e.textContent='The DJ started a dance party';$('intF').append(e);setTimeout(()=>e.remove(),4200)};
   this.starter.onJoin=c=>{const f=$('intF'),e=document.createElement('div');e.textContent=(c.name||'A player')+' joined';f.append(e);while(f.children.length>4)f.firstChild.remove();setTimeout(()=>e.remove(),3200)};
-  $('intK').textContent=this.mobile?'':'WASD move   Space jump   Click throw   G dance';$('intGo').textContent=this.mobile?'Launch now':'Press Enter to launch';
+  $('intK').textContent=this.mobile?'':'WASD move   Space jump   Click throw   G dance';
   this.interEl.classList.add('show');this.tickInter();this.tipShow(this.lobbyActive&&this.lobby?this.lobby.gm||'br':this.profile.gm||'br');
  }
  tickInter(){
@@ -1137,6 +1164,7 @@ lobbyUpdate(noBroadcast,full){
  // ---------- loop
  loop(now){
   requestAnimationFrame(t=>this.loop(t));
+  {const c=+this.settings.fpsCap;if(c>0&&now-this.last<1000/c-3)return}   // v120: a steady limit instead of a rate that jumps about
   let dt=(now-this.last)/1000;this.last=now;this.adapt(dt*1000);this.menuWatch(now);dt=Math.min(dt,.1);
   if(this.touch)this.touch.sync(this.playing&&!this.paused&&!this.boarding&&!this.inter&&this.game.running&&!this.game.over&&!!this.game.me&&this.game.me.alive,dt);
   const g=this.game;
@@ -1154,6 +1182,6 @@ lobbyUpdate(noBroadcast,full){
   this.input.endFrame();
  }
 }
-Object.assign(Game.prototype,extraMethods,darkMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods);
+Object.assign(Game.prototype,extraMethods,darkMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,transMethods,wheelApp,wishMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
-startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}
+startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={KRK,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}

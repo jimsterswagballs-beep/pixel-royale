@@ -29,7 +29,7 @@ function scatter(count,hMin,hMax,roadClear,maxTries){
  const out=[];
  for(let t=0;t<maxTries&&out.length<count;t++){
   const a=rnd()*TAU,r=Math.sqrt(rnd())*W.ISL*.92,x=Math.cos(a)*r,z=Math.sin(a)*r;
-  if(landSpot(x,z,hMin,hMax,roadClear))out.push({x,z,y:W.H(x,z),k:rnd()});
+  if(landSpot(x,z,hMin,hMax,roadClear)&&Math.hypot(x-16,z-32)>44)out.push({x,z,y:W.H(x,z),k:rnd()});
  }
  return out;
 }
@@ -99,17 +99,12 @@ export function buildScenery(scene,water){
  const flowersCol=['#ff6fa1','#ffd23d','#ffffff','#b59cff','#ff8a4c'];
 
  // ---- island decoration
- const bushes=scatter(520,2.2,26,5,14000);
- const bg=new THREE.IcosahedronGeometry(1,0);
- const bm=new THREE.InstancedMesh(bg,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),bushes.length);
- bushes.forEach((b,i)=>{const s=.7+b.k*.9;ps.set(b.x,b.y+.5*s,b.z);q.identity();sc.set(s*1.2,s*.75,s*1.2);m4.compose(ps,q,sc);bm.setMatrixAt(i,m4);
-  bm.setColorAt(i,col.set(i%3?'#3f8a3a':'#4d9a44').offsetHSL((b.k-.5)*.03,0,(b.k-.5)*.08))});
- bm.receiveShadow=true;bm.instanceMatrix.needsUpdate=true;bm.instanceColor.needsUpdate=true;g.add(bm);
-
- const flowers=scatter(1100,2.2,14,3,20000);
- const fm=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.17,0),new THREE.MeshLambertMaterial({color:0xffffff}),flowers.length);
- flowers.forEach((f,i)=>{ps.set(f.x,f.y+.22,f.z);q.identity();sc.set(1,1,1);m4.compose(ps,q,sc);fm.setMatrixAt(i,m4);fm.setColorAt(i,col.set(flowersCol[(f.k*flowersCol.length)|0]))});
- fm.instanceMatrix.needsUpdate=true;fm.instanceColor.needsUpdate=true;g.add(fm);
+ // v120: flowers grow in patches of one colour, with real petals (the old ones were loose gems lying in the grass). The bushes live in world.js now
+ const beds=scatter(70,2.4,16,6,6000),flowers=[];
+ beds.forEach((b,i)=>{const n=9+(b.k*10|0),c=flowersCol[(b.k*97+i|0)%flowersCol.length];for(let k=0;k<n;k++){const a=rnd()*TAU,r=Math.sqrt(rnd())*(1.8+b.k*2.2),x=b.x+Math.cos(a)*r,z=b.z+Math.sin(a)*r,y=W.H(x,z);if(y>2.2&&W.roadDist(x,z)>4.6)flowers.push([x,y,z,rnd()<.18?'#ffffff':c])}});
+ const fm=new THREE.InstancedMesh(W.flowerShape(),W.upLit(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide})),Math.max(1,flowers.length));
+ flowers.forEach((f,i)=>{ps.set(f[0],f[1]-.03,f[2]);q.setFromAxisAngle(sc.set(0,1,0),i*2.4);const k=1.15+rnd()*.7;sc.set(k,k,k);m4.compose(ps,q,sc);fm.setMatrixAt(i,m4);fm.setColorAt(i,col.set(f[3]))});q.identity();
+ fm.instanceMatrix.needsUpdate=true;if(fm.instanceColor)fm.instanceColor.needsUpdate=true;g.add(fm);
 
  // palms on the beaches: a leaning trunk and a crown of drooping fronds
  const palms=scatter(70,.9,2.4,6,12000);

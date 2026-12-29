@@ -88,6 +88,7 @@ export const meleeMethods={
    else if(V.fx==='hold')this.emit({k:'st',i:t.id,s:'slow',t:.8,f:.08},t.id);
    if((back||say)&&!e.bot)this.emit({k:'ftn',m:back?'Backstab!':say},e.id);
    this.emit({k:'vfx',t:'meleehit',x:t.pos.x,y:t.pos.y+1.2,z:t.pos.z,h:heavy?1:0})}
+  if(this.kr&&this.krMelee(x,y,z_,fx,fz,reach,wd.dmg*dmgK*this.dmgMulOf(e),e,wi)){hitAny=true;hits++}
   if(this.zombies)for(const z of [...this.zombies.values()]){const dx=z.x-x,dz=z.z-z_,d=Math.hypot(dx,dz);if(d>reach+.7)continue;if(d>.7&&(dx*fx+dz*fz)/d<cosHalf)continue;if(Math.abs(z.y+.9-y)>2.2)continue;
    hitAny=true;hits++;this.zombieDamage(z,wd.dmg*dmgK*this.dmgMulOf(e)*(hits>3?.7:1),e,wi,false);this.emit({k:'vfx',t:'meleehit',x:z.x,y:z.y+1.2,z:z.z,h:heavy?1:0})}
   if(wd.stun&&ANIM[V.a].k==='g'){for(const t of this.list){if(t===e||!t.alive||t.drop==='bus'||this.isAlly(e,t))continue;if(Math.hypot(t.pos.x-x,t.pos.z-z_)>wd.stun*(heavy?1.4:1)||Math.abs(t.pos.y+.9-y)>2.5)continue;this.emit({k:'st',i:t.id,s:'slow',t:heavy?3.5:2.5,f:.35},t.id)}this.emit({k:'vfx',t:'gong',x:x,y:y-1.2,z:z_,r:wd.stun})}

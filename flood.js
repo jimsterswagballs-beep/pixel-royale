@@ -44,8 +44,8 @@ export const floodMethods={
  // the storm asks for a target circle: the best of a few random spots, so the last circles sit on high ground
  floodPickZone(s,maxOff,r,phase){
   let best=null,bs=-1;const y=LEVELS[Math.min(phase,LEVELS.length-1)];
-  for(let i=0;i<(this.flood.on?26:1);i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*maxOff,x=s.cx+Math.cos(a)*d,z=s.cz+Math.sin(a)*d;if(!this.flood.on)return[x,z];const q=this.dryShare(x,z,Math.max(14,r),y);if(q>bs){bs=q;best=[x,z]}if(q>.72&&i>5)break}
-  return best},
+  for(let i=0;i<40&&!(this.flood.on&&i>=26&&best);i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*maxOff,x=s.cx+Math.cos(a)*d,z=s.cz+Math.sin(a)*d;if(!this.krZoneOk(x,z,r,phase))continue;if(!this.flood.on)return[x,z];const q=this.dryShare(x,z,Math.max(14,r),y);if(q>bs){bs=q;best=[x,z]}if(q>.72&&i>5)break}
+  return best||[lerp(s.cx,16,.6),lerp(s.cz,32,.6)]},
  // host: a circle has just finished closing
  floodAfterCircle(){
   const f=this.flood,s=this.storm;if(!f.on||f.stage>=LEVELS.length-1||this.over)return;f.stage++;

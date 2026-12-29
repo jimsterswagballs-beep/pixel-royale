@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import {Departure} from './departure.js';
 import {charTex,artKey,makeBusModel} from './shared.js';
 import {skyportMethods} from './skyport.js';
+import {partyMethods} from './party.js';
 
 const ISLAND_R=50;               // walkable radius (the land and its floating base reach a little further)
 const SEA_Y=-24;                 // the sea sits well below, so the island floats above it
@@ -317,7 +318,7 @@ export class StarterIsland{
    const target=Math.atan2(-dx,-dz);let d=target-this.heroYaw;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;
    this.heroYaw+=d*Math.min(1,dt*12);
   }
-  if(pr.has('KeyG')&&this.dance<=0)this.dance=1.6;
+  if(pr.has('KeyG'))this.danceNow();
   if(this.dance>0)this.dance-=dt;
   // stay on the island
   const hr=Math.hypot(this.hero.position.x,this.hero.position.z);
@@ -366,6 +367,7 @@ export class StarterIsland{
   this.crowd.forEach((c,i)=>{c.at=.02+.5*(i/Math.max(1,this.crowd.length))+Math.random()*.03;c.in=false;c.g.visible=false});this.hits=0}
 
  clearCrowd(){
+  this.partyEnd();
   for(const c of this.crowd){this.scene.remove(c.g);c.mat.dispose();c.tag.material.map.dispose();c.tag.material.dispose()}
   this.crowd=[];
  }
@@ -377,10 +379,11 @@ export class StarterIsland{
  updateCrowd(dt){
   if(!this.crowd.length)return;
   const cam=this.camera.position;
-  for(const c of this.crowd){if(!c.in)continue;
+  for(const c of this.crowd){if(!c.in)continue;if(c.dnA>0&&(c.dnA-=dt)<=0)c.dn=2.2+Math.random();
    // a drop from above when they join, jumps, a dance now and then, and a balloon back at you when you hit them
    if(c.drop>0){c.drop=Math.max(0,c.drop-dt*(9+13-c.drop));if(c.drop===0){c.sq=.6;c.wait=.6}}
    c.h=Math.max(0,c.h+c.vy*dt);c.vy=c.h>0||c.vy>0?c.vy-22*dt:0;if(c.h===0&&c.vy<0){c.vy=0;c.sq=.3}c.sq*=Math.exp(-dt*6);
+   if(!(c.drop>0)&&this.partyDancer(c,dt,cam))continue;
    if(c.mad>0&&(c.mad-=dt)<=0){const h=this.hero.position;this.lob(new THREE.Vector3(c.x,c.g.position.y,c.z),{x:h.x+(Math.random()-.5)*1.6,y:h.y,z:h.z+(Math.random()-.5)*1.6},false)}
    if(c.dn>0)c.dn-=dt;else if(c.wait>0&&Math.random()<dt*.10)c.dn=1.6+Math.random()*2;if(Math.random()<dt*.07&&c.h===0)c.vy=6+Math.random()*2.5;
    if(c.wait>0)c.wait-=dt;
@@ -395,7 +398,7 @@ export class StarterIsland{
   }
  }
  animateWorld(dt){
-  if(!this.dep)this.updateCrowd(dt);
+  this.partyTick(dt);if(!this.dep)this.updateCrowd(dt);
   this.skyTick(dt);
   this.padRing.material.opacity=.55+.25*Math.sin(this.t*3);
   this.padRing2.rotation.z+=dt*.5;
@@ -415,4 +418,4 @@ export class StarterIsland{
   if(this.stageStrip)this.stageStrip.material.emissiveIntensity=.5+.4*Math.sin(this.t*6);
  }
 }
-Object.assign(StarterIsland.prototype,skyportMethods);
+Object.assign(StarterIsland.prototype,skyportMethods,partyMethods);

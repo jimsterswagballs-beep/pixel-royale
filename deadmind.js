@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import {ITEMS,clamp,lerp} from './data.js';
-import {artKey,charTex} from './shared.js';
+import {artKey,charTex,angDiff} from './shared.js';
 import {makeMonster,KINDS} from './monsters.js';
 import {sayIt} from './voice.js';
 const R=Math.random,D=(a,b,c,d)=>Math.hypot(a-c,b-d),pick=L=>L[R()*L.length|0],NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
@@ -18,6 +18,7 @@ const CSS=`#dread .in{position:absolute;left:50%;top:calc(max(12px,env(safe-area
 #melt{position:fixed;inset:0;z-index:70;background:#000;display:none;align-items:center;justify-content:center;transition:opacity .7s}#melt.on{display:flex}#melt canvas{height:min(86vh,86vw);image-rendering:pixelated}body.meeting #dread .in,body.meeting #dread .il{opacity:0!important}body.clung #hud,body.clung #dread .in,body.clung #dread .il,body.clung #dread .db{opacity:.12!important}`;
 {const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s)}
 const fear=g=>(g.app.settings||{}).fear||'Full';
+const S9=(d,n,p,g)=>d.snd.at(n,p,g);
 export const deadMind={
  // ------------------------------------------------------------------ setup
  mdSetup(){const d=this.dr;Object.assign(d,{ins:0,hzT:26,hz:null,crowd:null,fhp:0,vT:16+R()*8,runT:0,stT:0,cl:null,clT:70,clN:0,roll:0,amT:5,crT:1,cr:0,wrT:35+R()*30,ring:null,fig:null,said:{},alT:0,rename:0});const q=d.dom;if(!q.querySelector('.in')){for(const[c,h]of[['in','<i></i>'],['il',''],['sq',''],['bl','']]){const e=document.createElement('div');e.className=c;e.innerHTML=h;q.appendChild(e)}}d.iE=q.querySelector('.in');d.iL=q.querySelector('.il');d.sq=q.querySelector('.sq');d.bl=q.querySelector('.bl');d.sq.className='sq';d.bl.className='bl';
@@ -52,7 +53,7 @@ export const deadMind={
   if(d.box&&(D(d.box.x,d.box.z,me.pos.x,me.pos.z)<2.4||t>d.box.till)){const b=d.box;d.box=null;this.dynamic.remove(b.m);if(t<=b.till){d.snd.at('whisper',b,1.4);this.mdSay('Not real.',{how:'child',at:b,gain:1.3});d.ins=Math.min(1,d.ins+.03)}}
   if(h){h.t+=dt;this.hzRun(h,dt);if(h.t>h.l)this.hzEnd(d);return}
   if(d.scare||d.cl||me.hid>=0||(d.hzT-=dt)>0||d.k<.9)return;d.hzT=lerp(36,9,d.ins)*(.7+R()*.6);const I=d.ins;if(I<.14)return;
-  const L=[['steps',.14,0],['shots',.18,0],['feed',.28,0],['dmg',.32,0],['walk',.36,12],['stare',.38,8],['box',.40,0],['names',.48,11],['rush',.5,3],['room',.55,10],['dead',.62,1.15]].filter(q=>I>q[1]&&q[0]!==d.hzL&&!(q[0]==='rush'&&fear(this)==='Low'));if(!L.length)return;const q=pick(L);d.hzL=q[0];d.hz={k:q[0],t:0,l:q[2]};this.hzStart(d.hz)},
+  const L=[['steps',.14,0],['shots',.18,0],['feed',.28,0],['dmg',.32,0],['walk',.36,12],['hands',.30,9],['neck',.34,8],['stare',.38,8],['box',.40,0],['names',.48,11],['rush',.5,3],['room',.55,10],['dead',.62,1.15]].filter(q=>I>q[1]&&q[0]!==d.hzL&&!((q[0]==='rush'||q[0]==='neck')&&fear(this)==='Low')&&!(q[0]==='hands'&&(me.swim||!me.grounded||me.pos.y<W.FLOOD.y)));if(!L.length)return;const q=pick(L);d.hzL=q[0];d.hz={k:q[0],t:0,l:q[2]};this.hzStart(d.hz)},
  hzStart(h){const d=this.dr,me=this.me,S=d.snd,A=this.audio;const b=l=>this.mdBehind(l);
   if(h.k==='steps')S.at('steps',b(4),1.2);
   else if(h.k==='shots'){const a=R()*6.28,p={x:me.pos.x+Math.cos(a)*32,y:me.pos.y+1,z:me.pos.z+Math.sin(a)*32};for(let i=0;i<3+R()*5;i++)setTimeout(()=>{if(this.dr===d)A.play(i>2?'ar':'pi',p,1.1)},i*150);setTimeout(()=>{if(this.dr===d)this.mdSay('Help me!',{how:'man',at:p,gain:2,cap:false})},1500)}
@@ -63,13 +64,21 @@ export const deadMind={
   else if(h.k==='names'){d.rename=1;for(const e of this.list)if(e!==me&&e.spr){const n=e.name;e.name=this.app.profile.name;try{this.drawName(e,true)}finally{e.name=n}}}
   else if(h.k==='walk'){const v=makeMonster('neighbour',{key:artKey(me.char,me.cos)});v.setName(this.app.profile.name||'');const a=me.yaw+(R()-.5)*.8,x=me.pos.x-Math.sin(a)*14,z=me.pos.z-Math.cos(a)*14;d.fig={v,x,z,y:W.groundAt(x,z,me.pos.y+1.5,.3,1.5),a:a+(R()<.5?1.2:-1.2)};d.g.add(v.root)}
   else if(h.k==='rush'){const ty=pick([0,4,5,6,3]),v=makeMonster(KINDS[ty],{tele:d.tele,key:artKey(me.char,me.cos)}),a=me.yaw+(R()-.5)*.5;h.v=v;h.ty=ty;h.x=me.pos.x-Math.sin(a)*24;h.z=me.pos.z-Math.cos(a)*24;h.y=me.pos.y;d.g.add(v.root);S.at('scream',{x:h.x,y:h.y+1,z:h.z},1)}
+  // v120: two that only you can see. The Dangler comes down in front of your face: keep looking at it and it loses interest, look away and it bites
+  else if(h.k==='neck'){const v=makeMonster('dangler');h.v2=v;h.look=0;h.away=0;h.grin=0;d.g.add(v.root);h.yw=me.yaw;S.at('creak',{x:me.pos.x,y:me.pos.y+4,z:me.pos.z},1.3);setTimeout(()=>{if(this.dr===d&&d.hz===h)this.mdSay("Don't look away.",{how:'child',at:b(.8),gain:1.5})},900)}
+  // the Buried: get out of the ring before they hold on
+  else if(h.k==='hands'){const v=makeMonster('buried',{n:(this.app.settings||{}).quality==='Low'?20:38});h.v2=v;h.x=me.pos.x;h.z=me.pos.z;for(const q of v.L){const y=W.groundAt(h.x+q.x,h.z+q.z,me.pos.y+1.2,.2,1.2);q.y0=y-me.pos.y;if(W.blocked(h.x+q.x,y+.1,h.z+q.z,.15,.8,.3)||Math.abs(q.y0)>1.3)q.s=0}h.y=me.pos.y;v.root.position.set(h.x,h.y,h.z);d.g.add(v.root);S.at('burst',{x:h.x,y:h.y,z:h.z},.8);S.at('skitter',b(1),1.2);this.view.shake=Math.max(this.view.shake,.4);setTimeout(()=>{if(this.dr===d&&d.hz===h)this.mdSay('Stay with us.',{how:'low',at:{x:h.x,y:h.y-.5,z:h.z},gain:1.6})},1300)}
   else if(h.k==='dead'){d.bl.className='bl on';d.bl.innerHTML='Eliminated<small></small>';d.bl.lastChild.textContent='by '+(this.app.profile.name||'yourself');A.play('lose')}
   else if(h.k==='room')S.at('breath',b(1),1.5)},
  hzRun(h,dt){const d=this.dr,me=this.me,c=this.camera.position;
   if(h.N)for(const q of h.N){const f=Math.atan2(c.x-q.x,c.z-q.z);q.v.update(dt,{st:0,speed:0,face:f});q.v.mat.color.setRGB(.30,.32,.37);const o=clamp(h.t*1.5,0,1)*(h.t>h.l-.15?0:1);q.v.mat.opacity=o;q.v.nmat.opacity=0;q.v.eg.visible=o>.6;q.v.root.position.set(q.x,q.y,q.z);if(D(q.x,q.z,me.pos.x,me.pos.z)<2.6)h.t=h.l+1}
   if(h.k==='walk'&&d.fig){const q=d.fig;q.x-=Math.sin(q.a)*1.9*dt;q.z-=Math.cos(q.a)*1.9*dt;q.y=W.groundAt(q.x,q.z,q.y+.8,.3,.8);q.v.root.position.set(q.x,q.y,q.z);const l=D(q.x,q.z,me.pos.x,me.pos.z);q.v.update(dt,{st:0,speed:2,face:Math.atan2(c.x-q.x,c.z-q.z)});q.v.mat.color.setRGB(.4,.42,.46);q.v.mat.opacity=q.v.nmat.opacity=clamp(h.t,0,1)*clamp((h.l-h.t),0,1);if(l<5)h.t=h.l+1}
+  if(h.k==='neck'&&h.v2){const v=h.v2,dn=1-Math.pow(1-clamp(h.t/1.5,0,1),3),up=h.done?clamp((h.t-h.done)/.7,0,1):0;h.yw+=angDiff(h.yw,me.yaw)*(1-Math.exp(-dt*(h.t<1.5?6:.35)));const fx=-Math.sin(h.yw),fz=-Math.cos(h.yw),r=lerp(2.4,1.12,dn);v.root.position.set(c.x+fx*r,c.y+.03+(1-dn)*7+up*up*9,c.z+fz*r);v.root.rotation.y=Math.atan2(-fx,-fz);
+   const dot=-Math.sin(me.yaw)*fx-Math.cos(me.yaw)*fz,see=dot>.62&&Math.abs(me.pitch)<.8;if(h.t>1.5&&!h.done){h.grin=clamp((h.t-1.5)/3.4,0,1);if(see){h.away=0;h.look+=dt;if(h.look>3.4){h.done=h.t;h.l=h.t+.75;S9(d,'gasp',v.root.position,.8);d.ins=Math.max(0,d.ins-.05)}}else if((h.away+=dt)>.32){h.done=h.t;h.l=h.t+.42;h.snap=1;h.yw=me.yaw;d.ins=Math.min(1,d.ins+.15);d.snd.scream(4);this.view.shake=1;this.hud.flashDamage(this.mdBehind(3),this);this.audio.play('hurt')}}
+   if(h.snap){v.root.position.set(c.x-Math.sin(me.yaw)*.72,c.y+.02,c.z-Math.cos(me.yaw)*.72);v.root.rotation.y=me.yaw}v.update(dt,{grin:h.snap?1:h.grin,snap:h.snap})}
+  if(h.k==='hands'&&h.v2){const px=me.pos.x-h.x,pz=me.pos.z-h.z,l=Math.hypot(px,pz),k=clamp(h.t*1.5,0,1)*clamp((h.l-h.t)*2,0,1);h.v2.update(dt,{px,pz,k});if(l>5.4&&h.t<h.l-.5)h.l=h.t+.5;else if(h.t>.9&&l<4.9&&me.pos.y<h.y+1.1&&(h.gT=(h.gT||0)-dt)<0){h.gT=.4;let n=0;for(const q of h.v2.L)if(q.s&&D(q.x,q.z,px,pz)<1.25)n++;if(n){this.applyStatusLocal(me,{s:'slow',t:.5,f:Math.min(.62,.34+n*.07)});d.ins=Math.min(1,d.ins+.012);if(R()<.5)S9(d,'skitter',{x:me.pos.x,y:me.pos.y,z:me.pos.z},.8)}}}
   if(h.v){const l=D(h.x,h.z,me.pos.x,me.pos.z)||.01,s=Math.min(l,15*dt);h.x+=(me.pos.x-h.x)/l*s;h.z+=(me.pos.z-h.z)/l*s;h.y=W.groundAt(h.x,h.z,me.pos.y+1.2,.3,2);h.v.root.position.set(h.x,h.y,h.z);h.v.root.rotation.y=Math.atan2(me.pos.x-h.x,me.pos.z-h.z);h.v.update(dt,{st:1,speed:11,pose:5,near:1,look:0,pitch:0,face:Math.atan2(c.x-h.x,c.z-h.z)});if(h.v.mat)h.v.mat.color.setRGB(.5,.5,.55);if(l<1.7){d.flick=1;this.view.shake=1;d.snd.at('gasp',me.pos,1.4);h.t=h.l+1}}},
- hzEnd(d,now){const h=d.hz;d.hz=null;if(!h)return;if(h.N)for(const q of h.N)this.hzDrop(d,q.v);if(h.v)this.hzDrop(d,h.v);if(d.fig){this.hzDrop(d,d.fig.v);d.fig=null}if(h.k==='dead')d.bl.className='bl';if(d.rename){d.rename=0;for(const e of this.list)if(e.spr)this.drawName(e,true)}if(h.k==='stare'&&!now&&this.dr===d){this.dmLoud();d.flick=1.1;d.snd.at('whisper',this.mdBehind(),1.5)}},
+ hzEnd(d,now){const h=d.hz;d.hz=null;if(!h)return;if(h.N)for(const q of h.N)this.hzDrop(d,q.v);if(h.v)this.hzDrop(d,h.v);if(h.v2)this.hzDrop(d,h.v2);if(d.fig){this.hzDrop(d,d.fig.v);d.fig=null}if(h.k==='dead')d.bl.className='bl';if(d.rename){d.rename=0;for(const e of this.list)if(e.spr)this.drawName(e,true)}if(h.k==='stare'&&!now&&this.dr===d){this.dmLoud();d.flick=1.1;d.snd.at('whisper',this.mdBehind(),1.5)}},
  hzDrop(d,v){d.g.remove(v.root);v.root.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()})},
  // everybody you can see turns to you. On while players are drawn, off again after
  hzStare(on){const d=this.dr;if(!d||!d.hz||d.hz.k!=='stare')return;const c=this.camera.position;for(const e of this.list){if(e===this.me)continue;if(on){e._sy=e.yaw;e.yaw=Math.atan2(-(c.x-e.rpos.x),-(c.z-e.rpos.z))}else if(e._sy!==undefined){e.yaw=e._sy;e._sy=undefined}}},

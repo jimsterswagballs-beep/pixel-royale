@@ -6,7 +6,7 @@ import * as W from './world.js';
 import {WEAPONS,clamp,lerp} from './data.js';
 import {charTex,artKey} from './shared.js';
 
-const KEEP=4.4,LEN=6.2,LEN_FIN=3.4,BACK=2.3,STEP=1/45;
+const KEEP=5.6,LEN=7.8,LEN_FIN=3.4,BACK=3.2,BACK_FIN=2.3,STEP=1/45;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),ss=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const CSS=`body.replaying #hud>*:not(#toasts):not(#killfeed),body.replaying #wxTag,body.replaying #riftTag,body.replaying #touch{opacity:0!important}
 #rep{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0;transition:opacity .25s;color:#fff;font-family:var(--disp,Arial),sans-serif}
@@ -33,22 +33,22 @@ export const replayMethods={
  recordShot(ev){if(!ev.e||this.replay)return;(this.recShots||(this.recShots=[])).push({t:this.t,o:ev.o,e:ev.e.slice(0,6),i:ev.i,w:ev.w});if(this.recShots.length>160)this.recShots.shift()},
  startReplay(killer,me,how){
   if(!this.recBuf||this.recBuf.length<4)return;const k=killer&&killer!==me?killer:null;
-  this.replay={w0:performance.now(),tEnd:this.t,tD:this.t,killer:k,victim:me,cam0:this.camera.position.clone(),how:how||''};
+  this.replay={w0:performance.now(),tEnd:this.t,tD:this.t,killer:k,victim:me,cam0:this.camera.position.clone(),how:how||'',wid:this.deadEv?this.deadEv.w:-1};
   if(this.hud.pendingElim)this.hud.pendingElim.at=performance.now()+LEN*1000-1500;   // the elimination card waits for the replay
-  this.replayBars(true)},
+  this.replayBars(true);try{this.riStart(this.replay)}catch(e){console.error(e)}},
  endReplay(){
   const R=this.replay;if(!R)return;this.replay=null;this.replayBars(false);if(R.bul)this.scene.remove(R.bul);if(R.drL){for(const m of R.drL){this.scene.remove(m);m.geometry.dispose()}R.drL[0].material.dispose();if(this.flDom){this.flDom.w.style.opacity=0;this.flDom.w.style.visibility='hidden';this.flDom.w.classList.remove('on')}this.drK=0}this.camera.fov=this.settings.fov;
   const pe=this.hud&&this.hud.pendingElim;if(pe&&!this.zWait&&this.me&&!this.me.alive)pe.at=Math.min(pe.at,performance.now()-1500)},   // skipping shows the card at once
  replayBars(on){
   if(!this.repEl){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);const d=this.repEl=document.createElement('div');d.id='rep';
    d.innerHTML='<div class="vg"></div><div class="bar t"></div><div class="bar b"></div><div class="fl"></div><div class="lb"><i></i><span class="lt">REPLAY</span></div><div class="sp"></div><div class="cd"><div class="pic"><canvas width="96" height="96"></canvas></div><div class="tx"><small></small><b></b><div class="ch"></div></div></div><div class="sk"></div>';document.body.appendChild(d);this.barsEl=[d.querySelector('.lt'),d.querySelector('.sk')]}
-  const d=this.repEl;d.classList.toggle('on',on);document.body.classList.toggle('replaying',on);d.querySelector('.cd').classList.remove('on');if(on){d.querySelector('.fl').style.opacity=0;this.barsEl[1].textContent=this.replay&&this.replay.fin?'':this.app.mobile?'Tap jump to skip':'Press SPACE to skip'}},
+  const d=this.repEl;d.classList.toggle('on',on);d.classList.toggle('fin',!!(this.replay&&this.replay.fin));document.body.classList.toggle('replaying',on);d.querySelector('.cd').classList.remove('on');if(on){d.querySelector('.fl').style.opacity=0;this.barsEl[1].textContent=this.replay&&this.replay.fin?'':this.app.mobile?'Tap jump to skip':'Press SPACE to skip'}},
  repCard(R){
   const d=this.repEl,k=R.killer,c=d.querySelector('.cd'),x=d.querySelector('canvas').getContext('2d');x.clearRect(0,0,96,96);x.imageSmoothingEnabled=false;
   const who=R.hl?R.victim:k||R.victim,t=charTex(artKey(who.char,who.cos),'front'),im=t&&t.image;if(im&&im.width){const s=Math.min(96/im.width,96/im.height);x.drawImage(im,(96-im.width*s)/2,96-im.height*s,im.width*s,im.height*s)}
   c.querySelector('small').textContent=R.hl?'Your best moment':R.fin?'Final elimination':k?'You were eliminated by':'Eliminated by';c.querySelector('b').textContent=R.hl?R.victim.name:k?k.name:R.how||'the island';
-  const q=[];if(R.hl){if(R.how)q.push(R.how);if(R.hl!==R.how&&R.hl!==' ')q.push(R.hl)}else if(k){if(R.how)q.push(R.how);if(R.dist>1.5)q.push(Math.round(R.dist)+' m away');if(!R.fin&&k.alive)q.push(Math.max(1,Math.round(k.hp))+' HP left')}else q.push(R.how==='Drowning'?'Watch your air bubbles':'Better luck next time');
-  const h=c.querySelector('.ch');h.textContent='';for(const s of q){const e=document.createElement('span');e.textContent=s;h.appendChild(e)}c.classList.add('on')},
+  const q=[];if(R.hl){if(R.how)q.push(R.how);if(R.hl!==R.how&&R.hl!==' ')q.push(R.hl)}else if(k&&R.fin){if(R.how)q.push(R.how);if(R.dist>1.5)q.push(Math.round(R.dist)+' m away')}else if(k)q.push(...this.riChips(R));else q.push(R.how==='Drowning'?'Watch your air bubbles':'Better luck next time');
+  const h=c.querySelector('.ch');h.textContent='';for(const s of q){const e=document.createElement('span'),o=Array.isArray(s)?s:[s];e.textContent=o[0];if(o[1]){e.style.background=o[1];e.style.color='#10131f'}h.appendChild(e)}c.classList.add('on')},
  repFlash(v){const f=this.repEl&&this.repEl.querySelector('.fl');if(!f)return;f.style.transition='none';f.style.opacity=v;void f.offsetWidth;f.style.transition='opacity .4s';f.style.opacity=0},
  // ---- playback: the state everyone had at time tau
  applyReplayFrame(tau){
@@ -84,13 +84,13 @@ export const replayMethods={
   if(R.fin&&R.tD===undefined)R.tD=R.victim.deadAt||R.tEnd-.35;
   const u=el/T,A=.36,B=.72,ph=u<A?0:u<B?1:2,q=ph===0?u/A:ph===1?(u-A)/(B-A):(u-B)/(1-B);
   // time: nearly full speed up to the shot, a crawl through the hit, then half speed
-  const tau=R.tau=ph===0?R.tD-BACK+q*(BACK-.30):ph===1?R.tD+(q<.55?lerp(-.30,.04,q/.55):lerp(.04,.95,(q-.55)/.45)):Math.min(R.tEnd+(R.fin?.8:1.9),R.tD+.95+q*1.0);
+  const tau=R.tau=ph===0?R.tD-(R.fin?BACK_FIN:BACK)+q*((R.fin?BACK_FIN:BACK)-.30):ph===1?R.tD+(q<.55?lerp(-.30,.04,q/.55):lerp(.04,.95,(q-.55)/.45)):Math.min(R.tEnd+(R.fin?.8:1.9),R.tD+.95+q*1.0);
   this.applyReplayFrame(Math.min(tau,R.tD));
   const v=R.victim.rpos,k=R.killer?R.killer.rpos:null;
-  if(!R.init){R.init=1;const dx=k?v.x-k.x:0,dz=k?v.z-k.z:0;R.dist=k?Math.hypot(dx,dz,v.y-k.y):0;const f=k&&R.dist>.8;R.a=f?Math.atan2(dx,dz):Math.atan2(R.cam0.x-v.x,R.cam0.z-v.z);
+  if(!R.init){R.init=1;const dx=k?v.x-k.x:0,dz=k?v.z-k.z:0;const far=k?Math.hypot(dx,dz,v.y-k.y):0;if(R.dist===undefined){R.dist=far;R.up=k?k.y-v.y:0}const f=k&&far>.8;R.a=f?Math.atan2(dx,dz):Math.atan2(R.cam0.x-v.x,R.cam0.z-v.z);
    R.ranged=k&&R.dist>5&&!(WEAPONS[Math.floor(R.killer.wi/10)]||{}).melee;if(!R.how&&k){const w=WEAPONS[Math.floor(R.killer.wi/10)];R.how=w?w.n:''}R.side=Math.random()<.5?-1:1;this.audio.play('whoosh')}
   if(ph!==R.ph){if(R.ph!==undefined){this.repFlash(ph===1?.55:.8);if(ph===1){this.audio.play('swell');this.audio.play('heart')}}R.ph=ph;if(ph===2||ph===0&&!R.fin)this.repCard(R)}
-  this.repEl.querySelector('.sp').textContent=ph===1?'Slow motion 0.1x':ph===0?'':R.fin?'':'';
+  if(ph===2)this.riNote(R);this.riTick(R,tau,cam);this.repEl.querySelector('.sp').textContent=ph===1?'Slow motion 0.1x':ph===0?'':R.fin?'':'';
   if(R.how==='Drowning'&&!k)R.hit=1;
   // the shots that were fired, as they were fired
   for(const s of this.recShots||[]){if(s.t>(R.shT===undefined?tau-.02:R.shT)&&s.t<=tau&&s.w>=0&&this.ents.get(s.i)){const o=V(...s.o);if(o.distanceTo(cam.position)<120){const d=WEAPONS[s.w]||{};for(const e of s.e)this.fx.tracer(o,V(...e),d.t==='sn'?'#cfe8ff':'#ffe9a0',.04,.12)}}}R.shT=tau;

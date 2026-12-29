@@ -11,9 +11,14 @@ import * as W from './world.js';
 import {Film} from './film.js';
 import {duelFilmFrame,FILM_IN,FILM_OUT,CUT} from './duelfilm.js';
 import {FIN_DUR,FIN_KILL,FIN_OUT,finisherEnd} from './finisher.js';
+import {abyssFrame,abyssEnd,ABY} from './abyss.js';
 
 const DUR=11.4,BEATS=[3.1,5,10.8],FLURRY=[3.6,3.92,4.2],HIT_A=[6,6,8],HIT_B=[10,14,26];
 const FIN_AT=7.3;      // v103: a duel that will end in a death goes over to the finisher (finisher.js) here, after the quiet evening
+// v120: every sword of this kind brings its own film and its own times
+const STAR={DUR,BEATS,FLURRY,HIT_A,HIT_B,FIN_AT,FIN_DUR,FIN_KILL,FIN_OUT,IN:FILM_IN,OUT:FILM_OUT,CUT,frame:duelFilmFrame,tot:50,name:'Duel!'};
+ABY.frame=abyssFrame;
+const kit=w=>{const q=WEAPONS[w/10|0];return q&&q.abyss?ABY:STAR};
 const sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 // piecewise smooth keyframes: [[t,value],...]
 const kf=(K,t)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++){if(t<=K[i][0]){const a=K[i-1],b=K[i];return lerp(a[1],b[1],sm((t-a[0])/(b[0]-a[0])))}}return K[K.length-1][1]};
@@ -64,6 +69,7 @@ body.duel-on #wxTag,body.duel-on #riftTag,body.duel-on #touch,body.duel-on #finT
 body.duel-on #hud{opacity:0!important;transition:opacity .25s}
 `;
 
+const R9=Math.random,fxAb=(fx,b)=>{const a=R9()*6.283,h=R9()*2.6;fx.emit(b.rpos.x+Math.cos(a)*.8,b.pos.y+h,b.rpos.z+Math.sin(a)*.8,-Math.sin(a)*2,1.4,Math.cos(a)*2,R9()<.5?'#2ef2e0':'#8a3af0',.6,0,.3,-.2,.2,1)};
 export const duelMethods={
  duelDom(){
   if(this.duelEls)return this.duelEls;
@@ -86,18 +92,18 @@ export const duelMethods={
   if(Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)>9||this.over)return false;
   b.hp=1;b.sh=0;b.ts=0;if(b.emote)this.stopEmote(b);this.emit({k:'duel',a:a.id,b:b.id,w:wi,s:(Math.random()*1e6)|0,f:1});return !!b.duel},
  // the duel is going to end in a death: every screen changes over at FIN_AT
- duelToFin(ev){const L=this.duels||[];for(const d of L)if(d.a.id===ev.a&&d.b.id===ev.b&&!d.fin){d.fin=true;d.f0=Math.max(FIN_AT,d.t);d.dur=d.f0+FIN_DUR}},
+ duelToFin(ev){const L=this.duels||[];for(const d of L)if(d.a.id===ev.a&&d.b.id===ev.b&&!d.fin){d.fin=true;d.f0=Math.max(d.K.FIN_AT,d.t);d.dur=d.f0+d.K.FIN_DUR}},
  // ---- everyone: the duel begins
  duelBegin(ev){
   const a=this.ents.get(ev.a),b=this.ents.get(ev.b);
   if(!a||!b||a.duel||b.duel||!a.alive||!b.alive)return;
   const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d0=clamp(Math.hypot(dx,dz),2.4,4.2),l=Math.hypot(dx,dz)||1;
   const u=new THREE.Vector3(dx/l,0,dz/l),p=new THREE.Vector3(-u.z,0,u.x);
-  const d={a,b,w:ev.w,t:0,done:[false,false,false],wh:[false,false,false],fovP:0,rp:0,psa:0,psb:0,u,p,d0,s:(ev.s&1)?1:-1,flash:0,lines:0,shk:0,slashes:[],started:false,dur:DUR,fin:false,f0:0};if(ev.f){d.fin=true;d.dur=FIN_DUR;d.wh=[true,true,true];d.fl=3}
+  const d={a,b,w:ev.w,t:0,done:[false,false,false],wh:[false,false,false],fovP:0,rp:0,psa:0,psb:0,u,p,d0,s:(ev.s&1)?1:-1,flash:0,lines:0,shk:0,slashes:[],started:false,dur:0,fin:false,f0:0};d.K=kit(ev.w);d.dur=d.K.DUR;if(ev.f){d.fin=true;d.dur=d.K.FIN_DUR;d.wh=[true,true,true];d.fl=3}
   d.M=new THREE.Vector3((a.pos.x+b.pos.x)/2,Math.max(a.pos.y,b.pos.y)+1.2,(a.pos.z+b.pos.z)/2);
   // camera keyframes in the pair's own frame: [t, along the attacker->victim axis, sideways, height, lookAlong, lookSide, lookHeight, fov, roll]
   const h=d0/2;
-  d.keys=[[0,0,6.5,.4,0,0,0,78,0],[.5,-2.4,3.4,.7,0,0,0,40,.08],[10.8,1,-5.2,1.1,1,0,0,56,0],[DUR,-1.5,-7,3.5,0,0,0,60,0]];
+  d.keys=[[0,0,6.5,.4,0,0,0,78,0],[.5,-2.4,3.4,.7,0,0,0,40,.08],[10.8,1,-5.2,1.1,1,0,0,56,0],[d.K.DUR,-1.5,-7,3.5,0,0,0,60,0]];
   this.duels=this.duels||[];this.duels.push(d);
   for(const e of[a,b]){e.duel=d;e.blocking=false;e.mel=null;e.vel.x=e.vel.z=0;e.fireCd=Math.max(e.fireCd||0,.4);if(e.emote&&this.stopEmote)this.stopEmote(e)}
   if(this.role!=='client'){for(const e of[a,b]){e.duelNext=this.t+d.dur+8}}
@@ -108,20 +114,20 @@ export const duelMethods={
   if(!L||!L.length){if(this.duelOn)this.duelUi(false);return}
   const view=this.viewEnt?this.viewEnt():this.me;
   for(let i=L.length-1;i>=0;i--){
-   const d=L[i],{a,b}=d;d.t+=dt;
-   for(let k=0;k<3;k++)if(!d.wh[k]&&d.t>=BEATS[k]-.22){d.wh[k]=true;if(this.duelShow===d||(this.me&&(a===this.me||b===this.me))){if(this.filmBad)this.audio.play('dlWhoosh')}else this.audio.play('dlWhoosh',d.M,.8)}
+   const d=L[i],{a,b,K}=d;d.t+=dt;
+   for(let k=0;k<3;k++)if(!d.wh[k]&&d.t>=K.BEATS[k]-.22){d.wh[k]=true;if(this.duelShow===d||(this.me&&(a===this.me||b===this.me))){if(this.filmBad)this.audio.play('dlWhoosh')}else this.audio.play('dlWhoosh',d.M,.8)}
    // held still and facing each other
    for(const [e,o] of[[a,b],[b,a]]){e.yaw=Math.atan2(-(o.pos.x-e.pos.x),-(o.pos.z-e.pos.z));e.vel.x=e.vel.z=0}
    if(!d.started){d.started=true;this.duelFx(d,-1)}
-   for(let k=d.fl||0;k<3;k++)if(d.t>=FLURRY[k]){d.fl=k+1;this.duelFlurry(d,k)}
+   for(let k=d.fl||0;k<3;k++)if(d.t>=K.FLURRY[k]){d.fl=k+1;this.duelFlurry(d,k)}
    // the host knows by now whether the last blow kills
-   if(this.role!=='client'&&!d.fin&&!d.asked&&d.t>=FIN_AT-.25){d.asked=true;if(!(a.bot&&b.bot)&&b.alive&&!this.canKnock(b)&&b.hp+(b.sh||0)+(b.ts||0)<=50-(d.dealt||0))this.emit({k:'dfin',a:a.id,b:b.id})}
-   if(d.fin){const f=d.t-d.f0;if(f>=FIN_KILL&&!d.killed){d.killed=true;this.duelFx(d,2);if(this.role!=='client'&&b.alive){this._duelHit=true;b.sh=b.ts=0;b.hp=1;this.damage(b,999,a,d.w,false,[b.pos.x,b.pos.y+1.2,b.pos.z]);this._duelHit=false;d.dead=true}}}
-   for(let k=0;k<3;k++)if(!d.done[k]&&d.t>=BEATS[k]&&!(d.fin&&(k===2||d.f0===0))){d.done[k]=true;this.duelFx(d,k);
+   if(this.role!=='client'&&!d.fin&&!d.asked&&d.t>=K.FIN_AT-.25){d.asked=true;if(!(a.bot&&b.bot)&&b.alive&&!this.canKnock(b)&&b.hp+(b.sh||0)+(b.ts||0)<=K.tot-(d.dealt||0))this.emit({k:'dfin',a:a.id,b:b.id})}
+   if(d.fin){const f=d.t-d.f0;if(f>=K.FIN_KILL&&!d.killed){d.killed=true;this.duelFx(d,2);if(this.role!=='client'&&b.alive){this._duelHit=true;b.sh=b.ts=0;b.hp=1;this.damage(b,999,a,d.w,false,[b.pos.x,b.pos.y+1.2,b.pos.z]);this._duelHit=false;d.dead=true}}}
+   for(let k=0;k<3;k++)if(!d.done[k]&&d.t>=K.BEATS[k]&&!(d.fin&&(k===2||d.f0===0))){d.done[k]=true;this.duelFx(d,k);
     if(this.role!=='client'){
      const wi=d.w;this._duelHit=true;
-     if(b.alive){const hpb=b.hp+(b.sh||0)+(b.ts||0),amt=k<2?Math.min(HIT_B[k],Math.max(0,hpb-1)):50-(d.dealt||0);d.dealt=(d.dealt||0)+amt;this.damage(b,amt,a,wi,false,[b.pos.x,b.pos.y+1.2,b.pos.z])}
-     if(a.alive){const amt=Math.min(HIT_A[k],a.hp+(a.sh||0)+(a.ts||0)-1);if(amt>0)this.damage(a,amt,b,wi,false,[a.pos.x,a.pos.y+1.2,a.pos.z])}
+     if(b.alive){const hpb=b.hp+(b.sh||0)+(b.ts||0),amt=k<2?Math.min(K.HIT_B[k],Math.max(0,hpb-1)):K.tot-(d.dealt||0);d.dealt=(d.dealt||0)+amt;this.damage(b,amt,a,wi,false,[b.pos.x,b.pos.y+1.2,b.pos.z])}
+     if(a.alive){const amt=Math.min(K.HIT_A[k],a.hp+(a.sh||0)+(a.ts||0)-1);if(amt>0)this.damage(a,amt,b,wi,false,[a.pos.x,a.pos.y+1.2,a.pos.z])}
      this._duelHit=false}}
    if(d.t>=d.dur||!a.alive||!b.alive&&!d.fin||!b.alive&&d.fin&&d.t<d.f0){this.duelEnd(d);L.splice(i,1);continue}
    if(view===a||view===b)this.duelShow=d;
@@ -130,7 +136,7 @@ export const duelMethods={
  },
  duelEnd(d){
   if(this.me&&(d.a===this.me||d.b===this.me))this.tpK=0;   // straight back into your own eyes, not through the back of your head
-  if(d.fin&&this.filmS&&this.filmS.job===d)finisherEnd(this.filmS);
+  if(this.filmS&&this.filmS.job===d){if(d.fin)finisherEnd(this.filmS);if(d.K.abyss)abyssEnd(this.filmS)}
   if(d.a.duel===d)d.a.duel=null;if(d.b.duel===d)d.b.duel=null;
   for(const s of d.slashes){this.dynamic.remove(s.m);s.m.material.dispose();s.m.geometry.dispose()}d.slashes.length=0;
   for(const k of['rune','pillar']){if(d[k]){this.dynamic.remove(d[k]);d[k].material.dispose();d[k].geometry.dispose();d[k]=null}}
@@ -145,7 +151,7 @@ export const duelMethods={
     const gy=Math.min(d.a.pos.y,d.b.pos.y)+.06;
     d.rune=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:runeTex(),color:'#6fa8ff',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
     d.rune.rotation.x=-Math.PI/2;d.rune.position.set(M.x,gy,M.z);d.rune.scale.setScalar(.01);this.dynamic.add(d.rune)}
-   if(mine){this.audio.play('dlStart');this.duelTitle('Duel!');d.flash=.9;d.lines=1;d.fovP=14;this.view.shake=Math.min(1,this.view.shake+.5)}
+   if(mine){this.audio.play('dlStart');this.duelTitle(d.K.name);d.flash=.9;d.lines=1;d.fovP=14;this.view.shake=Math.min(1,this.view.shake+.5)}
    else if(near)au.play('dlStart',M,1.2)
    return}
   const big=k===2;
@@ -187,9 +193,11 @@ export const duelMethods={
   const L=this.duels;if(!L||!L.length)return;
   for(const d of L){
    const {a,b,u,t,d0}=d;const h=d0/2,A=h-.35,A2=h-.15,f=d.fin?t-d.f0:-1;
-   const sa=f>=0?kf([[0,0],[.5,-3.4],[2.35,-3.4],[5,h-1.2],[5.75,h-1.4],[6.15,d0+2.2],[8.94,d0+2.2]],f):kf([[0,0],[.6,-2],[2.7,-2],[3.1,A],[3.4,A],[3.6,A-.5],[3.75,A],[3.92,A-.5],[4.05,A],[4.25,A-.4],[5,A2],[5.4,A2],[5.9,-2],[8.9,-2],[9.1,d0+1.8],[10.9,d0+1.8],[11.35,0]],t);
-   const sb=f>=0?kf([[0,0],[.7,-2.2],[8.94,-2.2]],f):kf([[0,0],[.6,-2],[2.7,-2],[3.1,A],[3.4,A],[3.6,A-.3],[3.75,A],[3.92,A-.3],[4.05,A],[4.25,A-.2],[5,A2],[5.4,A2-.4],[5.9,-2],[10.1,-2],[10.3,-4.4],[10.9,-4.4],[11.35,0]],t);
-   const hop=f>=0?0:Math.sin(Math.PI*clamp((t-10.12)/.7,0,1))*1.4,air=f>=0?0:Math.sin(Math.PI*clamp((t-4.25)/.75,0,1))*3;
+   let sa=f>=0?kf([[0,0],[.5,-3.4],[2.35,-3.4],[5,h-1.2],[5.75,h-1.4],[6.15,d0+2.2],[8.94,d0+2.2]],f):kf([[0,0],[.6,-2],[2.7,-2],[3.1,A],[3.4,A],[3.6,A-.5],[3.75,A],[3.92,A-.5],[4.05,A],[4.25,A-.4],[5,A2],[5.4,A2],[5.9,-2],[8.9,-2],[9.1,d0+1.8],[10.9,d0+1.8],[11.35,0]],t);
+   let sb=f>=0?kf([[0,0],[.7,-2.2],[8.94,-2.2]],f):kf([[0,0],[.6,-2],[2.7,-2],[3.1,A],[3.4,A],[3.6,A-.3],[3.75,A],[3.92,A-.3],[4.05,A],[4.25,A-.2],[5,A2],[5.4,A2-.4],[5.9,-2],[10.1,-2],[10.3,-4.4],[10.9,-4.4],[11.35,0]],t);
+   let hop=f>=0?0:Math.sin(Math.PI*clamp((t-10.12)/.7,0,1))*1.4;let air=f>=0?0:Math.sin(Math.PI*clamp((t-4.25)/.75,0,1))*3;
+   // v120: the Abysscaller holds its victim up in the air
+   if(d.K.abyss&&f<0){sa=kf([[0,0],[.6,-1.6],[2.7,-1.6],[2.9,A],[3.4,A],[3.9,-1.2],[5.4,-1.2],[5.6,A2],[6.1,-1.2],[8.3,-1.4],[8.6,d0+1.6],[9.6,d0+1.6],[9.9,0]],t);sb=0;air=0;hop=kf([[0,0],[1.7,0],[2.3,2.6],[8.3,2.4],[8.7,0]],t)+Math.sin(t*5)*.12*(t>2&&t<8.3?1:0);if(R9()<.5&&t>1.6&&t<8.6)fxAb(this.fx,b)}
    a.rpos.set(a.pos.x+u.x*sa,a.pos.y+air,a.pos.z+u.z*sa);
    b.rpos.set(b.pos.x-u.x*sb,b.pos.y+hop+air,b.pos.z-u.z*sb);
    // speed trails behind a lunge or the final dash, a pulsing rune circle on the ground, a light pillar, drifting star dust
@@ -220,7 +228,7 @@ export const duelMethods={
   d.shk=Math.max(0,d.shk-dt*2.2);if(d.shk>0){const a=d.shk*.35;P.x+=(Math.random()-.5)*a;P.y+=(Math.random()-.5)*a;P.z+=(Math.random()-.5)*a}
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(P,T,new THREE.Vector3(0,1,0)));
   const roll=v(8)*s;if(roll)q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),roll));
-  const w=sm(t/.35)*(1-sm((t-(DUR-.55))/.55));
+  const w=sm(t/.35)*(1-sm((t-(d.dur-.55))/.55));
   const tt=performance.now()/1000;P.x+=Math.sin(tt*1.7)*.03;P.y+=Math.sin(tt*2.3)*.025;
   q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.sin(tt*1.3)*.012));
   d.fovP*=Math.exp(-dt*5);
@@ -234,7 +242,7 @@ export const duelMethods={
    if(on){const d=this.duelShow;}else E.vs.classList.remove('on')}
   const d=this.duelShow;
   if(d){const w=sm(d.t/.35)*(1-sm((d.t-(d.dur-.55))/.55));E.dim.style.opacity=(w*.95).toFixed(3);const q=d.t;E.hp.style.opacity=(d.fin&&q>=d.f0?0:q>1.7&&q<5.3||q>9.6&&q<11.1?1:0);
-   const cs=E.hp.children,fa=clamp(d.a.hp/d.a.maxHp,0,1)*100,fb=clamp((d.b.hp-(q>=CUT&&!d.done[2]?Math.max(0,50-(d.dealt||0)-(d.b.sh||0)-(d.b.ts||0)):0))/d.b.maxHp,0,1)*100;
+   const cs=E.hp.children,fa=clamp(d.a.hp/d.a.maxHp,0,1)*100,fb=clamp((d.b.hp-(q>=d.K.CUT&&!d.done[2]?Math.max(0,d.K.tot-(d.dealt||0)-(d.b.sh||0)-(d.b.ts||0)):0))/d.b.maxHp,0,1)*100;
    if(!d.hpInit){d.hpInit=1;cs[0].children[0].textContent=d.a.name;cs[2].children[0].textContent=d.b.name}
    for(const [c,f] of[[cs[0],fa],[cs[2],fb]]){c.children[1].children[0].style.width=f+'%';c.children[1].children[1].style.width=f+'%'}}
   else{E.dim.style.opacity=0;E.hp.style.opacity=0}
@@ -244,10 +252,10 @@ export const duelMethods={
  },
  // the film replaces the picture of the match for the two in it. Returns true when it has drawn the frame.
  film(){if(this.filmBad)return null;if(!this.filmS){try{this.filmS=new Film(this);this.filmS.warm()}catch(e){console.error(e);this.filmBad=true;return null}}return this.filmS},
- filmOn(on){if(on===!!this.filming)return;this.filming=on;document.body.classList.toggle('filming',on);const e=document.getElementById('film');if(e){e.classList.toggle('on',on);if(!on)e.replaceChildren()}if(!on&&this.filmS){this.filmS.job=null;try{const a=this.audio;a.musG.gain.setTargetAtTime(a.vol.music*.35,a.ctx.currentTime,.2)}catch(e){}}},
+ filmOn(on){if(on===!!this.filming)return;this.filming=on;if(this.app&&this.app.dip&&!(this.app.swT))this.app.dip(on?.30:.42);document.body.classList.toggle('filming',on);const e=document.getElementById('film');if(e){e.classList.toggle('on',on);if(!on)e.replaceChildren()}if(!on&&this.filmS){this.filmS.job=null;try{const a=this.audio;a.musG.gain.setTargetAtTime(a.vol.music*.35,a.ctx.currentTime,.2)}catch(e){}}},
  duelFilm(){
-  const d=this.duelShow;if(!d)return false;if(!d.pre){d.pre=1;this.filmPics([d.a,d.b]);this.film()}if(d.t<(d.fin&&!d.f0?0:FILM_IN)||d.t>=(d.fin?d.f0+FIN_OUT:FILM_OUT))return false;const F=this.film();if(!F)return false;
-  const dt=Math.min(.05,Math.max(0,d.t-(d.ft===undefined?d.t:d.ft)));d.ft=d.t;this.filmOn(true);duelFilmFrame(F,d,d.t,dt);return true},
+  const d=this.duelShow;if(!d)return false;if(!d.pre){d.pre=1;this.filmPics([d.a,d.b]);this.film()}if(d.t<(d.fin&&!d.f0?0:d.K.IN)||d.t>=(d.fin?d.f0+d.K.FIN_OUT:d.K.OUT))return false;const F=this.film();if(!F)return false;
+  const dt=Math.min(.05,Math.max(0,d.t-(d.ft===undefined?d.t:d.ft)));d.ft=d.t;this.filmOn(true);d.K.frame(F,d,d.t,dt);return true},
  duelTitle(txt){const E=this.duelDom();E.title.textContent=txt;E.title.classList.remove('go');void E.title.offsetWidth;E.title.classList.add('go')},
  // match start and leaving a match
  duelReset(){

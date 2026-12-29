@@ -107,6 +107,7 @@ export const socialMethods={
   bd.appendChild(E('h4',null,'Messages'));if(!L.length)bd.appendChild(E('p',null,'Nothing here yet. Friend requests, party invites and game updates show up here.'));
   for(const q of L){const w=E('div','rw'+(q.read?'':' un')),n=E('button','nm');n.appendChild(E('b',null,q.txt));n.appendChild(E('small',null,(q.sub?q.sub+' · ':'')+ago(q.t)));w.appendChild(n);
    if(q.k==='update'){const b=E('button','a','See what\u2019s new');b.onclick=n.onclick=()=>{if(this.lobbyActive){this.toast('Leave the party to read the news');return}this.socClose();this.go('updates')};w.appendChild(b)}
+   else if(q.k==='shop'){const b=E('button','a','See it');b.onclick=n.onclick=()=>{if(this.lobbyActive||this.playing){this.toast('The shop is open in the menus');return}this.socClose();this.shopFilter='All';this.shopFocus=q.key;this.go('shop')};w.appendChild(b)}
    else if(q.k==='invite'){const ok=Date.now()-q.t<6e5&&fr&&fr.friends.some(f=>low(f.user)===low(q.from)&&f.online&&f.room===q.room);if(ok){const b=E('button','a','Join');b.onclick=()=>this.frJoin(q.room);w.appendChild(b)}else w.appendChild(E('small',null,'Ended'))}
    else if(q.from)n.onclick=()=>this.viewProfile(q.from);bd.appendChild(w)}
   if(L.length){const b=E('button','a q','Clear messages');b.style.marginTop='12px';b.onclick=()=>{this._inb=[];this.inboxSave()};bd.appendChild(b)}

@@ -66,11 +66,13 @@ const EL=[
 function lightAt(e){let i=0;while(i<EL.length-2&&e>EL[i+1].e)i++;const a=EL[i],b=EL[i+1],k=smooth(clamp((e-a.e)/(b.e-a.e),0,1)),o={};for(const q in a)o[q]=Array.isArray(a[q])?mix3(a[q],b[q],k):lerp(a[q],b[q],k);return o}
 const GREY=[.80,.84,.88],SLATE=[.20,.235,.29];
 const CLEAR_KEYS=Object.keys(KIND.clear);
+// v120: a change of weather that nobody planned (the Kraken brings its own). Everything that was going to follow moves back behind it
+export function weatherCut(S,t,k,tr,len){let i=0;while(i<S.segs.length-1&&t>=S.segs[i].t1)i++;const g=S.segs[i];g.t1=t;const L=S.segs.slice(i+1);let q=t+len;for(const s of L){const d=s.t1-s.t0;s.t0=q;s.t1=q=q+d}S.segs.splice(i+1,1e9,{k,t0:t,t1:L.length?t+len:1e9,tr},...L)}
 export function weatherAt(S,t){              // the mix of the kinds around time t, with showers, gusts and a turning wind on top
- let i=0;while(i<S.segs.length-1&&t>=S.segs[i].t1)i++;const g=S.segs[i],a=KIND[i?S.segs[i-1].k:g.k],b=KIND[g.k],k=i?smooth(clamp((t-g.t0)/TRANS,0,1)):1,o={i,k:g.k,mix:k};
+ let i=0;while(i<S.segs.length-1&&t>=S.segs[i].t1)i++;const g=S.segs[i],a=KIND[i?S.segs[i-1].k:g.k],b=KIND[g.k],k=i?smooth(clamp((t-g.t0)/(g.tr||TRANS),0,1)):1,o={i,k:g.k,mix:k};
  for(const q of CLEAR_KEYS)o[q]=lerp(a[q],b[q],k);
  // cloud comes before the rain and leaves after it
- const kr=i?smooth(clamp((t-g.t0)/TRANS*1.5-(b.rain>a.rain?.5:0),0,1)):1;o.rain=lerp(a.rain,b.rain,kr)*(.72+.5*n1(t*.09,3+S.windA));o.zap=lerp(a.zap,b.zap,kr);
+ const kr=i?smooth(clamp((t-g.t0)/(g.tr||TRANS)*1.5-(b.rain>a.rain?.5:0),0,1)):1;o.rain=lerp(a.rain,b.rain,kr)*(.72+.5*n1(t*.09,3+S.windA));o.zap=lerp(a.zap,b.zap,kr);
  const gu=n1(t*.33,1.7+S.windA),gs=n1(t*1.25,9.1+S.windA);o.gustK=1+o.gust*((gu-.5)*1.5+(gs-.5)*.7);o.spd=o.wind*o.gustK;
  const wa=S.windA+(n1(t*.013,5.5)-.5)*2.2+(n1(t*.2,8.8)-.5)*.35;o.wx=Math.cos(wa);o.wz=Math.sin(wa);
  o.hour=(S.hour0+t*DAY_RATE)%24;

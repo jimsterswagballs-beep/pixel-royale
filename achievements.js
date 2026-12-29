@@ -40,6 +40,9 @@ const LIST=[
  ['time1','Victory',B,'🕐','Time Flies','Stay alive for 1 hour in total','secs',3600],
  ['time10','Victory',G,'🕰️','Lifer','Stay alive for 10 hours in total','secs',36000],
  // ---------------------------------------------------------------- Combat
+ ['kr1','Combat',S,'🐙','Calamari','Damage the Kraken and see it fall','kraken',1],
+ ['kr5','Combat',L,'🌊','Terror of the Deep','Help to defeat the Kraken 5 times','kraken',5],
+ ['krt','Combat',G,'⚔️','Boss Fighter','Do the most damage to the Kraken','krakenTop',1],
  ['k1','Combat',B,'🎯','First Blood','Get your first elimination','kills',1],
  ['k10','Combat',B,'🔫','Warming Up','Get 10 eliminations','kills',10],
  ['k50','Combat',S,'🏹','Hunter','Get 50 eliminations','kills',50],
@@ -217,7 +220,7 @@ export const achMethods={
   if(key==='bpLevel')return P.bp?levelOf(P.bp.xp).lvl:0;
   if(key==='maxTokens'){c.maxTokens=Math.max(c.maxTokens||0,P.tokens||0);return c.maxTokens}
   return c[key]||0},
- achAdd(key,n=1){if(!this.profile||!this.profile.ach)return;const c=this.profile.ach.c;c[key]=(c[key]||0)+n;this.achSoon()},
+ achAdd(key,n=1){if(!this.profile||!this.profile.ach)return;if(key!=='quests')this.questLive(key,n);const c=this.profile.ach.c;c[key]=(c[key]||0)+n;this.achSoon()},
  achMax(key,v){if(!this.profile||!this.profile.ach)return;const c=this.profile.ach.c;if(v>(c[key]||0)){c[key]=v;this.achSoon()}},
  achSet(key,v){if(!this.profile||!this.profile.ach)return;this.profile.ach.c[key]=v;this.achSoon()},
  achSpend(price){this.achAdd('spent',price);this.achAdd('bought',1)},
@@ -247,22 +250,25 @@ export const achMethods={
    case'kill':{
     if(ev.by===me&&ev.v!==me){
      this.achAdd('kills');g.achK=(g.achK||0)+1;this.achMax('maxKills',g.achK);if(ev.h)this.achAdd('heads');
-     if(ev.w>=0){const d=WEAPONS[ev.w]||{};
+     const bc=g.me&&g.me.car>=0&&g.cars&&g.cars.get(g.me.car);if(bc&&bc.spec.boat)this.achAdd('boatKills');
+     if(ev.w>=0){const d=WEAPONS[Math.floor(ev.w/10)]||{};
       if(d.melee)this.achAdd('meleeKills');if(d.n==='Pickaxe')this.achAdd('pickKills');if(d.n==='Frying Pan')this.achAdd('panKills');if(d.n==='Fish Slapper')this.achAdd('fishKills');
       if(d.t==='sn')this.achAdd('sniperKills');if(d.t==='sg')this.achAdd('shotgunKills');if(d.t==='ex')this.achAdd('boomKills');if(d.t==='fun')this.achAdd('funKills');if(d.dyn)this.achAdd('dynKills')}
      else if(ev.w===-20||ev.w===-21||ev.w===-22)this.achAdd('roadKills');
      else this.achAdd('abilityKills')}
     if(ev.v===me){const w=ev.w,cause=w===-27?'dFall':w===-9?'dStorm':(w===-20||w===-21)?'dCar':w===-22?'dBoom':w===-23?'dLightning':w===-24?'dMeteor':w===-25?'dCollapse':'';if(cause)this.achAdd(cause)}
     break}
-   case'emo':if(ev.i===me&&ev.on&&ev.id){this.achAdd('emotes');this.achAdd('em_'+ev.id);this.achSetAdd('emo',String(ev.id))}break;
-   case'cho':if(ev.by===me){if(ev.ab)break;this.achAdd('chests');if(ev.sp)this.achAdd('supplies');if(ev.imp)this.achAdd('impChests');if(ev.pod)this.achAdd('pods')}break;
+   case'hit':if(ev.by===me&&ev.t!==me){this.questLive('dmgLive',ev.d||0);this.questLive('hitsLive');if(ev.h)this.questLive('headHits');const d=ev.w>=0&&WEAPONS[Math.floor(ev.w/10)];if(d&&d.melee)this.questLive('meleeHits')}break;
+   case'emo':if(ev.i===me&&ev.on&&ev.id){if(g.list.some(o=>o.alive&&o!==g.me&&!g.isAlly(o,g.me)&&!o.drop&&o.pos.distanceToSquared(g.me.pos)<400))this.questLive('emoNear');this.achAdd('emotes');this.achAdd('em_'+ev.id);this.achSetAdd('emo',String(ev.id))}break;
+   case'cho':if(ev.by===me){if(ev.ab){this.questLive('ammoBoxes');break}this.achAdd('chests');if(ev.sp)this.achAdd('supplies');if(ev.imp)this.achAdd('impChests');if(ev.pod)this.achAdd('pods')}break;
    case'ntf':if(ev.kb===me)this.achAdd('knocks');if(ev.rv===me)this.achAdd('revives');if(ev.rvd===me)this.achAdd('revived');break;
+   case'krwin':this.achAdd('kraken');if(ev.top)this.achAdd('krakenTop');break;
    case'inf':if(ev.i===me&&ev.n>0&&!g.achInf){g.achInf=1;this.achAdd('infected')}break;
   }
  },
  // once per frame while playing: distance, cars, gliding, weather, supernovae, rift shifts
  achTick(g,dt){
-  const me=g.me;if(!me||!me.alive||!this.profile||!this.profile.ach)return;const c=this.profile.ach.c;
+  this.questTick(g,dt);const me=g.me;if(!me||!me.alive||!this.profile||!this.profile.ach)return;const c=this.profile.ach.c;
   const p=me.pos,L=g.achLast;g.achLast={x:p.x,z:p.z};
   if(L&&!me.drop){const d=Math.hypot(p.x-L.x,p.z-L.z);if(d<30){c.dist=(c.dist||0)+d;if(me.car>=0)c.carDist=(c.carDist||0)+d}}
   const inCar=me.car>=0;if(inCar&&!g.achCar)this.achAdd('carsEntered');g.achCar=inCar;

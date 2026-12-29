@@ -1,0 +1,70 @@
+/* v120: one look for everything. This file comes last and holds the only values that count:
+   one typeface that is inside the game (so every phone and computer shows the same letters), three corner sizes,
+   one panel colour, three kinds of button and one way to show what is selected. */
+@font-face{font-family:'PR';src:url(data:font/woff2;base64,/*INTER*/) format('woff2');font-weight:100 900;font-style:normal;font-display:block}
+:root{--txt:'PR','Segoe UI',system-ui,Arial,sans-serif;--disp:'PR','Segoe UI',system-ui,Arial,sans-serif;--r1:16px;--r2:12px;--r3:8px;
+ --pan:rgba(17,31,84,.72);--pan2:rgba(255,255,255,.07);--edge:rgba(150,190,255,.16);--dim:#a9b9ea;--yl:#ffd21f;--cy:#4fd8ff;--line:rgba(150,190,255,.16)}
+html,body,button,input,select,textarea{font-family:var(--txt)}
+#ui#ui .page{background:radial-gradient(ellipse 90% 60% at 82% -8%,rgba(64,110,255,.26),transparent 62%),linear-gradient(180deg,#0a1440,#070c2a)}
+/* headings */
+#ui#ui .pg-head{border:0;padding:0;margin-bottom:18px}#ui#ui .pg-head h2{font:850 clamp(26px,calc(4.4*var(--vh)),38px)/1.1 var(--txt)!important;letter-spacing:-.6px!important;text-transform:none!important;text-shadow:none!important;padding:0!important;transform:none!important}#ui#ui .pg-head h2::before{display:none}
+#ui#ui .k,#ui#ui .sl-lab{font:700 13px/1.3 var(--txt)!important;letter-spacing:.1px!important;text-transform:none!important;color:var(--dim)!important}
+#ui#ui h3,#ui#ui .update-entry h3{font:800 20px/1.25 var(--txt)!important;letter-spacing:-.2px!important;text-transform:none!important;font-style:normal!important}
+/* buttons: yellow does the main thing, glass does the other things, plain goes back */
+#ui#ui .btn,#ui#ui button.a{border-radius:var(--r2)!important;font:800 16px/1.2 var(--txt)!important;letter-spacing:0!important;text-transform:none!important;text-shadow:none!important;transform:none!important;clip-path:none!important;transition:filter .12s,background .12s,transform .08s!important}
+#ui#ui .btn:active,#ui#ui button.a:active{transform:translateY(2px)!important}
+#ui#ui .btn.sec{background:rgba(255,255,255,.12)!important;color:#fff!important;border:0!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.20)!important}#ui#ui .btn.sec:hover{background:rgba(255,255,255,.2)!important}
+#ui#ui .btn.play,#ui#ui button.a{background:var(--yl)!important;color:#1b1503!important;border:0!important;box-shadow:0 3px 0 #b98c00!important}#ui#ui .btn.play::after{display:none!important}#ui#ui .btn.play:hover,#ui#ui button.a:hover{filter:brightness(1.07)}
+#ui#ui .page .btn.play.sm,#ui#ui .page .btn.play{padding:12px 26px!important;font-size:17px!important}#ui#ui .btn.dis,#ui#ui .btn:disabled{background:rgba(255,255,255,.08)!important;color:rgba(255,255,255,.45)!important;box-shadow:none!important;filter:none!important}
+#ui#ui .btn.danger,#ui#ui .btn.red{background:#e5484d!important;color:#fff!important;box-shadow:0 3px 0 #8e1f24!important}
+#ui#ui .backbtn{border-radius:var(--r2)!important;background:var(--pan2)!important;border:0!important;box-shadow:inset 0 0 0 1.5px var(--edge)!important;color:#dfe9ff!important;font:750 14px/1.2 var(--txt)!important;letter-spacing:0!important;text-transform:none!important;padding:10px 16px!important;transform:none!important}#ui#ui .backbtn:hover{background:rgba(255,255,255,.16)!important}
+/* what you can pick, and what is picked: always white on, glass off */
+#ui#ui .chip,#ui#ui .tab,#ui#ui .pf-tab{border-radius:var(--r2)!important;border:0!important;margin-bottom:0;background:var(--pan2)!important;box-shadow:none!important;color:#cbd8ff!important;font:750 14px/1.2 var(--txt)!important;letter-spacing:0!important;text-transform:none!important;padding:10px 15px!important;transform:none!important;text-shadow:none!important}
+#ui#ui .chip:hover,#ui#ui .tab:hover,#ui#ui .pf-tab:hover{background:rgba(255,255,255,.15)!important}
+#ui#ui .chip.sel,#ui#ui .chip.on,#ui#ui .tab.on,#ui#ui .tab.sel,#ui#ui .pf-tab.on{background:#fff!important;color:#0a1640!important}
+#ui#ui .pf-tabs{border:0;gap:8px}#ui#ui #stTabs{gap:6px}#ui#ui #stTabs .tab{text-align:left}
+/* panels */
+#ui#ui .pg-card,#ui#ui .pf-top,#ui#ui .bp-hero,#ui#ui .bp-prev,#ui#ui .set,#ui#ui .update-entry{border-radius:var(--r1)!important;background:var(--pan)!important;border:0!important;box-shadow:inset 0 0 0 1px var(--edge)!important;transform:none!important;clip-path:none!important}
+#ui#ui .bp-hero::after{display:none}#ui#ui .bp-prev.big{box-shadow:inset 0 0 0 1.5px var(--fg)!important}
+#ui#ui .pf-st{border:0;border-radius:var(--r3);background:var(--pan2)}#ui#ui .pf-st span{text-transform:none;letter-spacing:0;font-size:12px}
+/* settings */
+#ui#ui .set{padding:11px 16px!important;margin-bottom:7px!important}#ui#ui .set label{font:700 15px/1.3 var(--txt)!important;letter-spacing:0!important;text-transform:none!important}#ui#ui .set small,#ui#ui .set label small{font:500 12.5px/1.35 var(--txt)!important;letter-spacing:0!important;text-transform:none!important;color:var(--dim)!important;opacity:1!important}
+#ui#ui select,#ui#ui .pg input[type=text],#ui#ui .pg input[type=password]{border-radius:var(--r3)!important;border:0!important;box-shadow:inset 0 0 0 1.5px var(--edge)!important;background:rgba(4,9,34,.75)!important;font:700 14px var(--txt);padding:9px 12px}
+/* battle pass */
+#ui#ui .bp *{font-style:normal!important}#ui#ui .bp-title,#ui#ui .bp-title *,#ui#ui .bp-info *,#ui#ui .bp-lvl *,#ui#ui .bp-xpt,#ui#ui .bp-xpt *,#ui#ui .bp-card *{text-transform:none!important;letter-spacing:0!important}
+#ui#ui .bp-stage{border-radius:var(--r2);border:0;overflow:hidden}#ui#ui .bp-bar{border:0;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.12)}#ui#ui .bp-bar i{border-radius:99px}
+#ui#ui .bp-card{border-radius:var(--r2);border:0;box-shadow:inset 0 0 0 1.5px var(--edge);background:linear-gradient(180deg,rgba(52,70,160,.75),rgba(14,22,70,.9));overflow:hidden}#ui#ui .bp-card.big{background:linear-gradient(180deg,rgba(116,72,210,.9),rgba(24,30,96,.95))}
+#ui#ui .bp-card.sel{box-shadow:inset 0 0 0 3px #fff}#ui#ui .bp-card.ready{box-shadow:inset 0 0 0 2.5px var(--fg)}#ui#ui .bp-card .bp-st{border-radius:6px}#ui#ui .bp-arr{border-radius:var(--r2);border:0;background:rgba(20,34,96,.96)}
+/* top bar: every tab fits */
+#ui#ui #nav{gap:clamp(8px,1vw,20px)}#ui#ui .nav-logo{font:850 17px/1 var(--txt)!important;letter-spacing:-.3px!important;transform:none!important;text-shadow:none!important}#ui#ui .nav-logo span{text-shadow:none;margin-left:5px;color:var(--yl)}
+#ui#ui .nav-tabs button{font:700 13.5px/1 var(--txt)!important;letter-spacing:-.1px!important;padding:0 clamp(5px,.55vw,11px)!important}#ui#ui .nav-tabs button.on::after{left:6px;right:6px;border-radius:3px}
+#ui#ui .nav-ico,#ui#ui .nav-me,#ui#ui .tok{border-radius:var(--r2)!important;border:0!important;height:36px;background:var(--pan2)!important;box-shadow:none!important}#ui#ui .nav-ico{width:36px;color:#fff}#ui#ui .tok{color:#fff!important;font:800 14px/36px var(--txt)!important;padding:0 11px!important}#ui#ui .tok i{color:var(--yl)!important;font-style:normal}#ui#ui .nav-ico:hover,#ui#ui .nav-me:hover,#ui#ui .tok:hover{background:rgba(255,255,255,.17)!important}
+@media(max-width:1360px) and (min-width:1001px){#ui#ui .nav-tabs button{font-size:12.5px!important;padding:0 5px!important}#ui#ui .nav-me{padding:3px 10px 3px 4px!important}}
+/* cards in the shop, locker, quests and achievements share the corner sizes */
+#ui#ui .sh-card,#ui#ui .tile,#ui#ui .q-card,#ui#ui .ach{border-radius:var(--r2)!important}#ui#ui .sh-feat{border-radius:var(--r1)!important}
+/* ---- in a match ---- */
+#hud{--pn:rgba(10,17,40,.68);--ln:rgba(255,255,255,.12)}
+.pill,#stormbox,#flTag,#wxTag,#riftTag,.kf,#ammoBox,#prompt,#chNow,#carhud{border-radius:10px!important;border:0!important;background:rgba(10,17,40,.68);box-shadow:none!important;font-family:var(--txt)!important}
+#wxTag,#riftTag{background:rgba(10,17,40,.68)!important}.kf.mine{border-radius:10px!important}
+#riftTag{font-size:12px;font-weight:650;padding:6px 11px!important;top:63px}
+#flTag{background:rgba(14,84,150,.80)!important}
+#barwrap{width:504px!important}#bc #curN{font:750 13px/17px var(--txt);opacity:.95}
+.abil{border-radius:12px}.slot{border-radius:12px}#ammoBox em{opacity:.75}
+#announce,.toast,#hud .kn-s,.wmark,#dep,#inter,#cards,#krBar,#krTop{font-family:var(--txt)!important}
+#announce{font-weight:800;text-transform:none;letter-spacing:-.2px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+body.kr-on #wxTag,body.kr-on #riftTag,body.kr-on #chNow{display:none!important}
+body.tp #riftTag{left:auto!important;right:12px!important;top:40px!important;margin:0!important;font-size:11px;padding:4px 9px!important}body.tp #barwrap{width:254px!important}
+/* the big map */
+#bigmap .wm-card{border:0!important;background:rgba(9,17,52,.94)!important;box-shadow:inset 0 0 0 1px var(--edge),0 24px 70px rgba(0,0,0,.55)!important;border-radius:20px!important}
+#bigmap #bm{border:0!important;border-radius:14px!important}#bigmap h2,#bigmap h3,#bigmap .wm-h b{font:850 24px/1.1 var(--txt)!important;letter-spacing:-.4px!important;text-transform:none!important;text-shadow:none!important}
+body:has(#bigmap[style*=flex]) #touchUI{opacity:0!important}
+body.mobile #bigmap{pointer-events:auto}
+body.mobile .pc-only,body:not(.mobile) .mb-only{display:none!important}
+#ui#ui *{font-style:normal!important}
+#bigmap #bm{width:min(calc(100vh - 156px),92vw)!important;height:min(calc(100vh - 156px),92vw)!important}
+.kf.mine{background:rgba(104,76,8,.80)!important;box-shadow:inset 3px 0 #ffd23d!important}
+body.tp #krBar{left:calc(300px + env(safe-area-inset-left));width:calc(100vw - 440px);transform:translate(0,-140%)}body.tp #krBar.on{transform:none}body.tp #krBar .n{margin-bottom:2px}
+#ui#ui .btn.join,#ui#ui #onJoin{background:var(--yl)!important;color:#1b1503!important;box-shadow:0 3px 0 #b98c00!important}
+@media(max-height:620px){#bigmap .wm-card{display:grid!important;grid-template-columns:auto auto;grid-template-rows:auto 1fr;gap:4px 22px!important;padding:12px 18px!important}#bigmap .wm-head{grid-column:2;grid-row:1;flex-direction:column;gap:4px}#bigmap .wm-body{grid-column:1;grid-row:1/3}#bigmap .wm-legend{grid-column:2;grid-row:2;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:7px}#bigmap#bigmap #bm{width:calc(100vh - 44px)!important;height:calc(100vh - 44px)!important}}
+@media(max-width:1000px) and (min-width:601px){#ui#ui .bp-prev{grid-template-columns:200px 1fr!important}}#ui#ui .bp-stage img,#ui#ui .bp-stage canvas{max-width:100%;max-height:100%;object-fit:contain}
+#ui#ui .set{gap:12px}#ui#ui .set label{min-width:0;flex:1 1 0}#ui#ui .set>*:not(label):not(.row){flex:none;max-width:52%}

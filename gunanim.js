@@ -36,7 +36,7 @@ const W={
  'Tidal Bow':{rl:'draw',eq:'unfold',fire:[.7,.5,.2,.6],after:null,idle:'look',feed:'arrow'},'Squid Launcher':{rl:'squeeze',eq:'dangle',fire:[1.2,.9,1.2,1.8],idle:'breathe',feed:'jelly'},'Magnet Gun':{rl:'spinup',eq:'heave',fire:[.1,.06,.3,.15],idle:'buzz',feed:'mag'},'Lightning Rod':{rl:'shake',eq:'twirl',fire:[2,1.6,.4,.5],after:null,idle:'twirl',feed:'ball'},
  'Freeze Ray':{rl:'spinup',eq:'spin',fire:[.1,.06,.1,.12],idle:'look',feed:'bubble'},'Boomerang Shell':{rl:'muzzle',eq:'cock',fire:[1,.6,1,1],idle:'toss',feed:'ball'},'Bee Hive Launcher':{rl:'lid',eq:'dangle',fire:[1.2,1,.6,1.2],idle:'breathe',feed:'ball'},'Paddle':{eq:'spin',idle:'twirl'},'Kraken Staff':{rl:'shake',eq:'grow',fire:[1.4,1.2,.8,1],idle:'breathe',feed:'ball'},
  'Pickaxe':{eq:'flip',idle:'toss'},'Frying Pan':{eq:'flip',idle:'toss'},'Fish Slapper':{eq:'dangle',idle:'dangle'},'Trident':{eq:'spin',idle:'twirl'},'Cutlass':{eq:'draw',idle:'flip'},'Crab Claws':{eq:'clack',idle:'clack'},
- 'Fishing Rod':{eq:'lasso',idle:'lasso'},'Anchor Hammer':{eq:'heave',idle:'gong'},'Starfall Katana':{eq:'draw',idle:'draw'},'Rot Maul':{eq:'grow',idle:'breathe'}};
+ 'Fishing Rod':{eq:'lasso',idle:'lasso'},'Anchor Hammer':{eq:'heave',idle:'gong'},'Starfall Katana':{eq:'draw',idle:'draw'},'Abysscaller':{eq:'grow',idle:'breathe'},'Rot Maul':{eq:'grow',idle:'breathe'}};
 export const styleOf=wd=>({...(T[wd.melee?'melee':wd.t]||T.fun),...(W[wd.n]||{})});
 
 const FEED={mag:['b','#2a2d36',.05,.17,.07],shell:['c','#d4342a',.045,.045,.1],rocket:['c','#e0452b',.1,.1,.28],ball:['s','#ff4a8a',.12,.12,.12],goo:['s','#8cff6a',.12,.1,.12],banana:['b','#ffe14a',.05,.05,.22],confetti:['s','#ff6bd6',.13,.13,.13],potato:['s','#b08a55',.12,.1,.15],

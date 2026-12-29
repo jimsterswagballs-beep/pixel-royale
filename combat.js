@@ -60,10 +60,10 @@ export const combatMethods={
   if(e.equipT>0||e.fireCd>0){if(e.equipT>0)e.chg=0;return}
   if(wd.charge&&slot.mag>0){   // v106: hold to draw, let go to shoot. Bots let go at a full draw
    if(c.fire&&!(e.bot&&e.chg>=1)){if(!e.chg&&e.local)this.audio.play('bowdraw');e.chg=Math.min(1,(e.chg||0)+dt/wd.charge*(e.auraT>0?1.5:1));return}
-   if(!(e.chg>0))return;e.chgK=e.chg;e.chg=0;slot.mag--;e.fireCd=1/wd.rps;this.fireWeapon(e,slot,wd,c);return}
+   if(!(e.chg>0))return;e.chgK=e.chg;e.chg=0;if(!this.evOn('ammo'))slot.mag--;e.fireCd=1/wd.rps;this.fireWeapon(e,slot,wd,c);return}
   const want=wd.auto?c.fire:c.firePressed;if(!want)return;
   if(slot.mag<=0){if(e.ammo[wd.ammo]>0&&e.reload<=0){e.reload=e.reloadDur=wd.reload*this.riftReloadMul(e)*this.rgMul(e,'reload');if(e.local)this.audio.play('reload')}else if(c.firePressed&&e.local){this.audio.play('empty');this.hud.toast('Out of ammo','#ff7a7a')}return}
-  slot.mag--;e.fireCd=1/(wd.rps*(wd.spin?.2+.8*(e.spinK||0):1)*(e.auraT>0?1.5:1)*this.rgMul(e,'rate'));
+  if(!this.evOn('ammo'))slot.mag--;e.fireCd=1/(wd.rps*(wd.spin?.2+.8*(e.spinK||0):1)*(e.auraT>0?1.5:1)*this.rgMul(e,'rate'));
   this.fireWeapon(e,slot,wd,c);
  },
  fireWeapon(e,slot,wd,c){
@@ -202,6 +202,7 @@ export const combatMethods={
   t.hp-=rem;t.lastHit=this.t;t.lastBy=by?by.id:-1;if(t.bot)this.onBotHit&&this.onBotHit(t,by);
   const p=pos||[t.pos.x,t.pos.y+1,t.pos.z];
   this.emit({k:'hit',t:t.id,by:by?by.id:-1,w:wid,d:Math.round(amount),h:head?1:0,sh:shHit,hp:rem>0?1:0,x:p[0],y:p[1],z:p[2]});
+  if(by&&by!==t&&by.alive&&this.evOn('vamp'))by.hp=Math.min(by.maxHp,by.hp+amount*.5);
   if(this.rgS)this.rgProc(t,by,amount,wid);
   if(t.hp<=0&&t.alive){t.hp=0;if(this.canKnock(t))this.knockEnt(t,by,wid,head);else this.killEnt(t,by,wid,head)}},
  killEnt(t,by,wid,head){
@@ -350,7 +351,7 @@ export const combatMethods={
      let bestT=wh?wh.t:Infinity,bestE=null;
      for(const t of this.list){if(!t.alive||t.drop==='bus')continue;if(!p.food&&this.isAlly(this.ents.get(p.owner),t))continue;if(p.food&&(t.id===p.owner||(p.food!=='burger'&&t.team===p.team)))continue;if(t.id===p.owner&&p.age<.25)continue;if(t.id===p.owner&&!p.shard&&p.direct&&p.age<.5)continue;if(p.shard&&t.id===p.owner)continue;
       const tt=rayCyl(p.x,p.y,p.z,ux,uy,uz,t.pos.x,t.pos.y,t.pos.z,.55,this.hbH(t)+.1,Math.min(dl,bestT));if(tt<bestT){bestT=tt;bestE=t}}
-     let zh=null;if(this.zombies&&this.zombies.size&&!p.mine){const zr=this.zombieRay(p.x,p.y,p.z,ux,uy,uz,Math.min(dl,bestT),(this.ents.get(p.owner)||{}).team);if(zr&&zr.t<bestT){zh=zr;bestT=zr.t;bestE=null}}
+     let zh=null;if((this.zombies&&this.zombies.size||this.krBusy)&&!p.mine){const zr=this.zombieRay(p.x,p.y,p.z,ux,uy,uz,Math.min(dl,bestT),(this.ents.get(p.owner)||{}).team);if(zr&&zr.t<bestT){zh=zr;bestT=zr.t;bestE=null}}
      if(zh){p.x+=ux*bestT;p.y+=uy*bestT;p.z+=uz*bestT;if(p.splash>0||p.fuse>0)this.projBoom(p,null);else this.zombieDamage(zh.z,p.dmg,this.ents.get(p.owner),p.wi,zh.head);dead=true}
      else if(bestE&&(p.direct||p.stick||p.shard)){
       const hx=p.x+ux*bestT,hy=p.y+uy*bestT,hz=p.z+uz*bestT;p.x=hx;p.y=hy;p.z=hz;
@@ -539,7 +540,8 @@ export const combatMethods={
  updateStorm(dt){
   if(this.over)return;if(this.rb&&this.t<25)return;   // v53: the match is decided, the storm stops
   const s=this.storm;
-  if(s.state==='idle'||s.state==='wait'){
+  if(this.krBusy){}   // v120: the storm waits while the Kraken is up
+  else if(s.state==='idle'||s.state==='wait'){
    s.t-=dt;if(s.state==='idle'&&this.t<10)return;
    if(s.t<=0&&s.phase+1<PHASES.length){
     s.phase++;const P=PHASES[s.phase];s.state='shrink';s.t=P.shrink;s.dmg=P.dmg;s.or=s.r;s.ocx=s.cx;s.ocz=s.cz;
@@ -548,7 +550,7 @@ export const combatMethods={
     this.emit({k:'storm',m:s.phase===0?'The storm is closing!':'Storm shrinking – move!'})}
   }else if(s.state==='shrink'){
    s.t-=dt;const k=1-Math.max(0,s.t)/s.dur;s.r=lerp(s.or,s.tr,k);s.cx=lerp(s.ocx,s.tcx,k);s.cz=lerp(s.ocz,s.tcz,k);
-   if(s.t<=0){s.r=s.tr;s.cx=s.tcx;s.cz=s.tcz;this.floodAfterCircle();if(s.phase+1<PHASES.length){s.state='wait';s.t=PHASES[s.phase+1].wait;this.emit({k:'storm',m:'Next storm circle marked'})}else s.state='done'}}
+   if(s.t<=0){s.r=s.tr;s.cx=s.tcx;s.cz=s.tcz;if(!this.krDue())this.floodAfterCircle();if(s.phase+1<PHASES.length){s.state='wait';s.t=PHASES[s.phase+1].wait;this.emit({k:'storm',m:'Next storm circle marked'})}else s.state='done'}}
   // damage
   s.tick=(s.tick||0)+dt;if(s.tick>=1){s.tick=0;
    for(const e of this.list){if(!e.alive||e.drop==='bus')continue;if(!this.insideStorm(e.pos.x,e.pos.z)){const d=Math.max(1,s.state==='idle'?1:s.dmg||1);this.damage(e,d,null,-9,false)}}}

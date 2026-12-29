@@ -12,28 +12,30 @@ import TUNE from './tune.mp3';
 import FORGOT from './the_forgotten.mp3';
 import {clamp,lerp} from './data.js';
 import {rig8,build8,emote8,art8} from './emote8.js';
+import {rig9,build9,emote9,RB as R9,RLEN} from './emote9.js';
+import {K10,rig10,build10,emote10,art10} from './emote10.js';
 import {rig6,build6,emote6,art6} from './emote6.js';
 import {rig7,build7,emote7,art7} from './emote7.js';
 const TAU=Math.PI*2,rnd=Math.random,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1),out=x=>1-Math.pow(1-clamp(x,0,1),3),bk=x=>{x=clamp(x,0,1);return 1+2.9*Math.pow(x-1,3)+1.9*Math.pow(x-1,2)};
 const JB=.63158,RB=60/146.1;                       // seconds per beat of the two songs (95 and 146.1 beats a minute)
 export const EMOTES5=[
- {id:'emote_forgot',name:'The Forgotten',price:2000,kind:'forgot',dur:250,wide:1,at:40,audio:FORGOT,long:1,icon:'\u{1F4C0}',big:1,desc:'Six fellas out of the dark, one voice each. Coolguy15, Zach, Doran, Chill Guy and two random skins sing the whole song, over four minutes of it.'},
- {id:'emote_larp',name:'Larp Park',price:1700,kind:'larp',dur:9.98,wide:1,at:9.7,audio:LARP,icon:'\u{2694}\u{FE0F}',big:1,desc:'You and three random fellas go down to Larp Park: a sword fight, a wizard and a lot of snow.'},
- {id:'emote_tune',name:'Tune',price:1500,kind:'tune',dur:19.9,wide:1,at:7.5,audio:TUNE,icon:'\u{1F3B6}',big:1,desc:'You sit on the table and feel nothing. Four fellas around you sing their hearts out.'},
- {id:'emote_grand',name:'Grandmaster',price:1800,kind:'gm',dur:18.7,wide:1,at:3.8,audio:GRAND,icon:'\u265A',big:1,desc:'Hold the world in your hands, fall through a clock with no end and stand up to a giant. A black and white film to its own song, until the last scene.'},
+ {id:'emote_forgot',name:'The Forgotten',price:1700,kind:'forgot',dur:250,wide:1,at:40,audio:FORGOT,long:1,icon:'\u{1F4C0}',big:1,desc:'Six fellas out of the dark, one voice each. Coolguy15, Zach, Doran, Chill Guy and two random skins sing the whole song, over four minutes of it.'},
+ {id:'emote_larp',name:'Larp Park',price:1300,kind:'larp',dur:9.98,wide:1,at:9.7,audio:LARP,icon:'\u{2694}\u{FE0F}',big:1,desc:'You and three random fellas go down to Larp Park: a sword fight, a wizard and a lot of snow.'},
+ {id:'emote_tune',name:'Tune',price:1000,kind:'tune',dur:19.9,wide:1,at:7.5,audio:TUNE,icon:'\u{1F3B6}',big:1,desc:'You sit on the table and feel nothing. Four fellas around you sing their hearts out.'},
+ {id:'emote_grand',name:'Grandmaster',price:1500,kind:'gm',dur:18.7,wide:1,at:3.8,audio:GRAND,icon:'\u265A',big:1,desc:'Hold the world in your hands, fall through a clock with no end and stand up to a giant. A black and white film to its own song, until the last scene.'},
  {id:'emote_fella',name:'Fella Thing',price:1600,kind:'fella',dur:25.5,wide:1,at:5,audio:FELLA,icon:'\u{1F57A}',big:1,desc:'You and the fellas on the train. New dancers and a new view on every cut, a sword fight and a big colourful finish.'},
  {id:'emote_jolly',name:'Jolly',price:1500,kind:'jolly',dur:28,wide:1,at:6,audio:JOLLY,icon:'\u{1F384}',big:1,desc:'Build a snowman, dance with a gingerbread man, ride the sleigh and light up the tree.'},
- {id:'emote_jacks',name:'Jumping Jacks',price:1200,kind:'jacks',dur:26,audio:JACKS,icon:'\u{1F938}',big:1,desc:'A full workout to its own song: stretches, 40 beats of jumping jacks, two backup dancers and a rep counter.'},
+ {id:'emote_jacks',name:'Jumping Jacks',price:1200,kind:'jacks',dur:26,audio:JACKS,icon:'\u{1F938}',big:1,wide:1,at:4.2,desc:'A workout tape from another decade, as a film: the studio, the road, the roof at sunset, twelve at double speed, and number forty.'},
  {id:'emote_rich',name:'Rich Man',price:1500,kind:'rich',dur:27,audio:RICH,icon:'\u{1F911}',big:1,desc:'Sunglasses, a gold chain, raining cash and a throne on a mountain of gold, all on the beat of its own song.'},
- {id:'emote_surf',name:'Hang Ten',price:800,kind:'surf',dur:9,sfx:'wave',icon:'\u{1F3C4}',big:1,desc:'A wave rises out of nowhere. Ride it, spin on the board and land it.'}];
+ {id:'emote_surf',name:'Hang Ten',price:800,kind:'surf',dur:9,sfx:'wave',icon:'\u{1F3C4}',big:1,wide:1,desc:'A film of one wave: paddle in, ride inside it, fly over the top and walk off up the beach.'}];
 // one time in ten Rich Man turns into this. It is not in the shop or the locker
-export const SECRET={id:'emote_rich2',name:'Rich Man: Secret',kind:'rich2',dur:13.5,wide:1,at:5,audio:RICH2,secret:1,icon:'\u{1F48E}',desc:''};
-const K6=new Set(['jolly','rich2']),K7=new Set(['gm','fella']),K8=new Set(['larp','tune','forgot']);
-export const KINDS5=new Set(['jacks','rich','surf',...K6,...K7,...K8]);
+export const SECRET={id:'emote_rich2',name:'Rich Man: Secret',kind:'rich2',dur:RLEN*R9,wide:1,at:9,audio:RICH2,secret:1,icon:'\u{1F48E}',desc:''};
+const K6=new Set(['jolly']),K7=new Set(['gm','fella']),K8=new Set(['larp','tune','forgot']);
+export const KINDS5=new Set(['rich','surf','jacks','dab','floss','spin','joy','shake','hop',...K6,...K7,...K8,'rich2']);
 // ---------------------------------------------------------------- the body. Also used by the little pictures in the shop
 // jacks: .o arms and legs open 0..1
 export function rig5(d,t,R){
- R.o=0;R.lk=0;if(K6.has(d.kind))return rig6(d,t,R);if(K7.has(d.kind))return rig7(d,t,R);if(K8.has(d.kind))return rig8(d,t,R);
+ R.o=0;R.lk=0;if(d.kind==='rich2')return rig9(d,t,R);if(K10.has(d.kind))return rig10(d,t,R);if(K6.has(d.kind))return rig6(d,t,R);if(K7.has(d.kind))return rig7(d,t,R);if(K8.has(d.kind))return rig8(d,t,R);
  if(d.kind==='jacks'){const b=t/JB,f=b%1,n=Math.floor(b);
   if(b<4){const s=Math.sin(b*Math.PI/2);R.rz=s*.24;R.px=s*.16;R.sy=1+.05*Math.abs(s);R.o=.5+.5*s;R.st=1;R.py=0}
   else if(b<16||b>=20&&b<32){const h=Math.sin(f*Math.PI),q=Math.abs(Math.sin(f*TAU));R.o=sm(h*1.15);R.py=q*.3;R.sy=1+.1*q-.12*(1-q)*(f<.12||f>.88||Math.abs(f-.5)<.1?1:0);R.sx=2-R.sy;R.rz=Math.sin(b*Math.PI)*.03}
@@ -80,15 +82,15 @@ function build(G,e,s,k){
   for(let i=0;i<=N;i++){const u=i/N,k=.34+.66*Math.sin(Math.min(1,u*1.12+.06)*Math.PI*.86);all.forEach(([z,y],j)=>{v.push((u-.5)*L,Math.max(-.05,y*k),z*(.6+.4*k)-.75);const f=clamp(y/2.6,0,1);q.copy(col[0]).lerp(col[1],Math.min(1,f*1.5));if(f>.78)q.lerp(col[2],(f-.78)*4.5);c.push(q.r,q.g,q.b)})}
   const n=all.length;for(let i=0;i<N;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+n;ix.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();put(W,g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:'#0a4a70',emissiveIntensity:.5}));
   for(let i=0;i<13;i++)put(W,sph(.16+.1*((i*7)%3)/2,8,6),LM('#ffffff',{emissive:'#a8d8e8',emissiveIntensity:.5}),(i/12-.5)*L*.94,(2.42-.05*((i*5)%4))*(.34+.66*Math.sin(Math.min(1,i/12*1.12+.06)*Math.PI*.86)),-1.5);const d=put(W,new THREE.CircleGeometry(3.1,36),new THREE.MeshLambertMaterial({color:'#2aa8d8',transparent:true,opacity:.75}),0,.05,-.2,-Math.PI/2);d.scale.y=.62;H.add(W);P.W=W;
-  const B=new THREE.Group(),s3=new THREE.Shape();s3.moveTo(-1.1,0);s3.bezierCurveTo(-1.05,.34,.6,.34,1.2,0);s3.bezierCurveTo(.6,-.34,-1.05,-.34,-1.1,0);const e3=new THREE.ExtrudeGeometry(s3,{depth:.07,bevelEnabled:false,curveSegments:10});e3.rotateX(-Math.PI/2);put(B,e3,LM('#fff4dc'));put(B,box(1.9,.02,.1),LM('#ff5a4a'),0,.085,0);put(B,box(.09,.02,.5),LM('#1ea4e8'),.4,.085,0);put(B,new THREE.ConeGeometry(.1,.26,4),LM('#ff5a4a'),-.85,-.1,0,Math.PI);A.add(B);P.B=B;B.position.set(0,-.02,0);P.L={a:[-1,1].map(q=>limb(A,.58,q*.48,.95,ink,null)),l:[]}}
+  const B=new THREE.Group(),s3=new THREE.Shape();s3.moveTo(-1.1,0);s3.bezierCurveTo(-1.05,.34,.6,.34,1.2,0);s3.bezierCurveTo(.6,-.34,-1.05,-.34,-1.1,0);const e3=new THREE.ExtrudeGeometry(s3,{depth:.07,bevelEnabled:false,curveSegments:10});e3.rotateX(-Math.PI/2);put(B,e3,LM('#fff4dc'));put(B,box(1.9,.02,.1),LM('#ff5a4a'),0,.085,0);put(B,box(.09,.02,.5),LM('#1ea4e8'),.4,.085,0);put(B,new THREE.ConeGeometry(.1,.26,4),LM('#ff5a4a'),-.85,-.1,0,Math.PI);A.add(B);P.B=B;B.position.set(0,-.02,0);P.L={a:[],l:[]}}
  return P}
-export function kill5(em,s){const P=em.P5;if(!P)return;em.P5=null;if(P.wt)P.wt.dispose();if(s){s.name.position.y=2.45;s.pivot.rotation.x=s.pivot.rotation.y=0}for(const g of[P.F,P.A,P.H]){if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.isMesh||o.isInstancedMesh){o.geometry.dispose();for(const m of[].concat(o.material)){if(m.map&&m.map.isCanvasTexture)m.map.dispose();m.dispose()}}})}}
+export function kill5(em,s){const P=em.P5;if(!P)return;em.P5=null;if(P.wt)P.wt.dispose();if(s){s.name.position.y=2.45;s.pivot.rotation.x=s.pivot.rotation.y=0;s.pivot.position.z=0}for(const g of[P.F,P.A,P.H]){if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.isMesh||o.isInstancedMesh){o.geometry.dispose();for(const m of[].concat(o.material)){if(m.map&&m.map.isCanvasTexture)m.map.dispose();m.dispose()}}})}}
 const M4=new THREE.Matrix4(),QQ=new THREE.Quaternion(),EE=new THREE.Euler(),V3=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1);
 // every frame, on every screen
 export function emote5(G,e,em,s,t,R){
- rig5(em.d,t,R);const k=em.d.kind,P=em.P5||(em.P5=(K6.has(k)?build6:K7.has(k)?build7:K8.has(k)?build8:build)(G,e,s,k,em.seed)),fx=G.fx,p=e.rpos,dt=Math.min(.05,Math.max(0,G.t-(em.l5===undefined?G.t:em.l5)));em.l5=G.t;s.name.position.y=2.55+Math.max(0,R.py)*(k==='jacks'?.6:1)+(k==='surf'?.3:0);
+ rig5(em.d,t,R);const k=em.d.kind,P=em.P5||(em.P5=(k==='rich2'?build9:K10.has(k)?build10:K6.has(k)?build6:K7.has(k)?build7:K8.has(k)?build8:build)(G,e,s,k,em.seed)),fx=G.fx,p=e.rpos,dt=Math.min(.05,Math.max(0,G.t-(em.l5===undefined?G.t:em.l5)));em.l5=G.t;s.name.position.y=2.55+Math.max(0,R.py)*(k==='jacks'?.6:1)+(k==='surf'?.3:0);
  const hit=(n,f)=>{if((em.h5===undefined?-1:em.h5)<n){em.h5=n;f(n)}},far=G.camera.position.distanceTo(p)>70;
- if(K6.has(k)){emote6(G,e,em,s,t,R,P,dt,far);return}if(K7.has(k)){emote7(G,e,em,s,t,R,P,dt,far);return}if(K8.has(k)){emote8(G,e,em,s,t,R,P,dt,far);return}
+ if(k==='rich2'){emote9(G,e,em,s,t,R,P,dt,far);return}if(K10.has(k)){emote10(G,e,em,s,t,R,P,dt,far);return}if(K6.has(k)){emote6(G,e,em,s,t,R,P,dt,far);return}if(K7.has(k)){emote7(G,e,em,s,t,R,P,dt,far);return}if(K8.has(k)){emote8(G,e,em,s,t,R,P,dt,far);return}
  if(k==='jacks'){const b=t/JB,n=Math.floor(b),f=b%1,pu=Math.pow(1-f,2.4);P.band.visible=!(s.cosHat&&s.cosHat.visible!==false);pose(P.L,R);const dbl=b>=32&&b<38,rep=b<4?0:Math.min(40,b<16?Math.floor(b-4+.5):b<20?12:b<32?12+Math.floor(b-20+.5):b<38?24+Math.floor((b-32)*2+.5):40);
   if(rep!==P.rep){P.rep=rep;P.rt=G.t;const x=P.nc.getContext('2d');x.clearRect(0,0,256,160);x.font='900 118px Impact,Arial Black,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=20;x.strokeStyle='#14183a';const T=rep===0?'GO!':b>=38?'40!':String(rep);x.strokeText(T,128,84);x.fillStyle=b>=38?'#ffd23d':['#ffffff','#ffe27a','#8af0ff','#ff9ad0'][rep%4];x.fillText(T,128,84);P.nt.needsUpdate=true}
   const q=1+.55*Math.pow(1-Math.min(1,(G.t-(P.rt||0))/.28),2);P.num.scale.setScalar(b<2?0:q*(b>=38?1.5:1));P.num.rotation.z=Math.sin(b*Math.PI)*.08;
@@ -111,7 +113,7 @@ export function emote5(G,e,em,s,t,R){
   if(!far&&k2>.4&&rnd()<dt*40){const c=G.camera.position,a=Math.atan2(c.x-p.x,c.z-p.z);fx.emit(p.x-Math.cos(a)*1.1,p.y+R.py+.1,p.z+Math.sin(a)*1.1,-Math.cos(a)*(3+rnd()*3),1.5+rnd()*2.4,Math.sin(a)*(3+rnd()*3),'#dff8ff',.6,8,.13,0,0,.95)}}
 }
 // the little picture in the shop and the locker: lines and shapes drawn over the hero
-export function art5(d,x,w,t,R){if(K6.has(d.kind)){art6(d,x,w,t,R);return}if(K7.has(d.kind)){art7(d,x,w,t,R);return}if(K8.has(d.kind)){art8(d,x,w,t,R);return}const c=w/2,u=w*.5,ty=v=>w*.86-v*u*.8-R.py*u;x.clearRect(0,0,w,w);x.lineCap='round';x.lineWidth=w*.03;x.strokeStyle='#0a0a0c';
+export function art5(d,x,w,t,R){if(K10.has(d.kind)){art10(d,x,w,t,R);return}if(K6.has(d.kind)){art6(d,x,w,t,R);return}if(K7.has(d.kind)){art7(d,x,w,t,R);return}if(K8.has(d.kind)){art8(d,x,w,t,R);return}const c=w/2,u=w*.5,ty=v=>w*.86-v*u*.8-R.py*u;x.clearRect(0,0,w,w);x.lineCap='round';x.lineWidth=w*.03;x.strokeStyle='#0a0a0c';
  if(d.kind==='jacks'){const o=R.o;for(const s of[-1,1]){const a=R.st?lerp(.35,2.9,s>0?o:1-o):lerp(.28,2.72,o),X=c+R.px*u+s*w*.17,Y=ty(.62);x.beginPath();x.moveTo(X,Y);x.lineTo(X+s*Math.sin(a)*w*.2,Y+Math.cos(a)*w*.2);x.stroke()}x.font=`900 ${w*.2|0}px Impact,Arial Black,sans-serif`;x.textAlign='center';x.lineWidth=w*.04;const n=String(Math.max(1,Math.floor(t/JB-3.5)));x.strokeText(n,w*.86,w*.22);x.fillStyle='#ffd23d';x.fillText(n,w*.86,w*.22)}
  else if(d.kind==='rich'){for(let i=0;i<9;i++){const y=((t*.35+i*.37)%1.1)*w,X=(i*.618%1)*w,a=Math.sin(t*3+i)*.7;x.save();x.translate(X,y);x.rotate(a);x.fillStyle='#5fbf6a';x.fillRect(-w*.07,-w*.035,w*.14,w*.07);x.fillStyle='#1f6a34';x.font=`900 ${w*.07|0}px Arial`;x.textAlign='center';x.fillText('$',0,w*.025);x.restore()}x.save();x.translate(c+R.px*u,ty(.98));x.rotate(-R.rz);x.fillStyle='#0c0c14';x.fillRect(-w*.14,0,w*.12,w*.07);x.fillRect(w*.02,0,w*.12,w*.07);x.fillStyle='#ffc62e';x.fillRect(-w*.14,-w*.01,w*.28,w*.02);x.restore()}
  else{x.fillStyle='#2ab0e0';x.beginPath();x.moveTo(0,w);for(let i=0;i<=20;i++){const X=i/20*w;x.lineTo(X,w*.84+Math.sin(X/w*7+t*4)*w*.03)}x.lineTo(w,w);x.fill();x.fillStyle='#fff4dc';x.save();x.translate(c+R.px*u,w*.88-R.py*u);x.rotate(-R.rz);x.beginPath();x.ellipse(0,0,w*.32,w*.045,0,0,7);x.fill();x.restore()}}

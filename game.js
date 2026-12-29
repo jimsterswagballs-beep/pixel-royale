@@ -10,6 +10,9 @@ import {heroMethods,makeChefHat} from './abilities.js';
 import * as W from './world.js';
 import {FX} from './fx.js';
 import {emoteMethods} from './emote.js';
+import {joyMethods} from './joy.js';
+import {repInfoMethods} from './repinfo.js';
+import {wheelMethods} from './wheel.js';
 import {emofilmMethods} from './emofilm.js';
 import {R,HSTAND,HCROUCH,EYE,EYEC,EYES,charTex,artKey,wstat,makeWeaponModel,mat,angDiff,lerpAng,crispMat,makeBusModel} from './shared.js';
 import {movementMethods} from './movement.js';
@@ -50,6 +53,7 @@ import {busMethods} from './busin.js';
 import {victoryMethods} from './victory.js';
 import {deathStart,deathPose,deathFx,deathLen} from './death.js';
 import {duelMethods} from './duel.js';
+import {bossMethods} from './boss.js';
 import {buildScenery} from './scenery.js';
 import {buildFungus} from './fungus.js';
 import {infectMethods} from './infect.js';
@@ -127,7 +131,7 @@ export class Game{
   if(e.alive){e.bot=true;this.initBot(e);e.ai.state='loot';e.name+=' (bot)'}}
  get settings(){return this.app.settings}
  get me(){return this.ents.get(this.myId)}
- cleanup(){if(this.audio)this.audio.stopEmotes();if(this.emoF)this.emoFilmEnd();
+ cleanup(){this.krClear();if(this.audio)this.audio.stopEmotes();if(this.emoF)this.emoFilmEnd();
   if(this.fieldMeshes)for(const m of this.fieldMeshes.values())this.dynamic.remove(m);
   for(const e of this.list){if(e.spr)this.dynamic.remove(e.spr.group)}
   for(const l of this.loot.values())if(l.mesh)this.dynamic.remove(l.mesh);
@@ -163,7 +167,7 @@ export class Game{
   // the storm tint (embers, fog) belongs to the last match: start the new one clear
   this.fx.stormy=false;this.fx.stormK=0;
   // game mode and weather: Chaos Rising timers, lightning, rain, fog, night and flare lights
-  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();vehReset();this.armoryReset();this.drSetup();this.squadSetup();this.rgSetup();this.xReset();this.rideSetup();
+  this.gm=cfg.gm||'br';this.chaosSetup();this.floodSetup();vehReset();this.armoryReset();this.drSetup();this.squadSetup();this.rgSetup();this.xReset();this.rideSetup();this.krSetup();
   this.me.pos.copy(this.bus.pos);
   this.view.recoilP=this.view.recoilY=0;this.running=true;this.audio.mode='game';
   const me=this.me;me.yaw=Math.atan2(-this.bus.dx,-this.bus.dz);
@@ -291,7 +295,7 @@ export class Game{
     else if(ev.e)for(const p of ev.e)fx.tracer(o,new THREE.Vector3(...p),'#ddd',.05,.25);
     if(ev.im)for(const p of ev.im){fx.spark(p[0],p[1],p[2],p[3],p[4],p[5],ev.w>=0&&WEAPONS[ev.w].laser?'#ff6bff':'#ffd070')}
     break}
-   case'hit':{const t=this.ents.get(ev.t);if(!t)break;this.xEvent(ev);t.hitT=.16;t.punch=1;
+   case'hit':{const t=this.ents.get(ev.t);if(!t)break;this.xEvent(ev);t.hitT=.16;t.punch=1;t.hurtAt=this.t;
     {const c=ev.h?'#ffd23d':ev.sh&&!ev.hp?'#5ac8ff':'#ff5a4a';fx.burst(ev.x,ev.y,ev.z,ev.h?16:10,ev.h?7:5,c,.35,10);fx.burst(ev.x,ev.y,ev.z,6,4,'#ffffff',.2,6);
      if(ev.h)fx.ring(new THREE.Vector3(ev.x,ev.y-.05,ev.z),1.1,'#ffd23d',.3);if(ev.sh&&ev.hp)fx.burst(ev.x,ev.y,ev.z,10,6,'#5ac8ff',.4,6)}
     if(ev.by===this.myId&&ev.t!==this.myId){buzz(this.app,ev.h?22:10);this.me.dmgDealt=(this.me.dmgDealt||0)+(ev.d||0);this.hud.hitmarker(false,!!ev.h,ev.sh&&!ev.hp);if(ev.h){this.hud.critPop();this.view.shake=Math.min(1,this.view.shake+.16)}else this.view.shake=Math.min(1,this.view.shake+.07);au.play(ev.h?'head':'hit');if(this.settings.dmgNumbers)this.hud.dmgNumber(new THREE.Vector3(ev.x,ev.y,ev.z),ev.d,!!ev.h,this)}
@@ -353,6 +357,7 @@ export class Game{
    case'mn+':this.addMineVis(ev);break;
    case'mn-':this.removeMineVis(ev);break;
    case'rg':this.rgEvent(ev);break;
+   case'kr':this.krEvent(ev);break;
    case'sq':this.squadEvent(ev);break;
    case'dra':case'drj':case'drh':case'drs':case'drd':case'drg':case'drf':case'drw':case'drx':case'drq':case'drv':this.drEvent(ev);break;
   }
@@ -363,13 +368,13 @@ export class Game{
   this.endReplay();this.spectateId=-1;this.zSpec=false;this.hud.hideElim();this.hud.elimShown=false;this.app.showCursor(false);this.app.lock();
  }
  onMeDead(ev){
-  const me=this.me;me.alive=false;const killer=this.ents.get(ev.by);this.spectateId=killer&&killer.alive?killer.id:-1;this.zSpec=false;this.specYaw=0;this.specPitch=.35;this.specIdle=0;this.audio.play('lose');
+  this.deadEv=ev;  const me=this.me;me.alive=false;const killer=this.ents.get(ev.by);this.spectateId=killer&&killer.alive?killer.id:-1;this.zSpec=false;this.specYaw=0;this.specPitch=.35;this.specIdle=0;this.audio.play('lose');
   const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this,this.killHow(ev,killer),killer);this.deathT=this.t;this.awardTokens(false);
   if(this.rumble&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.rbBack=this.t+5}
   else if(fungalCause(ev.w,this.gm)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
-  else if(this.dr){const q=[-50,-51,-52,-53,-56,-57,-58,-59,-60].indexOf(ev.w);this.app.profile.deadBy=q>=0?q:-1;this.app.saveProfile();if(this.dr.melt)this.hud.pendingElim.at=performance.now()+3900}else if(!this.dr)this.startReplay(killer,me,ev.w<0?KILL_NAMES[ev.w]||'':this.killHow(ev,killer))}
+  else if(this.dr){const q=[-50,-51,-52,-53,-56,-57,-58,-59,-60,-65].indexOf(ev.w);this.app.profile.deadBy=q>=0?q:-1;this.app.saveProfile();if(this.dr.melt)this.hud.pendingElim.at=performance.now()+3900}else if(!this.dr)this.startReplay(killer,me,ev.w<0?KILL_NAMES[ev.w]||'':this.killHow(ev,killer))}
  onEnd(ev){
-  if(this.over)return;this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;
+  if(this.over)return;this.joyWin(ev.tm);this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;
   const mine=this.me.team===ev.tm;this.awardTokens(mine);
   const run0=()=>this.running,fin=()=>{if(run0()&&!this.hlPlay(show))show()};const show=()=>{if(mine){this.audio.play('win');this.hud.showVictory(this)}else this.hud.announce((w?w.name:'Nobody')+' wins!','#ffd23d');this.hud.onEnd(this,ev)};
   if(this.finaleEnd(ev,fin))return;
@@ -377,7 +382,7 @@ export class Game{
   const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();const next=()=>{if(run!==this.t0id||!this.running)return;if(!this.victoryStart(w,won,fin))fin()};if(this.dr||this.rumble||!this.finishFilm(next))next()},this.dr?4300:900)}
  // ---------- main update
  update(dt){
-  if(!this.running)return;const real=Math.min(dt,.05);dt=this.finaleSlow(real);this.t+=dt;this.emoteInput();this.rollInput();
+  if(!this.running)return;const real=Math.min(dt,.05);dt=this.krSlow(this.finaleSlow(real));this.t+=dt;this.emoteInput(real);this.rollInput();
   const me=this.me;
   this.updateBus(dt);this.updateDropPreview(dt);if(this.decor)this.decor.update(this.t);if(this.scenery)this.scenery.update(dt,this.t);if(this.wet)this.wet.update(dt,this.camera.position,this.fx,(n,p,v)=>this.audio.play(n,p,v));if(this.fungus)this.fungus.update(dt,this.t,this.camera.position,this.fx);
   if(me.alive)this.updateLocal(dt);else this.updateSpectate(dt);
@@ -386,15 +391,15 @@ export class Game{
    this.updateCars(dt);this.updateChaos(dt);this.updateTwisters(dt);this.updateZombies(dt);this.updateCreepHost(dt);this.updateMines(dt);this.updateBots(dt);this.updateProjs(dt);this.updateInfection(dt);this.updateDynWeapons(dt);this.updateSporeTraps(dt);this.updateHero(dt);this.updateTraps(dt);this.updateStorm(dt);this.floodHost(dt);this.updateSupplies(dt);this.updateEntTimers(dt);this.tickKnock(dt);this.updateEmotes();this.checkWin()}
   else{this.updateClientSim(dt);this.updateSporeTraps(dt)}
   for(const e of this.list){if(e===me)continue;this.updateRemoteMotion(e,dt)}
-  this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateRift(dt);this.updateChaosVis(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
+  this.updateCarVis(dt);this.updateUseFx(dt);this.updateWeatherVis(dt);this.updateFungusAmbience(dt);this.updateRift(dt);this.updateChaosVis(dt);this.chTick(dt);this.updateCreepVis(dt);this.updateZombieVis(dt);
   this.updateLootVis(dt);this.updateInfectVis(dt);this.updateSporeTrapVis();this.updateCosFx(dt);this.updateProjVis(dt);this.seaFxUpdate(dt);this.armoryScreen(dt);this.updateTrapVis(dt);this.updateStormVis(dt);this.floodUpdate(dt);this.updateHeroVis(dt);
-  this.squadHost(dt);this.squadTick(dt);if(this.rgS){this.rgHost(dt);this.rgTick(dt)}
+  if(this.kr){if(this.role!=='client')this.krHost(dt);this.krUpdate(dt)}this.squadHost(dt);this.squadTick(dt);if(this.rgS){this.rgHost(dt);this.rgTick(dt)}
   if(this.dr){if(this.role!=='client')this.drHost(dt);this.drUpdate(dt)}
   this.fx.update(dt);
   this.finaleUpdate(dt);this.duelUpdate(dt);
   this.meleeTick(dt);this.vicTick();
   this.structUpdateUI(dt);this.bldUpdate(dt);
-  this.netTick(this.finState&&this.finState.film?real:dt);   // the film stops the match, never the connection
+  this.netTick(this.finState&&this.finState.film||this.kr&&this.kr.job?real:dt);   // the film stops the match, never the connection
   if(!(this.replay&&this.replay.hl))this.recordReplay();this.xTick(dt);
  }
  updateBus(dt){
@@ -436,7 +441,7 @@ export class Game{
  sunAt(cam){updateSun(this,cam)}
  render(dt){this.syncFieldVis();
   const cam=this.camera,s=this.settings,v=this.view;const tgt=this.viewEnt();if(!tgt)return;
-  if(this.duelFilm()){this.usedPost=true;return}if(this.vicFilm(dt)){this.usedPost=true;return}if(this.finalFilm())return;if(this.emoFilm(dt)){this.usedPost=true;return}this.filmOn(false);   // v101: a film takes the whole picture (film.js)
+  if(this.duelFilm()){this.usedPost=true;return}if(this.vicFilm(dt)){this.usedPost=true;return}if(this.krFilm()||this.finalFilm())return;if(this.emoFilm(dt)){this.usedPost=true;return}this.filmOn(false);   // v101: a film takes the whole picture (film.js)
   const fpv=this.fpv;
   // third person while diving and gliding; blends back to first person when the player lands
   const me=this.me;if(me)me.rpos.copy(me.pos); // the local hero's sprite is drawn from its live position
@@ -478,7 +483,7 @@ export class Game{
   const hdr=hdrSupported(r);
   if(!this.skyBake&&this.sky)this.skyBake=new SkyBake(r,this.sky,S.skyRes||384,hdr);
   if(this.skyBake){this.skyBake.setSize(S.skyRes||384);this.skyBake.enable(S.skyBake!==false);this.skyBake.setHdr(this.post.enabled?4.5:1)}
-  HQ.value=S.relief?1:0;W.WIND.a.value=S.sway?1:0;this.shN=0}
+  W.LODK.value={Low:S.lite?.45:.6,Medium:.8,Ultra:1.5}[S.quality]||1;HQ.value=S.relief?1:0;W.WIND.a.value=S.sway?1:0;this.shN=0}
  renderWorld(cam,drawVm){
   if(this.dress)this.dress.update(.05,cam.position,Math.min(520,this.scene.fog.far));
   if(this.world&&this.world.updateLod)this.world.updateLod(cam.position.x,cam.position.z);
@@ -525,7 +530,7 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.assign(Game.prototype,emofilmMethods);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,deadMore,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(bossMethods));Object.assign(Game.prototype,emofilmMethods,joyMethods,wheelMethods,repInfoMethods);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,deadMore,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
 // v102: one broken effect or rule must never stop the match. Each of these parts runs on its own: if it fails, it is skipped for that frame, the error is
 // noted once, and everything else goes on. (A mistake in the drawing of other players' duels used to freeze the whole picture until the duel was over.)
 for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis','drHost','drUpdate','drLight','drSprites','drScareDraw','drEvent','dmSpy','dmTick','dmHost','squadHost','squadTick','squadEvent','rgHost','rgTick','rgEvent']){

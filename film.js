@@ -152,9 +152,9 @@ export class Film{
  // slot: 'a','b',0..4. The actor wears whatever that player wears.
  who(slot,e,size=1){const key=artKey(e.char,e.cos);let a=this.actors[slot];if(!a||a.key!==key){if(a){this.sc.remove(a.g,a.sh);a.m.dispose()}a=this.actors[slot]=new Actor(this.sc,key,size);a.arm=new THREE.Group();a.arm.position.set(.5,.72,.14);a.p.add(a.arm);a.off2=()=>{a.off();if(a.tr)a.tr.clear();a.glow=0;a.arm.visible=true;a.arm.rotation.z=0};a.shz=a.sh.material}
   a.g.scale.setScalar(size);a.size=size;a.e=e;return a}
- blade(a,edge,deep){if(a.sw)return a.sw;const s=a.sw=filmBlade(edge,deep);a.arm.clear();a.arm.add(s);a.tr=new Trail(this.sc,edge);a.edge=edge;return s}
+ blade(a,edge,deep,make){const kd=make?make.name:'star';if(a.sw&&a.swK===kd)return a.sw;if(a.tr){this.sc.remove(a.tr.m);a.tr=null}a.swK=kd;a.wk=-1;const s=a.sw=make?make():filmBlade(edge,deep);a.arm.clear();a.arm.add(s);a.tr=new Trail(this.sc,edge);a.edge=edge;return s}
  // the weapon the player really holds
- weapon(a,e){let wi=e.wi;if(!(wi>=0)){const s=(e.inv||[]).find(q=>q&&q.k==='w'&&q.w>0);wi=s?s.w*10+s.r:0}const k=wi/10|0;if(a.wk===k)return;a.wk=k;a.arm.clear();try{const m=makeWeaponModel(k,wi%10);m.scale.setScalar(1.35);m.rotation.y=-Math.PI/2;m.position.set(.1,-.02,.05);a.arm.add(m)}catch(err){}}
+ weapon(a,e){let wi=e.wi;if(!(wi>=0)){const s=(e.inv||[]).find(q=>q&&q.k==='w'&&q.w>0);wi=s?s.w*10+s.r:0}const k=wi/10|0;if(a.wk===k&&!a.sw)return;a.wk=k;if(a.tr){this.sc.remove(a.tr.m);a.tr=null}a.sw=null;a.arm.clear();try{const m=makeWeaponModel(k,wi%10);m.scale.setScalar(1.35);m.rotation.y=-Math.PI/2;m.position.set(.1,-.02,.05);a.arm.add(m)}catch(err){}}
  // turn someone towards (dx,dz): the right picture for where the camera is
  face(a,dx,dz){const P=a.g.position,c=this.cam.position,cx=c.x-P.x,cz=c.z-P.z,l=Math.hypot(dx,dz)*Math.hypot(cx,cz)||1,dot=(dx*cx+dz*cz)/l,cr=dx*cz-dz*cx;if(dot>.82)a.view('front',cr>0?1:-1);else if(dot<-.82)a.view('back',cr>0?1:-1);else a.view('side',cr>0?1:-1)}
  shot(px,py,pz,lx,ly,lz,fov=50,roll=0){const c=this.cam;c.position.set(px,py,pz);this.lk=[lx,ly,lz];c.fov=fov*(c.aspect<1.35?1.22:1);this.roll=roll}
