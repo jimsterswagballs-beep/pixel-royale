@@ -6,8 +6,8 @@ import {CHARS} from './data.js';
 import {SKINS} from './season2.js';
 
 const E=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
-const ago=t=>{const m=Math.max(0,(Date.now()-t)/6e4);return m<2?'just now':m<60?Math.floor(m)+' min ago':m<1440?Math.floor(m/60)+' h ago':m<43200?Math.floor(m/1440)+' days ago':'a while ago'};
-const RKEY='brg_recent',recent=()=>{try{const a=JSON.parse(localStorage.getItem(RKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+export const ago=t=>{const m=Math.max(0,(Date.now()-t)/6e4);return m<2?'just now':m<60?Math.floor(m)+' min ago':m<1440?Math.floor(m/60)+' h ago':m<43200?Math.floor(m/1440)+' days ago':'a while ago'};
+const RKEY='brg_recent';export const recent=()=>{try{const a=JSON.parse(localStorage.getItem(RKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const fmtT=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m+'m'};
 
 // picture: custom upload, or the sprite of a character / skin

@@ -30,6 +30,8 @@ import {weatherMethods,makeWeatherSky,weatherSchedule,weatherAt} from './weather
 import {SUN_VEC} from './sunvec.js';
 import {Post,hdrSupported} from './post.js';
 import {SkyBake} from './skybake.js';
+import {mergeModel} from './bake.js';
+import {tuneScene} from './perf.js';
 import {GrassField} from './grass.js';
 import {Ambient} from './ambient.js';
 import {Cosmic} from './cosmic.js';
@@ -83,7 +85,7 @@ function updateSun(g,cam){
  const pr=tx*Rx+tz*Rz,pu=tx*Ux+ty*Uy+tz*Uz,dr=Math.round(pr/ts)*ts-pr,du=Math.round(pu/ts)*ts-pu;
  tx+=Rx*dr+Ux*du;ty+=Uy*du;tz+=Rz*dr+Uz*du;
  sun.target.position.set(tx,ty,tz);sun.position.set(tx+L.x*300,ty+L.y*300,tz+L.z*300);sun.target.updateMatrixWorld();
- const rate=Math.max(1,S.shadowRate|0||1);g.shN=(g.shN||0)+1;
+ const rate=!g.running?24:Math.max(S.quality==='High'||S.quality==='Medium'?2:1,S.shadowRate|0||1);g.shN=(g.shN||0)+1;
  if(g.shN%rate===0||rate===1||!sun.shadow.map)r.shadowMap.needsUpdate=true}
 export class Game{
  constructor(app){
@@ -260,8 +262,8 @@ export class Game{
   // aura / buffs
   const aOn=(e.flags&512)||(e.flags&1024)||e.coldT>0;s.aura.visible=!!aOn&&e.alive&&!(s.cloakK>.5);if(aOn){s.aura.material.color.set(e.coldT>0?'#7fe0ff':(e.flags&512)?'#5ab8ff':'#ffd84a');s.aura.scale.setScalar(1+Math.sin(this.t*10)*.06)}
   // weapon
-  const wi=e.wi;if(wi!==s.wKey){s.wKey=wi;if(s.wModel)s.wg.remove(s.wModel);s.wModel=null;if(wi>=0){const w=Math.floor(wi/10),r=wi%10;s.wModel=finishWeapon(makeWeaponModel(w,r),w,e.cos);s.wModel.scale.setScalar(.85);s.wModel.position.set(.36,.0,-.12);s.wg.add(s.wModel)}}
-  s.wg.visible=e.alive&&e.drop!=='free'&&!(s.cloakK>.5&&e!==camTarget);s.wg.position.set(0,1.1+(e.crouch?-.3:0)+(e.sliding?-.35:0),0);s.wg.rotation.set(e.pitch,e.yaw,0,'YXZ');heldWeapon(e,s,dt);
+  const wi=e.wi;if(wi!==s.wKey){s.wKey=wi;if(s.wModel)s.wg.remove(s.wModel);s.wModel=null;if(wi>=0){const w=Math.floor(wi/10),r=wi%10;{const F=fxOf(e.cos);s.wModel=mergeModel(finishWeapon(makeWeaponModel(w,r),w,e.cos),'w'+wi+(F.wa||'')+'|'+(F.wb||'')+'|'+(F.wr||''))};s.wModel.scale.setScalar(.85);s.wModel.position.set(.36,.0,-.12);s.wg.add(s.wModel)}}
+  s.wg.visible=e.alive&&e.drop!=='free'&&(dx*dx+dz*dz<16000||e===camTarget)&&!(s.cloakK>.5&&e!==camTarget);s.wg.position.set(0,1.1+(e.crouch?-.3:0)+(e.sliding?-.35:0),0);s.wg.rotation.set(e.pitch,e.yaw,0,'YXZ');heldWeapon(e,s,dt);
   const nd=Math.hypot(dx,dz);s.name.visible=e.alive&&!this.replay&&nd<48&&e!==camTarget&&!(s.cloakK>.3);if(s.name.visible)this.drawName(e)
   const ss=clamp(1.1+nd*.012,1,2.2);s.name.scale.set(2.8*ss,.7*ss,1);
   s.shadow.visible=(e.grounded||!!e.drop===false)&&!(s.cloakK>.5);
@@ -305,7 +307,7 @@ export class Game{
     if(v&&v.spr)au.play('hurt',v.pos,.8);
     break}
    case'ex':{const p=new THREE.Vector3(ev.x,ev.y,ev.z);fx.explosion(p,ev.r,ev.c||'#ff9a3c');au.play('expl',p,1.4);const cam=this.camera.position;const d=cam.distanceTo(p);this.view.shake=Math.min(1.2,this.view.shake+clamp(1.4-d/45,0,1.2));break}
-   case'emo':{const en=this.ents.get(ev.i);if(en){if(ev.on)this.applyEmote(en,ev.id);else this.clearEmote(en)}break}
+   case'emo':{const en=this.ents.get(ev.i);if(en){if(ev.on)this.applyEmote(en,ev.id,ev.s);else this.clearEmote(en)}break}
    case'lt+':this.addLootObj(ev.l,true);break;
    case'lt-':this.removeLoot(ev.id);break;
    case'strap':this.onTrapBurst(ev);break;
@@ -495,24 +497,30 @@ export class Game{
    if(this.ambient)this.ambient.update(cam,this.sky.material,!!S.life,this.renderer.domElement.height||720,!!S.night);if(this.finCam&&this.ambient)this.ambient.bf.visible=false;   // no butterfly in front of the lens
    if(this.skyBake&&this.skyBake.on){this.skyBake.updateEnv(this.scene,rf==='Water + objects');
     if(this.world){const u=this.world.water.material.uniforms;u.uSkyCube.value=this.skyBake.rt.texture;u.uCubeOn.value=rf==='Off'?0:1}}}
-  const post=this.post;
+  // v117: every transform is worked out once per frame, not once per pass
+  const now=performance.now();if(now-(this.tuneT||0)>4000){this.tuneT=now;tuneScene(this.scene)}
+  this.scene.updateMatrixWorld();this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,drawVm)}finally{this.scene.matrixWorldAutoUpdate=true}}
+ // the big still parts have nothing on the sprite layer, so the second pass (people and name tags, drawn sharp) can leave them out
+ spritePass(cam){const r=this.renderer,hid=[];for(const o of this.scene.children){if(!o.visible||o===this.dynamic)continue;let k=o.userData.hasSprite;if(k===undefined||o.userData.spriteN!==o.children.length){k=false;o.traverse(q=>{if(q.isLight||q.layers.mask&2)k=true});o.userData.hasSprite=k;o.userData.spriteN=o.children.length}if(!k){o.visible=false;hid.push(o)}}
+  cam.layers.set(1);r.render(this.scene,cam);cam.layers.enableAll();for(const o of hid)o.visible=true}
+ drawWorld(cam,drawVm){const post=this.post;
   if(post&&post.enabled){this.usedPost=true;post.render(this,cam,drawVm||null);return}
   this.usedPost=false;
-  const r=this.renderer,pf=this.app.pf||1,use=pf<.99;
+  const r=this.renderer,pf=this.app.pf||1,use=pf<.99,S0=this.app.settings;
   const db=r.getDrawingBufferSize(this.dbv||(this.dbv=new THREE.Vector2()));
   let rt=null;
   if(use){const w=Math.max(8,Math.ceil(db.x*pf)),h=Math.max(8,Math.ceil(db.y*pf));
    if(!this.rt||this.rt.width!==w||this.rt.height!==h){if(this.rt){this.rt.dispose();this.rt.depthTexture.dispose()}
     this.rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:new THREE.DepthTexture(w,h)});
-    if(!this.quad){this.quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);this.quadScene=new THREE.Scene();this.quadMat=new THREE.ShaderMaterial({uniforms:{t:{value:null}},depthTest:false,depthWrite:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=texture2D(t,vUv);\n#include <colorspace_fragment>\n}'});this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.quadMat);this.quad.frustumCulled=false;this.quadScene.add(this.quad)}}
+    if(!this.quad){this.quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);this.quadScene=new THREE.Scene();this.quadMat=new THREE.ShaderMaterial({uniforms:{t:{value:null},g:{value:new THREE.Vector3(1,1,1)}},depthTest:false,depthWrite:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;uniform vec3 g;varying vec2 vUv;void main(){gl_FragColor=texture2D(t,vUv);\n#include <colorspace_fragment>\nvec3 c=gl_FragColor.rgb;c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,g.x)*g.y;gl_FragColor.rgb=(c-.5)*g.z+.5;}'});this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.quadMat);this.quad.frustumCulled=false;this.quadScene.add(this.quad)}}
    rt=this.rt}
   this.setSpriteDepth(use,db,rt?rt.depthTexture:null,cam);
   r.autoClear=true;
   if(!use){cam.layers.enableAll();r.render(this.scene,cam)}
   else{
    cam.layers.set(0);r.setRenderTarget(rt);r.clear();r.render(this.scene,cam);r.setRenderTarget(null);
-   this.quadMat.uniforms.t.value=rt.texture;r.render(this.quadScene,this.quadCam);
-   cam.layers.set(1);r.autoClear=false;r.render(this.scene,cam);r.autoClear=true;cam.layers.enableAll()}
+   this.quadMat.uniforms.t.value=rt.texture;this.quadMat.uniforms.g.value.set((S0.vib||100)/100,(S0.bright||108)/100,1.05);this.usedPost=true;r.render(this.quadScene,this.quadCam);
+   r.autoClear=false;this.spritePass(cam);r.autoClear=true}
   if(drawVm){r.autoClear=false;r.clearDepth();drawVm();r.autoClear=true}
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}

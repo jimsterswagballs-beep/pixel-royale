@@ -15,7 +15,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:#fff}
 .btn.green{background:linear-gradient(180deg,#58e07a,#1fae48);color:#052a10;box-shadow:0 5px 0 #0d6a28,0 10px 24px rgba(0,0,0,.4)}
 .btn.sm{font-size:15px;padding:9px 18px}
 .btn.dis{filter:grayscale(1);opacity:.5;pointer-events:none}
-.panel{background:rgba(14,18,40,.86);border:2px solid rgba(255,255,255,.12);border-radius:18px;padding:22px;backdrop-filter:blur(8px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.panel{background:rgba(14,18,40,.86);border:2px solid rgba(255,255,255,.12);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 h1.logo{font-family:'Arial Black',Impact,sans-serif,Impact,sans-serif;font-size:64px;line-height:.92;letter-spacing:2px;text-transform:uppercase;color:#fff;text-shadow:0 5px 0 #3d4fd0,0 10px 0 #1b2160,0 18px 30px rgba(0,0,0,.6);transform:rotate(-3deg)}
 h1.logo span{color:#ffd84a;text-shadow:0 5px 0 #c27a00,0 10px 0 #6a3d00,0 18px 30px rgba(0,0,0,.6)}
 h2{font-family:'Arial Black',Impact,sans-serif,sans-serif;text-transform:uppercase;letter-spacing:2px;font-size:32px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
@@ -250,7 +250,7 @@ table.hist td.pl{font-weight:700}
 @keyframes rays{to{transform:translateX(260px)}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
 /* pages */
-.page{display:flex;align-items:flex-start;justify-content:center;padding:86px calc(4*var(--vw)) 36px;overflow:auto;background:radial-gradient(ellipse at 80% 0,rgba(90,60,255,.35),transparent 55%),linear-gradient(180deg,rgba(8,12,48,.9),rgba(10,10,52,.94));backdrop-filter:blur(8px) saturate(1.1)}
+.page{display:flex;align-items:flex-start;justify-content:center;padding:86px calc(4*var(--vw)) 36px;overflow:auto;background:radial-gradient(ellipse at 80% 0,rgba(90,60,255,.35),transparent 55%),linear-gradient(180deg,rgba(8,12,48,.95),rgba(10,10,52,.97));}
 .pg{width:100%;max-width:1180px;margin:0 auto}
 .pg-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--line)}
 .pg-head h2{font:italic 900 clamp(30px,calc(5*var(--vh)),46px) var(--disp);text-transform:uppercase;letter-spacing:1px;text-shadow:0 4px 0 rgba(0,0,0,.4);position:relative;padding-left:20px}
@@ -351,7 +351,7 @@ table.hist td.pl{font-weight:700}
 
 /* ===================== v1.4 lobby remake ===================== */
 /* glass panel shared by the solo lobby and the party lobby */
-.glass{background:linear-gradient(135deg,rgba(28,40,112,.84),rgba(12,16,58,.93));border:1px solid var(--line);border-left:4px solid var(--cy);padding:18px 20px;display:flex;flex-direction:column;gap:12px;backdrop-filter:blur(6px);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.glass{background:linear-gradient(135deg,rgba(28,40,112,.84),rgba(12,16,58,.93));border:1px solid var(--line);border-left:4px solid var(--cy);padding:18px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
 .sl-f{display:flex;flex-direction:column;gap:6px}
 .sl-f input[type=range]{accent-color:var(--cy);width:100%}
 .sl-lab{display:flex;justify-content:space-between;align-items:baseline;font:italic 900 13px var(--disp);letter-spacing:1px;text-transform:uppercase;color:#cfe0ff}
@@ -763,7 +763,7 @@ body.look-drag{cursor:grabbing;user-select:none}
 #mmwrap{width:210px}
 #mm{width:210px;height:210px;border-radius:50%;box-shadow:0 0 0 4px rgba(10,20,60,.6),0 10px 28px rgba(0,0,0,.55)}
 /* elimination and victory */
-#elim,#victory{background:rgba(4,8,26,.72);backdrop-filter:blur(3px)}
+#elim,#victory{background:rgba(4,8,26,.72);}
 .es-card{width:min(480px,calc(92*var(--vw)));background:linear-gradient(180deg,rgba(30,70,170,.95),rgba(8,14,58,.97));border:1px solid rgba(140,200,255,.3);border-radius:18px;padding:26px 28px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.55);animation:pop .35s}
 .es-kick{font-size:14px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#9fd9ff}
 .es-place{font-size:68px;font-weight:900;line-height:1;margin:8px 0 4px;color:#fff;text-shadow:none}
@@ -961,7 +961,7 @@ body.tz-edit #touchUI{display:block;z-index:90;background:rgba(4,8,26,.78);point
 @keyframes s2drift{0%{transform:translateY(6px);opacity:0}30%{opacity:1}100%{transform:translateY(-14px);opacity:0}}
 .bp-stage .bp-trl{transform:scale(1.9)}
 /* first-join summary */
-.s2-ov{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,4,20,.78);backdrop-filter:blur(5px);pointer-events:auto;animation:s2in .25s}
+.s2-ov{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,4,20,.78);pointer-events:auto;animation:s2in .25s}
 @keyframes s2in{from{opacity:0}}
 .s2-card{width:min(640px,100%);max-height:calc(94*var(--vh));overflow:auto;display:flex;flex-direction:column;gap:12px;padding:0 0 18px;background:linear-gradient(160deg,#27124f,#0e2c34);border:1px solid rgba(180,107,255,.6);border-top:5px solid var(--fg);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(140,255,106,.12)}
 .s2-top{position:relative;padding:20px 24px 12px;background:radial-gradient(circle at 85% 0,rgba(180,107,255,.4),transparent 60%),radial-gradient(circle at 10% 120%,rgba(140,255,106,.25),transparent 55%)}
@@ -1059,7 +1059,7 @@ body.tz-edit #touchUI{display:block;z-index:90;background:rgba(4,8,26,.78);point
 .es-tip{margin-top:12px;font-size:12px;font-weight:700;color:#8fa6f0}
 #specBar{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:6;animation:sbIn .35s ease-out}
 @keyframes sbIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
-.sb-card{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;min-width:360px;background:rgba(6,14,40,.84);border:1px solid rgba(140,200,255,.38);box-shadow:0 10px 30px rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+.sb-card{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;min-width:360px;background:rgba(6,14,40,.84);border:1px solid rgba(140,200,255,.38);box-shadow:0 10px 30px rgba(0,0,0,.5);}
 #specBar.zb .sb-card{background:rgba(14,36,10,.86);border-color:rgba(155,255,106,.55);box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 22px rgba(95,224,58,.28)}
 #specBar.zb .sb-tag{color:#b6ff8a}
 .sb-nav{pointer-events:auto;width:40px;height:40px;border-radius:10px;border:1px solid rgba(140,200,255,.4);background:rgba(40,80,170,.55);color:#fff;font-size:15px;cursor:pointer}
@@ -1107,9 +1107,9 @@ body.mobile #specBar{bottom:96px}
 
 /* ===================== v80: remade victory and defeat screens ===================== */
 #elim,#victory{overflow:hidden}
-#elim{background:radial-gradient(ellipse at 50% 40%,rgba(120,20,40,.35),rgba(4,6,22,.9) 70%);backdrop-filter:blur(4px)}
+#elim{background:radial-gradient(ellipse at 50% 40%,rgba(120,20,40,.35),rgba(4,6,22,.9) 70%);}
 #elim.top{background:radial-gradient(ellipse at 50% 40%,rgba(200,150,30,.28),rgba(4,6,22,.9) 70%)}
-#victory{background:radial-gradient(ellipse at 50% 38%,rgba(255,190,40,.42),rgba(6,8,30,.92) 72%);backdrop-filter:blur(3px)}
+#victory{background:radial-gradient(ellipse at 50% 38%,rgba(255,190,40,.42),rgba(6,8,30,.92) 72%);}
 #victory.lose{background:radial-gradient(ellipse at 50% 40%,rgba(60,90,200,.3),rgba(4,6,22,.92) 72%)}
 .rs-wrap{position:relative;z-index:2;width:min(560px,calc(94*var(--vw)));display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:10px}
 #elim.play .rs-wrap,#victory.play .rs-wrap{animation:rsIn .6s cubic-bezier(.2,1.3,.4,1) both}

@@ -74,14 +74,16 @@ function staticUrl(id){
 
 // ------------------------------------------------ the animation clock (only canvases that can be seen are drawn)
 const live=new Set();let raf=0,last=0;
+// v117: 30 times a second at most, and only what is really on the screen (the shop holds over a hundred of these)
+const seen=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(L=>{for(const e of L)e.target._vis=e.isIntersecting},{rootMargin:'60px'});
 function tick(ts){
- raf=0;const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
+ if(ts-last<31){raf=requestAnimationFrame(tick);return}raf=0;const dt=Math.min(.08,(ts-last)/1000||.016);last=ts;
  for(const a of live){
-  if(!a.el.isConnected){live.delete(a);continue}
-  if(a.el.offsetParent===null)continue;
+  if(!a.el.isConnected){live.delete(a);if(seen)seen.unobserve(a.el);continue}
+  if(seen?a.el._vis===false:a.el.offsetParent===null)continue;
   a.t+=dt;a.draw(a.t,dt)}
  if(live.size)raf=requestAnimationFrame(tick)}
-function addLive(el,draw){live.add({el,draw,t:0});if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+function addLive(el,draw){live.add({el,draw,t:0});if(seen)seen.observe(el);if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c.className='pv-c';return c}
 
 // the little stage the effect plays on: a soft ground ellipse and the player's character standing on it

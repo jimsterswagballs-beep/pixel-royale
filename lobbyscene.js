@@ -28,7 +28,9 @@ export class LobbyScene{
  // the hero wears what your profile wears
  hero(){const A=this.game.app,k=artKey(A.profile.char,A.cos);if(k===this.key)return;this.key=k;if(this.a){this.game.scene.remove(this.a.g,this.a.sh);this.a.m.dispose()}const a=this.a=new Actor(this.game.scene,k,1.28);a.arm=new THREE.Group();a.arm.position.set(.52,.72,.14);a.p.add(a.arm);const hw=this.M?(typeof this.M.hold==='function'?this.M.hold():this.M.hold):0;if(hw>=0)try{const m=makeWeaponModel(hw,2);m.scale.setScalar(1.35);m.rotation.y=-Math.PI/2;a.arm.add(m)}catch(e){}a.kick(5)}
  poke(){if(!this.a)return;this.a.kick(-6.5);this.hop=0;this.game.audio.play('jump');}
- show(v){if(this.on===v)return;this.on=v;this.g.visible=v;if(this.a){this.a.on=v;this.a.g.visible=this.a.sh.visible=v}if(!v)this.lamp.intensity=0}
+ // v117: the far side of the island cannot be seen from the dock, so it is not drawn while you are in the lobby. Everything comes back when you leave
+ trim(on){if(!on){for(const o of this.cut||[])o.visible=true;this.cut=null;return}const L=this.cut=[],c=this.at(0,2,6),s=new THREE.Sphere(),skip=new Set([this.g,this.a&&this.a.g,this.game.dynamic]);const go=o=>{if(!o.visible||skip.has(o))return;if((o.isMesh||o.isPoints)&&o.frustumCulled&&o.geometry){const b=o.isInstancedMesh?(o.boundingSphere||(o.computeBoundingSphere(),o.boundingSphere)):(o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere));if(b&&b.radius<140){s.copy(b).applyMatrix4(o.matrixWorld);if(s.center.distanceTo(c)-s.radius>345){o.visible=false;L.push(o);return}}}for(const k of o.children)go(k)};this.game.scene.updateMatrixWorld();go(this.game.scene)}
+ show(v){if(this.on===v)return;this.on=v;try{this.trim(v)}catch(e){console.error(e)}this.g.visible=v;if(this.a){this.a.on=v;this.a.g.visible=this.a.sh.visible=v}if(!v)this.lamp.intensity=0}
  frame(dt){
   this.show(true);this.mode();this.hero();const t=this.t+=dt,a=this.a,g=this.game,c=g.camera,asp=c.aspect;
   const W3=(x,y,z)=>this.g.localToWorld(new THREE.Vector3(x,y,z));this.g.updateMatrixWorld();

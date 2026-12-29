@@ -32,6 +32,8 @@ import {darkMethods} from './darkcull.js';
 import {deadNew} from './deadnew.js';
 import {deadMind} from './deadmind.js';
 import {extraMethods,extraAppMethods} from './extras.js';
+import {perfMethods,pixelCap} from './perf.js';
+import {socialMethods} from './social.js';
 import {VIC_LEN} from './victory.js';
 import {makeMonster,Tele} from './monsters.js';
 import {historyMethods} from './history.js';
@@ -39,7 +41,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=116; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=118; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -115,6 +117,7 @@ class App{
  resize(){
   if(this.cut)this.cut.resize();
   const s=this.settings;let pr=Math.min(devicePixelRatio||1,2)*this.q.pr*(s.scale/100)*(s.adaptive?(this.dynK||1):1);
+  pr=Math.min(pr,pixelCap(s.quality,innerWidth,innerHeight)*(s.adaptive?Math.max(.7,this.dynK||1):1));this.still=0;
   if(s.res!=='native'){const hgt=parseInt(s.res);pr=Math.min(pr,hgt/innerHeight)}
   this.pf={Off:1,Slight:.62,Medium:.45,Chunky:.32}[s.pix]||.62;this.canvas.style.imageRendering='auto';
   this.renderer.setPixelRatio(Math.max(.2,pr));this.renderer.setSize(innerWidth,innerHeight,false);this.game.resize(innerWidth,innerHeight)}
@@ -131,7 +134,8 @@ class App{
   if(avg>target*1.2){k=Math.max(.5,k-(avg>target*1.7?.1:.05));if(this.adRaised){this.adWait=Math.min(40,(this.adWait||5)*2)}this.adRaised=false;this.adOk=0}
   else if(avg<=target*1.1&&k<1){this.adOk=(this.adOk||0)+1;if(this.adOk>=(this.adWait||5)){k=Math.min(1,k+.05);this.adOk=0;this.adRaised=true}}
   else this.adOk=0;
-  k=Math.round(k*100)/100;if(k!==old){this.dynK=k;this.resize()}}
+  k=Math.round(k*100)/100;if(k!==old){this.dynK=k;this.resize()}
+  if(performance.now()>(this.adHold||0)){this.adBad=avg>target*1.4&&k<=.6?(this.adBad||0)+1:0;this.adSlow=avg>48?(this.adSlow||0)+1:0;if(this.adBad>=3||this.adSlow>=3)this.stepDown()}}
  typing(){const a=document.activeElement;return a&&(a.tagName==='INPUT'&&a.type==='text')}
  gameActive(){return this.playing&&!this.paused}
  inputActive(){if(this.game.filming||this.game.dr&&this.game.dr.meet)return false;return this.playing&&this.input.locked&&!this.paused&&!this.game.over||this.playing&&this.input.locked&&!this.paused&&this.game.over&&false}
@@ -169,7 +173,7 @@ class App{
   if(this.achGo)this.achGo(name);if(this['enter_'+name])this['enter_'+name]();this.updateNav(name)}
  // ---------- screens
  buildScreens(){
-  this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildAccount();this.buildCredits();this.buildUpdateLog();this.initBanner();
+  this.buildNav();this.buildShop();this.buildPass();this.buildTitle();this.buildOnline();this.buildLobby();this.buildLocker();this.buildSettings();this.buildAccount();this.buildCredits();this.buildUpdateLog();this.initBanner();this.socialBuild();
   $('btnSpec').onclick=()=>this.hud.closeResults();
   $('btnElimMenu').onclick=()=>this.leaveMatch();$('btnAgain').onclick=()=>this.leaveMatch();$('btnPlayAgain').onclick=$('btnPlayAgainV').onclick=()=>this.playAgain();
   document.addEventListener('pointerdown',()=>{this.audio.init();this.audio.resume()},{once:false});
@@ -287,6 +291,18 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 5.9</div><h3>Three new shows</h3><ul>
+     <li><b>Larp Park.</b> You and three random fellas: a sword fight, a wizard and a lot of snow.</li>
+     <li><b>Tune.</b> You sit on the table and feel nothing. Four fellas around you sing their hearts out.</li>
+     <li><b>The Forgotten.</b> Six voices out of the dark, drawn from the song itself, for over four minutes.</li>
+     <li>All three are in the Item Shop, each with its own cutscene, and the others in the cast change every time.</li></ul></section>
+    <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 5.8</div><h3>Faster, friendlier</h3><ul>
+     <li><b>Runs much better.</b> Menus only draw when something changes, and matches ask far less of your phone or computer.</li>
+     <li><b>Automatic quality.</b> If the game is still slow, it lowers the graphics by itself. You can turn this off in Settings.</li>
+     <li><b>Friend codes.</b> Every account has one. Copy it, share it as a link, or type in somebody else's.</li>
+     <li><b>Friends button.</b> Your friends, requests and people you played with are one tap away on every screen, even in a party.</li>
+     <li><b>Inbox.</b> Friend requests, party invites and game updates are kept behind the bell.</li>
+     <li><b>New party lobby.</b> See the whole squad, add players as friends, and invite friends with one tap.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 29, 2026 · VERSION 5.7</div><h3>Two shows, remade</h3><ul>
      <li><b>Fella Thing, remade.</b> Every fella is solid now and really dances. There is a new train, eight views out of the window, a duel with a chain sword and a much bigger finish.</li>
      <li><b>Grandmaster, remade.</b> A clock with no end, flying cards, a real eye and a real Earth, and a new giant to stand up to.</li>
@@ -715,7 +731,7 @@ buildTitle(){
   const set=()=>{
    const pr=this.presetOf(S.quality);
    if(S.quality!==this._lastQ){ // a preset was picked: fill in every effect, then redraw the page
-    this._lastQ=S.quality;if(pr)Object.assign(S,pr);this.saveSettings();this.applySettings();if(S.quality!=='Custom')this.renderSettings();return}
+    this._lastQ=S.quality;S.autoQ=false;S.lite=0;if(pr)Object.assign(S,pr);this.saveSettings();this.applySettings();if(S.quality!=='Custom')this.renderSettings();return}
    if(pr&&GFX_KEYS.some(k=>String(S[k])!==String(pr[k]))){S.quality='Custom';this._lastQ='Custom';const q=body.querySelector('select');if(q&&q.querySelector('option[value=Custom]'))q.value='Custom'}
    this.saveSettings();this.applySettings()};
   const mkH=(S,set)=>{
@@ -735,6 +751,7 @@ buildTitle(){
    slider('Render scale','scale',50,100,5,'Percentage of the chosen resolution',v=>v+'%');
    const hd=t=>body.appendChild(h(`<div class="set-hd">${t}</div>`));
    hd('Performance');
+   tog('Automatic quality','autoQ','Picks lighter graphics by itself when your device cannot keep up. Turns off when you choose a preset');
    tog('Adaptive resolution','adaptive','Lowers the render scale automatically when the game dips under your target, and restores it when there is headroom');
    sel('Target frame rate','targetFps',[[30,'30 FPS'],[45,'45 FPS'],[60,'60 FPS'],[90,'90 FPS'],[120,'120 FPS'],[144,'144 FPS']],'What adaptive resolution aims for');
    hd('Image quality');
@@ -913,7 +930,7 @@ buildTitle(){
   cfg.crowd=ents.filter(e=>e!==me).map(e=>({name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
   return cfg;
  }
- beginGame(cfg){{const q=EMOTE_BY[this.profile.equipEmote];if(q&&q.audio)setTimeout(()=>this.audio.preloadSong(q.audio),4000)}
+ beginGame(cfg){{const q=EMOTE_BY[this.profile.equipEmote];if(q&&q.audio)setTimeout(()=>this.audio.preloadSong(q.audio,q.long),4000)}
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
   this.starter.hide();this.game.teamMode=!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
   if(this.net)this.net.onMsg=(f,m)=>{
@@ -949,9 +966,9 @@ buildTitle(){
  buildOnline(){
   const p=$('online');p.innerHTML=`<div class="pg"><div class="pg-head"><h2>Online Party</h2><div id="onBack"></div></div>
   <div class="on-name"><span class="sub">Display name</span><input type="text" id="onName" maxlength="14"></div>
-  <div class="on-grid"><div class="pg-card"><div class="k">Host</div><h3>Create Party</h3><p>Start a private lobby, then share the room code with your friends.</p><button class="btn play sm" id="onHost">Create Party</button></div>
-  <div class="pg-card"><div class="k">Join</div><h3>Join Party</h3><p>Got a room code from a friend? Enter it here.</p><div class="row"><input type="text" id="onCode" maxlength="5" placeholder="CODE" style="text-transform:uppercase;letter-spacing:6px;font-size:26px;width:200px;text-align:center"><button class="btn" id="onJoin">Join</button></div></div></div>
-  <div class="err" id="onErr"></div><div class="tip">Players connect directly (peer-to-peer WebRTC) – works across different computers. Everyone needs internet access for the connection handshake; both players open this same game file or web page. If a connection fails, both of you may be behind strict firewalls – try another network.</div></div>`;
+  <div class="on-grid"><div class="pg-card"><div class="k">Host</div><h3>Create a party</h3><p>Then invite friends, or share the room code.</p><button class="btn play sm" id="onHost">Create Party</button></div>
+  <div class="pg-card"><div class="k">Join</div><h3>Join a party</h3><p>Type the room code your friend sent you.</p><div class="row"><input type="text" id="onCode" maxlength="5" placeholder="CODE" style="text-transform:uppercase;letter-spacing:6px;font-size:26px;width:200px;text-align:center"><button class="btn" id="onJoin">Join</button></div></div></div>
+  <div class="err" id="onErr"></div><div class="of" id="onFr"></div><div class="tip">You connect straight to each other. If joining keeps failing, try another Wi-Fi or mobile data.</div></div>`;
 
   $('onBack').appendChild(this.back());
   $('onHost').onclick=()=>this.hostLobby();$('onJoin').onclick=()=>this.joinLobby($('onCode').value);
@@ -961,7 +978,7 @@ buildTitle(){
  // v79: while a connection is being made show what is happening, and let the player cancel
  onBusy(on,txt){const e=$('onErr');if(!e)return;e.style.color=on?'#ffd84a':'';if(!on){e.textContent='';this.busy=false;return}this.busy=true;e.innerHTML='';const s=document.createElement('span');s.textContent=txt+' ';e.appendChild(s);
   const b=document.createElement('button');b.className='btn sm sec';b.textContent='Cancel';b.style.marginLeft='10px';b.onclick=()=>{const n=this.net;this.net=null;try{n&&n.close()}catch(x){}this.onBusy(false);e.textContent='Cancelled.'};e.appendChild(b)}
- enter_online(){$('onName').value=this.profile.name;$('onErr').textContent='';if(this.pendingJoin){const c=this.pendingJoin;this.pendingJoin=null;$('onCode').value=c;setTimeout(()=>{if(this.screen==='online'&&!this.busy&&!this.lobbyActive)this.joinLobby(c)},400)}}   // invite link or friend invite: join straight away
+ enter_online(){this.onFriends();$('onName').value=this.profile.name;$('onErr').textContent='';if(this.pendingJoin){const c=this.pendingJoin;this.pendingJoin=null;$('onCode').value=c;setTimeout(()=>{if(this.screen==='online'&&!this.busy&&!this.lobbyActive)this.joinLobby(c)},400)}}   // invite link or friend invite: join straight away
  saveOnName(){const v=$('onName').value.trim();if(v){this.profile.name=v;this.saveProfile()}}
  hostLobby(){
   this.saveOnName();this.onBusy(true,'Creating lobby…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
@@ -999,33 +1016,29 @@ buildTitle(){
 buildLobby(){
   const p=$('lobby');
   p.innerHTML=`<div class="pl-top">
-   <div class="pl-tt"><span class="lb-chip">Online Party</span><h2>Party Lobby</h2><div class="sub" id="lbModeTxt">Walk the island while your squad gathers</div></div>
-   <div class="pl-code"><div><div class="sub">Room code</div><div class="code" id="lbCode">-----</div><div class="sub" id="lbPing"></div></div><div class="col"><button class="btn sm sec" id="lbCopy">Copy code</button><button class="btn sm sec" id="lbInvite">Invite link</button><button class="btn sm sec" id="lbFriends">Invite friends</button></div></div>
-   <button class="btn red sm" id="lbLeave">Leave</button>
+   <div class="pl-tt"><h2>Party</h2><div class="sub" id="lbModeTxt"></div></div>
+   <div class="lc"><button class="code" id="lbCode" title="Copy the room code">-----</button><button class="lb" id="lbInvite">Share link</button><button class="lb y" id="lbFriends">Invite friends</button></div>
+   <button class="lb r" id="lbLeave">Leave</button>
   </div>
   <div class="pl-main">
-   <aside class="glass pl-side pl-left">
-    <div class="pl-h"><span class="k">Squad</span><b id="lbCount"></b></div>
-    <div class="pl-slots" id="lbPlayers"></div>
-    <div class="pl-chat"><div class="pl-h"><span class="k">Chat</span></div><div class="pl-clog" id="lbLog"></div><div class="pl-cq" id="lbQuick"></div><div class="pl-cin"><input type="text" id="lbMsg" maxlength="120" placeholder="Say something..." autocomplete="off"><button class="btn sm" id="lbSend">Send</button></div></div>
-   </aside>
-   <div class="pl-gap"><div class="glass pl-modes"><button class="gm-open" id="lbGm"></button></div><div class="glass pl-herobar"><div class="pl-h"><span class="k">Your hero</span></div><div id="lbChars"></div></div></div>
-   <aside class="glass pl-side">
+   <div class="bx fit"><div class="bh"><span>Squad</span><b id="lbCount"></b></div><div class="pl-slots" id="lbPlayers"></div></div>
+   <div class="bx"><div class="bh"><span>Chat</span><span id="lbPing"></span></div><div class="pl-clog" id="lbLog"></div><div class="pl-cq" id="lbQuick"></div><div class="pl-cin"><input type="text" id="lbMsg" maxlength="120" placeholder="Say something" autocomplete="off"><button class="lb" id="lbSend">Send</button></div></div>
+   <div class="bx fit">
+    <button class="gm-open" id="lbGm"></button>
     <div id="lbHostCtl">
-     <div class="pl-h"><span class="k">Match settings</span></div>
      <div class="sl-f"><div class="sl-lab"><span>Bots</span><b id="lbBotN">0</b></div><input type="range" id="lbBots" min="0" max="75" value="0"></div>
      <div class="sl-f"><div class="sl-lab"><span>Bot difficulty</span></div><div class="sl-chips" id="lbDiff"></div></div>
-     <div class="sub" id="lbRdyTxt" style="margin:6px 0;text-align:center"></div><button class="btn play" id="lbStart">Board Bus</button>
+     <p class="hint" id="lbRdyTxt" style="margin:8px 0"></p><button class="btn play" id="lbStart">Board Bus</button>
     </div>
-    <div id="lbWait" class="pl-wait"><button class="btn play" id="lbReady">I'm ready</button><div style="margin-top:10px">Waiting for the host to start…</div></div>
-   </aside>
+    <div id="lbWait"><p class="hint" id="lbInfo" style="margin:4px 0 8px"></p><button class="btn play" id="lbReady">I'm ready</button><p class="hint" style="margin-top:8px">The host starts the match</p></div>
+   </div>
   </div>
-  <div class="pl-foot"><span class="lb-keys"><span>WASD walk</span><span>&larr; &rarr; turn</span><span>G dance</span></span></div>`;
+  <div id="lbHero"><div class="bx"><div class="bh"><span>Pick your hero</span><button class="lb" id="lbHeroX">Done</button></div><div id="lbChars"></div></div></div>`;
   $('lbLeave').onclick=()=>this.leaveLobby();
   setInterval(()=>{const e=$('lbPing'),n=this.net;if(e)e.textContent=!n||!this.lobby?'':n.isHost?(n.conns.size+' connected'):(n.rtt?'Ping '+n.rtt+' ms':'')},2000);
-  $('lbCopy').onclick=()=>{this.copy(this.lobby.code);this.toast('Room code copied!')};
+  $('lbCode').onclick=()=>{this.sfx('ui');this.copy(this.lobby.code);this.toast('Room code copied')};$('lbHeroX').onclick=()=>{this.sfx('ui');this.lobbyHero(false)};$('lbHero').onclick=e=>{if(e.target.id==='lbHero')this.lobbyHero(false)};
   $('lbFriends').onclick=()=>this.inviteFriends();
-  $('lbInvite').onclick=()=>{const u=location.href.split('#')[0]+'#join='+this.lobby.code;this.copy(u);this.toast('Invite link copied!')};
+  $('lbInvite').onclick=()=>this.lobbyShare();
   $('lbBots').oninput=e=>{this.lobby.bots=+e.target.value;$('lbBotN').textContent=e.target.value;this.lobbyUpdate(true)};
   const dd=$('lbDiff');for(const d of ['Easy','Normal','Hard']){const c=h(`<span class="chip">${d}</span>`);c.onclick=()=>{this.lobby.diff=d;this.lobbyUpdate()};dd.appendChild(c)}
   $('lbGm').onclick=()=>this.openGamemodes('party');
@@ -1064,24 +1077,17 @@ lobbyUpdate(noBroadcast,full){
   $('lbBots').value=L.bots;$('lbBotN').textContent=L.bots;this.refreshChips($('lbDiff'),L.diff);
   this.gmSummary('lbGm',L.mode,L.gm);$('lbModeTxt').textContent=(L.gm==='rumble'?'':(MODES[L.mode]||MODES.solo).name+' · ')+(GM[L.gm]||GM.br).name+(L.mode!=='solo'&&L.fill&&L.gm!=='rumble'?' · empty slots get bots':'');
   $('lbCount').textContent=L.players.length+' / 8';
-  const n=L.players.length+(L.bots?1:0);
-  let html=L.players.map(p=>{const host=p.pid==='host',col=(p.cos&&p.cos.nameColor)||'#fff';
-   return `<div class="pl-slot${host?' host':''}"><img src="${IMG[p.char]?IMG[artKey(p.char,p.cos)].front:''}" alt=""><div class="pl-who"><div class="pn${p.cos&&p.cos.fx&&FX_SLOT[p.cos.fx.fr]==='fr'?' '+npClass(p.cos.fx.fr):''}" style="color:${esc(col)}">${esc(p.name)}</div><div class="ps">${host?'Party leader':'Party member'}</div></div>${host?'<span class="badge">HOST</span>':`<span class="pl-rdy${p.ready?' on':''}">${p.ready?'READY':'...'}</span>`}${L.host&&!host?`<button class="pl-kick" data-pid="${esc(p.pid)}" title="Remove from lobby">&times;</button>`:''}</div>`}).join('');
-  if(L.bots)html+=`<div class="pl-slot"><span class="bi">&#129302;</span><div class="pl-who"><div class="pn">${L.bots} bot${L.bots>1?'s':''}</div><div class="ps">${esc(L.diff)} bots</div></div></div>`;
-  for(let i=n;i<Math.max(4,Math.min(8,n+1));i++)html+=`<div class="pl-slot empty"><span class="bi">+</span><div class="pl-who"><div class="pn">Open slot</div><div class="ps">Invite a friend</div></div></div>`;
-  $('lbPlayers').innerHTML=html;
-  // v94: one-tap friend request for party members with an online account
-  this.noteRecent(L.players);
-  if(this.acctFire()){const fr=this.fr,has=u=>fr&&(fr.friends.some(f=>f.user.toLowerCase()===u)||fr.outgoing.some(x=>x.toLowerCase()===u)),mine=this.acct.user.toLowerCase(),sl=$('lbPlayers').children;
-   L.players.forEach((q,i)=>{const u=/^[A-Za-z0-9_-]{3,20}$/.test(q.u||'')?q.u.toLowerCase():'';if(!u||u===mine||has(u)||!sl[i])return;const b=h('<button class="pl-add" title="Add friend">+ Friend</button>');b.onclick=async()=>{b.disabled=true;if(await this.frAdd(q.u))b.remove();else b.disabled=false};sl[i].querySelector('.pl-who').appendChild(b)})}
-  for(const b of $('lbPlayers').querySelectorAll('.pl-kick'))b.onclick=()=>{const pid=b.dataset.pid;this.net.send(pid,{t:'kicked'});setTimeout(()=>{const c=this.net.conns.get(pid);try{c&&c.close()}catch(e){}},200);L.players=L.players.filter(p=>p.pid!==pid);this.lobbyUpdate()};
+  this.lobbySquad(IMG,artKey,p=>p.cos&&p.cos.fx&&FX_SLOT[p.cos.fx.fr]==='fr'?npClass(p.cos.fx.fr):'');this.noteRecent(L.players);
+  $('lbInfo').textContent=(L.bots?L.bots+' bots, '+L.diff:'No bots');
   const guests=L.players.filter(p=>p.pid!=='host'),rd=guests.filter(p=>p.ready).length;
-  if(L.host){$('lbRdyTxt').textContent=guests.length?`${rd} of ${guests.length} players ready`:'Waiting for friends to join'}
+  if(L.host){$('lbRdyTxt').textContent=!guests.length?'Waiting for friends to join':rd===guests.length?'Everyone is ready!':`${rd} of ${guests.length} ready`}
   else{const me=L.players.find(p=>p.pid===(this.net&&this.net.myPeer||L.myPid));const rb=$('lbReady');rb.textContent=me&&me.ready?'Ready! (tap to undo)':'I\'m ready';rb.classList.toggle('on',!!(me&&me.ready))}
-  const box=$('lbChars');box.innerHTML='';box.appendChild(this.charPicker(()=>this.profile.char,id=>{this.profile.char=id;this.saveProfile();if(L.host){const me=L.players.find(x=>x.pid==='host');if(me){me.char=id;me.cos=this.cos}this.lobbyUpdate()}else this.net.toHost({t:'setchar',char:id,cos:this.cos})},true));
+  if($('lbHero').classList.contains('on'))this.lobbyHeroPaint();
   if(L.host)this.net.broadcast({t:'lobby',ver:MAPVER,players:L.players,bots:L.bots,diff:L.diff,mode:L.mode,gm:L.gm,fill:L.fill});
  }
- leaveLobby(silent){this.lobbyActive=false;this.lobbyChat=[];if(this.net&&this.net.close){this.net.close()}this.net=null;this.lobby=null;this.go('title')}
+ lobbyHeroPaint(){const L=this.lobby;if(!L)return;
+  const box=$('lbChars');box.innerHTML='';box.appendChild(this.charPicker(()=>this.profile.char,id=>{this.profile.char=id;this.saveProfile();if(L.host){const me=L.players.find(x=>x.pid==='host');if(me){me.char=id;me.cos=this.cos}this.lobbyUpdate()}else this.net.toHost({t:'setchar',char:id,cos:this.cos})},true));}
+ leaveLobby(silent){this.lobbyActive=false;this.lobbyHero(false);this.socClose();this.lobbyChat=[];if(this.net&&this.net.close){this.net.close()}this.net=null;this.lobby=null;this.go('title')}
  // Board Bus (party host): the roster is fixed, guests get the intermission, then 'start' and the bus together.
  hostStart(){
   if(this.boarding||this.inter||!this.lobby||!this.net)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
@@ -1131,7 +1137,7 @@ lobbyUpdate(noBroadcast,full){
  // ---------- loop
  loop(now){
   requestAnimationFrame(t=>this.loop(t));
-  let dt=(now-this.last)/1000;this.last=now;this.adapt(dt*1000);dt=Math.min(dt,.1);
+  let dt=(now-this.last)/1000;this.last=now;this.adapt(dt*1000);this.menuWatch(now);dt=Math.min(dt,.1);
   if(this.touch)this.touch.sync(this.playing&&!this.paused&&!this.boarding&&!this.inter&&this.game.running&&!this.game.over&&!!this.game.me&&this.game.me.alive,dt);
   const g=this.game;
   if(this.cut){try{this.cut.frame(dt)}catch(e){console.error(e);window.__err=(window.__err||'')+e.stack+'\n';if(this.cut)this.cut.finish()}this.input.endFrame();return}
@@ -1143,11 +1149,11 @@ lobbyUpdate(noBroadcast,full){
     g.render(dt);
     this.hud.update(g,dt);
     this.syncFilter(g.usedPost);
-   }else if(this.screen==='lobby'||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render(dt);this.syncFilter(this.starter.usedPost)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
+   }else if(!this.menuDraw(now)){this.mAcc=Math.min(.1,(this.mAcc||0)+dt);if(this.inter)this.tickInter()}else if((dt=Math.min(.1,dt+(this.mAcc||0)),this.mAcc=0,this.screen==='lobby')||this.inter||this.boarding){if(this.inter)this.tickInter();this.starter.update(dt,artKey(this.profile.char,this.cos));this.starter.render(dt);this.syncFilter(this.starter.usedPost)}else{g.renderMenu(dt);this.syncFilter(g.usedPost)}
   }catch(e){console.error(e);window.__err=(window.__err||'')+e.stack+'\n'}
   this.input.endFrame();
  }
 }
-Object.assign(Game.prototype,extraMethods,darkMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods);
+Object.assign(Game.prototype,extraMethods,darkMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
 startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}

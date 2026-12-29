@@ -16,7 +16,7 @@ const WARN=7,RISE=15,BREATH=14;
 const OPEN_T=38,OPEN_Y=2.4;      // v105: the first water comes early, before the storm moves
 const F=W.FLOOD;
 
-const CSS=`#flUnder{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .18s;background:radial-gradient(ellipse at 50% 20%,rgba(70,190,220,.35),rgba(6,50,96,.82) 85%);backdrop-filter:blur(2px)}
+const CSS=`#flUnder{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .18s;background:radial-gradient(ellipse at 50% 20%,rgba(70,190,220,.35),rgba(6,50,96,.82) 85%);}
 #flUnder.on{opacity:1}
 #flDrown{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,transparent calc(52% - var(--k,0)*44%),rgba(2,20,48,.72) calc(80% - var(--k,0)*38%),rgba(0,4,16,.97) calc(112% - var(--k,0)*40%))}
 #flDrown i{position:absolute;bottom:-40px;border-radius:50%;border:2px solid rgba(220,250,255,.75);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),rgba(140,220,255,.12) 60%);animation:flb linear infinite;animation-play-state:paused}#flDrown.on i{animation-play-state:running}

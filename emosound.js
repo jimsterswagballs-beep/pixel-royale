@@ -3,15 +3,18 @@
 const DIST={Near:[5.5,42],Normal:[10,85],Far:[16,150]},BUF_MAX=5;
 export const emoteSound={
  // decoded once per song. Only the last few are kept, because a decoded song is large
- async song(url){let b=this.bufs.get(url);if(b){this.bufs.delete(url);this.bufs.set(url,b);return b}
+ async song(url,long){let b=this.bufs.get(url);if(b){this.bufs.delete(url);this.bufs.set(url,b);return b}
   this.loadingSongs=this.loadingSongs||new Map();let q=this.loadingSongs.get(url);
-  if(!q){q=(async()=>{try{const y=await(await fetch(url)).arrayBuffer(),d=await this.ctx.decodeAudioData(y);this.bufs.set(url,d);while(this.bufs.size>BUF_MAX)this.bufs.delete(this.bufs.keys().next().value);return d}finally{this.loadingSongs.delete(url)}})();this.loadingSongs.set(url,q)}
+  if(!q){q=(async()=>{try{const y=await(await fetch(url)).arrayBuffer(),d=await(long?this.longSong(y):this.ctx.decodeAudioData(y));this.bufs.set(url,d);while(this.bufs.size>BUF_MAX)this.bufs.delete(this.bufs.keys().next().value);return d}finally{this.loadingSongs.delete(url)}})();this.loadingSongs.set(url,q)}
   return q},
- preloadSong(url){if(this.ctx&&url)this.song(url).catch(()=>{})},
+ preloadSong(url,long){if(this.ctx&&url)this.song(url,long).catch(()=>{})},
+ // a song of minutes is unpacked at 32 kHz, and in mono on phones: a quarter of the memory
+ async longSong(y){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;let b;try{b=await new O(2,1,32000).decodeAudioData(y.slice(0))}catch(e){return this.ctx.decodeAudioData(y)}
+  if(b.numberOfChannels<2||!matchMedia('(pointer:coarse)').matches)return b;const m=this.ctx.createBuffer(1,b.length,b.sampleRate),o=m.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<o.length;i++)o[i]=(l[i]+r[i])*.5;return m},
  // who: the entity that dances. Returns something with begin(seconds into the song) and stop()
- async playEmote(url,who,gain=1){
+ async playEmote(url,who,gain=1,long=0){
   if(!this.ctx)return null;
-  try{const buf=await this.song(url),c=this.ctx,h={who,gain,on:false,wall:0,wallT:0};
+  try{const buf=await this.song(url,long),c=this.ctx,h={who,gain,on:false,wall:0,wallT:0};
    const N=(t,f)=>{const x=c.createBiquadFilter();x.type=t;x.frequency.value=f;x.Q.value=.5;return x},g=v=>{const x=c.createGain();x.gain.value=v;return x};
    h.lp=N('lowpass',20000);h.hp=N('highpass',20);h.dry=g(0);h.wet=g(0);h.pan=c.createStereoPanner?c.createStereoPanner():null;h.src=c.createBufferSource();h.src.buffer=buf;
    h.src.connect(h.hp);h.hp.connect(h.lp);h.lp.connect(h.dry);h.lp.connect(h.wet);if(h.pan){h.dry.connect(h.pan);h.pan.connect(this.emoG)}else h.dry.connect(this.emoG);h.wet.connect(this.echo());

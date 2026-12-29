@@ -409,7 +409,7 @@ export class Post{
   if(low){
    // pixel-effect mode: characters, name tags and the weapon are drawn sharp on top of the chunky world, then everything is graded together
    r.setRenderTarget(this.fullRT);r.autoClear=false;r.clearDepth();
-   cam.layers.set(1);r.render(game.scene,cam);cam.layers.enableAll();
+   game.spritePass(cam);
    if(drawVm){r.clearDepth();drawVm()}
    const f=this.mFinal.uniforms;f.uNovaI.value=novaI;if(nv)f.uNovaCol.value.copy(nv.col);f.tScene.value=this.fullRT.texture;f.tExp.value=cfg.autoExp?this.expA.texture:null;f.uAutoExp.value=cfg.autoExp&&!game.dr?1:0;f.uTexel.value.set(1/fw,1/fh);f.uRes.value.set(fw,fh);f.uAspect.value=fw/fh;f.uTime.value=this.t;this.setGrade(f,cfg);
    this.pass(this.mFinal,cfg.fxaa?this.ldrRT:null,false)}

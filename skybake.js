@@ -53,7 +53,7 @@ void main(){vec4 t=textureCube(tCube,vP);vec3 d=normalize(vP);float fd=max(dot(d
  // a filtered copy of the sky for metal and car paint (MeshStandardMaterial only); refreshed every few seconds
  updateEnv(scene,on){
   if(!on){if(scene.environment){scene.environment=null}return}
-  const now=performance.now();if(scene.environment&&now-(this.envT||0)<12000)return;this.envT=now;
+  const now=performance.now();if(scene.environment&&now-(this.envT||0)<45000)return;this.envT=now;
   if(!this.pm)this.pm=new THREE.PMREMGenerator(this.r);
   
   // v98: always filter into the same target. Making a new one every few seconds piled up memory until the tab died
@@ -61,5 +61,5 @@ void main(){vec4 t=textureCube(tCube,vP);vec3 d=normalize(vP);float fd=max(dot(d
   const rt=this.envRT=this.pm.fromCubemap(this.rt.texture,this.envRT||null);this.envSize=this.size;scene.environment=rt.texture;scene.environmentIntensity=.75}
  tick(){
   if(!this.on)return;const now=performance.now();this.acc+=now-this.last;this.last=now;
-  if(this.acc>55||this.dirty){this.acc=0;this.dirty=false;this.bakeFace(this.face);this.face=(this.face+1)%6}}
+  if(this.acc>(this.slow?400:80)||this.dirty){this.acc=0;this.dirty=false;this.bakeFace(this.face);this.face=(this.face+1)%6}}
 }

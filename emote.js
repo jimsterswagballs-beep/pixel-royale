@@ -52,7 +52,7 @@ export function emoteRig(d,t){
  else if(d.kind==='hop'){R.py=Math.abs(Math.sin(t*5.5))*.9;R.rz=Math.sin(t*5.5)*.08;const ph=t%2.6;if(ph<.7)R.sx=Math.abs(Math.cos(ph/.7*Math.PI))}
  else if(d.kind==='dab'){const k=Math.min(1,t/.25);R.rz=-.5*k;R.px=-.25*k;R.py=.05*k}
  else if(d.kind==='floss'){R.px=Math.sin(t*9)*.3;R.rz=Math.sin(t*9)*.22;R.py=Math.abs(Math.sin(t*9))*.12}
- else if(KINDS5.has(d.kind))rig5(d,t+(d.at||(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2)),R),R.ry&&(R.sx*=Math.cos(R.ry)||.02);
+ else if(KINDS5.has(d.kind))rig5(d,t+(d.at||(d.kind==='jacks'?2.4:d.kind==='rich'?6.6:1.2)),R),d.kind==='larp'||d.kind==='forgot'?(R.px=0,R.ry=0,R.py=.10*Math.abs(Math.sin(t*5)),R.rz=.07*Math.sin(t*5),R.sx=R.sy=1):R.ry&&(R.sx*=Math.cos(R.ry)||.02);
  else if(COS_KINDS.has(d.kind))cosEmoteAnim(d,t,R);
  return R}
 
@@ -75,16 +75,16 @@ export const emoteMethods={
   if(!EMOTE_BY[id]||!e.alive||e.emote||e.drop||e.use||e.eatT>0||e.stun>0||e.knocked)return;
   if(EMOTE_BY[id].secret)return;                 // nobody can ask for the secret one, the host rolls for it
   if(id==='emote_rich'&&Math.random()<.1)id=SECRET.id;
-  this.emit({k:'emo',i:e.id,id,on:1});
+  this.emit({k:'emo',i:e.id,id,on:1,s:1+(Math.random()*1e9|0)});
  },
  stopEmote(e){if(e.emote)this.emit({k:'emo',i:e.id,on:0})},
  // host only: emotes end after their length, or when the player dies
  updateEmotes(){for(const e of this.list){const em=e.emote;if(em&&(!e.alive||this.t>=em.end))this.stopEmote(e)}},
 
- applyEmote(e,id){
+ applyEmote(e,id,seed){
   const d=EMOTE_BY[id];if(!d)return;
   this.clearEmote(e);
-  e.lastEmo=d.secret?'emote_rich':id;const em={id,d,t0:this.t,end:this.t+d.dur,tex:null,vid:null,src:null,done:false};e.emote=em;
+  e.lastEmo=d.secret?'emote_rich':id;const em={id,d,seed:seed||1+(Math.random()*1e9|0),t0:this.t,end:this.t+d.dur,tex:null,vid:null,src:null,done:false};e.emote=em;
   if(d.kind==='video'){
    const v=document.createElement('video');v.src=d.video;v.muted=true;v.playsInline=true;v.preload='auto';v.play().catch(()=>{});
    em.vid=v;em.tex=new THREE.VideoTexture(v);em.tex.colorSpace=THREE.SRGBColorSpace;
@@ -92,7 +92,7 @@ export const emoteMethods={
   }else if(d.kind==='bart')em.tex=bartTexture();
   if(e.spr)e.spr.view='';                       // force the sprite texture to refresh
   // sound: emotes with music play it through the proximity chain; others play a short sound effect
-  if(d.audio)this.audio.playEmote(d.audio,e,.9).then(s=>{if(em.done){if(s)try{s.stop()}catch(_){}}else if(s){em.src=s;
+  if(d.audio)this.audio.playEmote(d.audio,e,.9,d.long).then(s=>{if(em.done){if(s)try{s.stop()}catch(_){}}else if(s){em.src=s;
    // a song that was ready at once sets the start of the dance. One that came late joins in where the dance is now
    if(this.t-em.t0<.7){em.mt=this.t;s.begin(0)}else s.begin(this.t-(em.mt||em.t0))}});
   else if(d.sfx)this.audio.play(d.sfx,e.pos,.8);

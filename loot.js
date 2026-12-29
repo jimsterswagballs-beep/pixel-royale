@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {WEAPONS,ITEMS,RARITY,AMMO,clamp,lerp,mulberry32} from './data.js';
 import * as W from './world.js';
-import {bakeGroup} from './bake.js';
+import {bakeGroup,mergeModel} from './bake.js';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {wstat,makeWeaponModel,mat} from './shared.js';
 import {MATS,rollMatItem} from './materials.js';
 const NW=WEAPONS.length;
@@ -186,16 +187,16 @@ export function makeItemLootVis(l){
  const platform=new THREE.Mesh(G.disc,lootMat('#202b40',.4,.25));platform.position.y=.07;platform.receiveShadow=true;g.add(platform);
  const trim=new THREE.Mesh(G.ground,glowMat(c,.7));trim.rotation.x=Math.PI/2;trim.position.y=.12;g.add(trim);
  const float=new THREE.Group();float.position.y=.22;g.add(float);
- const model=makeFloorItem(it);bakeGroup(model,{standard:true,roughness:.55,flatShading:true,castShadow:false});float.add(model);
+ const model=mergeModel(makeFloorItem(it),'l'+it.k+(it.id||it.t||'')+(it.k==='w'?it.w+'_'+it.r:it.k==='a'?Math.min(5,Math.max(3,Math.ceil(it.n/18))):''));float.add(model);
  // effect tier: weapons scale with rarity; ammo/items stay subtle (valuable consumables get a halo)
  const tier=it.k==='w'?it.r:(it.k==='i'&&['chug','bigshield','medkit'].includes(it.id)?2:0);
  const hr=it.k==='w'?.82:it.k==='a'?.48:.58;
  const halo=new THREE.Mesh(G.hoop,glowMat(c,.85));halo.scale.setScalar(hr/.48);halo.rotation.x=Math.PI/2;halo.position.y=.52;float.add(halo);
  const orbit=new THREE.Group();float.add(orbit);
  const sparkMat=glowMat(c,1);
- for(let k=0;k<4;k++){const s=new THREE.Mesh(G.spark,sparkMat);const a=k/4*Math.PI*2;s.position.set(Math.cos(a)*hr,.42+Math.sin(k*2)*.08,Math.sin(a)*hr);orbit.add(s)}
+ let sg=G['sparks'+hr];if(!sg){sg=G['sparks'+hr]=mergeGeometries([0,1,2,3].map(k=>{const a=k/4*Math.PI*2;return G.spark.clone().translate(Math.cos(a)*hr,.42+Math.sin(k*2)*.08,Math.sin(a)*hr)}))}orbit.add(new THREE.Mesh(sg,sparkMat));
  const shaft=new THREE.Mesh(G.shaft,glowMat(c,.13));shaft.scale.set(1,tier>=4?2.2:1.25,1);shaft.position.y=tier>=4?1.1:.63;g.add(shaft);
- halo.visible=tier>=2;orbit.visible=tier>=2;shaft.visible=tier>=3;trim.material.opacity=tier>=2?.7:.45;
+ halo.visible=tier>=2;orbit.visible=tier>=2;shaft.visible=tier>=3;trim.material.opacity=tier>=2?.7:.45;for(const o of[halo,orbit,shaft])if(!o.visible)o.removeFromParent();
  Object.assign(g.userData,{float,model,halo,orbit,trim,platform,shaft,phase:l.id*2.399,rarity:it.k==='w'?it.r:0});
  return g;
 }
