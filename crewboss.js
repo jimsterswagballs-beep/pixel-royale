@@ -80,7 +80,7 @@ export const crewBoss={
   let bx=null,bs=1e9;const at=(x,z)=>{const q=M.navNear(x,z);return q<0?1e9:F.d[q]},tryIt=(x,z,s)=>{const d=at(x,z);if(d<1e8&&d+s<bs){bs=d+s;bx=[x,z]}},K0=c.foes.find(f=>f.k===0),kd=(x,z)=>K0?D(K0.x,K0.z,x,z):99;
   // he is too close: anywhere that is far from him and near to me
   if(kd(P.x,P.z)<(K0&&K0.mad?8.5:7)){let w=null,m=-1e9;for(const r of M.ROOMS){const o=M.roomMid(r),s=Math.min(28,kd(o.x,o.z))*1.3-at(o.x,o.z)*.6+R()*4;if(s>m){m=s;w=o}}for(let k=0;k<10;k++){const a=k/10*TAU,q=M.navNear(P.x+Math.sin(a)*13,P.z+Math.cos(a)*13);if(q<0)continue;const o=M.navP(q),s=Math.min(28,kd(o[0],o[1]))*1.3-at(o[0],o[1])*.6;if(s>m){m=s;w={x:o[0],z:o[1]}}}if(w)tryIt(w.x,w.z,-300)}
-  if(c.duck){let near=0;const d0=D(P.x,P.z,c.duck.x,c.duck.z);for(const o of this.list)if(o!==e&&this.cwFree(o)&&D(o.pos.x,o.pos.z,c.duck.x,c.duck.z)<d0)near++;if(near<2)tryIt(c.duck.x,c.duck.z,-60)}
+  if(c.duck){let near=0;const d0=D(P.x,P.z,c.duck.x,c.duck.z);for(const o of this.list)if(o!==e&&this.cwFree(o)&&D(o.pos.x,o.pos.z,c.duck.x,c.duck.z)<d0)near++;if(near<(c.duck.w?4:2))tryIt(c.duck.x,c.duck.z,c.duck.w?-200:-60)}
   for(const f of c.foes)if(f.k===21||f.k===13){const l=D(f.x,f.z,P.x,P.z);if(l<(B.role==='scout'?34:14))tryIt(f.x,f.z,B.role==='scout'?-30:-10)}
   // a cat that sits on a pixel is a job for somebody brave
   if(B.role==='dare'||c.left<6)for(const f of c.foes)if(f.k===12&&f.st===1)tryIt(f.x,f.z,B.role==='dare'?-14:-4);

@@ -10,12 +10,11 @@ const say=(L)=>L[R()*L.length|0];
 export const crewMore={
  cwEvOn(k){const o=this.cw&&this.cw.on;return !!o&&o[k]>this.t},
  cwId(){const c=this.cw;return 100+((c.nid=(c.nid||0)+1)%120)},
- // ================================================================== pace: trampolines throw you up
- cwPace(e,dt){const c=this.cw,mine=e===this.me||e.bot&&this.role!=='client';
-  e.botSpeed=1.36*(e.cwSl>0?.6:1)*(this.cwEvOn(12)?1.25:1);
-  if(!mine||c.K||!this.cwFree(e)||e.cwBu>this.t)return;const x=e.pos.x,z=e.pos.z,y=e.pos.y-OY;
-  if(e.grounded&&!e.dash)for(const s of M.TRAMP)if(D(x,z,s.x,s.z)<1.45){e.vel.y=12.2;e.grounded=false;this.audio.play('bounce',e===this.me?null:e.pos,1);this.fx.ring({x:s.x,y:OY+.3,z:s.z},1.9,'#ffffff',.3);if(e===this.me)this.cwZap({zo:.35});break}},
+ // how fast everybody goes
+ cwPace(e){e.botSpeed=1.5*(e.cwSl>0?.6:1)*(this.cwEvOn(12)?1.25:1)},
  // when you are out you look over somebody else's shoulder until the next round
+ // Wobble hides as far from everybody as he can. Whoever touches him saves the whole crew; if nobody does, Granny Crumb takes two hearts from everybody
+ cwHunt(){const U=this.list.filter(e=>this.cwUp(e)),s=M.pixelSpots(R()*1e6|0,40).map(q=>[Math.min(...U.map(e=>D(e.pos.x,e.pos.z,q[0],q[1]))),q]).sort((x,y)=>y[0]-x[0])[R()*3|0];if(s)this.emit({k:'cw',a:'duck',w:1,x:s[1][0],z:s[1][1],t:30})},
  cwOut(e){return e.alive&&e.knocked&&this.list.length>1},
  cwWatch(){const me=this.me,c=this.cw;if(!this.cwOut(me))return me;let q=this.ents.get(c.spI);if(!q||!this.cwUp(q)||q===me){q=this.list.find(o=>o!==me&&this.cwUp(o));c.spI=q?q.id:-1}return q||me},
  cwNext(){const L=this.list.filter(o=>o!==this.me&&this.cwUp(o));if(!L.length)return;const i=L.findIndex(o=>o.id===this.cw.spI);this.cw.spI=L[(i+1)%L.length].id;this.audio.play('ui',null,.6)},

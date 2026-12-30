@@ -20,7 +20,7 @@ await esbuild.build({
 });
 const js = fs.readFileSync('dist/_game.js', 'utf8').replace(/<\/script>/g, '<\\/script>');
 fs.unlinkSync('dist/_game.js');
-const css = fs.readFileSync('style.css', 'utf8') + fs.readFileSync('ui.css', 'utf8').replace('/*INTER*/', () => fs.readFileSync('fonts/inter.woff2').toString('base64')).replace('/*LONDRINA*/', () => fs.readFileSync('fonts/londrina900.woff2').toString('base64')).replace('/*MALI*/', () => fs.readFileSync('fonts/mali700.woff2').toString('base64'));   // ui.css: the shared look, and the typeface
+const css = fs.readFileSync('style.css', 'utf8') + fs.readFileSync('ui.css', 'utf8').replace('/*INTER*/', () => fs.readFileSync('fonts/inter.woff2').toString('base64')).replace('/*VT323*/', () => fs.readFileSync('fonts/vt323.woff2').toString('base64')).replace('/*LONDRINA*/', () => fs.readFileSync('fonts/londrina900.woff2').toString('base64')).replace('/*MALI*/', () => fs.readFileSync('fonts/mali700.woff2').toString('base64'));   // ui.css: the shared look, and the typeface
 let html = fs.readFileSync('template.html', 'utf8');
 html = html.replace('/*CSS*/', () => css).replace('/*JS*/', () => js);
 fs.writeFileSync('dist/index.html', html);

@@ -137,6 +137,15 @@ export class Audio{
    case'bees':this.tone(205+Math.random()*40,.34,.13,'sawtooth',dest,225);this.tone(262,.34,.09,'sawtooth',dest,240);break;
    case'squeak':this.tone(620,.13,.4,'triangle',dest,1250);this.tone(1150,.2,.36,'triangle',dest,540,.13);break;
    case'warp5':this.tone(260,1.2,.25,'sine',dest,1100);this.tone(267,1.2,.2,'triangle',dest,1140);break;
+   // v126: Pixel Panic's own noises, made here from scratch
+   case'cwnew':for(const[i,f]of[[0,196],[1,196],[2,294],[3,277]]){this.tone(f,i===3?.55:.11,.26,'sawtooth',dest,i===3?f*.97:0,i*.11);this.tone(f*1.5,i===3?.5:.1,.14,'square',dest,0,i*.11)}this.noise(.5,5000,400,.25,'bandpass',dest,.33);break;
+   case'cwalarm':for(let i=0;i<4;i++)this.tone(i%2?620:930,.13,.24,'square',dest,0,i*.14);this.tone(70,.6,.5,'sine',dest,32);break;
+   case'cwhonk':this.tone(311,.09,.26,'square',dest,466);this.tone(415,.13,.2,'sawtooth',dest,622,.07);break;
+   case'cwding':this.tone(1568,.5,.3,'triangle',dest);this.tone(2093,.6,.22,'sine',dest,0,.03);this.tone(3136,.35,.1,'sine',dest,0,.05);break;
+   case'cwthwack':this.noise(.09,3200,300,.7,'lowpass',dest);this.tone(190,.18,.55,'square',dest,46);this.tone(880,.22,.18,'sawtooth',dest,180,.04);break;
+   case'cwtick':this.tone(1240,.05,.26,'square',dest);this.tone(620,.05,.2,'square',dest,0,.05);break;
+   case'cwyay':[523,659,784,1047,1319].forEach((f,i)=>{this.tone(f,.16,.22,'square',dest,0,i*.075);this.tone(f*2,.2,.1,'triangle',dest,0,i*.075+.02)});break;
+   case'cwboo':[392,370,349,330].forEach((f,i)=>this.tone(f,i===3?.8:.24,.26,'sawtooth',dest,i===3?f*.7:f*.97,i*.25));this.noise(1.2,900,90,.3,'lowpass',dest);break;
    case'pxup':{const S=[0,2,4,7,9],n=Math.min(29,this.pxN||0),f=440*Math.pow(2,(S[n%5]+12*(n/5|0)*.5)/12);this.tone(f,.05,.24,'square',dest);this.tone(f*1.5,.07,.2,'square',dest,null,.035);break}
    case'pixel5':[880,660,520,390,290,220].forEach((f,i)=>this.tone(f,.07,.28,'square',dest,f*.8,i*.06));break;
    case'zapp':this.tone(1900+Math.random()*900,.06,.16,'square',dest,500);this.noise(.05,5000,2500,.22,'highpass',dest);break;

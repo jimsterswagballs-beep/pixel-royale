@@ -11,9 +11,9 @@ import * as M from './crewmap.js';
 import {FOES,FOE_ORDER,foePics} from './crewfoes.js';
 const R=Math.random,TAU=Math.PI*2,D=(a,b,c,d)=>Math.hypot(a-c,b-d),HEART=30,OY=M.OY;
 export const EVS=[['Lights out','bulb','#8a9ac8','Stay close to somebody',9.5],['Low gravity','ufo','#c9a0ff','Jump. Jump high',11],['Bowling night','bomb','#5ad0ff','Three balls. You are the pins',15],['Jelly','jelly','#ff5a8a','Somebody sneezed jelly on you',9.5],['Jump rope','bolt','#ff5a4a','Jump over the red ring',7],['Bad carpet','grad','#ff8a3a','Do not stand still',9],['The golden pixel','star','#ffd23d','Catch it! It is worth a heart',16],['They are looking','eye','#ff4a5a','When they stare at you, do not move',11],['Thumbs is here','cat','#8dff9a','Find the good cat. He helps everybody',17],
- ['Upside down','swirl','#ff9ad8','Your floor is now the ceiling',9],['Rush hour','horn','#ff5a4a','All the trains are late, and all of them are here',9],['Swap','duo','#5affc8','Everybody is somebody else',2.5],['Fast forward','clock','#ffe23d','Somebody is sitting on the remote',10],['Magnet','gem','#ff5a7a','Pixels come to you',11],['Fake pixels','warn','#ff4a6a','The ones that shake go boom',14],['Four small hugs','heart','#ffb52e','They are little, and they are quick',11],['Mirror','mask','#a8c8ff','Left is right and right is left',9],['Cold snap','flake','#9fe8ff','Mind the icicles',11],['Everybody is huge','up','#8dff9a','Big feet pick up more',12]];
+ ['Upside down','swirl','#ff9ad8','Your floor is now the ceiling',9],['Rush hour','horn','#ff5a4a','All the trains are late, and all of them are here',9],['Swap','duo','#5affc8','Everybody is somebody else',2.5],['Fast forward','clock','#ffe23d','Somebody is sitting on the remote',10],['Magnet','gem','#ff5a7a','Pixels come to you',11],['Fake pixels','warn','#ff4a6a','The ones that shake go boom',14],['Four small hugs','heart','#ffb52e','They are little, and they are quick',11],['Mirror','mask','#a8c8ff','Left is right and right is left',9],['Cold snap','flake','#9fe8ff','Mind the icicles',11],['Everybody is huge','up','#8dff9a','Big feet pick up more',12],['Find Wobble','heart','#ff4a4a','Granny Crumb lost him. Drop everything',30]];
 export const KN=()=>CHARS;
-const DF={Easy:.78,Normal:1,Hard:1.22};
+const DF={Easy:.85,Normal:1.09,Hard:1.32},EVGAP=60;   // v126: everything a bit quicker; seconds between two events
 const line=(q,x,z)=>[Math.sin(q),Math.cos(q),x,z];
 export const crewSim={
  get crewOn(){return this.gm==='crew'},
@@ -90,17 +90,17 @@ export const crewSim={
   for(const e of this.list)if(e.alive&&e.knocked&&e.cwSelf){e.cwRv+=dt/2;if(e.cwRv>=1)this.cwRaise(e,null)}
   this.cwMoreHost(dt);
   if(c.st==='wait'){if(c.t>=c.hold&&!this.filming)this.cwRound(1)}
-  else if(c.st==='new'){if(c.t>1.9)this.cwSt('play')}
+  else if(c.st==='new'){if(c.t>1.4)this.cwSt('play')}
   else if(c.st==='play'){if(!c.px.some(p=>p.on)){this.cwSt('clear');for(const f of c.foes)f.st=0}}
-  else if(c.st==='clear'){if(c.t>2.1){if(c.r>=9&&!c.endless)this.cwBossGo();else this.cwRound(c.r+1)}}
+  else if(c.st==='clear'){if(c.t>1.5){if(c.r>=9&&!c.endless)this.cwBossGo();else this.cwRound(c.r+1)}}
   if(c.st==='play'||c.st==='new'){if(this.cwLooking()===2)this.cwStare();else this.cwFoes(dt);this.cwEvents(dt)}
   if(c.st==='boss')this.cwBossTick(dt);
   if(c.st==='play'||c.st==='boss')this.cwHazards(dt)},
  cwSt(s){this.emit({k:'cw',a:'st',s})},
- cwRound(r){const c=this.cw;if(c.endless&&r>10)c.df=Math.min(2.4,c.df*1.06);const N=this.list.length,n=Math.min(190,Math.round(22+r*8+Math.min(N,6)*17)),at=q=>q-2+((q-2)>>1),nf=r>1?c.order[at(r)%c.order.length]:0,n2=r>=4&&r%2===0?c.order[(at(r)+1)%c.order.length]:undefined,CAP=[0,2,3,4,5,6][Math.min(N,5)];for(const k in c.dh)this.emit({k:'cw',a:'derx',i:+k,w:2});c.dh={};c.rush=c.cold=0;c.pud=[];c.lk=null;for(const e of this.list){e.cwDn=0;if(e.knocked)this.cwRaise(e,null);else if(r>1&&e.hp<e.maxHp)e.hp=Math.min(e.maxHp,e.hp+HEART)}
+ cwRound(r){const c=this.cw;if(c.endless&&r>10)c.df=Math.min(2.4,c.df*1.06);const N=this.list.length,n=Math.min(190,Math.round((22+r*8+Math.min(N,6)*17)*(N===1?.75:1))),at=q=>q-2+((q-2)>>1),nf=r>1?c.order[at(r)%c.order.length]:0,n2=r>=4&&r%2===0?c.order[(at(r)+1)%c.order.length]:undefined,CAP=[0,3,4,5,6,7][Math.min(N,5)];for(const k in c.dh)this.emit({k:'cw',a:'derx',i:+k,w:2});c.dh={};c.rush=c.cold=0;c.pud=[];c.lk=null;for(const e of this.list){e.cwDn=0;if(e.knocked)this.cwRaise(e,null);else if(r>1&&e.hp<e.maxHp)e.hp=Math.min(e.maxHp,e.hp+HEART)}
   // everybody who has joined so far; when it gets too crowded for this crew they take turns
   let act=r>1?c.order.slice(0,at(r)+(n2===undefined?1:2)):[];if(act.length>CAP){const nw=act.filter(k=>k===nf||k===n2),rest=act.filter(k=>!nw.includes(k)).map(k=>[R()-(k===9?.35:0),k]).sort((a,b)=>a[0]-b[0]).slice(0,Math.max(0,CAP-nw.length)).map(q=>q[1]);act=[...nw,...rest]}
-  c.joined[nf]=c.joined[nf]||r;if(n2!==undefined)c.joined[n2]=c.joined[n2]||r;c.evT=r===3?4.5:7+R()*4;this.emit({k:'cw',a:'rd',r,n,s:(this.seed|0)+r*977,nf,n2,ac:[0,...act]});
+  c.joined[nf]=c.joined[nf]||r;if(n2!==undefined)c.joined[n2]=c.joined[n2]||r;if(r===3)c.evT=4;this.emit({k:'cw',a:'rd',r,n,s:(this.seed|0)+r*977,nf,n2,ac:[0,...act]});
   // where they come from: as far from everybody as the ship allows
   const old=c.foes;c.foes=[0,...act].map((k,i)=>{const o=old.find(f=>f.k===k);if(o){o.st=0;o.cd=2.5+R()*4;return o}const p=this.cwFar(i);return{k,x:p[0],z:p[1],yaw:0,st:0,t:0,cd:2.8+i*1.1+R()*3,aux:0,vx:0,vz:0,tg:-1,ask:-1,id:k,mad:0}})},
  cwFar(i){let b=[0,0],bd=-1;for(let k=0;k<14;k++){const v=M.ROOMS[(k*4+i)%M.ROOMS.length],m=M.roomMid(v);let d=99;for(const e of this.list)if(this.cwUp(e))d=Math.min(d,D(e.pos.x,e.pos.z,m.x,m.z));d+=R()*12;if(d>bd){bd=d;b=[m.x,m.z]}}return b},
@@ -143,7 +143,7 @@ export const crewSim={
      else{let b=null,bd=1e9;if(play&&f.cd<0)for(const p of c.px)if(p.on){const d=D(p.x,p.z,P.x,P.z)+D(p.x,p.z,f.x,f.z)*.3;if(d>3&&d<bd){bd=d;b=p}}if(b){this.cwGo(f,b.x,b.z,11*df,dt,6);if(D(f.x,f.z,b.x,b.z)<.5){f.x=b.x;f.z=b.z;f.st=1;f.t=0}}else{const a=f.t*.4;this.cwGo(f,P.x+Math.sin(a)*8,P.z+Math.cos(a)*8,4,dt,2)}this.cwFace(f,f.x+f.vx,f.z+f.vz,dt,8)}break}
       default:this.cwFoe2(f,e,P,l,dt,play,df)}f.x=clamp(f.x,-M.XB,M.XB);if(f.k!==2)f.z=clamp(f.z,-M.ZB,M.ZB)}
   // the cereal
-  if(c.duck){const d=c.duck;for(const e of this.list)if(this.cwUp(e)&&D(e.pos.x,e.pos.z,d.x,d.z)<1.7){this.emit({k:'cw',a:'dk1',i:e.id});if(e.hp<e.maxHp)e.hp=Math.min(e.maxHp,e.hp+HEART);break}if(c.duck&&(d.t-=dt)<0){this.emit({k:'cw',a:'dk0'});for(const e of this.list)this.cwHit(e,7,{})}}},
+  if(c.duck){const d=c.duck;for(const e of this.list)if(this.cwUp(e)&&D(e.pos.x,e.pos.z,d.x,d.z)<1.7){for(const q of d.w?this.list.filter(q=>this.cwUp(q)):[e])if(q.hp<q.maxHp)q.hp=Math.min(q.maxHp,q.hp+HEART);this.emit({k:'cw',a:'dk1',i:e.id});break}if(c.duck&&(d.t-=dt)<0){const w=d.w;this.emit({k:'cw',a:'dk0'});for(const e of this.list)this.cwHit(e,w?33:7,w?{n:2}:{})}}},
  cwFx(n,f){this.emit({k:'cw',a:'fx',n,x:+f.x.toFixed(1),z:+f.z.toFixed(1)})},
  // ================================================================== things that fall, roll and race: the same on every machine, but only the host counts hits
  cwHazards(dt){const c=this.cw,t=this.t;
@@ -163,19 +163,21 @@ export const crewSim={
   if(c.car>0){c.car-=dt;if((c.cp=(c.cp||0)-dt)<0){c.cp=.85/df;for(const e of this.list)if(this.cwFree(e)&&R()<.85)this.emit({k:'cw',a:'spk',x:+e.pos.x.toFixed(1),z:+e.pos.z.toFixed(1),d:+(.85/df).toFixed(2)})}}
   if(c.rush>0){c.rush-=dt;if((c.rp=(c.rp||0)-dt)<0){c.rp=.95/df;const L=this.list.filter(e=>this.cwFree(e)),e=L[R()*L.length|0];if(e){const a=((c.rn=(c.rn||0)+1)%2?0:Math.PI/2)+(R()<.5?Math.PI:0);this.emit({k:'cw',a:'tr',x:+(e.pos.x+(e.vel.x||0)*.5).toFixed(1),z:+(e.pos.z+(e.vel.z||0)*.5).toFixed(1),q:+a.toFixed(3),w:+(1.35/df).toFixed(2)})}}}
   if(c.cold>0){c.cold-=dt;if((c.ic=(c.ic||0)-dt)<0){c.ic=.55/df;const L=this.list.filter(e=>this.cwFree(e)),e=L[R()*L.length|0];if(e)this.emit({k:'cw',a:'pan',ic:1,x:+(e.pos.x+(e.vel.x||0)*.35+(R()-.5)*2).toFixed(1),z:+(e.pos.z+(e.vel.z||0)*.35+(R()-.5)*2).toFixed(1),f:[+e.pos.x.toFixed(1),+e.pos.z.toFixed(1)],d:+(1.15/df).toFixed(2),r:1.6})}}
-  // from round three on, one after the other; from round six they pile up
-  if(c.r<3||(c.evT-=dt*df)>0||c.left<5)return;const busy=EVS.map((_,k)=>k).filter(k=>c.on[k]>t),lim=c.r>=6?3:c.r>=5?2:1;if(busy.length>=lim||c.lk){c.evT=1;return}
-  c.evT=c.r>=6?5.5+R()*4:8+R()*5;const no=new Set([...busy,c.evL,c.evL2]);if(this.list.length<2)no.add(11);if(busy.length||c.rush>0||c.car>0||c.cold>0)no.add(7);if(busy.includes(9))no.add(16);if(busy.includes(16))no.add(9);if(busy.includes(17))no.add(0);
-  const L=EVS.map((_,k)=>k).filter(k=>!no.has(k)),k=L[R()*L.length|0];c.evL2=c.evL;c.evL=k;this.cwEvent(k)},
- cwEvent(k){const c=this.cw;if(k===7)c.rush=c.car=c.cold=0;this.emit({k:'cw',a:'ev',n:k});if(k>8)return this.cwEvent2(k);const any=this.cwPick({x:0,z:0,tg:-1},1);
+  // Wobble is lost for the first time in round two. From round three on an event comes one minute after the last one has ended, whatever round that is; from round six two at once
+  if(c.r===2&&!c.wb&&c.t>8&&c.left>12&&!c.duck){c.wb=1;this.cwEvent(19);return}
+  if(c.r<3)return;if(c.lk||c.rush>0||c.car>0||c.cold>0||EVS.some((_,k)=>c.on[k]>t)){c.evT=EVGAP;return}
+  if((c.evT=Math.max(0,c.evT-dt))>0||c.left<5)return;c.evT=EVGAP;
+  const no=new Set([c.evL,c.evL2]);if(this.list.length<2)no.add(11);if(c.duck)no.add(19);const pick=()=>{const L=EVS.map((_,k)=>k).filter(k=>!no.has(k)),k=L[R()*L.length|0];c.evL2=c.evL;c.evL=k;this.cwEvent(k);return k},k=pick();
+  if(c.r>=6&&k!==7&&k!==19){for(const q of[k,7,19])no.add(q);if(k===9)no.add(16);if(k===16)no.add(9);if(k===17)no.add(0);if(k===0)no.add(17);pick()}},
+ cwEvent(k){const c=this.cw;if(k===7)c.rush=c.car=c.cold=0;this.emit({k:'cw',a:'ev',n:k});if(k===19)return this.cwHunt();if(k>8)return this.cwEvent2(k);const any=this.cwPick({x:0,z:0,tg:-1},1);
   if(k===2)for(let i=0;i<3;i++){const p=this.cwFar(i*3),a=.785+(R()*4|0)*1.571+(R()-.5)*.5,v=12.5*c.df;c.foes.push({k:20,x:p[0],z:p[1],yaw:a,vx:Math.sin(a)*v,vz:Math.cos(a)*v,st:0,t:0,cd:0,aux:i,tg:-1,ask:-1,id:30+i})}
   else if(k===4&&any){for(let i=0;i<2;i++)this.emit({k:'cw',a:'ring',x:+any.pos.x.toFixed(1),z:+any.pos.z.toFixed(1),v:+(8.5*c.df).toFixed(1),d:2.2+i*2.6,s:32})}
   else if(k===5)c.car=9;
   else if(k===8){const p=this.cwFar(2),q=M.navP(M.navNear(p[0],p[1]));c.foes.push({k:13,x:q[0],z:q[1],yaw:0,vx:0,vz:0,st:0,t:0,cd:0,aux:0,tg:-1,ask:-1,id:41})}
   else if(k===6){const p=this.cwFar(5);const q=M.navP(M.navNear(p[0],p[1]));c.foes.push({k:21,x:q[0],z:q[1],yaw:0,vx:0,vz:0,st:0,t:0,cd:0,aux:0,tg:-1,ask:-1,id:40})}},
  // ================================================================== the snapshot
- cwSnap(){const c=this.cw;if(!c)return undefined;const r=v=>Math.round(v*100)/100,K=c.K;return{f:c.foes.map(f=>[f.id,f.k,r(f.x),r(f.z),r(f.yaw),f.st,r(f.aux||0),f.mad?1:0]),s:c.spot?[r(c.spot.x),r(c.spot.z),r(Math.max(0,c.spot.h)),c.spot.i]:0,v:this.list.map(e=>[e.id,e.cwV,Math.round((e.cwRv||0)*20)]),k:K?[r(K.x),r(K.z),r(K.yaw),r(K.y),K.st,Math.round(K.hp),K.max,K.mad?1:0]:0,st:c.st,r:c.r,p:c.st==='play'&&(c.sn=(c.sn||0)+1)%10===0?c.px.map(p=>p.on?1:0).join(''):undefined}},
- cwApply(m){const c=this.cw;if(!c)return;const L=[];for(const q of m.f){let f=c.foes.find(x=>x.id===q[0]);if(!f){f={id:q[0],k:q[1],x:q[2],z:q[3],yaw:q[4],t:0}}f.gx=q[2];f.gz=q[3];f.gw=q[4];if(f.st!==q[5])f.t=0;f.st=q[5];f.aux=q[6];f.mad=q[7];L.push(f)}c.foes=L;c.spot=m.s?Object.assign(c.spot||{x:m.s[0],z:m.s[1]},{gx:m.s[0],gz:m.s[1],h:m.s[2],i:m.s[3]}):null;for(const v of m.v){const e=this.ents.get(v[0]);if(e){if(e!==this.me)e.cwV=v[1];e.cwRv=v[2]/20}}if(m.p&&m.p.length===c.px.length&&m.r===c.r){let n=0;c.px.forEach((p,i)=>{const o=+m.p[i];if(o&&!p.on&&!(p.w>this.t))p.on=1;else if(!o&&p.on&&!(p.w0>this.t)){if(p.w0)p.on=0;else p.w0=this.t+1}if(p.on)n++});c.left=n}   // a pixel the host did not give you comes back
+ cwSnap(){const c=this.cw;if(!c)return undefined;const r=v=>Math.round(v*100)/100,K=c.K;return{f:c.foes.map(f=>[f.id,f.k,r(f.x),r(f.z),r(f.yaw),f.st,r(f.aux||0),f.mad?1:0]),s:c.spot?[r(c.spot.x),r(c.spot.z),r(Math.max(0,c.spot.h)),c.spot.i]:0,v:this.list.map(e=>[e.id,e.cwV,Math.round((e.cwRv||0)*20)]),k:K?[r(K.x),r(K.z),r(K.yaw),r(K.y),K.st,Math.round(K.hp),K.max,K.mad?1:0]:0,e:Math.ceil(c.evT),st:c.st,r:c.r,p:c.st==='play'&&(c.sn=(c.sn||0)+1)%10===0?c.px.map(p=>p.on?1:0).join(''):undefined}},
+ cwApply(m){const c=this.cw;if(!c)return;if(m.e>=0)c.evT=m.e;const L=[];for(const q of m.f){let f=c.foes.find(x=>x.id===q[0]);if(!f){f={id:q[0],k:q[1],x:q[2],z:q[3],yaw:q[4],t:0}}f.gx=q[2];f.gz=q[3];f.gw=q[4];if(f.st!==q[5])f.t=0;f.st=q[5];f.aux=q[6];f.mad=q[7];L.push(f)}c.foes=L;c.spot=m.s?Object.assign(c.spot||{x:m.s[0],z:m.s[1]},{gx:m.s[0],gz:m.s[1],h:m.s[2],i:m.s[3]}):null;for(const v of m.v){const e=this.ents.get(v[0]);if(e){if(e!==this.me)e.cwV=v[1];e.cwRv=v[2]/20}}if(m.p&&m.p.length===c.px.length&&m.r===c.r){let n=0;c.px.forEach((p,i)=>{const o=+m.p[i];if(o&&!p.on&&!(p.w>this.t))p.on=1;else if(!o&&p.on&&!(p.w0>this.t)){if(p.w0)p.on=0;else p.w0=this.t+1}if(p.on)n++});c.left=n}   // a pixel the host did not give you comes back
   if(m.k&&c.K){const K=c.K;K.gx=m.k[0];K.gz=m.k[1];K.gw=m.k[2];K.gy=m.k[3];K.st=m.k[4];K.hp=m.k[5];K.max=m.k[6];K.mad=m.k[7]}},
  cwEase(dt){const c=this.cw,k=1-Math.exp(-13*dt),A=(o,q)=>{if(o.gx===undefined)return;if(Math.hypot(o.gx-o.x,o.gz-o.z)>9){o.x=o.gx;o.z=o.gz}o.x=lerp(o.x,o.gx,k);o.z=lerp(o.z,o.gz,k);if(q){let d=(o.gw-o.yaw)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;o.yaw+=d*k}};for(const f of c.foes){f.t+=dt;A(f,1)}if(c.spot)A(c.spot);if(c.K){A(c.K,1);if(c.K.gy!==undefined)c.K.y=lerp(c.K.y,c.K.gy,k)}}
 };

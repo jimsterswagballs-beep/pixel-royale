@@ -30,6 +30,8 @@ import S_baby from './foes2d/baby.png';
 import S_mini from './foes2d/mini.png';
 import S_gold from './foes2d/gold.png';
 import S_cereal from './foes2d/cereal.png';
+import S_wob from './foes2d/wob.png';
+import S_gran from './foes2d/gran.png';
 import S_ball0 from './foes2d/ball0.png';
 import S_ball1 from './foes2d/ball1.png';
 import S_ball2 from './foes2d/ball2.png';
@@ -45,7 +47,7 @@ import S_bub from './foes2d/bub.png';
 import S_word0 from './foes2d/word0.png';
 import S_word1 from './foes2d/word1.png';
 import S_word2 from './foes2d/word2.png';
-const SRC={slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
+const SRC={wob:S_wob,gran:S_gran,slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
 export const FOES=[
  {n:'Big Cuddle',c:'#ffb52e',g:'heart',d:'He only wants a hug. One hug takes all your hearts.',t:'Keep moving. He walks through walls and never stops.'},
  {n:'Chompers',c:'#ff5a6a',g:'tooth',d:'Wind-up teeth. They stay far away, then charge in a straight line.',t:'Step to the side when they start to rattle.'},
@@ -95,7 +97,7 @@ const DO={
  pat:[.9,3,(p,t,s)=>p.clip(s.st?'b':'a',t,s.st?6:4)],
  tony:[1.3,4.9,(p,t,s)=>p.clip(s.st===1?'b':'a',t,s.st===1?14:7)],
  baby:[.9,2.8,(p,t,s)=>p.clip(s.st?'c':'a',t,s.st?15:7)],
- mini:[.5,1.8,(p,t)=>p.clip('a',t,16)],gold:[.5,1.5,(p,t)=>p.clip('a',t,16)],cereal:[.8,2.2,(p,t)=>p.clip('a',t,9)],pan:[0,1,(p,t)=>p.clip('a',t,16)],bomb:[0,1.5,(p,t)=>p.clip('a',t,12)],
+ mini:[.5,1.8,(p,t)=>p.clip('a',t,16)],gold:[.5,1.5,(p,t)=>p.clip('a',t,16)],cereal:[.8,2.2,(p,t)=>p.clip('a',t,9)],wob:[.9,2.6,(p,t)=>p.clip('a',t,11)],pan:[0,1,(p,t)=>p.clip('a',t,16)],bomb:[0,1.5,(p,t)=>p.clip('a',t,12)],
  slurp:[1.3,3.6,(p,t,s)=>p.clip(s.st===2?'c':s.st===1?'b':'a',t,s.st?16:9)],
  snap:[.9,3.8,(p,t,s)=>s.st===2?p.clip('c',t,16):s.st===1?p.part('b',s.aux||0):p.clip('a',t,10)],
  tick:[.95,3.8,(p,t,s)=>p.clip(s.st?'b':'a',t,s.st?18:9)],

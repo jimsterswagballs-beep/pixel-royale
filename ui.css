@@ -4,6 +4,7 @@
 /* v124: Pixel Panic is lettered by hand: Londrina Solid for the big words, Mali for sentences (both OFL, fonts/OFL-londrina-mali.txt) */
 @font-face{font-family:PixelPanic;src:url(data:font/woff2;base64,/*LONDRINA*/) format('woff2');font-weight:900;font-display:block}
 @font-face{font-family:PixelPanicText;src:url(data:font/woff2;base64,/*MALI*/) format('woff2');font-weight:700;font-display:block}
+@font-face{font-family:CWTape;src:url(data:font/woff2;base64,/*VT323*/) format('woff2');font-weight:100 900;font-display:block;size-adjust:126%;ascent-override:86%;descent-override:22%}
 @font-face{font-family:'PR';src:url(data:font/woff2;base64,/*INTER*/) format('woff2');font-weight:100 900;font-style:normal;font-display:block}
 :root{--txt:'PR','Segoe UI',system-ui,Arial,sans-serif;--disp:'PR','Segoe UI',system-ui,Arial,sans-serif;--r1:16px;--r2:12px;--r3:8px;
  --pan:rgba(17,31,84,.72);--pan2:rgba(255,255,255,.07);--edge:rgba(150,190,255,.16);--dim:#a9b9ea;--yl:#ffd21f;--cy:#4fd8ff;--line:rgba(150,190,255,.16)}
