@@ -84,7 +84,7 @@ export const emoteMethods={
    // a song that was ready at once sets the start of the dance. One that came late joins in where the dance is now
    if(this.t-em.t0<.7){em.mt=this.t;s.begin(0)}else s.begin(this.t-(em.mt||em.t0))}});
   else if(d.sfx)this.audio.play(d.sfx,e.pos,.8);
-  if(e.local)this.hud.toast((d.secret?'You found a secret! ':d.name)+' · press '+keyLabel(this.input.binds.emote)+' to cancel','#9be0ff');
+  if(e.local)this.hud.toast((d.secret?'You found a secret! ':d.name)+' · press '+keyLabel(this.input.binds[this.cw?'rotate':'emote'])+' to cancel','#9be0ff');
  },
  clearEmote(e){
   const em=e.emote;if(!em)return;

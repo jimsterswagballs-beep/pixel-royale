@@ -29,7 +29,7 @@ export const crewBoss={
   else if(k===3&&e){K.st=4;K.ft=0;K.fd=1.35/sp;K.fx=K.x;K.fz=K.z;K.lx=clamp(e.pos.x,-15,15);K.lz=clamp(e.pos.z,BZ-15,BZ+15);this.emit({k:'cw',a:'pan',x:+K.lx.toFixed(1),z:+K.lz.toFixed(1),f:[0,0],d:K.fd,r:4.6,m:1})}
   else if(k===4)for(let i=0;i<(K.mad?3:2);i++)this.emit({k:'cw',a:'wall',q:+((R()*8|0)*TAU/8).toFixed(3),g:+((R()-.5)*18).toFixed(1),v:+(9.5*sp).toFixed(1),d:+(1.3+i*1.9/sp).toFixed(2)});
   else for(let i=0;i<Math.min(6,2+alive.length*.5+(K.mad?1:0));i++){const a=K.yaw+(i-1.5)*.9;this.cwMini=((this.cwMini||0)+1)%50;c.foes.push({k:22,x:K.x+Math.sin(a)*3,z:K.z+Math.cos(a)*3,yaw:a,vx:Math.sin(a)*9,vz:Math.cos(a)*9,st:0,t:0,cd:0,aux:0,tg:-1,vary:i+1,ask:-1,id:50+this.cwMini})}},
- cwBoss7(e,n){const c=this.cw,K=c.K;if(!K||K.dead||this.over||K.wait>0)return;K.hp-=n*(e.bot?.6:1);const mad=!K.mad&&K.hp<K.max*.5;if(mad)K.mad=1;this.emit({k:'cw',a:'dmg',n,i:e.id,m:mad?1:0});if(mad){K.cd=2.4;K.st=3;K.t=0;for(const e of this.list){if(!e.alive)continue;if(e.knocked)this.cwRaise(e,null);else e.hp=Math.min(e.maxHp,e.hp+30)}}
+ cwBoss7(e,n){const c=this.cw,K=c.K;if(!K||K.dead||this.over||K.wait>0)return;K.hp-=n*(e.bot?.4:1);const mad=!K.mad&&K.hp<K.max*.5;if(mad)K.mad=1;this.emit({k:'cw',a:'dmg',n,i:e.id,m:mad?1:0});if(mad){K.cd=2.4;K.st=3;K.t=0;for(const e of this.list){if(!e.alive)continue;if(e.knocked)this.cwRaise(e,null);else e.hp=Math.min(e.maxHp,e.hp+30)}}
   if(K.hp<=0){K.dead=1;K.hp=0;c.foes=c.foes.filter(f=>f.k<20);for(const q of this.list)if(q.knocked)this.cwRaise(q,null);this.emit({k:'cw',a:'end',w:1,r:10,sv:this.cwSv()})}},
  // ================================================================== bots
  cwBots(dt){const c=this.cw,t=this.t;if(this.over||this.filming)return;const HZ=c.hz||(c.hz=[]);if((c.hzT=(c.hzT||0)-dt)<0){c.hzT=.1;HZ.length=0;for(const f of c.foes){if(f.k===0)HZ.push([f.x,f.z,6.4,3.4],[f.x+f.vx*.5,f.z+f.vz*.5,4.6,2.6]);else if(f.k===1&&f.st)HZ.push([f.x+Math.sin(f.yaw)*6,f.z+Math.cos(f.yaw)*6,4,2],[f.x,f.z,3.4,2],[f.x+Math.sin(f.yaw)*12,f.z+Math.cos(f.yaw)*12,3.4,1.6]);else if(f.k===20)HZ.push([f.x+f.vx*.35,f.z+f.vz*.35,4,2.4],[f.x,f.z,3.2,2.4]);else if(f.k===22)HZ.push([f.x,f.z,2.6,1.6]);else if(f.k===24)HZ.push([f.x,f.z,3.6,2.2]);else if(f.k===25)HZ.push([f.x+f.vx*.2,f.z+f.vz*.2,2.7,1.5]);else if(f.k===26)HZ.push([f.x,f.z,2.2,1.6],[f.x+f.vx*.18,f.z+f.vz*.18,2.3,1.8],[f.x+f.vx*.36,f.z+f.vz*.36,2.3,1.5]);else if(f.k===18&&f.st)HZ.push([f.x,f.z,4,2.4]);else if(f.k===14&&f.st)for(let i=1;i<4;i++)HZ.push([f.x+Math.sin(f.yaw)*i*3,f.z+Math.cos(f.yaw)*i*3,1.8+i*.8,1.5]);else if(f.k===4&&f.st===0&&f.cd<0)HZ.push([f.x,f.z,3,.6]);else if(f.k===52&&f.st)HZ.push([f.x,f.z,9,1.1]);else if(f.k===51&&f.st)HZ.push([f.x,f.z,2.6,2]);else if(f.k===53&&f.cd<0)HZ.push([f.x,f.z,5,1.6])}for(const q of c.fk)if(q.on&&q.end>t)HZ.push([q.x,q.z,1.9,1.5]);
@@ -48,12 +48,14 @@ export const crewBoss={
     if(B.g&&D(B.g[0],B.g[1],P.x,P.z)>.8){gx=B.g[0]-P.x;gz=B.g[1]-P.z;go=true}
     if((B.tn-=dt)<0&&here<.3){B.tn=1.5+R()*2.2;this.cwDoTaunt(e)}}
    else{B.vc-=dt;const cd=c.foes[0]&&c.foes[0].k===0?D(c.foes[0].x,c.foes[0].z,P.x,P.z):99;if(B.vc<0&&(cd<4.6||B.vg)){const v=this.cwNearVent(e);if(v>=0&&(cd<4.6||v===B.vg[0])){let to=B.vg&&v===B.vg[0]?B.vg[1]:-1;if(to<0){let bs=-1;for(let k=0;k<7;k++){const q=R()*M.VENTS.length|0,s=D(M.VENTS[q].x,M.VENTS[q].z,c.foes[0].x,c.foes[0].z);if(s>bs){bs=s;to=q}}}B.vx=to;B.vg=null;B.vt=.7+R()*.6;this.cwVentSet(e,v);continue}}
-    if((B.n-=dt)<0||!B.path&&B.n<.25){B.n=.4+R()*.35;this.cwThink(e,B,dan)}
+    // v129: they are not in such a hurry. Now and then one stops and looks around
+    if((B.zz=(B.zz===undefined?3+R()*6:B.zz)-dt)<0){if(B.zz<-B.zl||here>.2){B.zz=5+R()*7;B.zl=1+R()*1.8}else{B.zl=B.zl||1.5;this.move(e,inp,dt);e.yaw+=Math.sin(t*2+e.id)*dt*1.4;e.flags=this.packFlags(e);continue}}
+    if((B.n-=dt)<0||!B.path&&B.n<.25){B.n=.65+R()*.6;this.cwThink(e,B,dan)}
     if(B.path){while(B.path.length>1&&D(B.path[0][0],B.path[0][1],P.x,P.z)<.7)B.path.shift();const q=B.path[0];if(q){gx=q[0]-P.x;gz=q[1]-P.z;go=Math.hypot(gx,gz)>.35;if(!go)B.path=null}}}
    let l=Math.hypot(gx,gz)||1,wx=go?gx/l:0,wz=go?gz/l:0;
    // nobody likes to walk inside somebody else
    if(go)for(const q of this.list)if(q!==e&&q.bot&&this.cwUp(q)){const a=P.x-q.pos.x,b=P.z-q.pos.z,d=Math.hypot(a,b);if(d<1.7&&d>.05){const w=(1.7-d)*.55;wx+=a/d*w;wz+=b/d*w}}{const n=Math.hypot(wx,wz);if(n>1){wx/=n;wz/=n}}
-   if(go&&!c.K&&l>8&&e.cwDs<=0&&here<.1&&R()<dt*.5*B.sk){e.dash={kind:'crew',vx:gx/l*20,vz:gz/l*20,t:.24};e.cwDs=1.4}
+   if(go&&!c.K&&l>8&&e.cwDs<=0&&here<.1&&R()<dt*.16*B.sk){e.dash={kind:'crew',vx:gx/l*20,vz:gz/l*20,t:.24};e.cwDs=1.4}
    // look before you step: if the way is bad, take the best of sixteen
    const g0=M.navI(P.x,P.z),onG0=g0>=0&&!!M.NAVG[g0];
    if(here>.25||go&&dan(P.x+wx*1.8,P.z+wz*1.8)>.5){let bs=1e9,bx=0,bz=0;for(let k=0;k<=16;k++){const a=k/16*TAU,x=k===16?0:Math.sin(a),z=k===16?0:Math.cos(a),X=P.x+x*2.3,Z=P.z+z*2.3;if(k<16&&(c.K?D(X,Z,0,BZ)>18.6:(()=>{const n=M.navI(X,Z);return n<0||!M.NAVG[n]||onG0&&!M.clearLine(P.x,P.z,X,Z)})()))continue;const s=dan(X,Z)*2+dan(P.x+x*1.1,P.z+z*1.1)-(x*wx+z*wz)*.5*(go?1:0)-(x*B.wx+z*B.wz)*.22;if(s<bs){bs=s;bx=x;bz=z}}wx=bx;wz=bz;if(here>1.3&&e.cwDs<=0&&(wx||wz)&&R()<B.sk*dt*14){e.dash={kind:'crew',vx:wx*20,vz:wz*20,t:.22};e.cwDs=1.2}}
@@ -81,7 +83,7 @@ export const crewBoss={
   let bx=null,bs=1e9;const at=(x,z)=>{const q=M.navNear(x,z);return q<0?1e9:F.d[q]},tryIt=(x,z,s)=>{const d=at(x,z);if(d<1e8&&d+s<bs){bs=d+s;bx=[x,z]}},K0=c.foes.find(f=>f.k===0),kd=(x,z)=>K0?D(K0.x,K0.z,x,z):99;
   // he is too close: anywhere that is far from him and near to me
   if(kd(P.x,P.z)<(K0&&K0.mad?8.5:7)){let w=null,m=-1e9;for(const r of M.ROOMS){const o=M.roomMid(r),s=Math.min(28,kd(o.x,o.z))*1.3-at(o.x,o.z)*.6+R()*4;if(s>m){m=s;w=o}}for(let k=0;k<10;k++){const a=k/10*TAU,q=M.navNear(P.x+Math.sin(a)*13,P.z+Math.cos(a)*13);if(q<0)continue;const o=M.navP(q),s=Math.min(28,kd(o[0],o[1]))*1.3-at(o[0],o[1])*.6;if(s>m){m=s;w={x:o[0],z:o[1]}}}if(w)tryIt(w.x,w.z,-300)}
-  if(c.duck){let near=0;const d0=D(P.x,P.z,c.duck.x,c.duck.z);for(const o of this.list)if(o!==e&&this.cwFree(o)&&D(o.pos.x,o.pos.z,c.duck.x,c.duck.z)<d0)near++;if(near<(c.duck.w?4:2))tryIt(c.duck.x,c.duck.z,c.duck.w?-200:-60)}
+  if(c.duck){let near=0;const d0=D(P.x,P.z,c.duck.x,c.duck.z);for(const o of this.list)if(o!==e&&this.cwFree(o)&&D(o.pos.x,o.pos.z,c.duck.x,c.duck.z)<d0)near++;if(c.duck.w?c.duck.t<11&&near<2:near<1)tryIt(c.duck.x,c.duck.z,c.duck.w?-200:-60)}
   for(const f of c.foes)if(f.k===21||f.k===13){const l=D(f.x,f.z,P.x,P.z);if(l<(B.role==='scout'?34:14))tryIt(f.x,f.z,B.role==='scout'?-30:-10)}
   // a cat that sits on a pixel is a job for somebody brave
   if(B.role==='dare'||c.left<6)for(const f of c.foes)if(f.k===12&&f.st===1)tryIt(f.x,f.z,B.role==='dare'?-14:-4);

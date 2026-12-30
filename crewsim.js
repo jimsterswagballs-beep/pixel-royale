@@ -22,12 +22,14 @@ export const crewSim={
   const rr=mulberry32((this.seed|0)+31);c.order=FOE_ORDER.map(k=>[rr(),k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
   // the player's own Derere always turns up in round three, and somebody new is always there in round two
   c.order.splice(c.order.indexOf(9),1);{const i=c.order.findIndex(k=>k>13);if(i>0){const[k]=c.order.splice(i,1);c.order.unshift(k)}}c.order.splice(2,0,9);
+  // v129: so do Random Kid and Yee, one in round two and the other in round three
+  for(const k of rr()<.5?[55,56]:[56,55])c.order.splice(c.order.indexOf(k),1);{const a=rr()<.5?[55,56]:[56,55];c.order.unshift(a[0],a[1])}{c.order.splice(c.order.indexOf(9),1);c.order.splice(2,0,9)}
   // the island is put away: nothing of it is drawn while you are up here
   const keep=new Set([this.dynamic,this.camera,this.hemi,this.sun,this.sun.target]);for(const k in this.fx){const o=this.fx[k];if(o&&o.isObject3D)keep.add(o)}c.hid=[];for(const o of this.scene.children)if(!keep.has(o)&&o.visible){o.visible=false;c.hid.push(o)}
   if(this.busMesh)this.busMesh.visible=false;this.dynamic.add(S.root,S.deck,S.sky);c.fog=[this.scene.fog.near,this.scene.fog.far,this.camera.far];this.scene.fog.near=2000;this.scene.fog.far=4000;this.camera.far=2200;this.shad=this.sun.castShadow;this.sun.castShadow=false;
   const n=this.list.length;this.list.forEach((e,i)=>{const a=i/n*TAU+.4;e.drop=null;e.hp=e.maxHp=HEART*(this.list.length===1?4:3);e.sh=e.ts=0;e.inv=[null,null,null,null,null,null];e.wi=-1;e.cur=0;e.pos.set(M.ST.x+Math.sin(a)*3.4,OY+.02,M.ST.z+Math.cos(a)*3.4);e.vel.set(0,0,0);e.yaw=a+Math.PI;e.rpos.copy(e.pos);if(e.tgt){e.tgt.x=e.pos.x;e.tgt.y=e.pos.y;e.tgt.z=e.pos.z;e.tgt.yaw=e.yaw}e.cwV=-1;e.cwInv=0;e.cwTa=0;e.cwCb=0;e.cwCt=0;e.cwRv=0;e.cwB=null;e.cwDs=0;e.cwBu=0;e.cwSelf=0;e.dl=[];e.md=null;e.cwH=null;e.cwBl=0;e.grounded=true;e.botSpeed=1.1;c.sv.set(e.id,{px:0,par:0,rev:0,hit:0,best:0,down:0})});
   this.state='play';this.storm.r=1e6;this.cwField=this.cwField||new M.Field();this.cwHudOn();this.cwFxOn();this.cwArtInit();this.cwSong(true)},
- cwClear(){const c=this.cw;if(c&&c.iv)clearInterval(c.iv);if(c){this.cwDrawOff();this.cwFxOff();this.cwDealOff()}document.body.classList.remove('crew','cwout');if(!c)return;this.cw=null;if(this.cwCer&&this.cwCer.e){this.cwCer.e.pause();this.cwCer.on=false;this.cwCer.g.gain.value=0}this.cwHudOff();for(const o of c.hid)o.visible=true;this.cwVisFree(c);this.dynamic.remove(c.S.root,c.S.deck,c.S.sky);c.S.free();[this.scene.fog.near,this.scene.fog.far,this.camera.far]=c.fog;this.sun.castShadow=this.shad;this.chFx={};for(const e of this.list){e.botSpeed=0;e.knocked=false}},
+ cwClear(){const c=this.cw;if(c&&c.iv)clearInterval(c.iv);if(c){this.cwYeeOff();for(const id of[...(c.kids||new Map()).keys()])this.cwKidBye(id);this.cwDrawOff();this.cwFxOff();this.cwDealOff()}document.body.classList.remove('crew','cwout');if(!c)return;this.cw=null;if(this.cwCer&&this.cwCer.e){this.cwCer.e.pause();this.cwCer.on=false;this.cwCer.g.gain.value=0}this.cwHudOff();for(const o of c.hid)o.visible=true;this.cwVisFree(c);this.dynamic.remove(c.S.root,c.S.deck,c.S.sky);c.S.free();[this.scene.fog.near,this.scene.fog.far,this.camera.far]=c.fog;this.sun.castShadow=this.shad;this.chFx={};for(const e of this.list){e.botSpeed=0;e.knocked=false}},
  cwStat(id){const s=this.cw.sv;let q=s.get(id);if(!q)s.set(id,q={px:0,par:0,rev:0,hit:0,best:0,down:0});return q},
  // 0 nothing, 1 they are about to look, 2 they look
  cwLooking(){const k=this.cw.lk;if(!k)return 0;const u=this.t-k.t0;if(u<0)return 0;if(u>9.9){this.cw.lk=null;return 0}const p=u%3.3;return p<1.35?1:p<3.05?2:0},
@@ -36,10 +38,10 @@ export const crewSim={
  cwUp(e){return e.alive&&!e.knocked},
  cwFree(e){return this.cwUp(e)&&!(e.cwV>=0)},
  // ================================================================== every frame
- cwUpdate(dt){const c=this.cw,me=this.me;c.t+=dt;this.emoteInput(dt);for(const k in this.chFx)if(this.chFx[k]>0)this.chFx[k]-=dt;
+ cwUpdate(dt){const c=this.cw,me=this.me;c.t+=dt;this.cwKeys(dt);for(const k in this.chFx)if(this.chFx[k]>0)this.chFx[k]-=dt;
   this.cwLocal(dt);if(this.role!=='client'){this.cwHost(dt);this.cwBots(dt)}
   for(const e of this.list){if(e!==me)this.updateRemoteMotion(e,dt);if(e.cwCt>0&&(e.cwCt-=dt)<=0)e.cwCb=0;if(c.pud&&c.pud.some(q=>D(q.x,q.z,e.pos.x,e.pos.z)<1.9)&&e.pos.y-OY<.5)e.cwSl=.2;this.cwPace(e,dt);if(e.cwSl>0)e.cwSl-=dt;if(c.K&&(e===me||e.bot&&this.role!=='client'))M.clampDeck(e.pos)}
-  this.updateEmotes();this.cwMoreTick(dt);this.cwVis(dt);this.fx.update(dt);this.vicTick();this.netTick(dt)},
+  this.updateEmotes();this.cwMoreTick(dt);this.cwKidTick(dt);this.cwYeeTick(dt);this.cwVis(dt);this.fx.update(dt);this.vicTick();this.netTick(dt)},
  // ------------------------------------------------------------------ you
  cwLocal(dt){const c=this.cw,me=this.me,I=this.input,s=this.settings,act=this.app.inputActive()&&!this.over&&!this.filming;const{dx,dy}=I.takeLook(),dl=c.dl&&this.app.inputActive()?this.cwDealInput(dx):!!c.dl;if(act&&!dl){const k=.0022*s.sens*s.camSens;me.yaw-=dx*k;me.pitch=clamp(me.pitch-dy*k*(s.invertY?-1:1),-1.0,1.1)}
   if(dl){}else if(c.ask){if(act&&I.pressed('s1'))this.cwAnswer(1);if(act&&I.pressed('s2'))this.cwAnswer(0)}else if(act&&c.pop&&c.pop.length)for(let i=0;i<6;i++)if(I.pressed('s'+(i+1)))this.cwPopClose(i);
@@ -75,7 +77,7 @@ export const crewSim={
  // ------------------------------------------------------------------ somebody gets hit
  cwHit(e,src,o={}){const c=this.cw;if(!this.cwFree(e)||e.cwInv>this.t||this.over||c.st==='clear'||c.st==='wait')return false;
   const md=this.cwMods(e);if(o.par){if(e.cwTa+md.par>this.t){this.cwParry(e,src,o);return true}
-   if(e.bot&&!o.b){const p=({Easy:.32,Normal:.46,Hard:.46}[this.diff]||.42)+(e.cwB&&e.cwB.role==='dare'?.14:0);if(R()<p){this.cwDoTaunt(e);this.cwParry(e,src,o);return true}}
+   if(e.bot&&!o.b){const p=({Easy:.26,Normal:.24,Hard:.24}[this.diff]||.24)+(e.cwB&&e.cwB.role==='dare'?.08:0);if(R()<p){this.cwDoTaunt(e);this.cwParry(e,src,o);return true}}
    // a guest's taunt needs a moment to get here
    if(e.peer!==undefined&&!o.late){c.late.push({t:this.t+.15,e,src,o:Object.assign({late:1},o)});return true}}
   if(src&&md.thk&&R()<md.thk){e.cwInv=this.t+1.1;this.emit({k:'cw',a:'blk',i:e.id});return false}const n=(o.n||1)*(src?md.dbl:1);e.hp=Math.max(0,e.hp-HEART*n);e.cwInv=this.t+2.4*md.inv;e.cwCb=0;const s=this.cwStat(e.id);s.hit++;this.emit({k:'cw',a:'hit',i:e.id,s:src,h:Math.round(e.hp/HEART)});
@@ -142,9 +144,9 @@ export const crewSim={
    case 12:{if(f.st===1){f.vx=f.vz=0;this.cwFace(f,P.x,P.z,dt,3);if(!c.px.some(p=>p.on&&D(p.x,p.z,f.x,f.z)<1.3)){f.st=0;f.cd=5}}
      else if(f.run>0){f.run-=dt;const a=Math.atan2(f.x-P.x,f.z-P.z);this.cwGo(f,f.x+Math.sin(a)*9,f.z+Math.cos(a)*9,11,dt,7);this.cwFace(f,f.x+f.vx,f.z+f.vz,dt,12)}
      else{let b=null,bd=1e9;if(play&&f.cd<0)for(const p of c.px)if(p.on){const d=D(p.x,p.z,P.x,P.z)+D(p.x,p.z,f.x,f.z)*.3;if(d>3&&d<bd){bd=d;b=p}}if(b){this.cwGo(f,b.x,b.z,11*df,dt,6);if(D(f.x,f.z,b.x,b.z)<.5){f.x=b.x;f.z=b.z;f.st=1;f.t=0}}else{const a=f.t*.4;this.cwGo(f,P.x+Math.sin(a)*8,P.z+Math.cos(a)*8,4,dt,2)}this.cwFace(f,f.x+f.vx,f.z+f.vz,dt,8)}break}
-      default:if(f.k>=50)this.cwFoe3(f,e,P,l,dt,play,df);else this.cwFoe2(f,e,P,l,dt,play,df)}f.x=clamp(f.x,-M.XB,M.XB);if(f.k!==2)f.z=clamp(f.z,-M.ZB,M.ZB)}
+      default:if(f.k>=55)this.cwFoe4(f,e,P,l,dt,play,df);else if(f.k>=50)this.cwFoe3(f,e,P,l,dt,play,df);else this.cwFoe2(f,e,P,l,dt,play,df)}f.x=clamp(f.x,-M.XB,M.XB);if(f.k!==2)f.z=clamp(f.z,-M.ZB,M.ZB)}
   // the cereal
-  if(c.duck){const d=c.duck;for(const e of this.list)if(this.cwUp(e)&&D(e.pos.x,e.pos.z,d.x,d.z)<1.7){for(const q of d.w?this.list.filter(q=>this.cwUp(q)):[e])if(q.hp<q.maxHp)q.hp=Math.min(q.maxHp,q.hp+HEART);this.emit({k:'cw',a:'dk1',i:e.id});break}if(c.duck&&(d.t-=dt)<0){const w=d.w;this.emit({k:'cw',a:'dk0'});for(const e of this.list)this.cwHit(e,w?33:7,w?{n:2}:{})}}},
+  if(c.duck){const d=c.duck;for(const e of this.list)if(this.cwUp(e)&&!(d.w&&e.bot&&d.t>11)&&D(e.pos.x,e.pos.z,d.x,d.z)<1.7){for(const q of d.w?this.list.filter(q=>this.cwUp(q)):[e])if(q.hp<q.maxHp)q.hp=Math.min(q.maxHp,q.hp+HEART);this.emit({k:'cw',a:'dk1',i:e.id});break}if(c.duck&&(d.t-=dt)<0){const w=d.w;this.emit({k:'cw',a:'dk0'});for(const e of this.list)this.cwHit(e,w?33:7,w?{n:2}:{})}}},
  cwFx(n,f){this.emit({k:'cw',a:'fx',n,x:+f.x.toFixed(1),z:+f.z.toFixed(1)})},
  // ================================================================== things that fall, roll and race: the same on every machine, but only the host counts hits
  cwHazards(dt){const c=this.cw,t=this.t;

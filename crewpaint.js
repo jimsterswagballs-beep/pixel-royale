@@ -15,7 +15,7 @@ export const Z=[1.6,3,6.5,10,16,.9],ZSHOW=[5,0,1,2,3,4],SZ=[22,32,44,62,88,14];
 // the body fills 0 to 100. TIGHT is just that square, WIDE leaves room around it for wings, tails and tall hats
 export const TIGHT={x:0,y:0,s:100},WIDE={x:25,y:42,s:150};
 const stSize=s=>(SZ[s[1]&7]||32)*(STAMPS[s[4]]&&STAMPS[s[4]][1]===2?1.6:1);
-export const BR={pen:0,marker:1,pixel:2,spray:3,chalk:4,dots:5,dash:6,rainbow:7,glow:8,fur:9,brush:10,stars:11,inked:12,rub:13,stamp:14,zig:15,bubble:16,spikes:17,candy:18};
+export const BR={pen:0,marker:1,pixel:2,spray:3,chalk:4,dots:5,dash:6,rainbow:7,glow:8,fur:9,brush:10,stars:11,inked:12,rub:13,stamp:14,zig:15,bubble:16,spikes:17,candy:18,fill:19};
 export const BRSHOW=[['pen','Pen'],['brush','Brush'],['marker','Marker'],['pixel','Pixel'],['chalk','Chalk'],['spray','Spray'],['inked','Outlined'],['glow','Glow'],['rainbow','Rainbow'],['candy','Candy'],['dash','Stitches'],['dots','Dots'],['zig','Zigzag'],['spikes','Spikes'],['fur','Fur'],['stars','Stars'],['bubble','Bubbles'],['rub','Eraser']];
 export const bits=(z,b,l,mir,sm,fil)=>z|b<<3|l<<8|(mir?1024:0)|(sm?2048:0)|(fil?4096:0),layerOf=s=>s[1]>>8&3;
 export const LIM=13800,MAXS=400;
@@ -77,6 +77,8 @@ const walk=(P,step,f)=>{let d=0,nx=0,n=0;if(P.length<4){f(P[0],P[1],0,0,0);retur
 const trace=(x,P,k,sm)=>{x.beginPath();x.moveTo(P[0]*k,P[1]*k);const n=P.length;if(n<4){x.lineTo(P[0]*k+.01,P[1]*k);return}if(sm&&n>4){for(let i=2;i<n-2;i+=2)x.quadraticCurveTo(P[i]*k,P[i+1]*k,(P[i]+P[i+2])/2*k,(P[i+1]+P[i+3])/2*k);x.lineTo(P[n-2]*k,P[n-1]*k)}else for(let i=2;i<n;i+=2)x.lineTo(P[i]*k,P[i+1]*k)};
 function one(x,s,k){const v=s[1],b=v>>3&31,col=pcol(s[0]),P=s.slice(2),w=Z[v&7]||3;
  if(b===BR.stamp){stampAt(x,P[2],col,P[0],P[1],stSize(s),P[3]||0,k);return}
+ // v129: a filled area is one closed line, holes and all
+ if(b===BR.fill){x.save();x.fillStyle=col;x.beginPath();for(let i=0;i<P.length;i+=2)x.lineTo(P[i]*k,P[i+1]*k);x.closePath();x.fill('evenodd');x.restore();return}
  const sm=v&2048,go=()=>{trace(x,P,k,sm);x.stroke()},r=mulberry32((P[0]*7919+P[1]*104729+s[0]*31+b*7)>>>0),dot=(a,c,q)=>{x.beginPath();x.arc(a*k,c*k,q*k,0,TAU);x.fill()};r();
  x.save();x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle=col;x.lineWidth=w*k;if(b===BR.rub)x.globalCompositeOperation='destination-out';
  if(v&4096){trace(x,P,k,sm);x.closePath();x.fill()}
@@ -124,6 +126,14 @@ export const packArt=a=>({c:a.c,o:a.o||0,p:a.p||0,q:a.q||0,s:a.s.map(packS).join
 const unpack=t=>{if(t.length>LIM+400)return null;if(!t)return[];const S=[];for(const u of t.split(' ')){const s=[rd(u,0,4),rd(u,4,2)];let i=6,X=rd(u,6,2),Y=rd(u,8,2);if(X<0||Y<0||u.length<10)return null;i=10;s.push((X-450)/10,(Y-450)/10);while(i<u.length){if(u[i]==='!'){X=rd(u,i+1,2);Y=rd(u,i+3,2);if(X<0||Y<0)return null;i+=5}else{const a=AI[u[i]],b=AI[u[i+1]];if(a===undefined||b===undefined)return null;X+=a-45;Y+=b-45;i+=2}s.push((X-450)/10,(Y-450)/10)}S.push(s)}return S};
 // only what the painter can draw comes through, whoever sent it. Takes the packed form, and the plain lists that older versions saved
 export function cleanArt(m){if(!m||typeof m!=='object'||!okc(m.c,BODY))return null;const o=m.o||0,p=m.p||0,q=m.q||0;if(!okc(o,PEN)||!okc(q,PEN)||!Number.isInteger(p)||p<0||p>=PATS.length)return null;const R=typeof m.s==='string'?unpack(m.s):m.s;if(!Array.isArray(R)||R.length>MAXS)return null;let n=0;const S=[];
- for(const s of R){if(!Array.isArray(s)||s.length<4||s.length%2||!okc(s[0],PEN)||!Number.isInteger(s[1])||s[1]<0||s[1]>8191||(s[1]&7)>=Z.length||(s[1]>>3&31)>18||layerOf(s)>2)return null;n+=s.length;if(n>13000||s.some((v,i)=>i>1&&(!Number.isFinite(v)||v<-45||v>130)))return null;if((s[1]>>3&31)===BR.stamp&&(s.length!==6||!STAMPS[s[4]]||!Number.isInteger(s[5])||s[5]<0||s[5]>23))return null;S.push(s.slice())}
+ for(const s of R){if(!Array.isArray(s)||s.length<4||s.length%2||!okc(s[0],PEN)||!Number.isInteger(s[1])||s[1]<0||s[1]>8191||(s[1]&7)>=Z.length||(s[1]>>3&31)>19||layerOf(s)>2)return null;n+=s.length;if(n>13000||s.some((v,i)=>i>1&&(!Number.isFinite(v)||v<-45||v>130)))return null;if((s[1]>>3&31)===BR.stamp&&(s.length!==6||!STAMPS[s[4]]||!Number.isInteger(s[5])||s[5]<0||s[5]>23))return null;S.push(s.slice())}
  return{c:m.c,o,p,q,s:S}}
+// the outline of a filled area as points. G: a grid of n by n cells, 1 where it is filled; ox oy: where the grid starts, c: how big a cell is
+export function outline(G,n,ox,oy,c){const w=n+1,nx=new Map(),add=(a,b)=>{const l=nx.get(a);if(l)l.push(b);else nx.set(a,[b])},at=(i,j)=>i>=0&&j>=0&&i<n&&j<n&&G[j*n+i];
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(G[j*n+i]){const p=j*w+i;if(!at(i,j-1))add(p,p+1);if(!at(i+1,j))add(p+1,p+w+1);if(!at(i,j+1))add(p+w+1,p+w);if(!at(i-1,j))add(p+w,p)}
+ const L=[];while(nx.size){const s=nx.keys().next().value,P=[];let q=s;do{P.push([q%w,q/w|0]);const l=nx.get(q);if(!l)break;const e=l.pop();if(!l.length)nx.delete(q);q=e}while(q!==s);if(P.length>=8)L.push(P)}
+ // fewer points: halfway along every edge, then only the ones that matter
+ const thin=(P,t)=>{const K=new Uint8Array(P.length);K[0]=K[P.length-1]=1;const S=[[0,P.length-1]];while(S.length){const[a,b]=S.pop();let m=0,k=-1;const dx=P[b][0]-P[a][0],dy=P[b][1]-P[a][1],l=Math.hypot(dx,dy);for(let i=a+1;i<b;i++){const d=l<.01?Math.hypot(P[i][0]-P[a][0],P[i][1]-P[a][1]):Math.abs((P[i][0]-P[a][0])*dy-(P[i][1]-P[a][1])*dx)/l;if(d>m){m=d;k=i}}if(m>t){K[k]=1;S.push([a,k],[k,b])}}return P.filter((_,i)=>K[i])};
+ const out=[];L.sort((a,b)=>b.length-a.length);let F=null;for(const P of L.slice(0,40)){const M=P.map((p,i)=>{const e=P[(i+1)%P.length];return[(p[0]+e[0])/2,(p[1]+e[1])/2]});M.push(M[0]);const T=thin(M,.75);for(const p of T)out.push(p);if(F)out.push(F);else F=T[0]}
+ const r=v=>Math.round(v*10)/10,R=[];for(const p of out)R.push(r(ox+p[0]*c),r(oy+p[1]*c));return R}
 export const stampId=n=>STAMPS.findIndex(s=>s[0]===n);

@@ -50,10 +50,12 @@ import S_goldie from './foes2d/goldie.png';
 import S_sam from './foes2d/sam.png';
 import S_larry from './foes2d/larry.png';
 import S_bub from './foes2d/bub.png';
+import S_kid from './foes2d/kid.png';
+import S_yee from './foes2d/yee.png';
 import S_word0 from './foes2d/word0.png';
 import S_word1 from './foes2d/word1.png';
 import S_word2 from './foes2d/word2.png';
-const SRC={bob:S_bob,metoo:S_metoo,lamp:S_lamp,stan:S_stan,coach:S_coach,deal:S_deal,wob:S_wob,gran:S_gran,slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
+const SRC={kid:S_kid,yee:S_yee,bob:S_bob,metoo:S_metoo,lamp:S_lamp,stan:S_stan,coach:S_coach,deal:S_deal,wob:S_wob,gran:S_gran,slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
 export const FOES=[
  {n:'Big Cuddle',c:'#ffb52e',g:'heart',d:'He only wants a hug. One hug takes all your hearts.',t:'Keep moving. He walks through walls and never stops.'},
  {n:'Chompers',c:'#ff5a6a',g:'tooth',d:'Wind-up teeth. They stay far away, then charge in a straight line.',t:'Step to the side when they start to rattle.'},
@@ -80,10 +82,13 @@ export const FOES=[
  {n:'Me Too',c:'#8a7ab8',g:'person',d:'Your scribbled shadow. He walks exactly where you walked, two seconds later.',t:'Do not turn round, and never go back the way you came.'},
  {n:'Lamp Linda',c:'#ff8a2a',g:'bulb',d:'She switches on her beams and turns in circles.',t:'The beams are low. Jump over them, or get far away.'},
  {n:'Statue Stan',c:'#c8ccd8',g:'eye',d:'A statue. He never moves. Not while somebody is looking.',t:'Look at him. If you hear stone scraping, turn round.'},
- {n:'Coach Kev',c:'#3a7aff',g:'mic',d:'He shouts one word, and everybody on the ship has to do it.',t:'Jump, taunt or stand still. You have about one second.'}].forEach((q,i)=>{FOES[50+i]=q});
-const HARD=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,50,51,52,53,54];export const FOE_ORDER=HARD;
+ {n:'Coach Kev',c:'#3a7aff',g:'mic',d:'He shouts one word, and everybody on the ship has to do it.',t:'Jump, taunt or stand still. You have about one second.'},
+ // v129: two of the player's own drawings, exactly as they were drawn
+ {n:'Random Kid',c:'#ff8a2a',g:'dance',d:'Nobody knows him. He runs up to you and dances. Right in front of you.',t:'Taunt next to him, or wait until he is done.'},
+ {n:'Yee',c:'#9fe4f4',g:'tv',d:'He climbs onto your screen and lives there. Then his friends come.',t:'You cannot get rid of him. He leaves when the round is over.'}].forEach((q,i)=>{FOES[50+i]=q});
+const HARD=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,50,51,52,53,54,55,56];export const FOE_ORDER=HARD;
 const TAU=Math.PI*2,R=Math.random;
-const NAME=['cuddle','chomp','train','splat','jab','dan','pat','tony','coolgirl','derere','scoop','cats','smug','thumbs','slurp','snap','tick','goldie','sam','larry'];['bob','metoo','lamp','stan','coach'].forEach((n,i)=>{NAME[50+i]=n});
+const NAME=['cuddle','chomp','train','splat','jab','dan','pat','tony','coolgirl','derere','scoop','cats','smug','thumbs','slurp','snap','tick','goldie','sam','larry'];['bob','metoo','lamp','stan','coach','kid','yee'].forEach((n,i)=>{NAME[50+i]=n});
 // the picture that stands for a foe on the screen
 export const foeName=k=>({coolgirl:'cgf',scoop:'p_rat',cats:'p_marm',smug:'p_smug',thumbs:'p_thumb'})[NAME[k]]||NAME[k];
 // ---------------------------------------------------------------- pictures: one image and one texture each, shared by everybody
@@ -131,11 +136,14 @@ const scoop=mk=>paper([['p_rat',0,0]],.75,3.6,mk,(P,t,s,sh)=>{const p=P[0],a=cla
 // the player's Coolgirl skin: from the side when she walks, from the front when she wants an answer
 const coolgirl=mk=>paper([['cgs',0,0],['cgf',0,0]],.95,3,mk,(P,t,s,sh)=>{const w=s.st===0,a=P[0],b=P[1];a.g.visible=w;b.g.visible=!w;sh[1].visible=false;hop(a,t,7,.26,.08);if(s.st===2){b.g.position.y=0;b.g.rotation.z=Math.sin(t*38)*.07;b.g.scale.set(1.08,.94,1)}else hop(b,t,4,.22,.10)});
 const cats=mk=>paper([['p_marm',-.85,.12],['p_mash',.95,-.1]],.85,3,mk,(P,t,s)=>{const r=s.st?1:0;hop(P[0],t,r?11:5,r?.55:.20,r?.16:.07);hop(P[1],t+.35,r?11:5,r?.55:.20,r?.16:.07)});
+// v129: Random Kid is on his way, or gone (st 1: he is dancing for somebody, see crewkid.js). Yee hops, and crouches before he jumps onto a screen
+const kid=mk=>paper([['kid',0,0]],.85,3,mk,(P,t,s,sh)=>{const v=s.st!==1;P[0].g.visible=sh[0].visible=v;hop(P[0],t,9,.42,.16)});
+const yee=mk=>paper([['yee',0,0]],1,2.4,mk,(P,t,s,sh)=>{const p=P[0],a=clamp(s.aux||0,0,1);if(s.st===2){p.g.position.y=a*a*9;p.g.rotation.z=a*4;p.g.scale.setScalar(1-.5*a);sh[0].scale.setScalar(1-.8*a)}else if(s.st===1){p.g.position.y=0;p.g.rotation.z=Math.sin(t*36)*.03;p.g.scale.set(1+.22*a,1-.3*a,1)}else{sh[0].scale.setScalar(1);hop(p,t,8,.35,.10)}});
 const smug=mk=>paper([['p_smug',0,0]],1,3,mk,(P,t,s,sh,o,dt)=>{const p=P[0],k=o.k=lerp(o.k||0,s.st===1?1:0,Math.min(1,dt*9));hop(p,t,9*(1-k)+.0001,.45*(1-k),.14*(1-k));if(k>.5){p.g.rotation.z=.07*Math.sin(t*1.1);p.g.scale.set(1.04-.02*Math.sin(t*2.2),.95+.025*Math.sin(t*2.2),1)}});
 const thumbs=mk=>paper([['p_thumb',0,0]],1.1,3.3,mk,(P,t)=>{const p=P[0],q=Math.pow(Math.max(0,Math.sin(t*3)),4);p.g.rotation.z=.05*Math.sin(t*1.5)-.10*q;p.g.scale.setScalar(1+.12*q)});
 // the train is two flat pictures in a cross: a face at the front, and the whole length from the side
 const train=mk=>{const root=new THREE.Group(),f=new Pic('train',mk),s=new Pic('trains',mk);f.mesh.position.z=2.5;s.mesh.rotation.y=-Math.PI/2;s.mesh.position.set(0,s.m.y0+s.m.H/2,s.m.x0);root.add(f.mesh,s.mesh);return{root,h:4,mat:f.mat,mats:[f.mat,s.mat],update(dt){this.t=(this.t||0)+dt;f.clip('a',this.t,10);s.clip('a',this.t,10);root.children[0].position.y=f.m.y0+f.m.H/2+.06*Math.sin(this.t*21)},look(){}}};
-export function makeFoe(k,mk){return k===2?train(mk):k===8?coolgirl(mk):k===9?derere(mk):k===10?scoop(mk):k===11?cats(mk):k===12?smug(mk):k===13?thumbs(mk):item(NAME[k],mk)}
+export function makeFoe(k,mk){return k===2?train(mk):k===8?coolgirl(mk):k===9?derere(mk):k===10?scoop(mk):k===11?cats(mk):k===12?smug(mk):k===13?thumbs(mk):k===55?kid(mk):k===56?yee(mk):item(NAME[k],mk)}
 // ---------------------------------------------------------------- round ten: the player's picture of a bomb, with a face and a crown drawn on. It floats, and it dives nose first
 const FACE=[];const bombFace=mad=>{let t=FACE[mad];if(t)return t;const c=document.createElement('canvas');c.width=230;c.height=300;const x=c.getContext('2d'),O='#0c0e1c';x.lineJoin=x.lineCap='round';x.strokeStyle=O;const E=(a,b,r,q,f,w=9)=>{x.beginPath();x.ellipse(a,b,r,q,0,0,7);x.fillStyle=f;x.fill();x.lineWidth=w;x.stroke()};
  // the crown
@@ -144,6 +152,8 @@ const FACE=[];const bombFace=mad=>{let t=FACE[mad];if(t)return t;const c=documen
  x.lineWidth=17;x.beginPath();x.moveTo(28,mad?102:114);x.lineTo(96,mad?150:138);x.moveTo(192,mad?102:114);x.lineTo(124,mad?150:138);x.stroke();
  x.beginPath();x.moveTo(44,226);x.quadraticCurveTo(110,mad?196:212,178,226);x.quadraticCurveTo(160,mad?292:268,110,mad?292:268);x.quadraticCurveTo(60,mad?292:268,44,226);x.closePath();x.fillStyle='#6a0f1e';x.fill();x.lineWidth=9;x.stroke();x.save();x.clip();x.fillStyle='#fff';for(let i=0;i<5;i++){x.beginPath();x.moveTo(48+i*26,206);x.lineTo(74+i*26,206);x.lineTo(61+i*26,240);x.fill();x.stroke()}x.restore();
  t=FACE[mad]=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;return t};
+// the whole bomb with its face, as one picture for the films
+const KP=[];export const kingPic=mad=>{const i=img('p_bomb'),m=META.p_bomb;if(KP[mad])return KP[mad];const c=document.createElement('canvas');c.width=c.height=2;if(!i.complete||!i.naturalWidth)return c;const k=46;c.width=(m.W+1)*k;c.height=(m.H+1)*k;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(i,0,0,m.w,m.h,.5*k,.5*k,m.W*k,m.H*k);x.drawImage(bombFace(mad).image,c.width/2+(2.35-1.25)*k,c.height/2-(.35+1.63)*k,2.5*k,3.26*k);return KP[mad]=c};
 export function makeKing(mk){const root=new THREE.Group(),sh=blob(root,3.4),b=new THREE.Group(),q=new THREE.Group(),p=new Pic('p_bomb',mk),f=new THREE.Mesh(new THREE.PlaneGeometry(2.5,3.26),(mk||plain)(bombFace(0))),sp=new THREE.Object3D();root.add(b);b.add(q);q.add(p.mesh,f,sp);p.mesh.position.y=0;f.position.set(2.35,.35,.06);if(mk)f.layers.set(1);b.position.y=3.4;let fl=1,py=0,tl=0;
  const o={root,h:6.4,pic:p,mat:p.mat,mats:[p.mat,f.material],spark:sp,update(dt,s){const t=this.t=(this.t||0)+dt,m=s.mad?1:0,y=s.y||0;if(m!==this.m){this.m=m;f.material.map=bombFace(m)}const vy=dt>0?(y-py)/dt:0;py=y;const w=s.st===1?-1.35:y>.05?clamp(vy*.13,-1.4,.9):s.st===2?.55:s.st===3?-.35:0;tl=lerp(tl,w,Math.min(1,dt*9));b.position.y=3.3+y+(s.st===3?-.9:Math.sin(t*(m?5:2.6))*.28);q.rotation.z=(tl+Math.sin(t*(m?7:1.9))*(m?.06:.045))*fl;const j=m?.06:0;q.position.set((R()-.5)*j,(R()-.5)*j,0);q.scale.setScalar(1+(s.st===2?.05*Math.sin(t*26):0));sp.position.set(-4.4*fl,0,0);sh.scale.setScalar(clamp(1-y*.045,.3,1));
   this.hf=s.hit?.10:Math.max(0,(this.hf||0)-dt);const k=this.hf>0?2.4:1;for(const M of this.mats)M.color.setRGB(k,k,k)}};

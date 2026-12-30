@@ -11,15 +11,16 @@ export const crewMore={
  cwEvOn(k){const o=this.cw&&this.cw.on;return !!o&&o[k]>this.t},
  cwId(){const c=this.cw;return 100+((c.nid=(c.nid||0)+1)%120)},
  // how fast everybody goes
- cwPace(e){e.botSpeed=Math.min(3.2,1.62*this.cwMods(e).spd*(e.cwSl>0?.6:1)*(this.cwEvOn(12)?1.25:1)*(this.cw.st==='play'&&this.cw.left<=10&&this.cw.n>14?1.2:1))},
+ cwPace(e){e.botSpeed=Math.min(3.2,(e.bot?1.26:1.62)*this.cwMods(e).spd*(e.cwSl>0?.6:1)*(this.cwEvOn(12)?1.25:1)*(this.cw.st==='play'&&this.cw.left<=10&&this.cw.n>14?1.2:1))},
  // when you are out you look over somebody else's shoulder until the next round
  // Wobble hides as far from everybody as he can. Whoever touches him saves the whole crew; if nobody does, Granny Crumb takes two hearts from everybody
- cwHunt(){const U=this.list.filter(e=>this.cwUp(e)),s=M.pixelSpots(R()*1e6|0,40).map(q=>[Math.min(...U.map(e=>D(e.pos.x,e.pos.z,q[0],q[1]))),q]).sort((x,y)=>y[0]-x[0])[R()*3|0];if(s)this.emit({k:'cw',a:'duck',w:1,x:s[1][0],z:s[1][1],t:30})},
+ // v129: at a distance somebody can run, counted in steps from the people (not the bots), and with a bit more time
+ cwHunt(){const U=this.list.filter(e=>this.cwUp(e)),H=U.filter(e=>!e.bot),L=H.length?H:U,F=this.cwField,S=M.pixelSpots(R()*1e6|0,46).map(q=>[0,q]);if(!L.length||!S.length)return;S.forEach(s=>{s[0]=1e9});for(const e of L){F.run(e.pos.x,e.pos.z);for(const s of S){const n=M.navNear(s[1][0],s[1][1]);s[0]=Math.min(s[0],n<0?1e9:F.d[n])}}const G=S.filter(s=>s[0]>30&&s[0]<62),s=G.length?G[R()*G.length|0]:S.filter(q=>q[0]<1e8).sort((a,b)=>Math.abs(a[0]-45)-Math.abs(b[0]-45))[0];if(s)this.emit({k:'cw',a:'duck',w:1,x:s[1][0],z:s[1][1],t:40})},
  cwOut(e){return !!(e.alive&&e.knocked)&&this.list.length>1},
  cwWatch(){const me=this.me,c=this.cw;if(!this.cwOut(me))return me;let q=this.ents.get(c.spI);if(!q||!this.cwUp(q)||q===me){q=this.list.find(o=>o!==me&&this.cwUp(o));c.spI=q?q.id:-1}return q||me},
  cwNext(){const L=this.list.filter(o=>o!==this.me&&this.cwUp(o));if(!L.length)return;const i=L.findIndex(o=>o.id===this.cw.spI);this.cw.spI=L[(i+1)%L.length].id;this.audio.play('ui',null,.6)},
  // how far away a pixel still comes to you
- cwReach(e){return Math.min(60,(this.cwEvOn(13)?24:this.cwEvOn(18)?7.5:e.bot?3.1:3.5)*this.cwMods(e).rch)},
+ cwReach(e){return Math.min(60,(this.cwEvOn(13)?24:this.cwEvOn(18)?7.5:e.bot?1.9:3.5)*this.cwMods(e).rch)},
  // ================================================================== every frame, on every machine
  cwMoreTick(dt){const c=this.cw,t=this.t,me=this.me;
   // Mister Slurp pulls, but only where you can stand

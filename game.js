@@ -435,6 +435,7 @@ export class Game{
   const pitch=me.pitch,yaw=me.yaw,cp=Math.cos(pitch);
   const fwd=[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp];
   const wh=this.cw?this.cwWatch():me,tgt=[wh.pos.x,wh.pos.y+(this.cw?2.25:1.5),wh.pos.z],dist=(this.cw?this.cw.K?7.4:5.6:4.8)+(me.emote&&me.emote.d.wide?2.1:0);
+  if(this.cw&&this.cwView===1&&wh===me){fwd[0]*=-1;fwd[2]*=-1}   // v129: from the front, so you can see your own face
   const hit=W.rayWorld(tgt[0],tgt[1],tgt[2],-fwd[0],-fwd[1],-fwd[2],dist+.3);
   const d=hit?Math.max(.6,hit.t-.3):dist;
   pos.set(tgt[0]-fwd[0]*d,tgt[1]-fwd[1]*d,tgt[2]-fwd[2]*d);
@@ -449,7 +450,7 @@ export class Game{
   // third person while diving and gliding; blends back to first person when the player lands
   const me=this.me;if(me)me.rpos.copy(me.pos); // the local hero's sprite is drawn from its live position
   // third person while diving, gliding, emoting and while in a car (until you get out)
-  const tpWant=fpv&&(!!this.cw&&!(me.cwV>=0)||!!me.duel||me.drop==='free'||me.drop==='glide'||!!me.emote||me.car>=0||!!me.carAnim)?1:0;
+  const tpWant=fpv&&(!!this.cw&&!(me.cwV>=0)&&(this.cwView!==2||this.cwOut(me))||!!me.duel||me.drop==='free'||me.drop==='glide'||!!me.emote||me.car>=0||!!me.carAnim)?1:0;
   this.tpK=(this.tpK||0)+(tpWant-(this.tpK||0))*(1-Math.exp(-9*dt));
   if(fpv){this.positionFPS(dt);
    if(this.tpK>.002){const fp=cam.position.clone(),fq=cam.quaternion.clone(),tp=new THREE.Vector3(),tq=new THREE.Quaternion();this.tpPose(me,tp,tq);cam.position.lerpVectors(fp,tp,this.tpK);cam.quaternion.copy(fq).slerp(tq,this.tpK)}}
@@ -468,7 +469,7 @@ export class Game{
   if(this.cw)this.cwCam(cam,dt);else{this.sky.position.copy(cam.position);updateSun(this,cam)}
   this.audio.listener={x:cam.position.x,y:cam.position.y,z:cam.position.z,yaw:fpv?this.me.yaw:(this.specYaw||0)};
   this.duelApply(dt);
-  if(this.replay)this.replaySwap(true,dt);if(this.dr)this.hzStare(true);for(const e of this.list)this.updateSprite(e,dt,cam.position);if(this.dr)this.hzStare(false);if(this.replay)this.replaySwap(false);if(this.dr)this.drSprites();
+  if(this.replay)this.replaySwap(true,dt);if(this.dr)this.hzStare(true);for(const e of this.list)this.updateSprite(e,dt,cam.position);if(this.cw)this.cwKidDraw(dt,cam.position);if(this.dr)this.hzStare(false);if(this.replay)this.replaySwap(false);if(this.dr)this.drSprites();
   const st=this.storm;const inStorm=!this.over&&this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
   const wantVm=fpv&&!this.cw&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow&&!(this.dr&&this.dr.meet);
   if(wantVm)this.updateViewmodel(dt);
