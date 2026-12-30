@@ -33,7 +33,7 @@ export const crewKid={
   else if(f.st===1){f.vx*=.85;f.vz*=.85;this.cwFace(f,P.x,P.z,dt,14);f.aux=clamp(f.t/.6,0,1);if(f.t>.7){f.st=2;f.t=0;f.aux=0;const L=this.cwSome(c.r>=6?2:1);if(this.cwFree(e)&&!e.bot&&!L.includes(e))L[0]=e;for(const v of L){if(v.bot)v.cwBl=this.t+1.6;this.emit({k:'cw',a:'yee',i:v.id})}}}
   else{f.vx=f.vz=0;f.aux=clamp(f.t/.55,0,1);if(f.t>1.3){f.st=0;f.t=0;f.aux=0;f.cd=(7+R()*4)/df;f.nx=0;const p=M.navP(Math.max(0,M.navNear(P.x+Math.sin(a+2)*9,P.z+Math.cos(a+2)*9)));f.x=p[0];f.z=p[1]}}},
  // ================================================================== what everybody hears
- onCw4(ev){const c=this.cw,me=this.me,e=ev.i!==undefined?this.ents.get(ev.i):null,mine=e===me;
+ onCw4(ev){if(this.onCw5(ev))return true;const c=this.cw,me=this.me,e=ev.i!==undefined?this.ents.get(ev.i):null,mine=e===me;
   if(ev.a==='kid'){if(e){this.cwKidGo(e,SHOP[(ev.n|0)%SHOP.length],ev.s);if(mine){this.cwSay('A random kid wants to show you something','#ff8a2a');this.cwZap({zo:.5})}else this.cwSay(e.name+' has an audience','#ff8a2a')}return true}
   if(ev.a==='yee'){if(mine){const n=this.cwYeeAdd();this.cwPop2(n===1?'Yee':'Yee '+n,'#9fe4f4');this.audio.play('squeak',null,.9);this.cwZap({ch:.4})}return true}
   // a taunt right next to him: he takes the hint

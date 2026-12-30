@@ -55,9 +55,11 @@ import S_yee from './foes2d/yee.png';
 import S_word0 from './foes2d/word0.png';
 import S_word1 from './foes2d/word1.png';
 import S_word2 from './foes2d/word2.png';
-const SRC={kid:S_kid,yee:S_yee,bob:S_bob,metoo:S_metoo,lamp:S_lamp,stan:S_stan,coach:S_coach,deal:S_deal,wob:S_wob,gran:S_gran,slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
+import S_angry from './foes2d/angry.png';
+import S_flip from './foes2d/flip.png';
+const SRC={angry:S_angry,flip:S_flip,kid:S_kid,yee:S_yee,bob:S_bob,metoo:S_metoo,lamp:S_lamp,stan:S_stan,coach:S_coach,deal:S_deal,wob:S_wob,gran:S_gran,slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
 export const FOES=[
- {n:'Big Cuddle',c:'#ffb52e',g:'heart',d:'He only wants a hug. One hug takes all your hearts.',t:'Keep moving. He walks through walls and never stops.'},
+ {n:'Big Cuddle',c:'#ffb52e',g:'heart',d:'He only wants a hug. One hug costs you three hearts.',t:'Keep moving. He walks through walls and never stops.'},
  {n:'Chompers',c:'#ff5a6a',g:'tooth',d:'Wind-up teeth. They stay far away, then charge in a straight line.',t:'Step to the side when they start to rattle.'},
  {n:'The 8:15',c:'#7ad0ff',g:'horn',d:'A ghost train that does not need rails, or doors.',t:'When the horn sounds, get off the red line.'},
  {n:'Chef Splat',c:'#ffffff',g:'pan',d:'Throws three hot pans, one after the other, right where you stand.',t:'Keep walking, or taunt just before a pan lands.'},
@@ -85,10 +87,13 @@ export const FOES=[
  {n:'Coach Kev',c:'#3a7aff',g:'mic',d:'He shouts one word, and everybody on the ship has to do it.',t:'Jump, taunt or stand still. You have about one second.'},
  // v129: two of the player's own drawings, exactly as they were drawn
  {n:'Random Kid',c:'#ff8a2a',g:'dance',d:'Nobody knows him. He runs up to you and dances. Right in front of you.',t:'Taunt next to him, or wait until he is done.'},
- {n:'Yee',c:'#9fe4f4',g:'tv',d:'He climbs onto your screen and lives there. Then his friends come.',t:'You cannot get rid of him. He leaves when the round is over.'}].forEach((q,i)=>{FOES[50+i]=q});
-const HARD=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,50,51,52,53,54,55,56];export const FOE_ORDER=HARD;
+ {n:'Yee',c:'#9fe4f4',g:'tv',d:'He climbs onto your screen and lives there. Then his friends come.',t:'You cannot get rid of him. He leaves when the round is over.'},
+ // v132
+ {n:'Flip Flop',c:'#7a8aff',g:'puzzle',d:'One half laughs, one half cries. He swaps two of you. Alone, he swaps you with a foe.',t:'Taunt next to him while he counts, and he forgets it.'},
+ {n:'Angry Man',c:'#ff5a4a',g:'flame',d:'He counts your pixels. Whoever has the most this round has him behind them.',t:'He runs, then he needs a rest. Taunt just before he hits you.'}].forEach((q,i)=>{FOES[50+i]=q});
+const HARD=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,50,51,52,53,54,55,56,57,58];export const FOE_ORDER=HARD;
 const TAU=Math.PI*2,R=Math.random;
-const NAME=['cuddle','chomp','train','splat','jab','dan','pat','tony','coolgirl','derere','scoop','cats','smug','thumbs','slurp','snap','tick','goldie','sam','larry'];['bob','metoo','lamp','stan','coach','kid','yee'].forEach((n,i)=>{NAME[50+i]=n});
+const NAME=['cuddle','chomp','train','splat','jab','dan','pat','tony','coolgirl','derere','scoop','cats','smug','thumbs','slurp','snap','tick','goldie','sam','larry'];['bob','metoo','lamp','stan','coach','kid','yee','flip','angry'].forEach((n,i)=>{NAME[50+i]=n});
 // the picture that stands for a foe on the screen
 export const foeName=k=>({coolgirl:'cgf',scoop:'p_rat',cats:'p_marm',smug:'p_smug',thumbs:'p_thumb'})[NAME[k]]||NAME[k];
 // ---------------------------------------------------------------- pictures: one image and one texture each, shared by everybody
@@ -139,11 +144,14 @@ const cats=mk=>paper([['p_marm',-.85,.12],['p_mash',.95,-.1]],.85,3,mk,(P,t,s)=>
 // v129: Random Kid is on his way, or gone (st 1: he is dancing for somebody, see crewkid.js). Yee hops, and crouches before he jumps onto a screen
 const kid=mk=>paper([['kid',0,0]],.85,3,mk,(P,t,s,sh)=>{const v=s.st!==1;P[0].g.visible=sh[0].visible=v;hop(P[0],t,9,.42,.16)});
 const yee=mk=>paper([['yee',0,0]],1,2.4,mk,(P,t,s,sh)=>{const p=P[0],a=clamp(s.aux||0,0,1);if(s.st===2){p.g.position.y=a*a*9;p.g.rotation.z=a*4;p.g.scale.setScalar(1-.5*a);sh[0].scale.setScalar(1-.8*a)}else if(s.st===1){p.g.position.y=0;p.g.rotation.z=Math.sin(t*36)*.03;p.g.scale.set(1+.22*a,1-.3*a,1)}else{sh[0].scale.setScalar(1);hop(p,t,8,.35,.10)}});
+// v132: Flip Flop hops, then wobbles from his happy side to his sad side while he counts. Angry Man stamps, shakes, runs, and folds up when he is tired
+const flip=mk=>paper([['flip',0,0]],1.05,3.6,mk,(P,t,s,sh)=>{const p=P[0],a=clamp(s.aux||0,0,1);if(s.st===1){p.g.position.y=.12*Math.abs(Math.sin(t*14));p.g.rotation.z=Math.sin(t*(9+13*a))*(.12+.2*a);p.g.scale.set(1+.10*Math.sin(t*20)*a,1-.10*Math.sin(t*20)*a,1)}else hop(p,t,6.5,.36,.13)});
+const angry=mk=>paper([['angry',0,0]],1,3.8,mk,(P,t,s,sh)=>{const p=P[0],a=clamp(s.aux||0,0,1);p.g.position.x=0;if(s.st===1){p.g.position.y=0;p.g.position.x=(R()-.5)*.24*a;p.g.rotation.z=(R()-.5)*.12*a;p.g.scale.set(1+.22*a,1+.16*a,1)}else if(s.st===2){hop(p,t,17,.34,.2)}else if(s.st===3){p.g.position.y=0;p.g.rotation.z=.10*Math.sin(t*3);p.g.scale.set(1.08+.04*Math.sin(t*9),.80+.06*Math.sin(t*9),1)}else hop(p,t,8,.22,.09)});
 const smug=mk=>paper([['p_smug',0,0]],1,3,mk,(P,t,s,sh,o,dt)=>{const p=P[0],k=o.k=lerp(o.k||0,s.st===1?1:0,Math.min(1,dt*9));hop(p,t,9*(1-k)+.0001,.45*(1-k),.14*(1-k));if(k>.5){p.g.rotation.z=.07*Math.sin(t*1.1);p.g.scale.set(1.04-.02*Math.sin(t*2.2),.95+.025*Math.sin(t*2.2),1)}});
 const thumbs=mk=>paper([['p_thumb',0,0]],1.1,3.3,mk,(P,t)=>{const p=P[0],q=Math.pow(Math.max(0,Math.sin(t*3)),4);p.g.rotation.z=.05*Math.sin(t*1.5)-.10*q;p.g.scale.setScalar(1+.12*q)});
 // the train is two flat pictures in a cross: a face at the front, and the whole length from the side
 const train=mk=>{const root=new THREE.Group(),f=new Pic('train',mk),s=new Pic('trains',mk);f.mesh.position.z=2.5;s.mesh.rotation.y=-Math.PI/2;s.mesh.position.set(0,s.m.y0+s.m.H/2,s.m.x0);root.add(f.mesh,s.mesh);return{root,h:4,mat:f.mat,mats:[f.mat,s.mat],update(dt){this.t=(this.t||0)+dt;f.clip('a',this.t,10);s.clip('a',this.t,10);root.children[0].position.y=f.m.y0+f.m.H/2+.06*Math.sin(this.t*21)},look(){}}};
-export function makeFoe(k,mk){return k===2?train(mk):k===8?coolgirl(mk):k===9?derere(mk):k===10?scoop(mk):k===11?cats(mk):k===12?smug(mk):k===13?thumbs(mk):k===55?kid(mk):k===56?yee(mk):item(NAME[k],mk)}
+export function makeFoe(k,mk){return k===2?train(mk):k===8?coolgirl(mk):k===9?derere(mk):k===10?scoop(mk):k===11?cats(mk):k===12?smug(mk):k===13?thumbs(mk):k===55?kid(mk):k===56?yee(mk):k===57?flip(mk):k===58?angry(mk):item(NAME[k],mk)}
 // ---------------------------------------------------------------- round ten: the player's picture of a bomb, with a face and a crown drawn on. It floats, and it dives nose first
 const FACE=[];const bombFace=mad=>{let t=FACE[mad];if(t)return t;const c=document.createElement('canvas');c.width=230;c.height=300;const x=c.getContext('2d'),O='#0c0e1c';x.lineJoin=x.lineCap='round';x.strokeStyle=O;const E=(a,b,r,q,f,w=9)=>{x.beginPath();x.ellipse(a,b,r,q,0,0,7);x.fillStyle=f;x.fill();x.lineWidth=w;x.stroke()};
  // the crown

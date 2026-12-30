@@ -49,7 +49,7 @@ export const anticheatMethods={
   const P=e.pos,rnow=now;
   switch(m.t){
    case'hold':return{t:'hold',on:!!m.on};
-   case'cw':if(m.a==='art'){const q=this.cw&&!e.cwArted&&cleanArt(m);return q?{t:'cw',a:'art',...packArt(q)}:null}return this.cw&&['px','ta','v','an','eye','sk','endless','dl'].includes(m.a)&&(['ta','eye','sk','endless'].includes(m.a)||I(m.i)&&m.i>=-1&&m.i<400)&&!(m.a==='px'&&m.i<0)?{t:'cw',a:m.a,i:m.i}:null;
+   case'cw':if(m.a==='art'){const q=this.cw&&!e.cwArted&&cleanArt(m);return q?{t:'cw',a:'art',...packArt(q)}:null}return this.cw&&['px','ta','v','an','eye','sk','endless','dl','boo','pin'].includes(m.a)&&(['ta','eye','sk','endless','boo','pin'].includes(m.a)||I(m.i)&&m.i>=-1&&m.i<400)&&!(m.a==='px'&&m.i<0)?{t:'cw',a:m.a,i:m.i}:null;
    case'ping':return[m.x,m.y,m.z].every(F)&&I(m.k)?{t:'ping',x:m.x,y:m.y,z:m.z,k:m.k}:null;
    case'order':return I(m.k)?{t:'order',k:m.k}:null;
    case'card':return I(m.k)?{t:'card',k:m.k}:null;

@@ -16,9 +16,9 @@ export const crewMore={
  // Wobble hides as far from everybody as he can. Whoever touches him saves the whole crew; if nobody does, Granny Crumb takes two hearts from everybody
  // v129: at a distance somebody can run, counted in steps from the people (not the bots), and with a bit more time
  cwHunt(){const U=this.list.filter(e=>this.cwUp(e)),H=U.filter(e=>!e.bot),L=H.length?H:U,F=this.cwField,S=M.pixelSpots(R()*1e6|0,46).map(q=>[0,q]);if(!L.length||!S.length)return;S.forEach(s=>{s[0]=1e9});for(const e of L){F.run(e.pos.x,e.pos.z);for(const s of S){const n=M.navNear(s[1][0],s[1][1]);s[0]=Math.min(s[0],n<0?1e9:F.d[n])}}const G=S.filter(s=>s[0]>30&&s[0]<62),s=G.length?G[R()*G.length|0]:S.filter(q=>q[0]<1e8).sort((a,b)=>Math.abs(a[0]-45)-Math.abs(b[0]-45))[0];if(s)this.emit({k:'cw',a:'duck',w:1,x:s[1][0],z:s[1][1],t:40})},
- cwOut(e){return !!(e.alive&&e.knocked)&&this.list.length>1},
- cwWatch(){const me=this.me,c=this.cw;if(!this.cwOut(me))return me;let q=this.ents.get(c.spI);if(!q||!this.cwUp(q)||q===me){q=this.list.find(o=>o!==me&&this.cwUp(o));c.spI=q?q.id:-1}return q||me},
- cwNext(){const L=this.list.filter(o=>o!==this.me&&this.cwUp(o));if(!L.length)return;const i=L.findIndex(o=>o.id===this.cw.spI);this.cw.spI=L[(i+1)%L.length].id;this.audio.play('ui',null,.6)},
+ cwOut(e){return !!(e.alive&&e.knocked)&&this.list.length>1&&!e.cwSelf},
+ // v132: whoever is out is a ghost and looks through his own eyes
+ cwWatch(){return this.me},
  // how far away a pixel still comes to you
  cwReach(e){return Math.min(60,(this.cwEvOn(13)?24:this.cwEvOn(18)?7.5:e.bot?1.9:3.5)*this.cwMods(e).rch)},
  // ================================================================== every frame, on every machine
@@ -87,7 +87,7 @@ export const crewMore={
   case'der':if(mine){c.dr={t0:t,sh:0,k:0};au.play('titan',null,.5);au.play('swell',null,1);this.cwZap({gl:1,ch:1,inv:.5})}else if(e)this.cwSay('Derere is waving at '+e.name,'#ff6a7a');return true;
   case'derx':if(mine&&c.dr){c.dr.out=c.dr.out===undefined?t:c.dr.out;c.dr.w=ev.w;if(ev.w===1){au.play('win',null,.8);this.cwBig('He is gone','You can look again',1.4,'eye','#8dff9a')}else if(ev.w===0){au.play('zscream',null,1);this.cwZap({gl:2,ch:1.6,inv:1,me:1})}}return true;
   case'hrt':if(e){au.play('heal',mine?null:e.rpos,1);fx.burst(e.rpos.x,e.rpos.y+1,e.rpos.z,20,4,'#ff6a8a',.8,0);if(mine){me.hp=Math.min(me.maxHp,me.hp+(this.role==='client'?30:0));this.cwPop2(ev.v?'Yum. A heart back':'A long row: a heart back','#ff8ab0')}}return true;
-  case'sc':c.sc=ev.n;this.cwBig(ev.n?ev.n+(ev.n===1?' chance left':' chances left'):'Last life','Getting up in two seconds',1.9,'heart','#ff6a8a');return true;
+  case'sc':c.sc=ev.n;{const q=this.ents.get(ev.i);if(q)q.cwSelf=1}this.cwBig(ev.n?ev.n+(ev.n===1?' chance left':' chances left'):'Last life',ev.i===this.me.id||ev.i===undefined?'Getting up in two seconds':(this.ents.get(ev.i)||{}).name+' gets back up',1.9,'heart','#ff6a8a');return true;
   case'fake':c.fk=(ev.l||[]).map(p=>({x:p[0],z:p[1],on:1,t0:t,end:t+EVS[14][4]}));return true;
   case'fkb':{const q=c.fk[ev.n];if(q&&q.on){q.on=0;fx.explosion(V3(q.x,OY+.8,q.z),2.2,'#ff5a6a');au.play('expl',V3(q.x,OY+1,q.z),.7)}return true}
   case'swap':for(const[i,x,z]of ev.l){const q=this.ents.get(i);if(!q)continue;const go=q===me||q.bot&&this.role!=='client';fx.burst(q.rpos.x,OY+1,q.rpos.z,16,5,'#5affc8',.5,2);if(go){q.pos.x=x;q.pos.z=z;q.vel.set(0,0,0);q.dash=null;q.rpos.copy(q.pos);if(q.cwB)q.cwB.path=null}q.cwInv=Math.max(q.cwInv,t+.8)}au.play('whoosh',null,1.2);this.cwZap({inv:.35,ch:1,zo:1});return true;

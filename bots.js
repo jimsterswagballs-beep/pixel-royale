@@ -67,7 +67,7 @@ export const botMethods={
   else{let tot=0;const ws=W.POIS.map(po=>{const w=dw?(dw[po.type]||1):1;tot+=w;return w});let r=Math.random()*tot,pi=0;for(let i=0;i<ws.length;i++){r-=ws[i];if(r<=0){pi=i;break}}
    const po=W.POIS[pi],a=Math.random()*6.283,rad=Math.random()*po.r*.6;tgt={x:po.x+Math.cos(a)*rad,z:po.z+Math.sin(a)*rad}}
   e.ai.dropTgt=tgt;e.ai.dropAt=Math.random()*.4+.05;
-  e.ai.exitS=this.busExitFor(tgt,60);   // v42: jump at the point on the bus route whose fall lands near the target
+  e.ai.exitS=this.gm==='crew'?60:this.busExitFor(tgt,60);   // v42: jump at the point on the bus route whose fall lands near the target
   e.persona=key},
  botCfg(){return DIFF[this.diff]||DIFF.Normal},
  inZoneAt(x,z,m=0){const s=this.storm;if(Math.hypot(x-s.cx,z-s.cz)>s.r-m)return false;const nz=this.nextZone();if(nz&&Math.hypot(x-nz.x,z-nz.z)>nz.r-m)return false;return true},
@@ -179,9 +179,10 @@ export const botMethods={
  // where along the bus route (distance from the start) to jump so the fall lands closest to tgt. It uses the same
  // fall as the player's drop (predictLanding), and spread adds a little random so bots don't all land on one spot.
  busExitFor(tgt,spread){
-  const b=this.bus;let best=60,bd=1e9;
-  for(let s=60;s<=b.len-30;s+=15){
-   const land=this.predictLanding(new THREE.Vector3(b.sx+b.dx*s,b.y,b.sz+b.dz*s),new THREE.Vector3(b.dx*b.speed*.6,-2,b.dz*b.speed*.6),false);
+  // v129: every bot rides the same bus, so where each jump lands is worked out once and not once per bot
+  const b=this.bus,wn=this.windV||{x:0,z:0},wk=wn.x+','+wn.z;let best=60,bd=1e9;if(b.landK!==wk){b.landK=wk;b.land=[];for(let s=60;s<=b.len-30;s+=15)b.land.push(this.predictLanding(new THREE.Vector3(b.sx+b.dx*s,b.y,b.sz+b.dz*s),new THREE.Vector3(b.dx*b.speed*.6,-2,b.dz*b.speed*.6),false))}
+  for(let s=60,i=0;s<=b.len-30;s+=15,i++){
+   const land=b.land[i];
    const d=Math.hypot(land.x-tgt.x,land.z-tgt.z);if(d<bd){bd=d;best=s}}
   return Math.max(60,best+(Math.random()-.5)*spread)},
  // v47: enemies (not allies) within r metres of e

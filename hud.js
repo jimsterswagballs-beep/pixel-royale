@@ -63,17 +63,22 @@ export class HUD{
   this.abilEls=[];this.slotEls=[];
  }
  // the map picture (v96): shaded relief, shallow water, sand, woods, rocks, the real roads with a pale edge, and buildings in their own roof colours
- makeMapImage(){
+ // not ready yet: the rest is done during the bus ride, a few milliseconds at a time
+ mapSoon(){if(this.mapT)return;const it=this.mapIt||(this.mapIt=this.mapSteps()),go=()=>{this.mapT=0;const t=performance.now();while(performance.now()-t<6)if(this.mapImg||it.next().done)return;this.mapT=setTimeout(go,12)};this.mapT=setTimeout(go,60)}
+ makeMapImage(){const it=this.mapIt||(this.mapIt=this.mapSteps());while(!it.next().done);}
+ *mapSteps(){
   const S=1040,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const id=x.createImageData(S,S);const d=id.data;const k=W.HALF*2/S;
   const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],DEEP=[10,92,160],SEA=[18,134,172],SHAL=[62,194,182],SAND=[243,223,163],G0=[140,196,92],G1=[104,170,84],G2=[84,140,86],RK=[158,152,142],SN=[246,249,252];
-  const HT=new Float32Array((S+1)*(S+1));for(let j=0;j<=S;j++)for(let i=0;i<=S;i++)HT[j*(S+1)+i]=W.H((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);
-  const RV=new Uint8Array(S*S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const r=W.riverAt((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);if(r&&!r.R.level&&r.d<r.R.hw+.6&&r.ws>.02)RV[j*S+i]=1}
-  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const o=j*(S+1)+i,h=HT[o],gx=(HT[o+1]-h)/k,gz=(HT[o+S+1]-h)/k,sl=Math.hypot(gx,gz);let q,sh=1;
+  const HT=new Float32Array((S+1)*(S+1));for(let j=0;j<=S;j++)if(j%2===0||j===S){for(let i=0;i<=S;i+=2)HT[j*(S+1)+i]=W.H((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);for(let i=1;i<S;i+=2)HT[j*(S+1)+i]=(HT[j*(S+1)+i-1]+HT[j*(S+1)+i+1])/2;yield}
+  for(let j=1;j<S;j+=2)for(let i=0;i<=S;i++)HT[j*(S+1)+i]=(HT[(j-1)*(S+1)+i]+HT[(j+1)*(S+1)+i])/2;yield;
+  // only the two rivers that are not at sea level need the slow question, and only near them
+  const RV=new Uint8Array(S*S);for(const Q of W.RIVERS){if(Q.level)continue;let a=1e9,b=-1e9,c=1e9,e=-1e9;for(const p of Q.path){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);e=Math.max(e,p.z)}const m=Q.hw+(Q.flare||0)+2,I=v=>clamp(Math.floor((v+W.HALF)/k),0,S);for(let j=I(c-m);j<I(e+m);j++){yield;for(let i=I(a-m);i<I(b+m);i++){const r=W.riverAt((i+.5)*k-W.HALF,(j+.5)*k-W.HALF);if(r&&!r.R.level&&r.d<r.R.hw+.6&&r.ws>.02)RV[j*S+i]=1}}}
+  for(let j=0;j<S;j++){if(j%4===0)yield;for(let i=0;i<S;i++){const o=j*(S+1)+i,h=HT[o],gx=(HT[o+1]-h)/k,gz=(HT[o+S+1]-h)/k,sl=Math.hypot(gx,gz);let q,sh=1;
    if(h<-.1){const t=clamp(-h/7,0,1);q=t<.16?mix(SHAL,SEA,t/.16):mix(SEA,DEEP,clamp((t-.45)/.55,0,1));if(h>-.55)q=[236,250,250]}
    else if(RV[o-j]){q=mix(SHAL,SEA,.75)}
    else{q=h<1.9?SAND:h<3?mix(SAND,G0,(h-1.9)/1.1):h<12?mix(G0,G1,(h-3)/9):h<26?mix(G1,G2,(h-12)/14):h<34?mix(G2,RK,(h-26)/8):SN;if(sl>.6&&h>4)q=mix(q,RK,clamp((sl-.6)*2.2,0,.9));sh=clamp(1-(gx+gz)*.42,.62,1.34);if(h>3&&Math.floor(h/5)!==Math.floor(HT[o+1]/5))sh*=.94}
-   const p=o-j;d[p*4]=q[0]*sh;d[p*4+1]=q[1]*sh;d[p*4+2]=q[2]*sh;d[p*4+3]=255}
-  x.putImageData(id,0,0);const X=v=>(v+W.HALF)/k;
+   const p=o-j;d[p*4]=q[0]*sh;d[p*4+1]=q[1]*sh;d[p*4+2]=q[2]*sh;d[p*4+3]=255}}
+  yield;x.putImageData(id,0,0);const X=v=>(v+W.HALF)/k;
   for(const t of W.treeList){x.fillStyle='rgba(30,70,40,.35)';x.beginPath();x.arc(X(t.x)+1.1,X(t.z)+1.3,2.5*t.sc,0,6.283);x.fill();x.fillStyle=t.kind?'#5d9c4a':'#3f8246';x.beginPath();x.arc(X(t.x),X(t.z),2.4*t.sc,0,6.283);x.fill()}
   for(const t of W.rockList){x.fillStyle='#a7a29a';x.beginPath();x.arc(X(t.x),X(t.z),1.5*t.sc,0,6.283);x.fill()}
   x.lineCap=x.lineJoin='round';for(const[w,cl]of[[9.5,'#efe3c4'],[6.6,'#6d7380']]){x.strokeStyle=cl;x.lineWidth=w;for(const r of W.ROADS){x.beginPath();for(let i=0;i<=40;i++){const p=W.roadPointAt(r[2],i/40);x.lineTo(X(p.x),X(p.z))}x.stroke()}}
@@ -82,7 +87,7 @@ export class HUD{
   {const s=W.WRECK;x.save();x.translate(X(s.x),X(s.z));x.fillStyle='#7a4a26';x.strokeStyle='#2c1a0c';x.lineWidth=1.4;x.beginPath();x.moveTo(0,17);x.quadraticCurveTo(6,6,4.5,-13);x.lineTo(-4.5,-13);x.quadraticCurveTo(-6,6,0,17);x.fill();x.stroke();x.fillStyle='#fff';for(const z of[-8,-1,6])x.fillRect(-6,z,12,2.4);x.fillStyle='#9a6a40';x.fillRect(2,26,29,3);x.restore()}
   this.mapImg=c;this.mapK=k;this.mapS=S}
  onStart(g){
-  this.g=g;if(!this.mapImg)this.makeMapImage();
+  this.g=g;if(!this.mapImg&&g.gm!=='crew')this.mapSoon();   // v129: made in the lobby, a little at a time; Pixel Panic has its own map
   this.q('#killfeed').innerHTML='';this.q('#toasts').innerHTML='';this.clearStormFx();this.q('#dmgnums').innerHTML='';this.dmgNums=[];
   this.root.style.display='block';this.q('#fps').style.display=g.settings.fps?'block':'none';
   const me=g.me;this.abilEls=[];const ab=this.q('#abil');ab.innerHTML='';

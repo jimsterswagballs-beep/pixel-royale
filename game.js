@@ -36,7 +36,7 @@ import {SUN_VEC} from './sunvec.js';
 import {Post,hdrSupported} from './post.js';
 import {SkyBake} from './skybake.js';
 import {mergeModel} from './bake.js';
-import {tuneScene} from './perf.js';
+import {tuneScene,placeWorld} from './perf.js';
 import {GrassField} from './grass.js';
 import {Ambient} from './ambient.js';
 import {Cosmic} from './cosmic.js';
@@ -240,7 +240,7 @@ export class Game{
   if(e.hitT>0){e.hitT-=dt;if(e.hitT>.09)s.mat.color.setRGB(2.2,2.2,2.2);else s.mat.color.setRGB(1.5,.45,.45)}else if(e.slowT>0)s.mat.color.setRGB(.7,.9,1.35);else if(e.panic>.05&&e.alive){const k=e.panic;s.mat.color.setRGB(1-.42*k,1-.16*k,1+.12*k)}else if(e.under)s.mat.color.setRGB(.72,.92,1.02);else if(e.infN>0&&e.alive){const k=Math.min(4,e.infN)*.07;s.mat.color.setRGB(1-k*1.2,1,1-k*.9)}else s.mat.color.setRGB(1,1,1);
   if(e.char==='chillguy'){let gr=0,gg=0,gb=0;if(e.hitT>.09){gr=gg=gb=.7}else if(e.hitT>0){gr=.5}if(e.coldT>0){gg+=.12;gb+=.22}if(e.slowT>0){gg+=.1;gb+=.2}s.mat.glow.setRGB(gr,gg,gb)}
   if(!e.alive){e.deadT+=dt;if(!e.dk)deathStart(this,e,null,{w:-9});const D=deathPose(e.dk,e.deadT);sx=D.sx;sy=D.sy;py=D.py;rz2=D.rz;dpx=D.px;J.bend*=.3;J.bulge=0;s.wasDead=true;s.group.position.x+=D.ox;s.group.position.y+=D.oy;s.group.position.z+=D.oz;s.mat.dissolve(D.dis,D.cut,e.dk.col);s.mat.dis=D.dis;if(D.blue>0)s.mat.color.setRGB(1-.5*D.blue,1-.25*D.blue,1);if(D.fl>0)s.mat.color.setRGB(1+D.fl*2.4,1+D.fl*2.4,1+D.fl*2.4);deathFx(this,e,e.deadT,dl<120)}
-  else{s.mat.opacity=1;if(s.wasDead){s.wasDead=false;s.mat.dissolve(0,0)}s.wasKn=!!e.knocked;if(e.knocked)rz2=(flip>0?-1:1)*1.45}
+  else{s.mat.opacity=1;if(s.wasDead){s.wasDead=false;s.mat.dissolve(0,0)}s.wasKn=!!e.knocked;if(e.knocked){if(this.cw&&this.cwGhost(e)){s.mat.opacity=.55+.1*Math.sin(this.t*3+e.id);s.mat.color.setRGB(.8,1.05,1.4);rz2+=Math.sin(this.t*2.1+e.id)*.09}else rz2=(flip>0?-1:1)*1.45}}
   // ragdoll: someone thrown by a car tumbles through the air, and settles upright (to a whole turn) when they land
   if(e.ragT>0){e.ragT-=dt;e.ragA=(e.ragA||0)+(e.ragW||10)*dt}
   else if(e.ragA){const tg=Math.round(e.ragA/6.2832)*6.2832;e.ragA+=(tg-e.ragA)*Math.min(1,dt*6);if(Math.abs(e.ragA-tg)<.01)e.ragA=0}
@@ -490,7 +490,7 @@ export class Game{
   if(this.skyBake){this.skyBake.setSize(S.skyRes||384);this.skyBake.enable(S.skyBake!==false);this.skyBake.setHdr(this.post.enabled?4.5:1)}
   W.LODK.value={Low:S.lite?.45:.6,Medium:.8,Ultra:1.5}[S.quality]||1;HQ.value=S.relief?1:0;W.WIND.a.value=S.sway?1:0;this.shN=0}
  renderWorld(cam,drawVm){
-  if(this.cw){this.scene.updateMatrixWorld();this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,null);this.cwPass()}finally{this.scene.matrixWorldAutoUpdate=true}return}
+  if(this.cw){{const now=performance.now();if(now-(this.tuneT||0)>1500){this.tuneT=now;tuneScene(this.dynamic)}}placeWorld(this.scene);this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,null);this.cwPass()}finally{this.scene.matrixWorldAutoUpdate=true}return}
   if(this.dress)this.dress.update(.05,cam.position,Math.min(520,this.scene.fog.far));
   if(this.world&&this.world.updateLod)this.world.updateLod(cam.position.x,cam.position.z);
   if(this.skyBake)this.skyBake.tick();
@@ -510,7 +510,7 @@ export class Game{
     if(this.world){const u=this.world.water.material.uniforms;u.uSkyCube.value=this.skyBake.rt.texture;u.uCubeOn.value=rf==='Off'?0:1}}}
   // v117: every transform is worked out once per frame, not once per pass
   const now=performance.now();if(now-(this.tuneT||0)>4000){this.tuneT=now;tuneScene(this.scene)}
-  this.scene.updateMatrixWorld();this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,drawVm)}finally{this.scene.matrixWorldAutoUpdate=true}}
+  placeWorld(this.scene);this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,drawVm)}finally{this.scene.matrixWorldAutoUpdate=true}}
  // the big still parts have nothing on the sprite layer, so the second pass (people and name tags, drawn sharp) can leave them out
  spritePass(cam){const r=this.renderer,hid=[];for(const o of this.scene.children){if(!o.visible||o===this.dynamic)continue;let k=o.userData.hasSprite;if(k===undefined||o.userData.spriteN!==o.children.length){k=false;o.traverse(q=>{if(q.isLight||q.layers.mask&2)k=true});o.userData.hasSprite=k;o.userData.spriteN=o.children.length}if(!k){o.visible=false;hid.push(o)}}
   cam.layers.set(1);r.render(this.scene,cam);cam.layers.enableAll();for(const o of hid)o.visible=true}

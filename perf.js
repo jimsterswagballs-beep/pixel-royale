@@ -4,13 +4,47 @@
 //  - instanced things get their own shadow material: sharing one made the renderer look up its shader again for nearly every object, every frame
 import * as THREE from 'three';
 import {GFX_PRESETS} from './data.js';
+import {slotShot} from './previews.js';
 const MAXPX={Low:.8e6,Medium:1.35e6,High:2.2e6,Custom:3e6,Ultra:4.2e6};
 const DM=[new THREE.MeshDepthMaterial(),new THREE.MeshDepthMaterial()];
-export function tuneScene(scene){scene.traverse(o=>{if(o.isInstancedMesh&&(!o.customDepthMaterial||o.customDepthMaterial===DM[0]||o.customDepthMaterial===DM[1]))o.customDepthMaterial=DM[o.instanceColor?1:0]})}
+// v129: a see-through material with two sides was set up from scratch twice per object, every frame. Flat unlit things look the same drawn once
+export function tuneScene(scene){scene.traverse(o=>{const m=o.material;if(m&&!m.forceSinglePass&&m.transparent&&m.side===2&&m.depthWrite===false&&(m.isMeshBasicMaterial||m.isShaderMaterial))m.forceSinglePass=true;if(o.isInstancedMesh&&(!o.customDepthMaterial||o.customDepthMaterial===DM[0]||o.customDepthMaterial===DM[1]))o.customDepthMaterial=DM[o.instanceColor?1:0]})}
+// v129: the place of everything you can see, worked out once per frame. Hidden things (most of the loot, everybody far away, the island while you are in space) are left out until they show up
+const UMW=THREE.Object3D.prototype.updateMatrixWorld;
+function place(o,force){
+ if(!o.visible){if(force||o.matrixAutoUpdate)o._late=true;return}
+ if(o._late){o._late=false;force=true}
+ if(o.updateMatrixWorld!==UMW){o.updateMatrixWorld(force);return}
+ if(o.matrixAutoUpdate)o.updateMatrix();
+ if(o.matrixWorldNeedsUpdate||force){if(o.matrixWorldAutoUpdate){if(o.parent===null)o.matrixWorld.copy(o.matrix);else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)}o.matrixWorldNeedsUpdate=false;force=true}
+ const C=o.children;for(let i=0,l=C.length;i<l;i++)place(C[i],force)}
+export const placeWorld=scene=>place(scene,false);
+const still=()=>{};
 export const pixelCap=(q,w,h)=>Math.sqrt((MAXPX[q]||2.2e6)/Math.max(1,w*h));
 // what a slow device gets, step by step
 const STEPS=[['High',{shadowRate:2}],['Medium',{scale:90,particles:'Medium',dist:'Medium'}],['Low',{scale:90,particles:'Medium',dist:'Medium'}],['Low',{scale:70,particles:'Low',dist:'Near',lite:1}],['Low',{scale:52,particles:'Low',dist:'Near',lite:2,targetFps:30,fpsCap:30}]];
 export const perfMethods={
+ // v129: goes through a picture without drawing it: the graphics card gets all its programs to prepare, in the background, instead of one after another in the middle of the first frame
+ dryRun(fn){const r=this.renderer,g=this.game,sb=g.skyBake,own=Object.prototype.hasOwnProperty.call(r,'render'),real=r.render;if(this.gfxDown||r.xr&&r.xr.isPresenting)return;
+  r.render=(s,c)=>{const t=s.traverse;s.traverse=s.traverseVisible;try{r.compile(s,c)}finally{if(t===THREE.Object3D.prototype.traverse)delete s.traverse;else s.traverse=t}};if(sb){sb.tick=still;sb.updateEnv=still}
+  try{fn()}catch(e){console.warn('dry run',e)}finally{if(own)r.render=real;else delete r.render;if(sb){delete sb.tick;delete sb.updateEnv}r.setRenderTarget(null);r.autoClear=true;if(g.post)g.post.havePrev=false}},
+ gfxReady(){for(const p of this.renderer.info.programs)if(p.isReady&&!p.isReady())return false;return true},
+ // called while something covers the screen; then() runs once the new scene is prepared and moves smoothly (or after a few seconds at most)
+ settle(then){
+  const g=this.game,t0=performance.now(),id=this.settleId=(this.settleId||0)+1;this.warming=t0;
+  const draw=()=>{if(this.playing&&g.running){const c=g.cw,D=c&&c.draw;if(D)c.draw=null;try{g.render(0)}finally{if(D&&g.cw===c)c.draw=D}}else if(this.inter||this.boarding)this.starter.render(0);else if(g.worldBuilt)g.renderMenu(0)};
+  this.dryRun(draw);
+  const frames=()=>{let l=performance.now(),n=0,ok=0,done=0;const end=()=>{if(!done){done=1;then()}},t1=l,f=()=>{if(done)return;const t=performance.now(),d=t-l;l=t;n++;ok=d<55?ok+1:0;if(n>=3&&ok>=2||t-t1>900&&n>=3)end();else requestAnimationFrame(f)};requestAnimationFrame(f);setTimeout(end,1600)};
+  const wait=()=>{if(id!==this.settleId){frames();return}if(this.gfxReady()||performance.now()-t0>2600){this.warming=0;frames()}else setTimeout(wait,24)};setTimeout(wait,0)},
+ // what a match needs later is made in the lobby, a few milliseconds at a time
+ *lobbyWork(){
+  this.dryRun(()=>{this.starter.render(0);this.starter.hide()});this.still=0;yield;
+  if(!this.hud.mapImg){const h=this.hud,it=h.mapIt||(h.mapIt=h.mapSteps());while(!h.mapImg&&!it.next().done)yield}
+  if(!this.game.filmS&&!this.game.filmBad){this.dryRun(()=>this.game.film());const F=this.game.filmS;yield;if(F){for(const n of['rt','ref','a1','a2','c1','c2'])if(F[n])F[n].dispose();F.w=0}}yield;
+  try{slotShot({k:'w',w:1,r:0})}catch(e){}},
+ lobbyIdle(){if(this.lwOff)return;const later=ms=>setTimeout(()=>this.lobbyIdle(),ms);
+  if(this.playing||this.inter||this.boarding||this.cut||this.swT||document.hidden||this.gfxDown||!(this.screen==='title'||this.screen==='lobby')){later(700);return}
+  const it=this.lwIt||(this.lwIt=this.lobbyWork()),t=performance.now();try{do{if(it.next().done){this.lwOff=true;return}}while(performance.now()-t<7)}catch(e){console.warn(e);this.lwOff=true;return}later(performance.now()-t>40?200:14)},
  autoLevel(){const s=this.settings;return s.quality==='High'?0:s.quality==='Medium'?1:s.quality==='Low'?(s.lite?2+s.lite:2):-1},
  // one step lighter. False when there is nothing left to take away, or when you chose the graphics yourself
  stepDown(why){const s=this.settings,l=this.autoLevel();if(s.autoQ===false||l<0||l>=4)return false;const[q,x]=STEPS[l+1];Object.assign(s,GFX_PRESETS[q],{quality:q,autoQ:true,lite:0},x);this.saveSettings();this.dynK=1;this.adBad=0;this.adSlow=0;this.adHold=performance.now()+4000;this.applySettings();if(!why)this.toast('Graphics set to '+(s.lite?'Very low':q)+' to keep the game smooth. You can change this in Settings.');return true},

@@ -25,8 +25,8 @@ export const transMethods={
   d.className='';void d.offsetWidth;d.className='on in';this.sfx('dlWhoosh');this.swT=setTimeout(()=>{try{fn()}catch(e){console.error(e)}finally{this.swOut(d)}},530);return true},
  // covered at once, then the wave rolls away (when there is no time to wait)
  sweepCut(){if(this.swT||calm())return;let d=document.getElementById('sw');if(!d){d=document.createElement('div');d.id='sw';d.innerHTML='<i></i><i></i><i></i>';document.body.appendChild(d)}d.className='on cut';void d.offsetWidth;this.swT=1;this.swOut(d)},
- // let the new picture draw twice before it is shown
- swOut(d){const go=()=>{d.className='on in out';setTimeout(()=>{d.className='';this.swT=0},640)};let done=0;const f=()=>{if(!done){done=1;go()}};requestAnimationFrame(()=>requestAnimationFrame(f));setTimeout(f,700)},
+ // v129: the wave stays up until the new picture is ready and runs smoothly
+ swOut(d){this.settle(()=>{d.className='on in out';setTimeout(()=>{d.className='';this.swT=0},640)})},
  // ---- out of black
  dip(secs=.36,top=0){let d=document.getElementById('dip');if(!d){d=document.createElement('div');d.id='dip';document.body.appendChild(d)}d.className=top?'top':'';d.style.transition='none';d.style.opacity=1;void d.offsetWidth;d.style.transition=`opacity ${secs}s ease-out`;d.style.opacity=0}
 };

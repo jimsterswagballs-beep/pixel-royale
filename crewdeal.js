@@ -40,7 +40,7 @@ body.cwdeal #touchUI{display:none!important}
 #cwPopH{position:absolute;left:50%;top:7%;transform:translateX(-50%);background:#ffe23d;color:#000;border:4px solid #000;font:900 clamp(17px,3.4vh,26px)/1 CWTape,Arial;padding:7px 16px;z-index:6;display:none;white-space:nowrap}`;
 export const crewDeal={
  cwMods(e){if(!e.md||e.mdN!==(e.dl||[]).length){const m=Object.assign({},NO);for(const k of e.dl||[])DEALS[k][5](m);m.spd=clamp(m.spd,.7,1.9);m.rch=Math.min(m.rch,16);m.dcd=clamp(m.dcd,.25,4);m.tcd=clamp(m.tcd,1,4);e.md=m;e.mdN=(e.dl||[]).length}return e.md},
- cwMax(e){const n=this.cw&&this.cw.K?4:this.list.length===1?4:3;return HEART*Math.max(1,n+this.cwMods(e).hp)},
+ cwMax(e){const n=this.cw&&this.cw.K||this.list.length<=2?4:3;return HEART*Math.max(1,n+this.cwMods(e).hp)},
  cwSlow(){let n=0;for(const e of this.list)n+=this.cwMods(e).slow;return n},
  // ================================================================== after every third round
  // three offers for one person. The host makes them and tells everybody

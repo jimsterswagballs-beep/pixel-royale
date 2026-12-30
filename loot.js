@@ -379,8 +379,9 @@ export const lootMethods={
    // so the drop has something to aim for (before, most chests only appeared once you were on the ground).
    const me=this.me,aloft=this.state==='bus'||!!me&&(me.drop==='bus'||me.drop==='free'||me.drop==='glide');
    const FAR2=aloft?160*160:R2,CHEST2=aloft?240*240:3600,SUPPLY2=aloft?320*320:40000;
+   const t0=performance.now();let late=false;   // v129: a few milliseconds' worth per go, so flying over a town does not stutter
    for(const l of this.loot.values()){const dx=l.x-cam.x,dz=l.z-cam.z,d2=dx*dx+dz*dz;const near=d2<FAR2||(l.chest&&d2<(l.supply?SUPPLY2:CHEST2));
-    if(near&&!l.mesh){l.mesh=this.makeLootMesh(l);this.dynamic.add(l.mesh)}else if(!near&&l.mesh){this.dynamic.remove(l.mesh);l.mesh=null}}}
+    if(near&&!l.mesh){if(late)continue;l.mesh=this.makeLootMesh(l);this.dynamic.add(l.mesh);if(performance.now()-t0>4){late=true;this.accum.lv=.22}}else if(!near&&l.mesh){this.dynamic.remove(l.mesh);l.mesh=null}}}
   for(const l of this.loot.values()){
    if(l.mesh&&l.mesh.userData.float)animLootMesh(l.mesh,dt,this.t);
    else if(l.mesh&&l.mesh.userData.crate){const u=l.mesh.userData,p=.5+.5*Math.sin(this.t*2.1+u.phase);l.mesh.rotation.y=Math.sin(this.t*.7+u.phase)*.035;l.mesh.position.y=l.y+Math.sin(this.t*1.8+u.phase)*.045;const beam=l.mesh.children.find(m=>m.geometry&&m.geometry.type==='CylinderGeometry'&&m.position.y>5);if(beam)beam.material.opacity=.1+p*.12}

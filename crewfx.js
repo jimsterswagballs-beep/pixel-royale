@@ -46,7 +46,7 @@ body.crew.dereye .t-crouch{display:flex!important;width:92px!important;height:92
 #cwBig b,#cwBig span,#cwCombo b,#cwEye{letter-spacing:.01em}#cwBig span{font-size:clamp(17px,3.6vh,27px)}#cwMsgs div{font-size:19px;padding:5px 14px}#cwEnd button,#cwAsk,#cwAsk button{border-radius:2px!important;border-color:#000!important}#cwEnd button{border-color:#fff!important;box-shadow:none!important}
 .cwpop .in,.cwpop header button,.cwpop .bd u{border-radius:0!important}
 #cwEv .nx{font-size:17px!important;padding:3px 12px!important;color:#fff}#cwEv .nx.s{background:#c00018!important}
-#cwNp.w svg path:first-child{fill:#ff3a3a}#cwNp.w svg path:last-child{fill:#ffb0b0}
+
 #cwHunt{position:absolute;inset:0;font-family:CWTape,Arial;font-weight:900}#cwHunt .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 24vh rgba(255,0,20,.55);transition:opacity .4s}#cwHunt.go .scan{opacity:.45}
 #cwHunt h1{position:absolute;left:0;right:0;top:15%;margin:0;text-align:center;font:900 clamp(54px,17vh,150px)/1 CWTape,Arial;color:#ff2a2a;-webkit-text-stroke:max(8px,2vh) #000;paint-order:stroke fill;animation:cwh .09s infinite alternate;transition:opacity .15s;font-style:normal;text-transform:none;letter-spacing:0}@keyframes cwh{from{transform:translate(-3px,2px)}to{transform:translate(3px,-2px) scale(1.02)}}#cwHunt.go h1,#cwHunt.ok h1,#cwHunt.no h1{opacity:0}
 #cwHunt .bar{position:absolute;left:50%;top:84px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#000;border:3px solid #ff2a2a;padding:0 12px 0 6px;height:44px;opacity:0;white-space:nowrap}#cwHunt.go .bar{opacity:1}#cwHunt .bar img{height:38px;image-rendering:pixelated}#cwHunt .bar b{font-size:24px;color:#fff}#cwHunt .bar i{font-style:normal;font-size:32px;color:#ff2a2a;min-width:36px;text-align:right}#cwHunt.hot .bar{animation:cwh .08s infinite alternate;margin-left:0}#cwHunt.hot .bar{animation:cwhb .25s infinite alternate}@keyframes cwhb{to{background:#c00018}}#cwHunt.hot .bar i{color:#fff}#cwHunt.ok .bar,#cwHunt.no .bar{opacity:0}
@@ -67,13 +67,13 @@ export const crewFx={
   let cud=99;for(const f of c.foes)if(f.k===0)cud=Math.min(cud,D(f.x,f.z,me.pos.x,me.pos.z));const fear=this.cwUp(me)&&!c.K?clamp(1-(cud-3)/6,0,1):0,W=c.S.U;const bass=c.K&&this.finaleBass&&this.finAn?Math.pow(clamp(this.finaleBass()/215,0,1),2.2):0;
   if(c.K&&bass>.55&&!((c.bz||0)>t)){c.bz=t+.24;this.cwZap({zo:.35*bass,ch:.4*bass})}
   const f=c.F||(c.F={});f.ch=(X.ch||0)+k*1.5+fear*.8+(E(12)?.5:0)+(E(15)?.15:0);f.zo=(X.zo||0)+(E(12)?.22:0)+fear*.12;f.gl=((X.gl||0)+Math.max(0,k-.15)*.75*(R()<.35?1:.25))*(rf?.3:1);f.me=(X.me||0)*.6+k*k*.95;f.inv=(X.inv||0)+(!rf&&k>.62&&R()<.05?1:0);f.li=clamp((X.li||0)+clamp((sp-13)/9,0,.8)+(E(12)?.25:0),0,1);f.sc=(X.sc||0)+(E(12)?.8:0)+k*.35;
-  f.fl=X.fl||0;f.sa=(me.cwCb>=20?.18:0)-(lo?.35:0)-(me.knocked?.75:0)-(E(17)?.2:0);f.mi=E(16)?1:0;f.co=rf?0:clamp(k-.45,0,.55)*.55;
-  const ti=f.ti||(f.ti=new THREE.Vector4());if(k>.02)ti.set(.35,0,.04,k*.85);else if(lo)ti.set(.85,.02,.1,.30+.16*Math.sin(t*7));else if(E(17))ti.set(.75,.93,1,.75);else if(E(13))ti.set(1,.3,.5,.30);else if(E(18))ti.set(.45,1,.6,.25);else if(me.cwCb>=30)ti.set(1,.45,.95,.28+.1*Math.sin(t*9));else ti.set(0,0,0,0);
+  f.fl=X.fl||0;f.sa=(me.cwCb>=20?.18:0)-(lo?.35:0)-(me.knocked?.28:0)-(E(17)?.2:0);f.mi=E(16)?1:0;f.co=rf?0:clamp(k-.45,0,.55)*.55;
+  const ti=f.ti||(f.ti=new THREE.Vector4());if(k>.02)ti.set(.35,0,.04,k*.85);else if(me.knocked&&this.cwGhost(me))ti.set(.55,.8,1,.32);else if(lo)ti.set(.85,.02,.1,.30+.16*Math.sin(t*7));else if(E(17))ti.set(.75,.93,1,.75);else if(E(13))ti.set(1,.3,.5,.30);else if(E(18))ti.set(.45,1,.6,.25);else if(me.cwCb>=30)ti.set(1,.45,.95,.28+.1*Math.sin(t*9));else ti.set(0,0,0,0);
   f.n=f.ch+f.zo+f.gl+f.me+f.inv+f.li+f.sc+f.fl+Math.abs(f.sa)+f.mi+f.co+ti.w;
   this.cwRate((c.K?1:1+.022*Math.max(0,c.r-1))*(E(12)?1.22:1)*(1-.42*k),k<.03);
   // ---- the things in front of it
-  const st=(e,p,v)=>{if(e.style[p]!==v)e.style[p]=v};st(U.bl,'opacity',c.blind>0?clamp(c.blind/1.7,0,1).toFixed(2):'0');
-  const l=c.lid||0,e=l*l*(3-2*l);st(U.lt,'transform',`translateY(${(-104+104*e).toFixed(1)}%)`);st(U.lb,'transform',`translateY(${(104-104*e).toFixed(1)}%)`);
+  const st=(e,p,v)=>{if(e.style[p]!==v)e.style[p]=v};st(U.bl,'opacity',c.blind>0?clamp(c.blind/1.7,0,1).toFixed(2):'0');st(U.bl,'display',c.blind>0?'':'none');
+  const l=c.lid||0,e=l*l*(3-2*l);st(U.lt,'display',l>.001?'':'none');st(U.lb,'display',l>.001?'':'none');st(U.lt,'transform',`translateY(${(-104+104*e).toFixed(1)}%)`);st(U.lb,'transform',`translateY(${(104-104*e).toFixed(1)}%)`);
   const up=d&&d.out===undefined;st(U.eye,'display',up&&t-d.t0>.5?'block':'none');if(up){const mob=document.body.classList.contains('mobile'),h=(l>.85?'Keep them closed':mob?'Hold the red button':'Hold '+keyLabel(this.app.input.binds.crouch));if(U.eye._h!==h){U.eye._h=h;U.eye.children[0].textContent=l>.85?'Do not peek':'Close your eyes';U.eye.children[1].textContent=h}U.eye.lastChild.firstChild.style.width=clamp(d.sh/SHUT,0,1)*100+'%'}
   st(U.who,'display',d?'block':'none');if(d)this.cwWho(U.who,d,k,t);
   // the screen itself comes loose

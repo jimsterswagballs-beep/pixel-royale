@@ -143,6 +143,9 @@ export class Audio{
    case'cwhonk':this.tone(311,.09,.26,'square',dest,466);this.tone(415,.13,.2,'sawtooth',dest,622,.07);break;
    case'cwding':this.tone(1568,.5,.3,'triangle',dest);this.tone(2093,.6,.22,'sine',dest,0,.03);this.tone(3136,.35,.1,'sine',dest,0,.05);break;
    case'cwthwack':this.noise(.09,3200,300,.7,'lowpass',dest);this.tone(190,.18,.55,'square',dest,46);this.tone(880,.22,.18,'sawtooth',dest,180,.04);break;
+   case'cwbeat':this.tone(58,.16,.62,'sine',dest,38);this.tone(50,.18,.46,'sine',dest,32,.17);break;
+   case'cwstomp':this.tone(74,.2,.85,'sine',dest,34);this.noise(.11,420,90,.5,'lowpass',dest);break;
+   case'cwboo2':this.tone(300,.5,.28,'sine',dest,620);this.tone(620,.4,.22,'triangle',dest,240,.2);this.noise(.5,900,2600,.12,'bandpass',dest);break;
    case'cwtick':this.tone(1240,.05,.26,'square',dest);this.tone(620,.05,.2,'square',dest,0,.05);break;
    case'cwyay':[523,659,784,1047,1319].forEach((f,i)=>{this.tone(f,.16,.22,'square',dest,0,i*.075);this.tone(f*2,.2,.1,'triangle',dest,0,i*.075+.02)});break;
    case'cwboo':[392,370,349,330].forEach((f,i)=>this.tone(f,i===3?.8:.24,.26,'sawtooth',dest,i===3?f*.7:f*.97,i*.25));this.noise(1.2,900,90,.3,'lowpass',dest);break;
