@@ -8,21 +8,26 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as W from './world.js';
 import {mulberry32,clamp,lerp} from './data.js';
 import {portrait} from './crewfoes.js';
-export const C=3,GW=44,GH=30,OY=500,HT=5.4,BZ=175,BR=20;
+export const C=3,GW=54,GH=32,OY=500,HT=5.4,BZ=175,BR=20;
 const X=c=>(c-GW/2)*C,Z=c=>(c-GH/2)*C;
-// v124: thirteen rooms round two long corridors. Every room has at least one way out besides the one you came in by, or is next to a vent
-export const ROOMS=[['mess','Mess Hall',15,11,28,18,'#ffb04a'],['bridge','Bridge',37,11,43,18,'#5ab0ff'],['engine','Engine Room',0,11,6,18,'#ff7a4a'],['garden','Garden',20,0,27,5,'#6adf8a'],['arcade','Arcade',11,24,18,29,'#ff6ad8'],['cargo','Cargo Bay',1,24,8,29,'#ffd05a'],['lab','Lab',1,0,8,5,'#5af0d8'],['pods','Sleep Pods',30,0,35,5,'#a88aff'],['wash','Laundry',30,24,35,29,'#7ad0ff'],['kitchen','Kitchen',11,0,17,5,'#ff8a6a'],['cinema','Cinema',38,0,43,5,'#ff5a7a'],['pit','Jump Room',21,24,27,29,'#ffe04a'],['gym','Gym',38,24,43,29,'#8ae04a']];
-const HALLS=[[4,7,41,8],[4,21,41,22],[9,9,10,20],[33,9,34,20],[7,14,8,15],[11,14,14,15],[29,14,32,15],[35,14,36,15],[21,9,22,10],[21,19,22,20],[4,6,5,6],[14,6,15,6],[23,6,24,6],[32,6,33,6],[40,6,41,6],[4,23,5,23],[14,23,15,23],[23,23,24,23],[32,23,33,23],[40,23,41,23],[4,9,5,10],[4,19,5,20],[40,9,41,10],[40,19,41,20]];
-export const VENTS=[[17,12],[26,17],[1,12],[42,17],[2,1],[12,4],[26,1],[31,4],[42,1],[2,28],[17,28],[22,28],[31,28],[42,28],[18,7],[27,22]].map(([a,b])=>({x:X(a)+C/2,z:Z(b)+C/2}));
-// strips that throw you forward, and trampolines
-export const BOOST=[[7,7.5,1],[13,7.5,1],[19,7.5,-1],[28,7.5,1],[36,7.5,-1],[8,21.5,-1],[18,21.5,1],[27,21.5,-1],[36,21.5,1],[9.5,11,0],[9.5,18,0],[33.5,11,0],[33.5,18,0]].map(([a,b,d])=>({x:X(a)+C/2,z:Z(b)+C/2,ax:d?1:0,d:d||1}));
-export const TRAMP=[[22.2,25.6],[25.8,25.6],[24,27.8],[21.5,14.5],[4.5,26.5],[40.8,26.4],[23.5,2.6]].map(([a,b])=>({x:X(a)+C/2,z:Z(b)+C/2}));
+// v125: a ship with a nose and a tail, and five districts: work at the back (engine, cargo), beds in the north west (pods, laundry, gym), food in the south (garden, mess, kitchen),
+// play in the north east (arcade, cinema, jump room), and the front (lab, bridge). Rooms of a district have doors to each other; two long ways round and one through the middle join them
+export const ROOMS=[['mess','Mess Hall',17,21,30,28,'#ffb04a'],['bridge','Bridge',46,13,52,20,'#5ab0ff'],['engine','Engine Room',1,13,7,20,'#ff7a4a'],['garden','Garden',20,12,27,17,'#6adf8a'],['arcade','Arcade',28,0,35,5,'#ff6ad8'],['cargo','Cargo Bay',4,24,11,29,'#ffd05a'],['lab','Lab',36,16,43,21,'#5af0d8'],['pods','Sleep Pods',9,0,14,5,'#a88aff'],['wash','Laundry',9,7,14,12,'#7ad0ff'],['kitchen','Kitchen',33,25,39,30,'#ff8a6a'],['cinema','Cinema',38,1,43,6,'#ff5a7a'],['pit','Jump Room',31,8,37,13,'#ffe04a'],['gym','Gym',17,3,22,8,'#8ae04a']];
+// parts that stick out: the tip of the nose, the back of the engine, and the big window in the mess hall
+const BAYS=[['bridge',53,15,53,18],['engine',0,15,0,18],['mess',21,29,26,29]];
+const HALLS=[[5,21,6,23],[4,10,5,12],[6,10,8,11],[11,6,12,6],[15,3,16,4],[15,7,16,8],[12,13,13,14],[8,15,19,16],[21,9,22,11],[23,3,27,4],[36,2,37,3],[32,6,33,7],[40,7,41,10],[38,9,39,10],[28,12,30,13],[36,14,37,15],[28,16,35,17],[23,18,24,20],[12,25,16,26],[31,26,32,27],[31,22,33,23],[32,18,33,21],[37,22,38,24],[44,17,45,18],[44,4,48,5],[47,6,48,12],[40,27,48,28],[47,21,48,26]];
+const RM=k=>ROOMS.find(r=>r[0]===k),at0=(k,a,b)=>k?[RM(k)[2]+a,RM(k)[3]+b]:[a,b];
+export const VENTS=[['mess',2,1],['mess',11,6],['engine',1,1],['bridge',1,6],['lab',1,1],['kitchen',1,4],['garden',6,1],['pods',1,4],['cinema',4,1],['cargo',1,4],['arcade',6,4],['pit',1,4],['wash',1,4],['gym',4,4],[0,14,15],[0,47,27]].map(q=>at0(...q)).map(([a,b])=>({x:X(a)+C/2,z:Z(b)+C/2}));
+export const TRAMP=[['pit',1.2,1.6],['pit',4.8,1.6],['pit',3,3.8],['mess',6.5,3.5],['cargo',3.5,2.5],['gym',2.8,2.4],['garden',3.5,2.6]].map(q=>at0(...q)).map(([a,b])=>({x:X(a)+C/2,z:Z(b)+C/2}));
 export const XB=GW*C/2+2,ZB=GH*C/2+2,TRV=58,TRO=-78;   // how far foes may go; the train: speed, and how far out it starts
 export const FLOOR=new Uint8Array(GW*GH);   // 0 nothing, 1..13 room, 20 corridor
-ROOMS.forEach((r,i)=>{for(let z=r[3];z<=r[5];z++)for(let x=r[2];x<=r[4];x++)FLOOR[z*GW+x]=i+1});for(const h of HALLS)for(let z=h[1];z<=h[3];z++)for(let x=h[0];x<=h[2];x++)if(!FLOOR[z*GW+x])FLOOR[z*GW+x]=20;
+ROOMS.forEach((r,i)=>{for(let z=r[3];z<=r[5];z++)for(let x=r[2];x<=r[4];x++)FLOOR[z*GW+x]=i+1});for(const b of BAYS)for(let z=b[2];z<=b[4];z++)for(let x=b[1];x<=b[3];x++)FLOOR[z*GW+x]=ROOMS.findIndex(r=>r[0]===b[0])+1;for(const h of HALLS)for(let z=h[1];z<=h[3];z++)for(let x=h[0];x<=h[2];x++)if(!FLOOR[z*GW+x])FLOOR[z*GW+x]=20;
 export const cellAt=(x,z)=>{const a=Math.floor(x/C+GW/2),b=Math.floor(z/C+GH/2);return a<0||b<0||a>=GW||b>=GH?0:FLOOR[b*GW+a]};
 export const roomAt=(x,z)=>{const c=cellAt(x,z);return c>0&&c<20?ROOMS[c-1]:null};
 export const roomMid=r=>({x:(X(r[2])+X(r[4]+1))/2,z:(Z(r[3])+Z(r[5]+1))/2});
+export const ST=roomMid(ROOMS[0]);   // where everybody starts
+// nothing of the ship in front of this wall: room for a window
+const open=(x,z,a,b)=>{for(let d=1;d<60;d++){const u=x+a*d,v=z+b*d;if(u<0||v<0||u>=GW||v>=GH)return true;for(let k=-d-1;k<=d+1;k++){const p=u+(a?0:k),q=v+(a?k:0);if(p>=0&&q>=0&&p<GW&&q<GH&&FLOOR[q*GW+p]&&!(d===1&&Math.abs(k)>1))return false}}return true};
 const hx=c=>{const k=new THREE.Color(c);return[k.r,k.g,k.b]};
 // ------------------------------------------------------------------ what stands in the rooms: [kind, x, z (cells, may be .5), turn]
 // v124: counted from the corner of the room
@@ -96,8 +101,6 @@ export function buildShip(lo){
  const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(a,b,h,n=20)=>new THREE.CylinderGeometry(a,b,h,n),Sp=(r,a=18,b=12)=>new THREE.SphereGeometry(r,a,b);
  
  const FC={garden:hx('#86cf86'),engine:hx('#ff9a6a'),arcade:hx('#b98aff'),wash:hx('#8adcff'),pods:hx('#c3b4ff'),cargo:hx('#ffcf5a'),lab:hx('#a4f0dc'),mess:hx('#ffbe7a'),bridge:hx('#7fb4ff'),kitchen:hx('#ffe9dc'),cinema:hx('#c04a6a'),pit:hx('#ffe88a'),gym:hx('#b8e08a')},HC=hx('#d4d0e4');
- // big windows: outer walls of these rooms, on these sides (0 +x, 1 -x, 2 +z, 3 -z)
- const WIN={bridge:[0,2,3],kitchen:[3],cinema:[0],pit:[2],gym:[0,2],mess:[],engine:[1],garden:[3],pods:[3],lab:[3],arcade:[2],cargo:[2],wash:[2]};
  const glass=[],NG=new THREE.PlaneGeometry(1.25,1.56),NM=[];let nN=0;
  for(let z=0;z<GH;z++)for(let x=0;x<GW;x++){const f=FLOOR[z*GW+x];if(!f)continue;const x0=X(x),z0=Z(z),R0=f<20?ROOMS[f-1]:null,fc=R0?FC[R0[0]]:HC,rc=R0?hx(R0[6]):hx('#8fb2ff');
   quad(Q.fl,[x0,0,z0],[0,0,C],[C,0,0],2,2,[0,1,0],[0,1],[0,1],fc);
@@ -107,7 +110,7 @@ export function buildShip(lo){
   S.forEach(([a,b,p,u,n],si)=>{const g=x+a>=0&&x+a<GW&&z+b>=0&&z+b<GH?FLOOR[(z+b)*GW+x+a]:0;
    if(g){ // a doorway between a room and a corridor: a lit frame on the floor
     if(R0&&g===20)shape(B(a?.16:C,.03,a?C:.16),rc,p[0]+u[0]/2,.015,p[2]+u[2]/2,0,1);return}
-   const outer=R0&&WIN[R0[0]].includes(si),hsh=(x*7+z*13+si*5)%3,win=outer&&(R0[0]==='bridge'||hsh!==0),wc=R0?rc.map(q=>.30+.62*q):hx('#a79fd0'),up=[0,HT,0],y0=win?1.15:0,y1=win?4.35:0;
+   const hsh=(x*7+z*13+si*5)%3,bay=x===0||x===GW-1||z===29&&f===1,win=(bay||hsh!==0)&&open(x,z,a,b),wc=R0?rc.map(q=>.30+.62*q):hx('#a79fd0'),up=[0,HT,0],y0=win?1.15:0,y1=win?4.35:0;
    if(win){quad(Q.wa,[p[0],0,p[2]],u,[0,y0,0],2,1,n,[0,1],[0,y0/HT],wc);quad(Q.wa,[p[0],y1,p[2]],u,[0,HT-y1,0],2,1,n,[0,1],[y1/HT,1],wc);
     const cx=p[0]+u[0]/2,cz=p[2]+u[2]/2,L=C;shape(B(a?.34:L,.16,a?L:.34),'#6a5ab8',cx,y0,cz);shape(B(a?.34:L,.16,a?L:.34),'#6a5ab8',cx,y1,cz);for(const s of[-.5,.5])shape(B(.2,y1-y0,.2),'#6a5ab8',cx+u[0]*s,(y0+y1)/2,cz+u[2]*s);glass.push([cx,(y0+y1)/2,cz,a?Math.PI/2:0])}
    else quad(Q.wa,[p[0],0,p[2]],u,up,2,3,n,[0,1],[0,1],wc);
@@ -149,12 +152,12 @@ export function buildShip(lo){
   else if(k==='bag'){at(Cy(.03,.03,2.4,6),DK,0,4.2,0);at(Cy(.42,.42,1.7,20),'#e8364e',0,2.1,0);at(Cy(.44,.44,.16,20),WH,0,2.5,0);at(Cy(.44,.44,.16,20),WH,0,1.6,0);at(Cy(.62,.7,.12,20),'#25c4ff',0,.06,0)}
   else if(k==='basket'){at(Cy(.55,.42,.7,16),'#ffd07a',0,.35,0);for(let i=0;i<7;i++)at(new THREE.IcosahedronGeometry(.22,0),['#ff7ab0','#fff','#5ab4ff','#7dff8a'][i%4],Math.cos(i*2.4)*.24,.76,Math.sin(i*2.4)*.24)}}
  // bunting in the mess hall, pipes along the corridors, vents, signs over the doors
- for(let i=0;i<18;i++)shape(new THREE.ConeGeometry(.2,.4,3),['#ff5a7a','#ffd23d','#5ad0ff','#7dff8a'][i%4],X(16)+i*2.1,4.6-Math.sin((i%6)/5*Math.PI)*.6,Z(15)+.01,0,0,Math.PI);
+ for(let i=0;i<18;i++)shape(new THREE.ConeGeometry(.2,.4,3),['#ff5a7a','#ffd23d','#5ad0ff','#7dff8a'][i%4],X(ROOMS[0][2]+1)+i*2.1,4.6-Math.sin((i%6)/5*Math.PI)*.6,ST.z+.01,0,0,Math.PI);
  for(const h of HALLS){const ww=h[2]-h[0]+1,dd=h[3]-h[1]+1,al=ww>=dd;if(ww*dd<9)continue;const len=(al?ww:dd)*C,cx=(X(h[0])+X(h[2]+1))/2,cz=(Z(h[1])+Z(h[3]+1))/2;for(const[s,r,c]of[[-1,.13,'#ff8a5a'],[1,.10,'#5ab4ff'],[1,.16,'#c8d2e8']]){const off=s*((al?dd:ww)*C/2-.35-(r===.16?.32:0));shape(Cy(r,r,len,10),c,al?cx:cx+off,HT-.35,al?cz+off:cz,0,0,al?0:Math.PI/2,al?Math.PI/2:0)}}
  for(const v of VENTS){shape(B(1.7,.05,1.7),'#3a3266',v.x,.025,v.z);for(let i=0;i<6;i++)shape(B(1.4,.06,.12),'#8f7fd0',v.x,.05,v.z-.58+i*.232);for(const a of[-1,1])for(const b of[-1,1])shape(Cy(.07,.07,.05,8),'#7dffb0',v.x+a*.74,.06,v.z+b*.74,0,1.2)}
- for(const q of BOOST){const w=q.ax?4.4:3,d=q.ax?3:4.4;shape(B(w,.05,d),'#25c4ff',q.x,.03,q.z);for(let i=-1;i<2;i++){const g=new THREE.Shape();[[-.9,-.75],[0,.35],[.9,-.75],[.9,-.1],[0,1],[-.9,-.1]].forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));shape(new THREE.ExtrudeGeometry(g,{depth:.04,bevelEnabled:false}),'#fff6a8',q.x+(q.ax?i*1.3*q.d:0),.09,q.z+(q.ax?0:i*1.3*q.d),q.ax?(q.d>0?-Math.PI/2:Math.PI/2):(q.d>0?Math.PI:0),1,-Math.PI/2)}}
  for(const q of TRAMP){shape(Cy(1.55,1.7,.22,28),'#ff4a8a',q.x,.11,q.z);shape(Cy(1.22,1.22,.06,28),'#3a3266',q.x,.24,q.z);shape(Cy(.5,.5,.04,20),'#ffd21f',q.x,.28,q.z,0,1);for(let i=0;i<8;i++)shape(Sp(.09,8,6),WH,q.x+Math.cos(i*.785)*1.4,.25,q.z+Math.sin(i*.785)*1.4)}
- for(const h of HALLS)for(const e of[0,1]){const al=h[2]-h[0]-(h[3]-h[1])>1||h[1]===14,cx=al?(e?h[2]+1:h[0]-1):h[0],cz=al?h[1]:(e?h[3]+1:h[1]-1),f=cx>=0&&cz>=0&&cx<GW&&cz<GH?FLOOR[cz*GW+cx]:0;if(!f||f>=20)continue;const r=ROOMS[f-1],m=new THREE.Mesh(new THREE.PlaneGeometry(3.7,.81),new THREE.MeshBasicMaterial({map:sign(r[1],r[6]),transparent:true,alphaTest:.4}));m.position.set(al?(e?X(h[2]+1)-.06:X(h[0])+.06):(X(h[0])+X(h[2]+1))/2,HT-.75,al?(Z(h[1])+Z(h[3]+1))/2:(e?Z(h[3]+1)-.04:Z(h[1])+.04));m.rotation.y=al?(e?-Math.PI/2:Math.PI/2):(e?Math.PI:0);root.add(m);signs.push(m);shape(B(al?.3:C*2,.9,al?C*2:.3),'#6a5ab8',al?(e?X(h[2]+1)+.14:X(h[0])-.14):(X(h[0])+X(h[2]+1))/2,HT-.45-.2,al?(Z(h[1])+Z(h[3]+1))/2:(e?Z(h[3]+1)+.14:Z(h[1])-.14))}
+ for(let z=0;z<GH;z++)for(let x=0;x<GW;x++)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const F=(p,q)=>p<0||q<0||p>=GW||q>=GH?0:FLOOR[q*GW+p],f=F(x+a,z+b),dr=(p,q)=>F(p,q)===20&&F(p+a,q+b)===f;if(!f||f>=20||F(x,z)!==20||dr(x-(b?1:0),z-(a?1:0)))continue;let n=1;while(dr(x+(b?n:0),z+(a?n:0)))n++;
+  const r=ROOMS[f-1],cx=a?X(x+(a>0?1:0)):X(x)+n*C/2,cz=b?Z(z+(b>0?1:0)):Z(z)+n*C/2,m=new THREE.Mesh(new THREE.PlaneGeometry(3.7,.81),new THREE.MeshBasicMaterial({map:sign(r[1],r[6]),transparent:true,alphaTest:.4}));m.position.set(cx-a*.06,HT-.75,cz-b*.06);m.rotation.y=Math.atan2(-a,-b);root.add(m);signs.push(m);shape(B(a?.3:C*n,.9,a?C*n:.3),'#6a5ab8',cx+a*.14,HT-.65,cz+b*.14)}
  // ---- materials: the baked light, times whatever is happening on board
 
  const parts=L=>{const H=new Map();for(const g of L){g.computeBoundingBox();const b=g.boundingBox,k=Math.floor(((b.min.x+b.max.x)/2-X(0))/24)+','+Math.floor(((b.min.z+b.max.z)/2-Z(0))/24);let a=H.get(k);if(!a)H.set(k,a=[]);a.push(g)}L.length=0;return[...H.values()].map(a=>{const g=mergeGeometries(a);g.computeBoundingSphere();return g})};
