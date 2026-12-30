@@ -434,7 +434,7 @@ export class Game{
  tpPose(me,pos,quat){
   const pitch=me.pitch,yaw=me.yaw,cp=Math.cos(pitch);
   const fwd=[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp];
-  const tgt=[me.pos.x,me.pos.y+(this.cw?2.25:1.5),me.pos.z],dist=(this.cw?this.cw.K?7.4:5.6:4.8)+(me.emote&&me.emote.d.wide?2.1:0);
+  const wh=this.cw?this.cwWatch():me,tgt=[wh.pos.x,wh.pos.y+(this.cw?2.25:1.5),wh.pos.z],dist=(this.cw?this.cw.K?7.4:5.6:4.8)+(me.emote&&me.emote.d.wide?2.1:0);
   const hit=W.rayWorld(tgt[0],tgt[1],tgt[2],-fwd[0],-fwd[1],-fwd[2],dist+.3);
   const d=hit?Math.max(.6,hit.t-.3):dist;
   pos.set(tgt[0]-fwd[0]*d,tgt[1]-fwd[1]*d,tgt[2]-fwd[2]*d);
@@ -489,7 +489,7 @@ export class Game{
   if(this.skyBake){this.skyBake.setSize(S.skyRes||384);this.skyBake.enable(S.skyBake!==false);this.skyBake.setHdr(this.post.enabled?4.5:1)}
   W.LODK.value={Low:S.lite?.45:.6,Medium:.8,Ultra:1.5}[S.quality]||1;HQ.value=S.relief?1:0;W.WIND.a.value=S.sway?1:0;this.shN=0}
  renderWorld(cam,drawVm){
-  if(this.cw){this.scene.updateMatrixWorld();this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,null)}finally{this.scene.matrixWorldAutoUpdate=true}return}
+  if(this.cw){this.scene.updateMatrixWorld();this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,null);this.cwPass()}finally{this.scene.matrixWorldAutoUpdate=true}return}
   if(this.dress)this.dress.update(.05,cam.position,Math.min(520,this.scene.fog.far));
   if(this.world&&this.world.updateLod)this.world.updateLod(cam.position.x,cam.position.z);
   if(this.skyBake)this.skyBake.tick();

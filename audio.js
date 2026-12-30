@@ -137,6 +137,7 @@ export class Audio{
    case'bees':this.tone(205+Math.random()*40,.34,.13,'sawtooth',dest,225);this.tone(262,.34,.09,'sawtooth',dest,240);break;
    case'squeak':this.tone(620,.13,.4,'triangle',dest,1250);this.tone(1150,.2,.36,'triangle',dest,540,.13);break;
    case'warp5':this.tone(260,1.2,.25,'sine',dest,1100);this.tone(267,1.2,.2,'triangle',dest,1140);break;
+   case'pxup':{const S=[0,2,4,7,9],n=Math.min(29,this.pxN||0),f=440*Math.pow(2,(S[n%5]+12*(n/5|0)*.5)/12);this.tone(f,.05,.24,'square',dest);this.tone(f*1.5,.07,.2,'square',dest,null,.035);break}
    case'pixel5':[880,660,520,390,290,220].forEach((f,i)=>this.tone(f,.07,.28,'square',dest,f*.8,i*.06));break;
    case'zapp':this.tone(1900+Math.random()*900,.06,.16,'square',dest,500);this.noise(.05,5000,2500,.22,'highpass',dest);break;
    case'burp':{const c=this.ctx,t=c.currentTime;for(const[f,g0]of[[82,.5],[123,.22]]){const o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*1.25,t);o.frequency.linearRampToValueAtTime(f*.62,t+.95);l.frequency.value=27;lg.gain.value=f*.22;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.05);g.gain.setValueAtTime(g0,t+.65);g.gain.linearRampToValueAtTime(0,t+1);const q=c.createBiquadFilter();q.type='lowpass';q.frequency.value=900;o.connect(q);q.connect(g);g.connect(dest);o.start(t);l.start(t);o.stop(t+1.05);l.stop(t+1.05)}break}

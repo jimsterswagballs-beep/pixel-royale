@@ -212,7 +212,7 @@ export class TouchUI{
     show('fire',!air&&!car&&!ko);show('fire2',S.touchFire2!==false&&!air&&!car&&!ko&&!bl);show('aim',!air&&!car&&!ko&&!bl&&!!wd);show('jump',!ko);show('crouch',!car&&!ko&&me.drop!=='bus'&&me.drop!=='free');
     show('reload',!air&&!car&&!ko&&!bl&&!!wd&&!wd.melee&&!wd.fungal&&c.mag<wd.mag);show('interact',use&&!bl);
     for(let i=0;i<3;i++)show('ab'+(i+1),!air&&!car&&!ko&&!bl);show('build',!air&&!car&&!ko);show('piece',bl);show('rotate',bl);show('mat',bl);show('ping',!!g.teamMode&&!car);show('torch',!!g.dr&&!air&&!car&&!ko);if(g.dr)this.el.torch.classList.toggle('lock',g.dr.torch);show('sprint',!air&&!car&&!ko);
-    if(g.cw){const iv=me.cwV>=0;show('fire',!iv&&!ko);show('aim',!iv&&!ko);show('jump',!iv&&!ko);show('interact',iv||!ko&&g.cwNearVent(me)>=0);this.el.aim.style.opacity=me.cwDs>0?.4:'';this.el.fire.style.opacity=(me.cwTc||0)>0?.55:''}else if(this.el.aim.style.opacity)this.el.aim.style.opacity=this.el.fire.style.opacity='';
+    if(g.cw){const iv=me.cwV>=0;show('fire',!iv);show('aim',!iv&&!ko);show('jump',!iv&&!ko);show('interact',iv||!ko&&g.cwNearVent(me)>=0);this.el.aim.style.opacity=me.cwDs>0?.4:'';this.el.fire.style.opacity=(me.cwTc||0)>0?.55:''}else if(this.el.aim.style.opacity)this.el.aim.style.opacity=this.el.fire.style.opacity='';
     {const m=!!(wd&&wd.melee);if(this.gIc!==m){this.gIc=m;this.el.aim.querySelector('.ti').innerHTML=m?IC.guard:IC.aim}}
     const txt=(id,t)=>{const e=this.el[id].querySelector('.tn');if(e.textContent!==t)e.textContent=t};
     txt('reload',wd&&!wd.melee?String(c.mag):'');txt('interact',car?'Exit':'');txt('jump',me.drop==='bus'?'Drop':me.drop==='free'?'Glide':'');

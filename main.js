@@ -27,7 +27,7 @@ import {makeBotRoster} from './botnames.js';
 import {saveSeal,checkSeal,AC} from './anticheat.js';
 import {askPlatform,savedPlatform,storePlatform,TouchUI} from './touch.js';
 const INTER_SECS=22; // seconds everyone waits on the starter island before the bus leaves
-import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS} from './teams.js';
+import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS,CREW_KEYS,CREW_PERK} from './teams.js';
 import DEADART from './mode_dead.jpg';
 import {darkMethods} from './darkcull.js';
 import {moodMethods} from './deadmood.js';
@@ -47,14 +47,15 @@ import {crewBoss} from './crewboss.js';
 import {crewHud} from './crewhud.js';
 import {crewVis} from './crewvis.js';
 import {crewArt,makeFace} from './crewart.js';
-import {crewFive} from './crewfive.js';
+import {crewMore} from './crewmore.js';
+import {crewFx} from './crewfx.js';
 import {makeMonster,Tele} from './monsters.js';
 import {historyMethods} from './history.js';
 import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=123; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=124; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -249,20 +250,20 @@ buildTitle(){
  closeGamemodes(){const m=$('gmModal');if(m)m.classList.remove('show');if(this.gmWho==='party')this.lobbyUpdate();else this.refreshMode();this.sfx('click')}
  gmSet(patch){
   if(!this.gmCanEdit())return;
-  Object.assign(this.gmTarget(),patch);
+  const T=this.gmTarget();Object.assign(T,patch);if(T.mode==='six'&&T.gm!=='crew')T.mode='squad';
   if(this.gmWho==='party')this.lobbyUpdate();else{this.saveProfile();this.refreshMode()}
   this.renderGamemodes();this.sfx('ui');
  }
  renderGamemodes(){
   const m=$('gmModal'),T=this.gmTarget(),can=this.gmCanEdit();if(!m)return;
-  const gmNow=T.gm||'br',rb=gmNow==='rumble'||gmNow==='crew',chars=['mason','zach','jay','jameson'],P=this.profile;
-  const teamChips=MODE_KEYS.map(k=>{const n=MODES[k].size,who=[P.char,...chars.filter(c=>c!==P.char)].slice(0,n).reverse();return`<button class="gt${T.mode===k?' sel':''}" data-mode="${k}"><span class="gt-p n${n}">${who.map(c=>`<img src="${IMG[c]?IMG[c].front:''}" alt="">`).join('')}</span><b>${MODES[k].name}</b><small>${MODES[k].perk}</small></button>`}).join('');
+  const gmNow=T.gm||'br',rb=gmNow==='rumble',cw=gmNow==='crew',chars=['mason','zach','jay','jameson'],P=this.profile;
+  const teamChips=(cw?CREW_KEYS:MODE_KEYS).map(k=>{const n=MODES[k].size,who=[P.char,...chars.filter(c=>c!==P.char),'cal_pirate','doran_diver'].slice(0,n).reverse();return`<button class="gt${T.mode===k?' sel':''}" data-mode="${k}"><span class="gt-p n${n}">${who.map(c=>`<img src="${IMG[c]?IMG[c].front:''}" alt="">`).join('')}</span><b>${MODES[k].name}</b><small>${cw?CREW_PERK[k]:MODES[k].perk}</small></button>`}).join('');
   const GI={crew:'heart',br:'storm',dead:'eye',rumble:'flag',rogue:'card',classes:'medal',chaos:'bolt',outbreak:'skull',siege:'isle',melee:'sword'};
   const gmCards=GM_KEYS.map(k=>`<button class="gc gc-${k}${gmNow===k?' sel':''}" data-gm="${k}">${GM[k].isNew?'<em>New</em>':''}<span class="gc-a"${k==='dead'?` style="background-image:url('${DEADART}')"`:''}>${k==='dead'?'':glyph(GI[k])}</span><span class="gc-t"><b>${GM[k].name}</b><small>${GM[k].sub}</small>${k==='rogue'?this.rgLine():''}</span></button>`).join('');
   m.innerHTML=`<div class="gm-panel gm2"><div class="gm-head"><h2>Choose how you play</h2><button class="gm-done">Done</button></div>`+
    `<div class="gm-sec"><div class="gc-row">${gmCards}</div></div>`+
-   (rb?`<p class="gm-note">${gmNow==='crew'?'Everybody is on the same crew: up to eight players, and bots fill up to six.':'Team Rumble makes its own two teams. Your party always plays on the same side.'}</p>`:`<div class="gm-sec"><h3>Team size</h3><div class="gt-row">${teamChips}</div></div>`)+
-   (T.mode==='solo'||rb?'':`<button class="gm-fill" data-fill="1"><span>Fill empty teammate slots with bots</span><span class="tog${T.fill?' on':''}"></span></button>`)+
+   (rb?`<p class="gm-note">Team Rumble makes its own two teams. Your party always plays on the same side.</p>`:`<div class="gm-sec"><h3>${cw?'How many of you are on board':'Team size'}</h3><div class="gt-row${cw?' five':''}">${teamChips}</div></div>`)+
+   (T.mode==='solo'||rb?'':`<button class="gm-fill" data-fill="1"><span>${cw?'Fill the empty places with bots':'Fill empty teammate slots with bots'}</span><span class="tog${T.fill?' on':''}"></span></button>`)+
    (can?'':'<p class="gm-note">Only the party host can change these.</p>')+`</div>`;
   m.querySelector('.gm-done').onclick=()=>this.closeGamemodes();
   m.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>this.gmSet({mode:b.dataset.mode}));
@@ -270,7 +271,7 @@ buildTitle(){
   const f=m.querySelector('[data-fill]');if(f)f.onclick=()=>this.gmSet({fill:!T.fill});
  }
  // the button on the lobby screens shows what is picked
- gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${gm==='rumble'||gm==='crew'?'':md+' · '}${(GM[gm]||GM.br).name}</b><small>Change</small>`}
+ gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${gm==='rumble'?'':md+' · '}${(GM[gm]||GM.br).name}</b><small>Change</small>`}
  markChips(box,key){for(const c of box.children)c.classList.toggle('sel',c.dataset.k===key)}
  updateStage(){const P=this.profile,cd=CHARS.find(x=>x.id===P.char)||CHARS[0],n=$('slHero');n.textContent=P.name;n.style.color=P.nameColor||'#fff';$('slRole').textContent=cd.name+' · '+cd.role}
  exit(){try{window.close()}catch(e){}this.toast('You can now close this tab. Thanks for playing!');}
@@ -306,6 +307,7 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.5</div><h3>Pixel Panic: bigger, faster and much more chaotic</h3><ul><li><b>A bigger ship, drawn by hand.</b> Thirteen rooms, with a kitchen, a cinema, a gym and a jump room full of trampolines. Yellow arrows on the floor throw you forward. There are a lot more pixels, too.</li><li><b>Solo, duo, trio, squad or a full crew.</b> Alone you get four hearts, three second chances and fewer foes.</li><li><b>Events from round 3.</b> Upside down, rush hour, mirror, fast forward, swap, magnet, fake pixels, four small hugs, cold snap and more. From round 6 they pile up. They replace the 5 left section, and its song now plays in the bomb fight.</li><li><b>Derere is on your screen.</b> He rises up and waves, and everything starts to melt. Close your eyes until he is gone, and do not peek.</li><li><b>Six new guys:</b> Mister Slurp, Snap, Tick-Tock, Captain Goldie, Surprise Sam and Loud Larry. The old ones are faster and angrier. Coolgirl and Pop-Up Pat no longer have to find you first.</li><li><b>Faster.</b> A longer row makes you a lot faster, the dash is back in one second, and rounds follow each other quickly.</li><li><b>Smarter bots.</b> Each one takes its own part of the ship. They use vents, they look before they step, and they have characters of their own.</li><li><b>Out is out.</b> With no hearts left you watch the others until the next round starts.</li><li><b>A minute and a half to draw yourself,</b> or less: everybody can vote to skip.</li><li><b>Fixed:</b> you could see through some walls of the ship.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.4</div><h3>Pixel Panic: a whole new game mode</h3><ul><li><b>One crew, one small spaceship.</b> Grab every pixel in nine rooms. Up to eight players, and bots fill the crew up to six.</li><li><b>Draw your character.</b> You get 15 seconds to draw a face and pick a colour. Everybody sees your drawing, and the bots have drawn faces too.</li><li><b>Thirteen foes.</b> Big Cuddle is there from the start, and a new one joins every round: Chompers, The 8:15, Chef Splat, Jab, Disco Dan, Pop-Up Pat, Tall Tony the giraffe, Coolgirl, Derere, Scoop the rat in a cone, two cats called Marmalade and Mash, and Smug, who sits on your pixels. Every match brings them in a new order.</li><li><b>Something always happens.</b> Lights out, low gravity, bowling balls, a golden pixel, a cat with a very big thumb, and the four heroes who stare at you. Do not move while they look.</li><li><b>Find the cereal.</b> When Tall Tony loses his breakfast, listen: the box sings when you are close.</li><li><b>Taunt, dash and hide.</b> Taunt just before you are hit and you parry it. Keep picking up pixels to run faster. Vents take you across the ship.</li><li><b>5 left.</b> In rounds 3, 6 and 9 the last five pixels freeze the whole ship. Stand next to the crystals to thaw them before the cold gets you.</li><li><b>Round ten: Hydrogen Bomb.</b> Taunts hurt it, and parries hurt it most. A coughing baby is on your side.</li><li><b>Flat and hand-drawn.</b> Every foe has the same thick outlines as the characters.</li><li><b>Five new cutscenes</b> and three new songs.</li></ul></section><section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.3</div><h3>Do not look up</h3><ul>
      <li><b>Dead Air is scarier.</b> Every monster has real skin and cloth now, the Passenger is completely new, and they all move worse than before.</li>
      <li><b>New jump scares, a new way to die and a proper morning.</b> Each monster gets you in its own way, being caught has its own film, and so does living through the night. The bus ride in has a new ending too.</li>
@@ -962,7 +964,7 @@ buildTitle(){
    setTimeout(()=>{try{fn();if(this.playing&&!this.game.cw)this.game.busIntroStart()}finally{this.boarding=false;this.starter.reset();this.starter.clearCrowd()}
     requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('show')))},650)};
   const gm=(this.lobby&&this.lobby.gm)||this.profile.gm||'br',md=(this.lobby&&this.lobby.mode)||this.profile.mode||'solo',N=this.starter.crowd.length+1;
-  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:(gm==='rumble'||gm==='crew'?'':(MODES[md]||MODES.solo).name+' · ')+N+' players',touch:document.body.classList.contains('mobile'),audio:this.audio});
+  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:(gm==='rumble'?'':(MODES[md]||MODES.solo).name+' · ')+N+' players',touch:document.body.classList.contains('mobile'),audio:this.audio});
  }
  // Play (solo): everyone in the match is shown on the island, then the countdown ends and the bus leaves.
  soloStart(){
@@ -974,7 +976,7 @@ buildTitle(){
  startOffline(){this.audio.init();this.audio.resume();this.beginGame(this.soloConfig())}
  soloConfig(){
   const P=this.profile;
-  const ents=buildEntrants({mode:P.mode,humans:[{name:P.name,char:P.char,cos:this.cos,hostMe:true}],roster:makeBotRoster(P.gm==='rumble'?Math.max(7,P.bots):P.bots),fill:P.fill,gm:P.gm});
+  const ents=buildEntrants({mode:P.mode,humans:[{name:P.name,char:P.char,cos:this.cos,hostMe:true}],roster:makeBotRoster(P.gm==='rumble'||P.gm==='crew'?Math.max(7,P.bots):P.bots),fill:P.fill,gm:P.gm});
   const me=ents.find(e=>e.hostMe);
   this.net=new LocalNet();const cfg=this.makeCfg('host',this.net,(Math.random()*1e9)|0,ents,me.id,P.diff);cfg.mode=P.mode;cfg.gm=P.gm||'br';
   cfg.crowd=ents.filter(e=>e!==me).map(e=>({id:e.id,team:e.team,bot:!!e.bot,name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
@@ -1096,7 +1098,7 @@ buildTitle(){
   if(this.boarding||this.inter||!this.lobby||!this.net)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
   const L=this.lobby;
   const humans=L.players.map(p=>({pid:p.pid,u:p.u,name:p.name,char:p.char,cos:p.cos,hostMe:p.pid==='host'}));
-  const ents=buildEntrants({mode:L.mode,humans,roster:makeBotRoster(L.bots),fill:L.fill,gm:L.gm});
+  const ents=buildEntrants({mode:L.mode,humans,roster:makeBotRoster(L.gm==='crew'?Math.max(7,L.bots):L.bots),fill:L.fill,gm:L.gm});
   const seed=(Math.random()*1e9)|0;
   const slim=ents.map(e=>({id:e.id,name:e.name,char:e.char,bot:e.bot,cos:e.cos,team:e.team}));
   const me=ents.find(e=>e.hostMe);
@@ -1158,6 +1160,6 @@ buildTitle(){
   this.input.endFrame();
  }
 }
-Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewFive);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewMore,crewFx);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
 startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__CW=CREWMAP;window.__D={KRK,makeFace,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}

@@ -4,10 +4,13 @@ export const MODES={
   solo:{name:'Solo',size:1,sub:'1 player per team',perk:'Just you against everybody'},
   duo:{name:'Duos',size:2,sub:'2 players per team',perk:'Bond: you both heal while you stay close, and revive faster'},
   trio:{name:'Trios',size:3,sub:'3 players per team',perk:'Second Wind: a teammate goes down, the others get a shield'},
-  squad:{name:'Squads',size:4,sub:'4 players per team',perk:'Roll Call: reboot vans work twice as fast'}};
+  squad:{name:'Squads',size:4,sub:'4 players per team',perk:'Roll Call: reboot vans work twice as fast'},
+  six:{name:'Full crew',size:6,sub:'6 players',perk:''}};   // only in Pixel Panic
 export const MODE_KEYS=['solo','duo','trio','squad'];
 // game modes: Battle Royale (the normal game) or Chaos Rising (a random chaos event every 30 seconds)
-export const GM={crew:{name:'Pixel Panic',sub:'You are one crew on a small spaceship. Grab every pixel. A new foe joins every round',isNew:1},br:{name:'Battle Royale',sub:'Last one standing'},chaos:{name:'Chaos Rising',sub:'Vote for what goes wrong next'},outbreak:{name:'Outbreak',sub:'Everyone who falls rises as a zombie'},rumble:{name:'Team Rumble',sub:'Two big teams. Everybody comes back. First team to the target wins'},rogue:{name:'Wild Cards',sub:'Every elimination deals you 3 upgrade cards. Keep one, stack them, build something silly',isNew:1},classes:{name:'Class Clash',sub:'Pick a class on the bus: Medic, Scout, Heavy or Supplier',isNew:1},melee:{name:'Steel Eclipse',sub:'Melee only. 150 HP. The last five fight under a galaxy'},dead:{name:'Dead Air',sub:'Horror. Pitch dark, a torch, and things that hunt everybody. Last one standing wins',isNew:1},siege:{name:'Pirate Siege',sub:'The Drowned Crew storms ashore in waves and the Leviathan comes early'}};
+export const GM={crew:{name:'Pixel Panic',sub:'You are one crew on a small spaceship. Grab every pixel. A new foe joins every round. Solo, duo, trio, squad or a full crew',isNew:1},br:{name:'Battle Royale',sub:'Last one standing'},chaos:{name:'Chaos Rising',sub:'Vote for what goes wrong next'},outbreak:{name:'Outbreak',sub:'Everyone who falls rises as a zombie'},rumble:{name:'Team Rumble',sub:'Two big teams. Everybody comes back. First team to the target wins'},rogue:{name:'Wild Cards',sub:'Every elimination deals you 3 upgrade cards. Keep one, stack them, build something silly',isNew:1},classes:{name:'Class Clash',sub:'Pick a class on the bus: Medic, Scout, Heavy or Supplier',isNew:1},melee:{name:'Steel Eclipse',sub:'Melee only. 150 HP. The last five fight under a galaxy'},dead:{name:'Dead Air',sub:'Horror. Pitch dark, a torch, and things that hunt everybody. Last one standing wins',isNew:1},siege:{name:'Pirate Siege',sub:'The Drowned Crew storms ashore in waves and the Leviathan comes early'}};
+// what each size of crew is good for in Pixel Panic
+export const CREW_KEYS=['solo','duo','trio','squad','six'],CREW_PERK={solo:'Only you. Four hearts, three second chances and fewer foes',duo:'You and one friend. Whoever falls is back next round',trio:'Three of you, and more pixels',squad:'Four of you, and it gets crowded',six:'Six of you. Everything at once'};
 export const GM_KEYS=['br','crew','dead','rogue','rumble','classes','chaos','outbreak','siege','melee'];
 export const modeSize=m=>(MODES[m]||MODES.solo).size;
 
@@ -18,8 +21,8 @@ export const modeSize=m=>(MODES[m]||MODES.solo).size;
 // Each team is a group of entities that share a team number; team numbers are unique per match.
 export function buildEntrants({mode,humans,roster,fill,gm}){
   if(gm==='rumble')return rumbleEntrants(humans,roster);
-  // v123: Pixel Panic is one crew: up to eight people, and bots make it six
-  if(gm==='crew')return[...humans.map(h=>({name:h.name,char:h.char,cos:h.cos||{},pid:h.pid,peer:h.pid==='host'?undefined:h.pid,hostMe:!!h.hostMe,u:h.u||''})),...roster.slice(0,Math.max(0,6-humans.length)).map(b=>({name:b.name,char:b.char,cos:b.cos||{},bot:true,persona:b.persona}))].map((o,id)=>Object.assign({id,team:0},o));
+  // v124: Pixel Panic is one crew of one, two, three, four or six. More friends than that are always welcome, up to eight
+  if(gm==='crew')return[...humans.map(h=>({name:h.name,char:h.char,cos:h.cos||{},pid:h.pid,peer:h.pid==='host'?undefined:h.pid,hostMe:!!h.hostMe,u:h.u||''})),...(fill===false?[]:roster).slice(0,Math.max(0,modeSize(mode)-humans.length)).map(b=>({name:b.name,char:b.char,cos:b.cos||{},bot:true,persona:b.persona}))].map((o,id)=>Object.assign({id,team:0},o));
   const size=modeSize(mode);
   const bots=roster.slice();
   const teams=[];

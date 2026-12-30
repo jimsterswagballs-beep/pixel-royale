@@ -35,7 +35,17 @@ import S_ball1 from './foes2d/ball1.png';
 import S_ball2 from './foes2d/ball2.png';
 import S_pan from './foes2d/pan.png';
 import S_bomb from './foes2d/bomb.png';
-const SRC={p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
+import S_slurp from './foes2d/slurp.png';
+import S_snap from './foes2d/snap.png';
+import S_tick from './foes2d/tick.png';
+import S_goldie from './foes2d/goldie.png';
+import S_sam from './foes2d/sam.png';
+import S_larry from './foes2d/larry.png';
+import S_bub from './foes2d/bub.png';
+import S_word0 from './foes2d/word0.png';
+import S_word1 from './foes2d/word1.png';
+import S_word2 from './foes2d/word2.png';
+const SRC={slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
 export const FOES=[
  {n:'Big Cuddle',c:'#ffb52e',g:'heart',d:'He only wants a hug. One hug takes all your hearts.',t:'Keep moving. He walks through walls and never stops.'},
  {n:'Chompers',c:'#ff5a6a',g:'tooth',d:'Wind-up teeth. They stay far away, then charge in a straight line.',t:'Step to the side when they start to rattle.'},
@@ -43,17 +53,23 @@ export const FOES=[
  {n:'Chef Splat',c:'#ffffff',g:'pan',d:'Throws three hot pans, one after the other, right where you stand.',t:'Keep walking, or taunt just before a pan lands.'},
  {n:'Jab',c:'#ff3d3d',g:'glove',d:'A boxing glove in a box. It winds up next to you and never misses.',t:'You cannot outrun this one. Taunt right as it swings.'},
  {n:'Disco Dan',c:'#e8a0ff',g:'disco',d:'It is showtime, and you are in the spotlight.',t:'You walk faster than the light. Do not stop.'},
- {n:'Pop-Up Pat',c:'#5affc0',g:'tv',d:'An old computer with a lot of special offers.',t:'Close the windows quickly, or you will not see the others.'},
+ {n:'Pop-Up Pat',c:'#5affc0',g:'tv',d:'An old computer with a lot of special offers. They open wherever you are.',t:'Close the windows quickly, or you will not see the others.'},
  {n:'Tall Tony',c:'#ffb84a',g:'giraffe',d:'Somebody hid his cereal. He does not do mornings without cereal.',t:'Listen! The box sings when you are close. Find it in 30 seconds.'},
- {n:'Coolgirl',c:'#ffb8e6',g:'heart',d:'She just has one question for you.',t:'Say yes. Always say yes.'},
- {n:'Derere',c:'#ff4a5a',g:'eye',d:'He only waves at you. He only moves when nobody is looking.',t:'Keep your eyes on him. Turn round and he is closer.'},
+ {n:'Coolgirl',c:'#ffb8e6',g:'heart',d:'She has one question for you, and she can ask it at any moment.',t:'Say yes. Always say yes.'},
+ {n:'Derere',c:'#ff4a5a',g:'eye',d:'He comes up on your screen and waves. Then everything starts to melt.',t:'Close your eyes until he goes away. Do not open them too early.'},
  {n:'Scoop',c:'#ffc98a',g:'cone',d:'A rat in an ice cream cone. He jumps, and he melts wherever he lands.',t:'Get off the red circle, and stay out of the puddles. They slow you down.'},
- {n:'Marmalade and Mash',c:'#ff9a3a',g:'cat',d:'Two cats. They do not hurt you. They take your pixels and put them back.',t:'Taunt when they pounce and they run away.'},
+ {n:'Marmalade and Mash',c:'#ff9a3a',g:'cat',d:'Two cats. They do not hurt you. They put your pixels back, sometimes from the other side of the ship.',t:'Taunt when they pounce and they run away.'},
  {n:'Smug',c:'#ffe9d0',g:'cat',d:'He found a pixel, and now he is sitting on it. He knows exactly what he is doing.',t:'Taunt right next to him. Nothing else works.'},
- {n:'Thumbs',c:'#8dff9a',g:'cat',d:'A friend.',t:'Go and see him.'}];
-const HARD=[1,2,3,4,5,6,7,8,9,10,11,12];export const FOE_ORDER=HARD;
+ {n:'Thumbs',c:'#8dff9a',g:'cat',d:'A friend.',t:'Go and see him.'},
+ {n:'Mister Slurp',c:'#a88aff',g:'wind',d:'A vacuum cleaner that never got enough. He pulls you in from across the room.',t:'Run sideways, not away. He turns slowly.'},
+ {n:'Snap',c:'#7ad0ff',g:'eye',d:'He wants one picture of you. With flash.',t:'Turn your back when he says cheese, or you will see nothing but white.'},
+ {n:'Tick-Tock',c:'#3ae0d0',g:'bolt',d:'He picks somebody, and when he rings they are back where they were four seconds ago.',t:'Nothing helps. But you can jump over the ring that follows.'},
+ {n:'Captain Goldie',c:'#ff9a2a',g:'drop',d:'A goldfish with a hat. His bubbles follow you, and you float inside.',t:'Taunt to burst the bubble, or before it touches you.'},
+ {n:'Surprise Sam',c:'#4ad2ff',g:'gift',d:'Looks like a present. Is not a present.',t:'If you did not put it there, do not walk past it.'},
+ {n:'Loud Larry',c:'#ffd23d',g:'horn',d:'He shouts words at you. Real ones. They hurt.',t:'Step to the side. Words fly straight, even through walls.'}];
+const HARD=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19];export const FOE_ORDER=HARD;
 const TAU=Math.PI*2,R=Math.random;
-const NAME=['cuddle','chomp','train','splat','jab','dan','pat','tony','coolgirl','derere','scoop','cats','smug','thumbs'];
+const NAME=['cuddle','chomp','train','splat','jab','dan','pat','tony','coolgirl','derere','scoop','cats','smug','thumbs','slurp','snap','tick','goldie','sam','larry'];
 // the picture that stands for a foe on the screen
 export const foeName=k=>({coolgirl:'cgf',scoop:'p_rat',cats:'p_marm',smug:'p_smug',thumbs:'p_thumb'})[NAME[k]]||NAME[k];
 // ---------------------------------------------------------------- pictures: one image and one texture each, shared by everybody
@@ -80,6 +96,13 @@ const DO={
  tony:[1.3,4.9,(p,t,s)=>p.clip(s.st===1?'b':'a',t,s.st===1?14:7)],
  baby:[.9,2.8,(p,t,s)=>p.clip(s.st?'c':'a',t,s.st?15:7)],
  mini:[.5,1.8,(p,t)=>p.clip('a',t,16)],gold:[.5,1.5,(p,t)=>p.clip('a',t,16)],cereal:[.8,2.2,(p,t)=>p.clip('a',t,9)],pan:[0,1,(p,t)=>p.clip('a',t,16)],bomb:[0,1.5,(p,t)=>p.clip('a',t,12)],
+ slurp:[1.3,3.6,(p,t,s)=>p.clip(s.st===2?'c':s.st===1?'b':'a',t,s.st?16:9)],
+ snap:[.9,3.8,(p,t,s)=>s.st===2?p.clip('c',t,16):s.st===1?p.part('b',s.aux||0):p.clip('a',t,10)],
+ tick:[.95,3.8,(p,t,s)=>p.clip(s.st?'b':'a',t,s.st?18:9)],
+ goldie:[1.05,3.9,(p,t,s)=>p.clip(s.st?'b':'a',t,s.st?8:8)],
+ sam:[1.1,3.2,(p,t,s)=>s.st===2?p.clip('c',t,13):s.st===1?p.part('b',s.aux||0):p.clip('a',t,3)],
+ larry:[.9,3.9,(p,t,s)=>s.st===2?p.clip('c',t,16):s.st===1?p.part('b',s.aux||0):p.clip('a',t,9)],
+ bub:[.8,2.5,(p,t,s,b)=>{p.clip('a',t,7);b.position.y=.3+.18*Math.sin(t*3)}],word0:[0,2,(p,t,s,b)=>{p.clip('a',t,14);b.position.y=.7}],word1:[0,2,(p,t,s,b)=>{p.clip('a',t,14);b.position.y=.7}],word2:[0,2,(p,t,s,b)=>{p.clip('a',t,14);b.position.y=.7}],
  ball0:[1.3,2.7,(p,t)=>p.clip('a',t,9)],ball1:[1.3,2.7,(p,t)=>p.clip('a',t,9)],ball2:[1.3,2.7,(p,t)=>p.clip('a',t,9)]};
 // turn a flat thing to the camera, and flip it to the side it is going to
 const turn=o=>(cx,cz,yaw)=>{const P=o.root.position,a=Math.atan2(cx-P.x,cz-P.z);o.root.rotation.y=a;if(yaw!==undefined){const d=Math.sin(yaw-a);if(Math.abs(d)>.18)o.pic.show(o.pic.f,d>0?1:-1)}};

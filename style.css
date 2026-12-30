@@ -1453,10 +1453,11 @@ body.dread:not(.mobile) #gl{filter:saturate(.6) contrast(1.05)}
 .gc-t b{display:block;font-size:19px;line-height:1.15}.gc-t small{display:block;font-size:13px;line-height:1.3;opacity:.88;margin-top:3px}
 .gc em{position:absolute;z-index:1;right:10px;top:10px;background:#ff3d7f;font-style:normal;font-weight:800;font-size:12px;padding:3px 9px;border-radius:7px}
 .gt-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gt-row.five{grid-template-columns:repeat(5,minmax(0,1fr))}.gt-row.five .gt-p{overflow:hidden}.gt-row.five .gt-p img{height:54px;margin-right:-20px}.gt-row.five .gt-p.n6 img{margin-right:-33px}
 .gt{border:0;border-radius:14px;background:#17306a;color:#fff;font:inherit;text-align:left;padding:0 14px 12px;cursor:pointer;outline:3px solid transparent;outline-offset:-3px}
 .gt.sel{outline-color:#ffd21f;background:#214392}.gt b{display:block;font-size:18px}.gt small{font-size:13px;line-height:1.3;opacity:.85;display:block;margin-top:2px}
 .gt-p{display:flex;height:78px;align-items:flex-end;padding-top:8px}.gt-p img{height:66px;width:auto;margin-right:-16px;image-rendering:pixelated}
-@media(max-width:900px){.gm-panel.gm2{padding:14px}.gc-row{gap:8px}.gc{min-height:78px}.gc-br,.gc-dead,.gc-rogue{min-height:116px}.gc-t{padding:22px 10px 8px}.gc-t b{font-size:15px}.gc-t small,.gt small{font-size:11.5px}.gt-row{gap:8px}.gt{padding:0 10px 9px}.gt-p{height:54px}.gt-p img{height:46px;margin-right:-12px}}
+@media(max-width:900px){.gt-row.five .gt-p img{height:44px;margin-right:-15px}.gt-row.five .gt-p.n6 img{margin-right:-27px}.gm-panel.gm2{padding:14px}.gc-row{gap:8px}.gc{min-height:78px}.gc-br,.gc-dead,.gc-rogue{min-height:116px}.gc-t{padding:22px 10px 8px}.gc-t b{font-size:15px}.gc-t small,.gt small{font-size:11.5px}.gt-row{gap:8px}.gt{padding:0 10px 9px}.gt-p{height:54px}.gt-p img{height:46px;margin-right:-12px}}
 /* the team panel */
 #team{gap:6px;width:236px}
 .tm2{display:flex;align-items:center;gap:8px;background:rgba(6,10,30,.62);border-radius:10px;padding:5px 9px 5px 5px;box-shadow:inset 0 -3px 0 var(--c)}
