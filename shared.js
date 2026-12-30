@@ -77,12 +77,13 @@ export function angDiff(a,b){let d=b-a;while(d>Math.PI)d-=6.2832;while(d<-Math.P
 export function lerpAng(a,b,t){return a+angDiff(a,b)*t}
 // ---------- crisp (non-pixelated) billboard material with manual depth test against the low-res world pass
 export function crispMat(map){
- const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{tint:{value:new THREE.Vector3(1,1,1)},addc:{value:new THREE.Vector3(0,0,0)},opac:{value:1},uBend:{value:0},uBulge:{value:0},uDis:{value:0},uCut:{value:0},uDisC:{value:new THREE.Vector3(1,1,1)},uRes:{value:new THREE.Vector2(1,1)},uUse:{value:0},uNear:{value:.08},uFar:{value:1600}}]);
- u.map={value:map};u.tDepth={value:null};
+ const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{tint:{value:new THREE.Vector3(1,1,1)},addc:{value:new THREE.Vector3(0,0,0)},opac:{value:1},uBend:{value:0},uBulge:{value:0},uDis:{value:0},uCut:{value:0},uPad:{value:0},uDisC:{value:new THREE.Vector3(1,1,1)},uRes:{value:new THREE.Vector2(1,1)},uUse:{value:0},uNear:{value:.08},uFar:{value:1600}}]);
+ // v128: a drawn character can have a wider picture (wings, tall hats). The sprite grows around it, so the body stays exactly as big as before. mat.map stays the ordinary one
+ let own=map;const wide=v=>{own=v;const w=v&&v.userData&&v.userData.wide;u.map.value=w||v;u.uPad.value=w?1:0};u.map={value:map};wide(map);u.tDepth={value:null};
  const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,side:THREE.DoubleSide,fog:true,
-  vertexShader:`varying vec2 vUv;uniform float uBend;uniform float uBulge;
+  vertexShader:`varying vec2 vUv;uniform float uBend;uniform float uBulge;uniform float uPad;
 #include <fog_pars_vertex>
-void main(){vUv=uv;vec3 jp=position;jp.x=jp.x*(1.0+uBulge*(1.0-2.0*uv.y))+uBend*uv.y*uv.y;   // v94: jelly bend and belly bulge (squish.js)
+void main(){vUv=uv;vec3 jp=position;float vy=uv.y;if(uPad>.5){vy=uv.y*1.5-.08;jp.x*=1.5;jp.y+=(vy-uv.y)*2.1;}float vb=clamp(vy,0.,1.2);jp.x=jp.x*(1.0+uBulge*(1.0-2.0*vb))+uBend*vb*vb;   // v94: jelly bend and belly bulge (squish.js)
  vec4 mvPosition=modelViewMatrix*vec4(jp,1.0);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
@@ -106,7 +107,7 @@ void main(){vec2 uv=vUv;float ed=0.;
  m.dissolve=(d,cut,col)=>{u.uDis.value=d;u.uCut.value=cut;if(col){const c=new THREE.Color(col);u.uDisC.value.set(c.r,c.g,c.b)}};
  m.jelly=(b,g)=>{u.uBend.value=b;u.uBulge.value=g};
  m.glow={setRGB(r,g,b){u.addc.value.set(r,g,b)}};   // additive colour: lets pure-black sprites (Chill Guy) flash and glow
- Object.defineProperty(m,'map',{get:()=>u.map.value,set:v=>{u.map.value=v},configurable:true});
+ Object.defineProperty(m,'map',{get:()=>own,set:wide,configurable:true});
  Object.defineProperty(m,'opacity',{get:()=>u.opac.value,set:v=>{u.opac.value=v},configurable:true});
  return m}
 // ---------- battle bus

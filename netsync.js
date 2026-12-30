@@ -13,6 +13,8 @@ export const netMethods={
    return}
   // host
   if(this.net.peers&&this.net.peers.size>0){
+   // v128: a big drawing goes alone, because one message has a size limit and everything in it would be lost
+   if(this.outEvents.some(q=>q.k==='cw'&&(q.a==='art'||q.a==='go'))){const L=this.outEvents;this.outEvents=[];for(const q of L)this.net.broadcast({t:'ev',e:[q]})}
    a.snap+=dt;if(a.snap>=1/16){a.snap=0;const s=this.storm;
     const es=[];for(const e of this.list)es.push([e.id,r2(e.pos.x),r2(e.pos.y),r2(e.pos.z),r2(e.yaw),r2(e.pitch),this.packFlags(e),e.wi,Math.round(e.hp),Math.round(e.sh),Math.round(e.ts),e.alive?1:0,e.kills,e.bot?1:0,r2(e.vel.x),r2(e.vel.z),Math.round((e.kT||0)*10),Math.round((e.reviveT||0)*10),e.reviver===undefined?-1:e.reviver]);
     this.net.broadcast({t:'s',tm:r2(this.t),bt:r2(this.bus.t),e:es,st:[s.phase,s.state,r2(s.cx),r2(s.cz),r2(s.r),r2(s.tcx),r2(s.tcz),r2(s.tr),r2(s.t),s.dmg||0],fl:this.floodSnap(),dr:this.drSnap(),cw:this.cw?this.cwSnap():undefined,ev:this.outEvents.length?this.outEvents:undefined,sp:this.supplyT,cs:[...this.cards.values()].map(c=>[c.id,c.owner,r2(c.x),r2(c.y),r2(c.z),c.carrier,Math.round(c.t)]),vs:[...this.vans.values()].map(v=>[v.id,v.state,Math.round(v.t*10),Math.round(v.cdT),v.user]),cr:this.carSnap()});this.outEvents=[]}

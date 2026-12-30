@@ -76,7 +76,7 @@ export const crewHud={
  cwOpen(f,t=.6){const a=this.audio;if(a.ctx&&a.musicSrc&&!a.finLP){const lp=a.finLP=a.ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=.8;a.musicSrc.disconnect();a.musicSrc.connect(lp);lp.connect(a.musG)}if(a.finLP)a.finLP.frequency.setTargetAtTime(f,a.ctx.currentTime,t)},
  // ================================================================== events
  onCw(ev){const c=this.cw;if(!c)return;const fx=this.fx,au=this.audio,me=this.me,e=ev.i!==undefined?this.ents.get(ev.i):null,mine=e===me,at=(x,z,y=1)=>V(x,OY+y,z);
-  if(ev.a==='go'){this.cwGoFilm();return}if(ev.a==='art'){if(e){e.cwArted=1;if(!(mine&&this.role==='client')&&!(e!==me&&!e.bot&&this.app.settings.drawings===false)&&ev.s.length)this.cwArtSet(e,ev)}return}
+  if(ev.a==='go'){this.cwGoFilm();return}if(ev.a==='art'){if(e){e.cwArted=1;if(!(mine&&this.role==='client')&&!(e!==me&&!e.bot&&this.app.settings.drawings===false)&&(ev.s.length||ev.p))this.cwArtSet(e,ev)}return}
   if(this.onCw2(ev))return;
   switch(ev.a){
   case'st':c.st=ev.s;c.t=0;if(ev.s==='clear'){this.cwBig('Round '+c.r+' clear',c.r===9?'Something is ticking outside':'Everybody who is hurt gets a heart back',2.8);au.play('win',null,.9);for(let i=0;i<50;i++)fx.emit(me.pos.x+(R()-.5)*7,me.pos.y+3+R()*2,me.pos.z+(R()-.5)*7,(R()-.5)*2,-1,(R()-.5)*2,'#'+COL[i%7].getHexString(),1.8,3,.2,.2,0,1);c.spot=null;c.duck=null;c.pop=[];c.ask=null;c.O=[];c.L=[];c.on={};c.fk=[];c.dark=c.jel=0;c.blind=0;this.cwZap({zo:1,li:.6})}break;
