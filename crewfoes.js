@@ -32,6 +32,12 @@ import S_gold from './foes2d/gold.png';
 import S_cereal from './foes2d/cereal.png';
 import S_wob from './foes2d/wob.png';
 import S_gran from './foes2d/gran.png';
+import S_bob from './foes2d/bob.png';
+import S_metoo from './foes2d/metoo.png';
+import S_lamp from './foes2d/lamp.png';
+import S_stan from './foes2d/stan.png';
+import S_coach from './foes2d/coach.png';
+import S_deal from './foes2d/deal.png';
 import S_ball0 from './foes2d/ball0.png';
 import S_ball1 from './foes2d/ball1.png';
 import S_ball2 from './foes2d/ball2.png';
@@ -47,7 +53,7 @@ import S_bub from './foes2d/bub.png';
 import S_word0 from './foes2d/word0.png';
 import S_word1 from './foes2d/word1.png';
 import S_word2 from './foes2d/word2.png';
-const SRC={wob:S_wob,gran:S_gran,slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
+const SRC={bob:S_bob,metoo:S_metoo,lamp:S_lamp,stan:S_stan,coach:S_coach,deal:S_deal,wob:S_wob,gran:S_gran,slurp:S_slurp,snap:S_snap,tick:S_tick,goldie:S_goldie,sam:S_sam,larry:S_larry,bub:S_bub,word0:S_word0,word1:S_word1,word2:S_word2,p_rat:S_p_rat,p_marm:S_p_marm,p_mash:S_p_mash,p_smug:S_p_smug,p_thumb:S_p_thumb,cuddle:S_cuddle,chomp:S_chomp,train:S_train,trains:S_trains,splat:S_splat,jab:S_jab,dan:S_dan,pat:S_pat,tony:S_tony,cgf:S_cgf,cgs:S_cgs,p_bomb:S_p_bomb,baby:S_baby,mini:S_mini,gold:S_gold,cereal:S_cereal,ball0:S_ball0,ball1:S_ball1,ball2:S_ball2,pan:S_pan,bomb:S_bomb,derere:DBODY,arm:DARM};
 export const FOES=[
  {n:'Big Cuddle',c:'#ffb52e',g:'heart',d:'He only wants a hug. One hug takes all your hearts.',t:'Keep moving. He walks through walls and never stops.'},
  {n:'Chompers',c:'#ff5a6a',g:'tooth',d:'Wind-up teeth. They stay far away, then charge in a straight line.',t:'Step to the side when they start to rattle.'},
@@ -69,9 +75,15 @@ export const FOES=[
  {n:'Captain Goldie',c:'#ff9a2a',g:'drop',d:'A goldfish with a hat. His bubbles follow you, and you float inside.',t:'Taunt to burst the bubble, or before it touches you.'},
  {n:'Surprise Sam',c:'#4ad2ff',g:'gift',d:'Looks like a present. Is not a present.',t:'If you did not put it there, do not walk past it.'},
  {n:'Loud Larry',c:'#ffd23d',g:'horn',d:'He shouts words at you. Real ones. They hurt.',t:'Step to the side. Words fly straight, even through walls.'}];
-const HARD=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19];export const FOE_ORDER=HARD;
+// the five from v127 have numbers from 50 up, because 20 to 49 are balls, bubbles and bombs
+[{n:'Bouncy Bob',c:'#ff4a5a',g:'jump',d:'A rubber ball with a big mouth. Three jumps, and the last one shakes the floor.',t:'Get off the red circle, then jump over the ring.'},
+ {n:'Me Too',c:'#8a7ab8',g:'person',d:'Your scribbled shadow. He walks exactly where you walked, two seconds later.',t:'Do not turn round, and never go back the way you came.'},
+ {n:'Lamp Linda',c:'#ff8a2a',g:'bulb',d:'She switches on her beams and turns in circles.',t:'The beams are low. Jump over them, or get far away.'},
+ {n:'Statue Stan',c:'#c8ccd8',g:'eye',d:'A statue. He never moves. Not while somebody is looking.',t:'Look at him. If you hear stone scraping, turn round.'},
+ {n:'Coach Kev',c:'#3a7aff',g:'mic',d:'He shouts one word, and everybody on the ship has to do it.',t:'Jump, taunt or stand still. You have about one second.'}].forEach((q,i)=>{FOES[50+i]=q});
+const HARD=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,50,51,52,53,54];export const FOE_ORDER=HARD;
 const TAU=Math.PI*2,R=Math.random;
-const NAME=['cuddle','chomp','train','splat','jab','dan','pat','tony','coolgirl','derere','scoop','cats','smug','thumbs','slurp','snap','tick','goldie','sam','larry'];
+const NAME=['cuddle','chomp','train','splat','jab','dan','pat','tony','coolgirl','derere','scoop','cats','smug','thumbs','slurp','snap','tick','goldie','sam','larry'];['bob','metoo','lamp','stan','coach'].forEach((n,i)=>{NAME[50+i]=n});
 // the picture that stands for a foe on the screen
 export const foeName=k=>({coolgirl:'cgf',scoop:'p_rat',cats:'p_marm',smug:'p_smug',thumbs:'p_thumb'})[NAME[k]]||NAME[k];
 // ---------------------------------------------------------------- pictures: one image and one texture each, shared by everybody
@@ -104,6 +116,8 @@ const DO={
  goldie:[1.05,3.9,(p,t,s)=>p.clip(s.st?'b':'a',t,s.st?8:8)],
  sam:[1.1,3.2,(p,t,s)=>s.st===2?p.clip('c',t,13):s.st===1?p.part('b',s.aux||0):p.clip('a',t,3)],
  larry:[.9,3.9,(p,t,s)=>s.st===2?p.clip('c',t,16):s.st===1?p.part('b',s.aux||0):p.clip('a',t,9)],
+ bob:[1.2,3.4,(p,t,s,b,sh)=>{if(s.st===2){const a=clamp(s.aux||0,0,1),j=Math.sin(a*Math.PI);p.clip('c',t,14);b.position.y=j*3.4;sh.scale.setScalar(1-.45*j)}else{p.clip(s.st===1?'b':'a',t,s.st?16:11);b.position.y=s.st?0:.22*Math.abs(Math.sin(t*7));sh.scale.setScalar(1)}}],
+ metoo:[.9,3.8,(p,t,s)=>p.clip('a',t,s.st?15:8)],lamp:[.9,4.5,(p,t,s)=>p.clip(s.st?'b':'a',t,s.st?14:7)],stan:[1.1,4.6,(p,t,s)=>p.clip(s.st?'b':'a',t,16)],coach:[1,4.6,(p,t,s)=>p.clip(s.st?'b':'a',t,s.st?16:9)],
  bub:[.8,2.5,(p,t,s,b)=>{p.clip('a',t,7);b.position.y=.3+.18*Math.sin(t*3)}],word0:[0,2,(p,t,s,b)=>{p.clip('a',t,14);b.position.y=.7}],word1:[0,2,(p,t,s,b)=>{p.clip('a',t,14);b.position.y=.7}],word2:[0,2,(p,t,s,b)=>{p.clip('a',t,14);b.position.y=.7}],
  ball0:[1.3,2.7,(p,t)=>p.clip('a',t,9)],ball1:[1.3,2.7,(p,t)=>p.clip('a',t,9)],ball2:[1.3,2.7,(p,t)=>p.clip('a',t,9)]};
 // turn a flat thing to the camera, and flip it to the side it is going to

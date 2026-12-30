@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import {clamp,lerp,keyLabel} from './data.js';
 import {FOES,portrait,foeName} from './crewfoes.js';
+import {DEALCSS} from './crewdeal.js';
+import {SKINCSS,blockLoad} from './crewskin.js';
 import {EVS} from './crewsim.js';
 import {glyph} from './glyph.js';
 import {SHUT} from './crewmore.js';
@@ -53,7 +55,7 @@ body.crew.tp #cwHunt .bar{top:50px;height:32px;border-width:2.5px}body.crew.tp #
 const BAD=['Behind you','He waves back','Wake up','Who is flying the ship','That is not your friend','Do you hear it','Wave back','You did not draw that face','There is no round ten','Smile'];
 export const crewFx={
  cwZap(o,keep){const X=this.cw&&this.cw.X;if(!X)return;const rf=(this.app.settings||{}).reduceFlash;for(const k in o){const v=o[k]*(rf&&(k==='inv'||k==='fl')?0:rf&&k!=='li'?.4:1);X[k]=Math.max(X[k]||0,v)}void keep},
- cwFxOn(){if(!$('cwFxCss')){const s=document.createElement('style');s.id='cwFxCss';s.textContent=CSS;document.head.appendChild(s)}const q=$('cw');if(!q)return;const mk=(t,id,h='')=>{const e=document.createElement(t);e.id=id;e.innerHTML=h;return e},c=this.cw;
+ cwFxOn(){if(!$('cwFxCss')){const s=document.createElement('style');s.id='cwFxCss';s.textContent=CSS+DEALCSS+SKINCSS;blockLoad();document.head.appendChild(s)}const q=$('cw');if(!q)return;const mk=(t,id,h='')=>{const e=document.createElement(t);e.id=id;e.innerHTML=h;return e},c=this.cw;
   const who=mk('canvas','cwWho');who.width=250;who.height=500;q.prepend(mk('div','cwHal'));q.prepend(who);q.append(mk('div','cwEv'),mk('div','cwBlind'),mk('div','cwLidT'),mk('div','cwLidB'),mk('div','cwEye','<span>Close your eyes</span><small></small><i><u></u></i>'));
   c.hu={who,ev:$('cwEv'),bl:$('cwBlind'),lt:$('cwLidT'),lb:$('cwLidB'),eye:$('cwEye'),hal:$('cwHal')};if(!this.cwDi)this.cwDi=[DB,DA].map(u=>{const i=new Image();i.src=u;return i})},
  cwFxOff(){document.body.classList.remove('dereye');this.cwRate(1,true);const q=this.cwQ;if(q&&q.tex){q.tex.dispose();q.tex=null}},

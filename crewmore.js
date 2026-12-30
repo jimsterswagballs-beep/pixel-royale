@@ -11,15 +11,15 @@ export const crewMore={
  cwEvOn(k){const o=this.cw&&this.cw.on;return !!o&&o[k]>this.t},
  cwId(){const c=this.cw;return 100+((c.nid=(c.nid||0)+1)%120)},
  // how fast everybody goes
- cwPace(e){e.botSpeed=1.5*(e.cwSl>0?.6:1)*(this.cwEvOn(12)?1.25:1)},
+ cwPace(e){e.botSpeed=Math.min(3.2,1.62*this.cwMods(e).spd*(e.cwSl>0?.6:1)*(this.cwEvOn(12)?1.25:1)*(this.cw.st==='play'&&this.cw.left<=10&&this.cw.n>14?1.2:1))},
  // when you are out you look over somebody else's shoulder until the next round
  // Wobble hides as far from everybody as he can. Whoever touches him saves the whole crew; if nobody does, Granny Crumb takes two hearts from everybody
  cwHunt(){const U=this.list.filter(e=>this.cwUp(e)),s=M.pixelSpots(R()*1e6|0,40).map(q=>[Math.min(...U.map(e=>D(e.pos.x,e.pos.z,q[0],q[1]))),q]).sort((x,y)=>y[0]-x[0])[R()*3|0];if(s)this.emit({k:'cw',a:'duck',w:1,x:s[1][0],z:s[1][1],t:30})},
- cwOut(e){return e.alive&&e.knocked&&this.list.length>1},
+ cwOut(e){return !!(e.alive&&e.knocked)&&this.list.length>1},
  cwWatch(){const me=this.me,c=this.cw;if(!this.cwOut(me))return me;let q=this.ents.get(c.spI);if(!q||!this.cwUp(q)||q===me){q=this.list.find(o=>o!==me&&this.cwUp(o));c.spI=q?q.id:-1}return q||me},
  cwNext(){const L=this.list.filter(o=>o!==this.me&&this.cwUp(o));if(!L.length)return;const i=L.findIndex(o=>o.id===this.cw.spI);this.cw.spI=L[(i+1)%L.length].id;this.audio.play('ui',null,.6)},
  // how far away a pixel still comes to you
- cwReach(e){return this.cwEvOn(13)?24:this.cwEvOn(18)?7.5:e.bot?3.1:3.5},
+ cwReach(e){return Math.min(60,(this.cwEvOn(13)?24:this.cwEvOn(18)?7.5:e.bot?3.1:3.5)*this.cwMods(e).rch)},
  // ================================================================== every frame, on every machine
  cwMoreTick(dt){const c=this.cw,t=this.t,me=this.me;
   // Mister Slurp pulls, but only where you can stand
@@ -44,7 +44,7 @@ export const crewMore={
   // the boss likes chaos as well
   if(c.st==='boss'&&c.K&&!c.K.dead&&!(c.K.wait>0)&&(c.bev=(c.bev===undefined?11:c.bev)-dt)<0){c.bev=(c.K.mad?9:14)+R()*5;const L=[1,9,12,16,18,3].filter(k=>!this.cwEvOn(k)&&k!==c.evL);c.evL=say(L);this.emit({k:'cw',a:'ev',n:c.evL})}
   // small hugs, bubbles and words
-  for(let i=c.foes.length-1;i>=0;i--){const f=c.foes[i];if(f.k<24)continue;f.t+=dt;let gone=0;
+  for(let i=c.foes.length-1;i>=0;i--){const f=c.foes[i];if(f.k<24||f.k>=50)continue;f.t+=dt;let gone=0;
    if(f.k===24){let e=this.ents.get(f.tg);if(!e||!this.cwFree(e)||(f.nx-=dt)<0){f.nx=2.5+R()*2;e=this.cwPick(f)}if(e){this.cwGo(f,e.pos.x+Math.sin(f.t*3+i)*.8,e.pos.z+Math.cos(f.t*3+i)*.8,7.6*c.df,dt,3.2);this.cwFace(f,e.pos.x,e.pos.z,dt)}for(const q of this.list)if(this.cwFree(q)&&q.pos.y-OY<1.7&&D(q.pos.x,q.pos.z,f.x,f.z)<1&&q.cwInv<=t){this.cwHit(q,24,{par:1,x:f.x,z:f.z});gone=1;break}if(f.t>11)gone=1}
    else if(f.k===25){const e=this.ents.get(f.tg);if(e&&this.cwFree(e))this.cwGo(f,e.pos.x,e.pos.z,7.6*c.df,dt,1.7);else{f.x+=f.vx*dt;f.z+=f.vz*dt}for(const q of this.list)if(this.cwFree(q)&&q.cwInv<=t&&!(q.cwBu>t)&&D(q.pos.x,q.pos.z,f.x,f.z)<1.35){gone=1;if(q.cwTa>t||q.bot&&R()<.25)this.cwParry(q,17,{});else this.emit({k:'cw',a:'bub',i:q.id,d:3.4});break}if(f.t>7.5)gone=1}
    else if(f.k===26){f.x+=f.vx*dt;f.z+=f.vz*dt;for(const q of this.list)if(this.cwFree(q)&&f.by!==q.id&&q.pos.y-OY<2.8&&D(q.pos.x,q.pos.z,f.x,f.z)<1.25&&q.cwInv<=t){this.cwHit(q,19,{par:1,x:f.x-f.vx*.1,z:f.z-f.vz*.1,f:z=>{f.vx*=-1.3;f.vz*=-1.3;f.by=z.id}});if(!(q.cwTa>t))gone=1;break}if(f.t>2.2)gone=1}
@@ -74,7 +74,7 @@ export const crewMore={
    else{this.cwGo(f,P.x,P.z,10.6*df,dt,4.5);this.cwFace(f,P.x,P.z,dt,12);for(const q of this.list)if(this.cwFree(q)&&q.pos.y-OY<2.2&&D(q.pos.x,q.pos.z,f.x,f.z)<1.3&&q.cwInv<=this.t)this.cwHit(q,18,{par:1,x:f.x,z:f.z,f:()=>{f.t=9}});if(f.t>3.6){f.st=0;f.cd=3+R()*3;f.home=0;f.hd=0;f.nx=0;this.cwFx('poof',f)}}break;
   case 19:if(f.st===0){this.cwGo(f,P.x+Math.sin(a+.14)*10,P.z+Math.cos(a+.14)*10,7,dt,3);this.cwFace(f,P.x,P.z,dt);if(play&&f.cd<0&&l<18){f.st=1;f.t=0;f.aux=0}}
    else if(f.st===1){f.vx*=.85;f.vz*=.85;this.cwFace(f,P.x,P.z,dt,14);f.aux=clamp(f.t/.8,0,1);if(f.t>.8/df){f.st=2;f.t=1;f.n=0;f.aux=0}}
-   else{this.cwFace(f,P.x+(e.vel.x||0)*.4,P.z+(e.vel.z||0)*.4,dt,16);if(f.t>.4&&f.n<3){f.t=0;const v=17.5*Math.sqrt(df),T=l/v,x=P.x+(e.vel.x||0)*T*[0,.9,.5][f.n]-f.x,z=P.z+(e.vel.z||0)*T*[0,.9,.5][f.n]-f.z,m=Math.hypot(x,z)||1;this.cwKind(26,f.x+x/m*1.6,f.z+z/m*1.6,x/m*v,z/m*v,{aux:f.n});this.cwFx('shout',f);f.n++}else if(f.n>=3&&f.t>.5){f.st=0;f.cd=6+R()*3;f.nx=0}}break}},
+   else{this.cwFace(f,P.x+(e.vel.x||0)*.4,P.z+(e.vel.z||0)*.4,dt,16);if(f.t>.4&&f.n<3){f.t=0;const v=17.5*Math.sqrt(df),T=l/v,x=P.x+(e.vel.x||0)*T*[0,.9,.5][f.n]-f.x,z=P.z+(e.vel.z||0)*T*[0,.9,.5][f.n]-f.z,m=Math.hypot(x,z)||1;for(const w of f.n===2&&c.r>=4?[-.3,0,.3]:[0]){const s=Math.sin(w),o=Math.cos(w),X=(x*o+z*s)/m,Z=(z*o-x*s)/m;this.cwKind(26,f.x+X*1.6,f.z+Z*1.6,X*v,Z*v,{aux:f.n})}this.cwFx('shout',f);f.n++}else if(f.n>=3&&f.t>.5){f.st=0;f.cd=6+R()*3;f.nx=0}}break}},
  // ================================================================== Derere. He picks somebody, comes up on their screen and waves
  cwDer(f,e,dt,play,df){const c=this.cw,t=this.t,H=c.dh;let v=null;for(const id in H){const q=this.ents.get(+id),h=H[id];if(!q||!this.cwUp(q)){delete H[id];this.emit({k:'cw',a:'derx',i:+id,w:2});continue}v=v||q;if(q.bot&&t>h.sol){this.cwEye(q);continue}if(t-h.t0>DERT+(q.peer!==undefined?.4:0)){delete H[id];this.emit({k:'cw',a:'derx',i:+id,w:0});q.cwInv=0;this.cwHit(q,9,{});f.cd=9/df}}
   if(play&&f.cd<0&&!v&&c.left>4){f.cd=(9+R()*5)/df;const L=this.list.filter(q=>this.cwUp(q)).map(q=>[R()+(q.bot?0:.45),q]).sort((a,b)=>b[0]-a[0]).slice(0,c.r>=7&&this.list.length>2?2:1);for(const[,q]of L){H[q.id]={t0:t,sol:t+(R()<.85?2.5+R()*4:99)};this.emit({k:'cw',a:'der',i:q.id})}}
@@ -82,10 +82,10 @@ export const crewMore={
   if(v){f.st=1;f.x=v.pos.x+Math.sin(v.yaw)*2;f.z=v.pos.z+Math.cos(v.yaw)*2;f.yaw=v.yaw;f.hx=0}else{f.st=0;f.vx=f.vz=0;if((f.hx=(f.hx||0)-dt)<0){f.hx=5+R()*4;const P=e.pos;for(let i=0;i<16;i++){const w=R()*TAU,m=11+R()*8,q=M.navNear(P.x+Math.sin(w)*m,P.z+Math.cos(w)*m);if(q<0)continue;const p=M.navP(q);if(M.clearLine(P.x,P.z,p[0],p[1])||i>11){f.x=p[0];f.z=p[1];break}}}}},
  cwEye(e){const c=this.cw,h=c.dh[e.id];if(!h||e.peer!==undefined&&this.t-h.t0<1)return;delete c.dh[e.id];const f=c.foes.find(q=>q.k===9);if(f)f.cd=(10+R()*5)/c.df;this.emit({k:'cw',a:'derx',i:e.id,w:1})},
  // ================================================================== everything new that the host tells everybody
- onCw2(ev){const c=this.cw,t=this.t,me=this.me,fx=this.fx,au=this.audio,e=ev.i!==undefined?this.ents.get(ev.i):null,mine=e===me;switch(ev.a){case'endless':this.cwEndlessGo();return true;
+ onCw2(ev){const c=this.cw,t=this.t,me=this.me,fx=this.fx,au=this.audio,e=ev.i!==undefined?this.ents.get(ev.i):null,mine=e===me;if(this.onCw3(ev))return true;switch(ev.a){case'endless':this.cwEndlessGo();return true;
   case'der':if(mine){c.dr={t0:t,sh:0,k:0};au.play('titan',null,.5);au.play('swell',null,1);this.cwZap({gl:1,ch:1,inv:.5})}else if(e)this.cwSay('Derere is waving at '+e.name,'#ff6a7a');return true;
   case'derx':if(mine&&c.dr){c.dr.out=c.dr.out===undefined?t:c.dr.out;c.dr.w=ev.w;if(ev.w===1){au.play('win',null,.8);this.cwBig('He is gone','You can look again',1.4,'eye','#8dff9a')}else if(ev.w===0){au.play('zscream',null,1);this.cwZap({gl:2,ch:1.6,inv:1,me:1})}}return true;
-  case'hrt':if(e){au.play('heal',mine?null:e.rpos,1);fx.burst(e.rpos.x,e.rpos.y+1,e.rpos.z,20,4,'#ff6a8a',.8,0);if(mine){me.hp=Math.min(me.maxHp,me.hp+(this.role==='client'?30:0));this.cwPop2('25 in a row: a heart back','#ff8ab0')}}return true;
+  case'hrt':if(e){au.play('heal',mine?null:e.rpos,1);fx.burst(e.rpos.x,e.rpos.y+1,e.rpos.z,20,4,'#ff6a8a',.8,0);if(mine){me.hp=Math.min(me.maxHp,me.hp+(this.role==='client'?30:0));this.cwPop2(ev.v?'Yum. A heart back':'A long row: a heart back','#ff8ab0')}}return true;
   case'sc':c.sc=ev.n;this.cwBig(ev.n?ev.n+(ev.n===1?' chance left':' chances left'):'Last life','Getting up in two seconds',1.9,'heart','#ff6a8a');return true;
   case'fake':c.fk=(ev.l||[]).map(p=>({x:p[0],z:p[1],on:1,t0:t,end:t+EVS[14][4]}));return true;
   case'fkb':{const q=c.fk[ev.n];if(q&&q.on){q.on=0;fx.explosion(V3(q.x,OY+.8,q.z),2.2,'#ff5a6a');au.play('expl',V3(q.x,OY+1,q.z),.7)}return true}
@@ -100,8 +100,8 @@ export const crewMore={
  // the vote to stop drawing: more than half of the people, bots are happy with anything
  // ================================================================== endless: after the Hydrogen Bomb the rounds keep coming, a little harder each time
  cwEndless(){const c=this.cw;if(!c||this.role==='client'||c.endless||!this.over||!this.cwResult||!this.cwResult.w)return;this.emit({k:'cw',a:'endless'})},
- cwEndlessGo(){const c=this.cw;if(!c)return;this.over=false;this.overT=0;this.cwResult=null;c.endless=1;c.K=null;c.foes=[];c.px=[];c.dr=null;c.blind=0;c.dark=0;c.jel=0;c.st='clear';c.t=0;c.S.root.visible=true;c.S.deck.visible=false;document.getElementById('cwEnd')?.remove();this.app.endCursor=false;try{this.app.lock()}catch(err){}
-  const n=this.list.length;this.list.forEach((e,i)=>{const a=i/n*TAU+.4;e.maxHp=HEART*(n===1?4:3);e.hp=e.maxHp;e.cwInv=this.t+1.5;e.pos.set(M.ST.x+Math.sin(a)*3.4,OY+.02,M.ST.z+Math.cos(a)*3.4);e.vel.set(0,0,0);e.rpos.copy(e.pos);if(e.tgt){e.tgt.x=e.pos.x;e.tgt.y=e.pos.y;e.tgt.z=e.pos.z;e.tgt.yaw=a+Math.PI}e.yaw=a+Math.PI;e.grounded=true;e.cwBu=0;e.cwDs=0;e.cwCb=0;if(e.cwB){e.cwB.path=null;e.cwB.g=null}});
+ cwEndlessGo(){const c=this.cw;if(!c)return;this.over=false;this.overT=0;this.cwResult=null;c.endless=1;c.K=null;c.dw=null;c.dlr=c.r;c.foes=[];c.px=[];c.dr=null;c.blind=0;c.dark=0;c.jel=0;c.st='clear';c.t=0;c.S.root.visible=true;c.S.deck.visible=false;document.getElementById('cwEnd')?.remove();this.app.endCursor=false;try{this.app.lock()}catch(err){}
+  const n=this.list.length;this.list.forEach((e,i)=>{const a=i/n*TAU+.4;e.maxHp=this.cwMax(e);e.hp=e.maxHp;e.cwInv=this.t+1.5;e.pos.set(M.ST.x+Math.sin(a)*3.4,OY+.02,M.ST.z+Math.cos(a)*3.4);e.vel.set(0,0,0);e.rpos.copy(e.pos);if(e.tgt){e.tgt.x=e.pos.x;e.tgt.y=e.pos.y;e.tgt.z=e.pos.z;e.tgt.yaw=a+Math.PI}e.yaw=a+Math.PI;e.grounded=true;e.cwBu=0;e.cwDs=0;e.cwCb=0;if(e.cwB){e.cwB.path=null;e.cwB.g=null}});
   this.cwSong(true);this.audio.play('horn',null,.9);this.cwBig('Endless','The rounds keep coming, and they get harder',2.6,'warn','#ff7af0')},
  cwSkip(e){const c=this.cw;if(!c||!c.iv||this.role==='client'||e.cwSk)return;e.cwSk=1;const L=this.list.filter(q=>!q.bot&&q.alive),n=L.filter(q=>q.cwSk).length,o=(L.length>>1)+1;this.emit({k:'cw',a:'sk',n,o});if(n>=o){clearInterval(c.iv);c.iv=0;this.emit({k:'cw',a:'go'})}}
 };
