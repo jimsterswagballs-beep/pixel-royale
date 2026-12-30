@@ -30,6 +30,7 @@ const INTER_SECS=22; // seconds everyone waits on the starter island before the 
 import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS} from './teams.js';
 import DEADART from './mode_dead.jpg';
 import {darkMethods} from './darkcull.js';
+import {moodMethods} from './deadmood.js';
 import {deadNew} from './deadnew.js';
 import {deadMind} from './deadmind.js';
 import {extraMethods,extraAppMethods} from './extras.js';
@@ -40,13 +41,20 @@ import {transMethods} from './trans.js';
 import {wheelApp} from './wheel.js';
 import {wishMethods} from './wish.js';
 import {VIC_LEN} from './victory.js';
+import * as CREWMAP from "./crewmap.js";
+import {crewSim} from './crewsim.js';
+import {crewBoss} from './crewboss.js';
+import {crewHud} from './crewhud.js';
+import {crewVis} from './crewvis.js';
+import {crewArt,makeFace} from './crewart.js';
+import {crewFive} from './crewfive.js';
 import {makeMonster,Tele} from './monsters.js';
 import {historyMethods} from './history.js';
 import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=121; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=123; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -149,7 +157,7 @@ class App{
   if(!l&&!this.paused&&!this.endCursor&&!this.input.capture){this.setPause(true)}}
  showCursor(on){this.endCursor=on;if(on&&document.pointerLockElement)document.exitPointerLock()}
  setPause(p){this.paused=p;$('pause').classList.toggle('show',p);if(p){this.renderPause('main')}else{this.lock()}}
- lock(){if(this.mobile){this.input.locked=true;return}try{const r=this.canvas.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(()=>{try{this.canvas.requestPointerLock()}catch(e){}})}catch(e){}}
+ lock(){if(this.game&&this.game.cw&&this.game.cw.draw)return;if(this.mobile){this.input.locked=true;return}try{const r=this.canvas.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(()=>{try{this.canvas.requestPointerLock()}catch(e){}})}catch(e){}}
  // platform: PC (keyboard and mouse) or mobile (touch controls, no pointer lock)
  initPlatform(){
   const saved=savedPlatform();
@@ -247,13 +255,13 @@ buildTitle(){
  }
  renderGamemodes(){
   const m=$('gmModal'),T=this.gmTarget(),can=this.gmCanEdit();if(!m)return;
-  const gmNow=T.gm||'br',rb=gmNow==='rumble',chars=['mason','zach','jay','jameson'],P=this.profile;
+  const gmNow=T.gm||'br',rb=gmNow==='rumble'||gmNow==='crew',chars=['mason','zach','jay','jameson'],P=this.profile;
   const teamChips=MODE_KEYS.map(k=>{const n=MODES[k].size,who=[P.char,...chars.filter(c=>c!==P.char)].slice(0,n).reverse();return`<button class="gt${T.mode===k?' sel':''}" data-mode="${k}"><span class="gt-p n${n}">${who.map(c=>`<img src="${IMG[c]?IMG[c].front:''}" alt="">`).join('')}</span><b>${MODES[k].name}</b><small>${MODES[k].perk}</small></button>`}).join('');
-  const GI={br:'storm',dead:'eye',rumble:'flag',rogue:'card',classes:'medal',chaos:'bolt',outbreak:'skull',siege:'isle',melee:'sword'};
+  const GI={crew:'heart',br:'storm',dead:'eye',rumble:'flag',rogue:'card',classes:'medal',chaos:'bolt',outbreak:'skull',siege:'isle',melee:'sword'};
   const gmCards=GM_KEYS.map(k=>`<button class="gc gc-${k}${gmNow===k?' sel':''}" data-gm="${k}">${GM[k].isNew?'<em>New</em>':''}<span class="gc-a"${k==='dead'?` style="background-image:url('${DEADART}')"`:''}>${k==='dead'?'':glyph(GI[k])}</span><span class="gc-t"><b>${GM[k].name}</b><small>${GM[k].sub}</small>${k==='rogue'?this.rgLine():''}</span></button>`).join('');
   m.innerHTML=`<div class="gm-panel gm2"><div class="gm-head"><h2>Choose how you play</h2><button class="gm-done">Done</button></div>`+
    `<div class="gm-sec"><div class="gc-row">${gmCards}</div></div>`+
-   (rb?`<p class="gm-note">Team Rumble makes its own two teams. Your party always plays on the same side.</p>`:`<div class="gm-sec"><h3>Team size</h3><div class="gt-row">${teamChips}</div></div>`)+
+   (rb?`<p class="gm-note">${gmNow==='crew'?'Everybody is on the same crew: up to eight players, and bots fill up to six.':'Team Rumble makes its own two teams. Your party always plays on the same side.'}</p>`:`<div class="gm-sec"><h3>Team size</h3><div class="gt-row">${teamChips}</div></div>`)+
    (T.mode==='solo'||rb?'':`<button class="gm-fill" data-fill="1"><span>Fill empty teammate slots with bots</span><span class="tog${T.fill?' on':''}"></span></button>`)+
    (can?'':'<p class="gm-note">Only the party host can change these.</p>')+`</div>`;
   m.querySelector('.gm-done').onclick=()=>this.closeGamemodes();
@@ -262,7 +270,7 @@ buildTitle(){
   const f=m.querySelector('[data-fill]');if(f)f.onclick=()=>this.gmSet({fill:!T.fill});
  }
  // the button on the lobby screens shows what is picked
- gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${gm==='rumble'?'':md+' · '}${(GM[gm]||GM.br).name}</b><small>Change</small>`}
+ gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${gm==='rumble'||gm==='crew'?'':md+' · '}${(GM[gm]||GM.br).name}</b><small>Change</small>`}
  markChips(box,key){for(const c of box.children)c.classList.toggle('sel',c.dataset.k===key)}
  updateStage(){const P=this.profile,cd=CHARS.find(x=>x.id===P.char)||CHARS[0],n=$('slHero');n.textContent=P.name;n.style.color=P.nameColor||'#fff';$('slRole').textContent=cd.name+' · '+cd.role}
  exit(){try{window.close()}catch(e){}this.toast('You can now close this tab. Thanks for playing!');}
@@ -298,6 +306,14 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.4</div><h3>Pixel Panic: a whole new game mode</h3><ul><li><b>One crew, one small spaceship.</b> Grab every pixel in nine rooms. Up to eight players, and bots fill the crew up to six.</li><li><b>Draw your character.</b> You get 15 seconds to draw a face and pick a colour. Everybody sees your drawing, and the bots have drawn faces too.</li><li><b>Thirteen foes.</b> Big Cuddle is there from the start, and a new one joins every round: Chompers, The 8:15, Chef Splat, Jab, Disco Dan, Pop-Up Pat, Tall Tony the giraffe, Coolgirl, Derere, Scoop the rat in a cone, two cats called Marmalade and Mash, and Smug, who sits on your pixels. Every match brings them in a new order.</li><li><b>Something always happens.</b> Lights out, low gravity, bowling balls, a golden pixel, a cat with a very big thumb, and the four heroes who stare at you. Do not move while they look.</li><li><b>Find the cereal.</b> When Tall Tony loses his breakfast, listen: the box sings when you are close.</li><li><b>Taunt, dash and hide.</b> Taunt just before you are hit and you parry it. Keep picking up pixels to run faster. Vents take you across the ship.</li><li><b>5 left.</b> In rounds 3, 6 and 9 the last five pixels freeze the whole ship. Stand next to the crystals to thaw them before the cold gets you.</li><li><b>Round ten: Hydrogen Bomb.</b> Taunts hurt it, and parries hurt it most. A coughing baby is on your side.</li><li><b>Flat and hand-drawn.</b> Every foe has the same thick outlines as the characters.</li><li><b>Five new cutscenes</b> and three new songs.</li></ul></section><section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.3</div><h3>Do not look up</h3><ul>
+     <li><b>Dead Air is scarier.</b> Every monster has real skin and cloth now, the Passenger is completely new, and they all move worse than before.</li>
+     <li><b>New jump scares, a new way to die and a proper morning.</b> Each monster gets you in its own way, being caught has its own film, and so does living through the night. The bus ride in has a new ending too.</li>
+     <li><b>The island watches.</b> People sit in front of the televisions, mist hangs in your torch, and something in the sky opens its eye. New sounds, an echo, and drums when you are hunted. Turn Fear to Low in Settings if it is too much.</li>
+     <li><b>Wild Cards: evolutions.</b> Three of the same card turn into something better. There are 16 of them.</li>
+     <li><b>Wild Cards: Card Altars, cursed cards, stolen cards and house rules.</b> Stand in an altar for six seconds for epic cards or better. Every match has its own rule.</li>
+     <li><b>Chaos Rising: you vote.</b> Three events are on offer before each one. If yours wins you get 15 shield.</li>
+     <li><b>Chaos Rising: five levels and ten new events.</b> Giants, boulders, a UFO, hot potato, healing rain and more. Level 5 is Total Chaos.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 6.2</div><h3>Party on the dock</h3><ul>
      <li><b>Your party stands next to you.</b> Make a party and you stay in the main lobby. Friends who join run down the beach and stand on the dock beside you.</li>
      <li><b>Start one from the lobby.</b> Tap Play with friends to create a party or type a code. Tap a name to add a friend or see their profile.</li>
@@ -900,7 +916,7 @@ buildTitle(){
     slider('Button size','touchSize',70,140,5,'',re(pc));slider('Button opacity','touchOpacity',25,100,5,'',re(pc))}
    slider('Mouse sensitivity','sens',.2,3,.05,'Base look speed',v=>(+v).toFixed(2));slider('Camera sensitivity','camSens',.2,3,.05,'Look speed while not aiming',v=>(+v).toFixed(2));slider('Aim-down-sights sensitivity','adsSens',.2,2,.05,'Multiplier while zoomed',v=>(+v).toFixed(2));tog('Invert Y axis','invertY');tog('Toggle crouch','crouchToggle','Press once to crouch instead of holding');tog('Toggle aim','aimToggle');tog('Auto sprint','autoSprint','Sprint whenever you move forward');{const pr=h(`<div class="set"><label>Control layout<span class="d">Keyboard &amp; mouse, or touch screen with a joystick</span></label><div class="row"><button class="btn sm">${this.mobile?'Use PC controls':'Use mobile controls'}</button></div></div>`);pr.querySelector('button').onclick=()=>{this.setPlatform(this.mobile?'pc':'mobile',true);this.sfx('ui');this.renderSettings()};body.appendChild(pr)}}
   if(this.stTab==='Gameplay'){{const ri=h(`<div class="set"><label>Season intro<span class="d">Watch the ${SEASON.name} intro again</span></label><button class="btn sm">&#9654; Watch</button></div>`);ri.querySelector('button').onclick=()=>{this.sfx('ui');if(this.playing){this.toast('Leave the match first');return}this.playIntro(false)};body.appendChild(ri)}
-   sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Emote cutscenes','emoFilm','Grandmaster and Fella Thing fill your screen when you use them');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');sel('Dead Air fear level','fear',[['Low','Low: no screen monster'],['Normal','Normal'],['Full','Terrifying']]);tog('Reduce flashing','reduceFlash','Softer flashes, lightning and beat effects');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
+   tog('Show other players\' drawings','drawings','In Pixel Panic. When this is off you see made-up faces instead');sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Emote cutscenes','emoFilm','Grandmaster and Fella Thing fill your screen when you use them');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');sel('Dead Air fear level','fear',[['Low','Low: no screen monster'],['Normal','Normal'],['Full','Terrifying']]);tog('Reduce flashing','reduceFlash','Softer flashes, lightning and beat effects');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
    {const rs=h(`<div class="set"><label>Reset gameplay settings<span class="d">Puts every setting on this tab back to its default</span></label><button class="btn sm red">Reset</button></div>`);rs.querySelector('button').onclick=()=>{for(const k of ['xcol','xsize','hitmarkers','dmgNumbers','shake','bob','mapRotate','sporeFx','hudScale','wxLabel','lowHpPulse'])S[k]=DEFAULT_SETTINGS[k];set();this.sfx('ui');this.toast('Gameplay settings reset');this.renderSettings()};body.appendChild(rs)}}
   if(this.stTab==='Key Bindings')this.renderBinds(body);
  }
@@ -943,10 +959,10 @@ buildTitle(){
  boardThen(fn){
   if(this.boarding)return;this.boarding=true;
   const finish=()=>{const f=$('boardFade');f.classList.add('pre');void f.offsetWidth;f.classList.remove('pre');f.classList.add('show');
-   setTimeout(()=>{try{fn();if(this.playing)this.game.busIntroStart()}finally{this.boarding=false;this.starter.reset();this.starter.clearCrowd()}
+   setTimeout(()=>{try{fn();if(this.playing&&!this.game.cw)this.game.busIntroStart()}finally{this.boarding=false;this.starter.reset();this.starter.clearCrowd()}
     requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('show')))},650)};
   const gm=(this.lobby&&this.lobby.gm)||this.profile.gm||'br',md=(this.lobby&&this.lobby.mode)||this.profile.mode||'solo',N=this.starter.crowd.length+1;
-  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:(gm==='rumble'?'':(MODES[md]||MODES.solo).name+' · ')+N+' players',touch:document.body.classList.contains('mobile'),audio:this.audio});
+  this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:(gm==='rumble'||gm==='crew'?'':(MODES[md]||MODES.solo).name+' · ')+N+' players',touch:document.body.classList.contains('mobile'),audio:this.audio});
  }
  // Play (solo): everyone in the match is shown on the island, then the countdown ends and the bus leaves.
  soloStart(){
@@ -966,16 +982,16 @@ buildTitle(){
  }
  beginGame(cfg){{const q=EMOTE_BY[this.profile.equipEmote];if(q&&q.audio)setTimeout(()=>this.audio.preloadSong(q.audio,q.long),4000)}
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
-  this.starter.hide();this.game.teamMode=!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
+  this.starter.hide();this.game.teamMode=(!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble')&&cfg.gm!=='crew';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
   if(this.net)this.net.onMsg=(f,m)=>{
    if(this.voteMsg(f,m))return;if(m.t==='toLobby'){this.leaveMatch();return}
    if(m.t==='quit'){if(this.playing&&this.game.peerLeft)this.game.peerLeft(f);return}
    this.game.onNetMessage(f,m)};
-  this.applySettings();this.lock();this.deadIntro()}
+  this.applySettings();this.lock();this.deadIntro();this.game.cwIntro()}
  // Dead Air opens inside the bus. The bus itself starts further out, so nobody loses a second of the ride
  // shaking the phone (the Clinger). iPhones only allow it after a tap
  motionInit(){let l=null;const on=e=>{const a=e.accelerationIncludingGravity;if(!a||a.x===null)return;const v=[a.x,a.y,a.z];if(l){const k=Math.hypot(v[0]-l[0],v[1]-l[1],v[2]-l[2]);if(k>7)this.motionK=(this.motionK||0)+k/14}l=v};const D=window.DeviceMotionEvent;if(!D)return;if(typeof D.requestPermission==='function'){const f=()=>{if((this.profile.gm!=='dead'&&!(this.lobby&&this.lobby.gm==='dead'))||!this.mobile)return;removeEventListener('click',f);D.requestPermission().then(r=>{if(r==='granted')addEventListener('devicemotion',on)}).catch(()=>{})};addEventListener('click',f)}else addEventListener('devicemotion',on)}
- deadIntro(){const g=this.game,d=g.dr;if(!d||this.noIntro)return;g.bus.t-=8.2;d.next+=8;const me=g.me,mate=g.list.find(e=>e!==me&&e.team===me.team)||g.list.find(e=>e!==me);if(!mate)return;g.filmPlay('in_dead',[me,mate],g.list.filter(e=>e!==me&&e!==mate).slice(0,9),()=>{g.filmOn(false);g.busIntroStart()})}
+ deadIntro(){const g=this.game,d=g.dr;if(!d||this.noIntro)return;g.bus.t-=11.6;d.next+=11.4;const me=g.me,mate=g.list.find(e=>e!==me&&e.team===me.team)||g.list.find(e=>e!==me);if(!mate)return;g.filmPlay('in_dead',[me,mate],g.list.filter(e=>e!==me&&e!==mate).slice(0,9),()=>{g.filmOn(false);g.busIntroStart()})}
  playAgain(){
   this.sfx('ui');
   if(this.lobby&&this.net){this.leaveMatch();return}   // party: back to the lobby to board again
@@ -1142,6 +1158,6 @@ buildTitle(){
   this.input.endFrame();
  }
 }
-Object.assign(Game.prototype,extraMethods,darkMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewFive);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
-startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__D={KRK,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}
+startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__CW=CREWMAP;window.__D={KRK,makeFace,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}

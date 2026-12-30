@@ -31,7 +31,8 @@ export const IMG={zach:{front:zf,side:zs,back:zb},coolguy15:{front:cf,side:cs,ba
  cal_pirate:{front:cpf,side:cps,back:cpb},doran_diver:{front:ddf,side:dds,back:ddb},
  zach_ancient:{front:zaf,side:zas,back:zab},friday_jay:{front:fjf,side:fjs,back:fjb},coolguy15_coolgirl:{front:cgf,side:cgs,back:cgb},coolguy15_notsocool:{front:nsf,side:nss,back:nsb},doran:{front:df,side:ds,back:db},mason:{front:msf,side:mss,back:msb},jameson:{front:jmf,side:jms,back:jmb},jameson_son:{front:jsf,side:jsf,back:jsf},coolguy15_doodle:{front:cdf,side:cdf,back:cdf},zach_melon:{front:zmlf,side:zmlf,back:zmlf},cal:{front:calf,side:cals,back:calb}};
 // the art to draw for a character: the equipped skin when it belongs to that character, otherwise the character itself
-export function artKey(ch,cos){const s=cos&&cos.skin,d=s&&SKINS[s];return d&&d.char===ch&&IMG[s]?s:ch}
+export function artKey(ch,cos){if(cos&&cos.cwk&&IMG[cos.cwk])return cos.cwk;   // v123: a character somebody drew
+ const s=cos&&cos.skin,d=s&&SKINS[s];return d&&d.char===ch&&IMG[s]?s:ch}
 export const R=.42,HSTAND=1.8,HCROUCH=1.3,EYE=1.65,EYEC=1.1,EYES=.85,GRAV=23,JUMP=7.8,WALK=5.8,SPRINT=9.4,CROUCH=3;
 export const texCache={};
 export function charTex(ch,view){const k=ch+view;if(texCache[k])return texCache[k];const t=new THREE.TextureLoader().load(IMG[ch][view]);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;return texCache[k]=t}

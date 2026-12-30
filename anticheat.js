@@ -12,6 +12,7 @@
 // v94 adds: walking on air and hovering, long-run speed, snap aim (the view jumps onto a player just before most shots), a warning to the host before
 // anyone is removed, bans that stick to the account, and saveSeal() against edited saves. Also fixed: Jameson's Kids Hold command counted as cheating.
 import {WEAPONS,ITEMS} from './data.js';
+import {cleanArt} from './crewart.js';
 import {groundAt,FLOOD} from './world.js';
 import {wstat} from './shared.js';
 
@@ -25,7 +26,7 @@ export const AC={
 };
 const F=Number.isFinite,I=Number.isInteger;
 // [burst, per second] for each message type
-const LIM={p:[130,36],hold:[10,10],car:[6,3],carin:[40,30],fire:[8,40],melee:[8,10],build:[24,16],pick:[10,8],drop:[8,4],heal:[4,3],ab:[8,6],strike:[3,1],slam:[5,2],trap:[6,3],throw:[6,3],emo:[6,3],ghost:[3,1],ping:[6,3],order:[6,3],kit:[3,1],card:[6,3],hide:[4,2],met:[9,.5],lost:[2,.2],shake:[6,3],kcmd:[6,3]};
+const LIM={cw:[40,24],p:[130,36],hold:[10,10],car:[6,3],carin:[40,30],fire:[8,40],melee:[8,10],build:[24,16],pick:[10,8],drop:[8,4],heal:[4,3],ab:[8,6],strike:[3,1],slam:[5,2],trap:[6,3],throw:[6,3],emo:[6,3],ghost:[3,1],ping:[6,3],order:[6,3],chv:[5,3],kit:[3,1],card:[6,3],hide:[4,2],met:[9,.5],lost:[2,.2],shake:[6,3],kcmd:[6,3]};
 
 function acNew(now){return{b:{},score:0,t0:now,hist:[],last:null,view:null,runs:{},led:{w:{},i:{},a:{}},healPool:0,healFree:40,healT:now,why:[],kicked:false,vh:[],aim:[],air:0,hov:0,far:null,jet:false}}
 function bucket(a,type,now,cap,rate){const b=a.b[type]||(a.b[type]={n:cap,t:now});b.n=Math.min(cap,b.n+(now-b.t)*rate);b.t=now;if(b.n<1)return false;b.n-=1;return true}
@@ -48,11 +49,13 @@ export const anticheatMethods={
   const P=e.pos,rnow=now;
   switch(m.t){
    case'hold':return{t:'hold',on:!!m.on};
+   case'cw':if(m.a==='art'){const q=this.cw&&!e.cwArted&&cleanArt({c:m.c,s:m.s});return q?{t:'cw',a:'art',c:q.c,s:q.s}:null}return this.cw&&['px','ta','v','an'].includes(m.a)&&(m.a==='ta'||I(m.i)&&m.i>=-1&&m.i<200)&&!(m.a==='px'&&m.i<0)?{t:'cw',a:m.a,i:m.i}:null;
    case'ping':return[m.x,m.y,m.z].every(F)&&I(m.k)?{t:'ping',x:m.x,y:m.y,z:m.z,k:m.k}:null;
    case'order':return I(m.k)?{t:'order',k:m.k}:null;
    case'card':return I(m.k)?{t:'card',k:m.k}:null;
+   case'chv':return I(m.k)?{t:'chv',k:m.k}:null;
    case'lost':return{t:'lost'};
-   case'met':return I(m.ty)&&m.ty>=0&&m.ty<9?{t:'met',ty:m.ty}:null;
+   case'met':return I(m.ty)&&m.ty>=0&&m.ty<10?{t:'met',ty:m.ty}:null;
    case'hide':return I(m.id)?{t:'hide',id:m.id}:null;
    case'shake':return{t:'shake'};
    case'kit':return I(m.k)?{t:'kit',k:m.k}:null;
@@ -63,6 +66,7 @@ export const anticheatMethods={
     if(![x,y,z,m.yw,m.pt].every(F)||Math.abs(x)>AC.bound||Math.abs(z)>AC.bound||y<-80||y>700){strike(this,e,a,20,'bad position');return null}
     const f=I(m.f)&&m.f>=0&&m.f<(1<<23)?m.f:0,w=I(m.w)&&m.w>=-1&&m.w<=WEAPONS.length*10+9?m.w:e.wi;
     const vx=clamp1(m.vx,AC.maxDrop),vz=clamp1(m.vz,AC.maxDrop);
+    if(this.cw)return{t:'p',x,y,z,yw:m.yw,pt:m.pt,f,w:-1,vx,vz};   // v123: a friendly game on a small ship, with vents that carry you across it; pixels are checked by distance
     if(e.car>=0||e.carAnim)return{t:'p',x,y,z,yw:m.yw,pt:m.pt,f,w,vx,vz};   // the host ignores positions while you drive
     if(a.last&&now-a.last.t>.3){a.lag=Math.min(8,now-a.last.t);a.lagT=now}   // a gap: the movement made during it is still to come
     const drop=(f&(16|32|64))!==0,grounded=(f&8)!==0,rgm=(e.rg?this.rgMul(e,'speed')*1.04:1)*(this.evOn('speed')?1.6:this.evOn('tiny')?1.15:1),cap=(drop?AC.maxDrop:grounded?AC.maxGround:AC.maxAir)*rgm,pv=a.last;

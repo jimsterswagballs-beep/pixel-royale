@@ -190,6 +190,8 @@ export class Audio{
    case'splash':this.noise(.35,3200,500,.7,'bandpass',dest);this.noise(.5,1200,250,.4,'lowpass',dest,.06);break;
    case'swell':this.noise(.5,400,5000,.5,'bandpass',dest);break;
    case'kraken':this.tone(62,2.6,1,'sawtooth',dest,34);this.tone(93,2.4,.6,'square',dest,40,.1);this.noise(2.4,700,80,.8,'lowpass',dest);break;
+   case'cough':this.noise(.09,1900,500,1.1,'bandpass',dest);this.tone(420,.08,.35,'sawtooth',dest,230);this.noise(.13,1100,300,.8,'bandpass',dest,.07);break;
+   case'glass':this.noise(.5,9000,2600,.7,'highpass',dest);for(let i=0;i<7;i++)this.tone(1700+Math.random()*3600,.22+Math.random()*.3,.13,'triangle',dest,0,i*.035+Math.random()*.03);break;
    case'boom':this.noise(1.6,900,40,1.5,'lowpass',dest);this.tone(58,1.5,1.2,'sine',dest,22);break;
    case'bell':this.tone(1320,.6,.4,'sine',dest);this.tone(1980,.5,.2,'sine',dest,null,.02);break;
    case'heal':this.tone(660,.15,.3,'sine',dest,880);this.tone(990,.2,.3,'sine',dest,1320,.1);break;

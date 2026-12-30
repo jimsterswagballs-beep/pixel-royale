@@ -108,18 +108,20 @@ export const emoteMethods={
  },
 
  // rewards for the local player, paid once per match when they die or the match ends
- awardTokens(won){
+ awardTokens(won,cr){
   if(this.tokensPaid)return;this.tokensPaid=true;
   const me=this.me;const survived=me.alive?this.t:(this.deathT||this.t);
   const parts=[['Eliminations',me.kills*TOKENS.kill],['Survival',Math.floor(survived/60)*TOKENS.perMinute],['Played',TOKENS.played]];
   if(won)parts.push(['Victory Royale',TOKENS.win]);else if(me.place&&me.place<=10)parts.push(['Top 10',TOKENS.top10]);
+  if(cr){parts.length=0;parts.push(['Played',TOKENS.played],['Rounds',cr*6]);if(won)parts.push(['Hydrogen Bomb',TOKENS.win])}   // v123: Pixel Panic pays by the round
   const total=parts.reduce((a,p)=>a+p[1],0);
-  this.app.addTokens(total,parts.filter(p=>p[1]>0).map(p=>p[0]+' +'+p[1]).join(' · '));
+  this.app.addTokens(total,cr?'':parts.filter(p=>p[1]>0).map(p=>p[0]+' +'+p[1]).join(' · '));
   // Battle Pass XP is paid with the tokens, from the same events (season2.js has the rates)
   if(this.gm==='rogue'){const q=this.app.rgPay(me.kills,won,me.place);this.app.rgPaid(q)}
   const xp=matchXp({kills:me.kills,minutes:Math.floor(survived/60),won,place:me.place});this.app.addXp(xp.total);
   // v49: the match goes into the Stats tab's history (history.js)
   const rec={won:!!won,place:won?1:(me.place||0),kills:me.kills,secs:Math.floor(survived),dmg:Math.round(me.dmgDealt||0),char:me.cdef.id,mode:this.app.profile.mode,gm:this.gm};
   this.app.recordMatch(rec);try{this.app.achMatchEnd(this,rec)}catch(e){}   // v83: achievements
+  return total
  }
 };

@@ -514,6 +514,7 @@ export const botMethods={
   if(this.botOrder(e,best,bd)&&!(this.dr&&this.drBot(e))){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=false;return}
   if(this.dr&&(this.drBot(e)||!best&&this.drBotGen(e))){if(ai.mode!=='roam'&&ai.mode!=='flee')this.setMode(e,'roam');ai.fight=false;return}
   if(this.kr&&this.kr.g&&this.krBotGo(e,best)){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=false;return}
+  if(this.rgS&&this.rgS.alt&&this.r2Bot(e,best,bd)){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=!!best;return}
   next=this.botPlus(e,cfg,next,{best,bd,low,armed});if(e.carAnim)return;
   // ---- enter / maintain mode
   const prev=ai.mode;

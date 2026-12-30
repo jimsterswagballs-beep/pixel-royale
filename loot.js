@@ -339,7 +339,7 @@ export const lootMethods={
   else{part(g,new THREE.BoxGeometry(.36,.08,.2),'#d9e7b5',0,.89,0);part(g,new THREE.BoxGeometry(.1,.12,.24),'#d9e7b5',0,.92,0)}
   bakeGroup(g,{standard:true,roughness:.6,flatShading:true});   // the crate's parts become one mesh; the light beam stays separate
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(gold?.38:.25,gold?.38:.25,18,10,1,true),glowMat(gold?(supply?'#ff4b42':'#ffd23d'):'#9bff78',.15));
-  beam.position.y=9;g.add(beam);
+  beam.position.y=9;if(this.gm==='dead'){beam.scale.y=.08;beam.position.y=.75}g.add(beam);
   g.userData.crate=true;g.userData.phase=l.id*.91;g.position.set(l.x,l.y,l.z);
   if(supply)g.scale.setScalar(1.45);
   return g;
@@ -359,7 +359,7 @@ export const lootMethods={
   part(g,new THREE.SphereGeometry(.07,8,6),'#ff3b3b',0,.45,.53,1,1,1,0,0,0,.9);
   part(g,new THREE.BoxGeometry(.05,.3,.04),'#d82a2a',.18,.22,.5);part(g,new THREE.BoxGeometry(.07,.05,.05),GOLD,.18,.38,.5);
   bakeGroup(g,{standard:true,roughness:.55,flatShading:true});
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,18,10,1,true),glowMat('#ff7a3a',.16));beam.position.y=9;g.add(beam);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,18,10,1,true),glowMat('#ff7a3a',.16));beam.position.y=9;if(this.gm==='dead'){beam.scale.y=.08;beam.position.y=.75}g.add(beam);
   g.userData.crate=true;g.userData.phase=l.id*.91;g.position.set(l.x,l.y,l.z);return g},
  // Season 2: a Spore Pod is a fat purple bulb on a stem with a ring of glowing mushrooms
  makePodMesh(l){
@@ -370,7 +370,7 @@ export const lootMethods={
   for(const[a,s]of[[0,.9],[1.3,.7],[2.6,1],[3.9,.75],[5.1,.85]]){const x=Math.cos(a)*.95,z=Math.sin(a)*.95;part(g,new THREE.CylinderGeometry(.05,.07,.3*s,5),'#e9dcc0',x,.15*s,z);part(g,new THREE.SphereGeometry(.17*s,8,6),a>2.5?'#3fe0c0':'#c8ff5a',x,.34*s,z,1,.6,1,0,0,0,.6)}
   for(const[a,y]of[[.5,.9],[2.2,1.0],[4.0,.8]]){part(g,new THREE.SphereGeometry(.09,6,5),'#d8ffb0',Math.cos(a)*.6,y,Math.sin(a)*.6,1,1,1,0,0,0,.9)}
   bakeGroup(g,{standard:true,roughness:.6,flatShading:true});
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,18,10,1,true),glowMat('#9bff78',.17));beam.position.y=9;g.add(beam);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,18,10,1,true),glowMat('#9bff78',.17));beam.position.y=9;if(this.gm==='dead'){beam.scale.y=.08;beam.position.y=.75}g.add(beam);
   g.userData.crate=true;g.userData.phase=l.id*.91;g.position.set(l.x,l.y,l.z);return g},
  updateLootVis(dt){
   this.accum.lv=(this.accum.lv||0)+dt;const cam=this.camera.position;

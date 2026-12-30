@@ -11,8 +11,11 @@ import {solidOf} from './finisher.js';
 import {fxOf} from './cosmetics.js';
 import {films5,LEN5} from './victory5.js';
 import {endings,LEN_END,finKind,hushFilm} from './endings.js';
+import {crewFilms,CREW_LEN} from './crewfilm.js';
+import {deadFilms} from './deadfilm.js';
 import {WEAPONS} from './data.js';
 const R=Math.random,LM=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o)),BM=(c,k=1,o)=>new THREE.MeshBasicMaterial(Object.assign({color:new THREE.Color(c).multiplyScalar(k)},o)),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),C=(a,b,h,n=12)=>new THREE.CylinderGeometry(a,b,h,n),S=(r,a=14,b=10)=>new THREE.SphereGeometry(r,a,b);
+Object.assign(LEN_END,CREW_LEN);
 export const VIC_LEN={vc_wave:9.4,vc_moon:9.8,vc_stage:9.8,...LEN5,...LEN_END};
 export const vicOf=e=>{const v=e&&fxOf(e.cos).vc;return VIC_LEN[v]&&!LEN_END[v]?v:'vc_crown'};
 // ---------------------------------------------------------------- sets
@@ -97,7 +100,7 @@ const FILMS={
   {t:6.6,in(F){title(F);F.snd('win',1);F.snd('expl',.6);F.fw=0;F.W[0].kick(5);for(const x of[-11,-7,7,11])F.beam(x,-1,1,18,'#ffb04a',1.2)},
    run(F,t,u,dt){const a=F.W[0],k=sm(u);show(F,t,1.4);hold(F,a);const b=Math.sin(t*TAU*1.27);a.at(Math.sin(t*.9)*.9,.62+Math.abs(b)*.35,10.8);a.view('front',1);a.rz=0;a.py=0;a.sy=.96+.08*Math.abs(b);a.arm.rotation.z=1.2+b*.3;crownAt(F,a,clamp((t-6.9)/.5,0,1),t);jump(F,t,1.3);mates(F,(m,s,i)=>{m.at(s*3.1,.4+Math.abs(Math.sin(t*4+i))*.35,9.6);m.view('front',s>0?-1:1);m.sy=1;m.rz=0});party(F,dt,26,10,6);F.shot(lerp(1.2,-2.4,k),lerp(2.4,3.8,k),lerp(17.4,21.6,k),0,lerp(2.6,3.9,k),0,lerp(48,54,k),lerp(.03,-.02,k));if(t>7+F.fw*.5&&t<9.3){F.fw++;for(const x of[-12,12])F.beam(x*(.6+R()*.5),-1.5,.9,14,F.fw%2?'#ff5ad0':'#3ad8ff',.8);boom(F,(R()-.5)*22,8+R()*4,-4,['#ffd23d','#ff5a8a','#3ad8ff'][F.fw%3])}}}]}
 };
-Object.assign(FILMS,films5({title,crownAt,boom,party,mates,solidOf}),endings({title,crownAt,mates}));
+Object.assign(FILMS,films5({title,crownAt,boom,party,mates,solidOf}),endings({title,crownAt,mates}),deadFilms({title}),crewFilms({mates,crownAt}));
 const lt=(F,t)=>t-F.vS.t;
 function ride(F,a,x,y,z,t,dir){if(!a.vb){a.vb=board(solidOf(a.e));a.vb.userData.v=1;F.sc.add(a.vb)}a.vb.visible=true;a.at(x,y+.1,z);a.view('side',1);a.rz=-.1+Math.sin(t*3)*.08;a.sy=.92+.05*Math.sin(t*6);a.vb.position.set(x,y,z);a.vb.rotation.set(Math.sin(t*3)*.08,dir?0:-Math.PI/2+.2,.12+Math.sin(t*3)*.05)}
 function wake(F,a,dt){const P=a.g.position;if(R()<dt*60)for(let i=0;i<3;i++)F.fx.emit(P.x-1.2,.15,P.z+(R()-.5),-4-R()*5,2+R()*4,(R()-.5)*3+1,'#f2fdff',.7,12,.1+R()*.1,-.1,0,.95);if(R()<dt*26)F.fx.puff(P.x-1.4,.3,P.z,-3,1.2,(R()-.3)*2,'#ffffff',.8,.6,2,.6,1,1.2)}
@@ -116,7 +119,7 @@ function jump(F,t,k){for(const n in F.actors)if(n[0]==='c'){const a=F.actors[n];
 const CROWD=new THREE.Color('#140f26');
 
 // ---------------------------------------------------------------- running one. d = {id,ents,crowd,t}
-function begin(F,d){F.job=d;F.vd=d;F.i=-1;F.white=0;F.whiteV=4;F.hush();F.cs=0;for(const k in F.actors)F.actors[k].solid=null;F.W=d.ents.map((e,i)=>{const a=F.who('v'+i,e);for(const q of['vb','vh','vg','ve'])if(a[q])a[q].visible=false;if(a.vg&&!a.arm.children.includes(a.vg))a.vg=null;return a});const u=F.app.audio;try{u.musG.gain.setTargetAtTime(0,u.ctx.currentTime,.06)}catch(e){}try{u.tune(FILMS[d.id].tune)}catch(e){}}
+function begin(F,d){F.job=d;F.vd=d;F.i=-1;F.white=0;F.whiteV=4;F.hush();F.cs=0;for(const k in F.actors)F.actors[k].solid=null;F.W=d.ents.map((e,i)=>{const a=F.who('v'+i,e);for(const q of['vb','vh','vg','ve'])if(a[q])a[q].visible=false;if(a.vg&&!a.arm.children.includes(a.vg))a.vg=null;return a});const u=F.app.audio;if(d.id.slice(0,3)!=='cw_')try{u.musG.gain.setTargetAtTime(0,u.ctx.currentTime,.06)}catch(e){}try{u.tune(FILMS[d.id].tune)}catch(e){}}
 export function vicFrame(F,d,t,dt){
  if(F.job!==d)begin(F,d);const L=FILMS[d.id].S;let i=0;while(i<L.length-1&&t>=L[i+1].t)i++;const s=L[i],end=(L[i+1]||{t:VIC_LEN[d.id]}).t,l=t-s.t;F.vS=s;
  if(i!==F.i){F.i=i;F.last=-1;F.cut();s.in(F);F.P.uBars.value=1;for(const a of F.W){a.arm.visible=false;for(const q of['vb','vh'])if(a[q])a[q].visible=false}}
@@ -134,6 +137,7 @@ export const victoryMethods={
   if(!w||!w.char||!won.length)return false;let id=vicOf(w);
   // v109: modes with an ending of their own. A victory scene somebody paid for still wins over the Wild Cards and squad ones
   if(this.rumble){const T=this.list.filter(e=>e.team===w.team).sort((a,b)=>b.kills-a.kills).slice(0,5),L=this.list.filter(e=>e.team!==w.team).sort((a,b)=>b.kills-a.kills);return this.filmPlay('vc_rumble',T,L.slice(0,6),done,{sc:this.rb&&[...this.rb.s]})}
+  if(id==='vc_crown'&&this.dr)return this.filmPlay('dd_dawn',won.slice(0,4),[],done);
   if(id==='vc_crown'&&this.rogue)return this.filmPlay('vc_cards',won.slice(0,3),[],done);
   if(id==='vc_crown'&&this.teamMode&&!this.dr){const T=this.list.filter(e=>e.team===w.team).sort((a,b)=>(b===w)-(a===w)).slice(0,4);if(T.length>1)return this.filmPlay('vc_squad',T,[],done)}
   if(id==='vc_crown'){if(!this.finState)this.finState={on:false,done:true,prev:0,t:0,beat:{avg:0,cool:0,pulse:0,minLevel:14}};try{if(!this.finFilmStart('crown',won,done))return false}catch(e){console.error(e);return false}this.vicSkip(()=>{const f=this.finState&&this.finState.film;if(f)f.t=99});return true}

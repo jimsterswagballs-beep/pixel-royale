@@ -10,7 +10,7 @@ import * as NAV from './botnav.js';
 import {mulberry32,clamp,lerp} from './data.js';
 import {artKey,angDiff} from './shared.js';
 import {WATER_LIGHT,WATER_SKY} from './water.js';
-import {makeMonster,Tele,makeTV,KINDS} from './monsters.js';
+import {makeMonster,Tele,makeTV,KINDS,SURF} from './monsters.js';
 import {dreadSound} from './deadsound.js';
 import {bakeGroup} from './bake.js';
 export const DEAD='dead';
@@ -29,8 +29,8 @@ export const deadMethods={
  get dreadOn(){return this.gm===DEAD&&!!this.dr},
  // ------------------------------------------------------------------ start and end of a match
  drSetup(){
-  this.drClear();if(this.gm!==DEAD)return;const PF=this.app.profile;void PF;const r=mulberry32(this.seed+6660);
-  const d=this.dr={mon:[],vis:new Map(),gens:[],tvs:[],noise:[],stage:-1,airT:0,airK:-1,k:0,fear:0,stat:0,nid:1,dawn:0,torch:true,safeT:0,light:0,hall:null,scareT:-9,g:new THREE.Group(),next:22};
+  this.drClear();if(this.gm!==DEAD)return;SURF.lo=(this.app.settings||{}).quality==='Low';const PF=this.app.profile;void PF;const r=mulberry32(this.seed+6660);
+  const d=this.dr={mon:[],vis:new Map(),gens:[],tvs:[],noise:[],stage:-1,airT:0,airK:-1,k:0,fear:0,stat:0,nid:1,dawn:0,torch:true,safeT:0,light:0,hall:null,scareT:-9,stE:0,g:new THREE.Group(),next:22};
   this.dynamic.add(d.g);d.tele=new Tele();
   // generators and televisions stand in the towns, in the same places for everybody
   const spot=(P,a,b,rad)=>{for(let i=0;i<40;i++){const q=r()*6.283,l=a+r()*(b-a),x=P.x+Math.cos(q)*l,z=P.z+Math.sin(q)*l,h=W.H(x,z);if(h>1.6&&!W.blockedStatic(x,h+.15,z,rad,1.6,.3))return{x,y:W.groundStatic(x,z,h+.6,.3,.6),z}}return null};
@@ -42,21 +42,21 @@ export const deadMethods={
   // the lights: your torch, and two that go wherever they are needed. They exist for the whole match, so no material is ever rebuilt while you play
   const q=(this.app.settings||{}).quality,tl=d.tl=new THREE.SpotLight('#ffedd2',0,60,.46,.62,.85);tl.castShadow=q==='High'||q==='Ultra';if(tl.castShadow){tl.shadow.mapSize.set(1024,1024);tl.shadow.camera.near=.4;tl.shadow.camera.far=46;tl.shadow.bias=-.002;tl.shadow.normalBias=.12;tl.shadow.radius=2}
   this.scene.add(tl,tl.target);d.pl=(q==='Low'?[0]:[0,1]).map(()=>{const l=new THREE.PointLight('#ffd9a0',0,34,1.3);this.scene.add(l);return l});
-  d.vmL=this.vmScene.children.filter(o=>o.isLight).map(l=>[l,l.intensity]);
+  d.sm=new Map();d.vmP=new THREE.PointLight('#ffe2b8',0,7,1.2);this.vmScene.add(d.vmP);d.vmL=this.vmScene.children.filter(o=>o.isLight&&o!==d.vmP).map(l=>[l,l.intensity]);
   // dusk already, and a sky that stays shut
   if(this.wxS){this.wxS={segs:[{k:'fog',t0:0,t1:1e9}],windA:this.wxS.windA,hour0:18.55,moon:.2};this.wxSegs=this.wxS.segs;this.twisters=[]}
   if(this.stormWallU){this.stormWallU.uA.value.set(.004,.005,.007);this.stormWallU.uB.value.set(.10,.012,.014)}
-  document.body.classList.add('dread');this.drDom();d.snd=dreadSound(this.audio);this.dmSetup();this.mdSetup();this.dnOrder();
+  document.body.classList.add('dread');this.drDom();d.snd=dreadSound(this.audio);this.dmSetup();this.mdSetup();this.dnOrder();this.moSetup();
   const a=this.audio;if(a.musicEl)try{a.musicEl.pause()}catch(e){}
  },
  drClear(){
-  const d=this.dr;if(!d)return;this.dkClear(d);this.mdClear(d);this.dmClear(d);this.dr=null;document.body.classList.remove('dread');
+  const d=this.dr;if(!d)return;if(d.scare)this.drScareEnd();this.moClear(d);for(const q of d.sm.values())q.m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});this.vmScene.remove(d.vmP);document.body.classList.remove('scared');this.dkClear(d);this.mdClear(d);this.dmClear(d);this.dr=null;document.body.classList.remove('dread');
   for(const l of[d.tl,...d.pl]){this.scene.remove(l);if(l.target)this.scene.remove(l.target);if(l.shadow&&l.shadow.map)l.shadow.map.dispose();l.dispose&&l.dispose()}
-  for(const[l,i]of d.vmL)l.intensity=i;if(d.scare)this.vmScene.remove(d.scare.m.root);if(this.vmModel)this.vmModel.visible=true;
+  for(const[l,i]of d.vmL)l.intensity=i;if(this.vmModel)this.vmModel.visible=true;
   this.camera.far=1600;this.camera.updateProjectionMatrix();this.sky.scale.setScalar(1);
   this.dynamic.remove(d.g);d.g.traverse(o=>{if(o.isMesh){o.geometry.dispose()}});for(const o of d.tele.ch){o.t.dispose();o.m.dispose()}
   if(d.snd)d.snd.stop();if(d.dom)d.dom.style.display='none';this.audio.resumeMusic();this.renderer.toneMappingExposure=1},
- drDom(){const d=this.dr;let b=$('dread');if(!b){b=document.createElement('div');b.id='dread';b.innerHTML='<canvas width="160" height="90"></canvas><div class="dv"></div><div class="dr"></div><div class="dc"><small></small><b></b><i></i><u></u></div><div class="dw"></div>';document.body.appendChild(b)}b.style.display='block';d.dom=b;d.cv=b.querySelector('canvas');d.cx=d.cv.getContext('2d');d.vg=b.querySelector('.dv');d.card=b.querySelector('.dc');d.whis=b.querySelector('.dw');d.rd=b.querySelector('.dr');d.wr=new Map();d.card.className='dc'},
+ drDom(){const d=this.dr;let b=$('dread');if(!b){b=document.createElement('div');b.id='dread';b.innerHTML='<canvas width="160" height="90"></canvas><div class="dv"></div><div class="dr"></div><div class="dc"><small></small><b></b><i></i><u></u></div><div class="dw"></div>';document.body.appendChild(b)}b.style.display='block';d.dom=b;d.cv=b.querySelector('canvas');d.cx=d.cv.getContext('2d');d.vg=b.querySelector('.dv');d.card=b.querySelector('.dc');d.whis=b.querySelector('.dw');d.rd=b.querySelector('.dr');d.wr=new Map();d.card.className='dc';d.sk=b.querySelector('.sk');if(!d.sk){d.sk=document.createElement('div');d.sk.className='sk';b.appendChild(d.sk);const c=document.createElement('style');c.textContent='#dread .sk{position:absolute;inset:0;background:#000;opacity:0}body.scared #hud,body.scared #dread .in,body.scared #dread .il,body.scared #dread .db,body.scared #dread .dc{opacity:0!important}';document.head.appendChild(c)}d.sk.style.opacity=0},
 
  // ------------------------------------------------------------------ host: the monsters
  // where light keeps them away
@@ -157,7 +157,7 @@ export const deadMethods={
  drApply(o){const d=this.dr;if(!d||!o||!Array.isArray(o.m))return;const old=new Map(d.mon.map(m=>[m.id,m]));d.mon=o.m.map(a=>{const m=old.get(a[0])||{id:a[0],ty:a[1]};Object.assign(m,{x:a[2],y:a[3],z:a[4],yaw:a[5],st:a[6]&3,stun:a[6]&4?1:0,gone:a[6]&8?1:0,pose:a[7],sp:a[8],n:a[9],key:a[10],tgt:a[11]});return m});if(o.g)o.g.forEach((a,i)=>{const g=d.gens[i];if(g){g.p=a[0];g.on=a[1]}})},
  drEvent(ev){
   const d=this.dr;if(!d)return;const me=this.me,S=d.snd,p=ev.x!==undefined?{x:ev.x,y:(ev.y||W.H(ev.x,ev.z))+1.4,z:ev.z}:null;
-  if(ev.k==='dra'){d.airT=9.5;d.airK=ev.m;d.lie=!!ev.l;d.tele.text=ev.a;d.txt=[ev.a,ev.b];{const L=[];if(ev.ls&&ev.ls.length)L.push('LOST: '+ev.ls.join(', '));if(ev.nx)L.push('NEXT: '+(ev.ni===this.myId?'YOU, ':'')+ev.nx);d.nm=L.join('  ·  ').toUpperCase();const say=(ev.ls&&ev.ls.length?'We have lost '+ev.ls.join(', ')+'. ':'')+(ev.nx?'Next is '+ev.nx+'.':'');if(say)setTimeout(()=>{if(this.dr===d&&!this.over)this.dmSay(say)},3300)}d.typed=0;S.air();this.view.shake=Math.max(this.view.shake,.25);for(const t of d.tvs)t.wake=this.t+R()*1.2}
+  if(ev.k==='dra'){d.airT=9.5;d.airK=ev.m;d.lie=!!ev.l;d.tele.text=ev.a;d.txt=[ev.a,ev.b];{const L=[];if(ev.ls&&ev.ls.length)L.push('LOST: '+ev.ls.join(', '));if(ev.nx)L.push('NEXT: '+(ev.ni===this.myId?'YOU, ':'')+ev.nx);d.nm=L.join('  ·  ').toUpperCase();const say=(ev.ls&&ev.ls.length?'We have lost '+ev.ls.join(', ')+'. ':'')+(ev.nx?'Next is '+ev.nx+'.':'');if(say)setTimeout(()=>{if(this.dr===d&&!this.over)this.dmSay(say)},3300)}d.typed=0;S.air();this.view.shake=Math.max(this.view.shake,.25);for(const t of d.tvs)t.wake=this.t+R()*1.2;if(++d.stE%2===1)setTimeout(()=>{if(this.dr===d&&!this.over)this.moEye(5.5)},2100)}
   else if(ev.k==='drj'){const v=this.ents.get(ev.i);if(ev.i===this.myId)this.drScare(ev.m,ev.n);else if(v){S.at('scream',v.pos,.8);this.fx.burst(v.pos.x,v.pos.y+1,v.pos.z,26,6,'#4a0508',.7,8)}}
   else if(ev.k==='drh'){S.at(ev.s?'stun':['creak','charge','burst','snap','lull','skitter','croak','snap','creak','burst'][ev.m]||'creak',p,1);if(ev.m===2)this.fx.burst(p.x,p.y+.5,p.z,30,6,'#bfe0ff',.5,4)}
   else if(ev.k==='drs'){d.stat=Math.min(1,d.stat+.35);this.view.shake=Math.max(this.view.shake,.3)}
@@ -167,8 +167,11 @@ export const deadMethods={
   else if(ev.k==='drw'||ev.k==='drx'||ev.k==='drq')this.dmEvent(ev);
   else if(ev.k==='drf'){S.at('knockwall',p,1);if(me&&D(p.x,p.z,me.pos.x,me.pos.z)<26)d.flick=1.3}},
  // it has you: the thing itself, in front of your eyes
- drScare(ty,n){const d=this.dr,me=this.me;if(d.scare)this.drScareEnd();d.scareT=this.t;if(d.hush>0)this.dmLoud();const o=d.mon.find(q=>q.ty===ty),m=makeMonster(KINDS[ty],{tele:d.tele,key:o&&o.key||'coolguy15'});d.scare={m,ty,t:0};m.root.traverse(q=>q.layers.enableAll&&q.layers.enable(0));this.vmScene.add(m.root);d.snd.scream(ty);this.view.shake=1.2;me.use=null;d.fear=1;d.ins=Math.min(1,(d.ins||0)+.14)},
- drScareEnd(){const d=this.dr;if(!d||!d.scare)return;this.vmScene.remove(d.scare.m.root);d.scare.m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});d.scare=null;if(this.vmModel)this.vmModel.visible=true},
+ // v122: twice. It is there, then a blink of nothing, then it is all there is. Each of them gets to you in its own way
+ drSM(ty,key){const d=this.dr;let q=d.sm.get(ty);if(q&&q.key!==key&&(ty===NEI||ty===7)){q.m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});q=null}if(!q){q={m:makeMonster(KINDS[ty],{tele:d.tele,key:key||'coolguy15'}),key};q.m.root.traverse(o=>o.layers.enable(0));d.sm.set(ty,q);try{this.renderer.compile(q.m.root,this.vmCam,this.vmScene)}catch(e){}}return q.m},
+ drSoft(){const S=this.app.settings||{};return !!S.reduceFlash||S.fear==='Low'},
+ drScare(ty,n){const d=this.dr,me=this.me;if(d.scare)this.drScareEnd();d.scareT=this.t;if(d.hush>0)this.dmLoud();const o=d.mon.find(q=>q.ty===ty),m=this.drSM(ty,o&&o.key);d.scare={m,ty,t:0,soft:this.drSoft(),fov:this.vmCam.fov};this.vmScene.add(m.root);d.snd.scream(ty,d.scare.soft);this.view.shake=d.scare.soft?.7:1.4;me.use=null;d.fear=1;d.ins=Math.min(1,(d.ins||0)+.14);document.body.classList.add('scared')},
+ drScareEnd(){const d=this.dr;if(!d||!d.scare)return;const s=d.scare;this.vmScene.remove(s.m.root);s.m.root.rotation.set(0,0,0);this.vmCam.fov=s.fov;this.vmCam.updateProjectionMatrix();d.vmP.intensity=0;d.scare=null;dw(d,d.sk,'opacity','0');document.body.classList.remove('scared');if(this.vmModel)this.vmModel.visible=true},
  // ------------------------------------------------------------------ everybody, every frame
  drTorch(on){const d=this.dr,me=this.me;if(!d||!me.alive)return;d.torch=on===undefined?!d.torch:on;me.torchOff=!d.torch;d.snd.click(d.torch)},
  drUpdate(dt){
@@ -194,7 +197,7 @@ export const deadMethods={
   // ---- fear: how close, how dark, how alone
   const lit=this.drLit(vp.x,vp.z)||null;d.safe=!!lit;const want=clamp((lit?0:.12)+(nd<45?Math.pow(1-nd/45,1.4)*(hunted?1:.7):0)+(d.airT>0?.25:0),0,1);d.fear+=(want-d.fear)*Math.min(1,dt*(want>d.fear?1.5:.35));d.stat=Math.max(0,d.stat-dt*.55);
   if(nm&&nm.ty===BRO&&nd<27&&me.alive){const a=(-Math.sin(me.yaw)*(nm.x-me.pos.x)-Math.cos(me.yaw)*(nm.z-me.pos.z))/(nd||1);if(a>.8&&W.losClear(cp.x,cp.y,cp.z,nm.x,nm.y+2,nm.z))d.stat=Math.min(.85,d.stat+dt*1.1)}
-  this.drMind(dt,nd);this.mdTick(dt,nd);d.snd.update(dt,{fear:d.fear,over:this.over,safe:d.safe,near:nd,bus:this.state==='bus'&&me.drop==='bus',k:d.k});
+  if(nm&&nd<38&&me.alive&&!d.sm.has(nm.ty)&&!(d.smT>t)){d.smT=t+3;this.drSM(nm.ty,nm.key)}this.moTick(dt,nd,hunted);this.drMind(dt,nd);this.mdTick(dt,nd);d.snd.update(dt,{fear:d.fear,over:this.over,safe:d.safe,near:nd,hunt:hunted&&me.alive,ins:d.ins||0,bus:this.state==='bus'&&me.drop==='bus',k:d.k});
   this.drPaint(dt)},
  genBusy(g){for(const e of this.list)if(e.alive&&e.holdI&&D(e.pos.x,e.pos.z,g.x,g.z)<3)return true;return false},
  drDrop(id,v){const d=this.dr;d.g.remove(v.root);v.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});d.vis.delete(id)},
@@ -212,7 +215,7 @@ export const deadMethods={
  // ---- light. Called last by the weather, so it has the final word
  drLight(dt,u){
   const d=this.dr;if(!d)return;const k=d.k,cam=this.camera,me=this.me,view=this.viewEnt()||me,S=this.app.settings||{};
-  if(k>0){const nv=(c,x)=>{c.value.set(lerp(c.value.x,x[0],k),lerp(c.value.y,x[1],k),lerp(c.value.z,x[2],k))};nv(u.uTop,[.006,.008,.014]);nv(u.uMid,[.010,.013,.022]);nv(u.uHz,[.016,.021,.032]);nv(u.uBot,[.006,.008,.012]);nv(u.uCloudCol,[.022,.027,.038]);nv(u.uCloudDk,[.006,.007,.012]);u.uSun.value*=1-k;u.uStars.value*=1-k;u.uOv.value=lerp(u.uOv.value,.8,k);u.uMoon.value=0;
+  if(k>0){const nv=(c,x)=>{c.value.set(lerp(c.value.x,x[0],k),lerp(c.value.y,x[1],k),lerp(c.value.z,x[2],k))};nv(u.uTop,[.0030,.0040,.0068]);nv(u.uMid,[.0036,.0048,.0080]);nv(u.uHz,[.0020,.0027,.0040]);nv(u.uBot,[.0015,.0021,.0030]);nv(u.uCloudCol,[.0095,.0118,.0165]);nv(u.uCloudDk,[.0024,.0029,.0048]);u.uSun.value*=1-k;u.uStars.value*=1-k;u.uOv.value=lerp(u.uOv.value,.8,k);u.uMoon.value=0;
    const air=(d.airT>8.4&&!S.reduceFlash&&!d.out?R()*.35:0)+(d.bolt>0?1.9:0);if(this.sun)this.sun.intensity=lerp(this.sun.intensity,.055,k);if(this.hemi){this.hemi.intensity=lerp(this.hemi.intensity,.135+air,k);this.hemi.color.lerp(NIGHT,k);this.hemi.groundColor.lerp(NIGHTG,k)}
    const far=lerp(this.scene.fog.far,d.bolt>0?72:58-20*clamp((this.t-70)/260,0,1),k);this.scene.fog.far=far;this.scene.fog.near=lerp(this.scene.fog.near,1.5,k);this.scene.fog.color.lerp(NFOG,k);WATER_LIGHT.value=lerp(WATER_LIGHT.value,.05,k);WATER_SKY.top.lerp(NFOG,k);WATER_SKY.hor.lerp(NFOG,k)}
   // nothing further than the dark is drawn at all, which pays for the extra lights
@@ -228,7 +231,7 @@ export const deadMethods={
   if(d.last&&!d.out&&this.storm.r<34){const s=this.storm;C.push([5,s.cx,W.H(s.cx,s.cz)+5,s.cz,'#ff5a4a',Math.sin(d.last.t*1.9)>-.2?70:4,26])}
   C.sort((a,b)=>a[0]-b[0]);d.pl.forEach((l,i)=>{const c=C[i];if(!c||k<=0){l.intensity=0;return}l.position.set(c[1],c[2],c[3]);l.color.set(c[4]);l.intensity=c[5]*k;l.distance=c[6]});
   // what is in your hands is lit by the same torch
-  const am=clamp(lerp(1,(d.lum*.30*fl+.05)+(d.safe?.35:0),k),0,1);for(const[l,i]of d.vmL)l.intensity=i*(d.cl?.8:d.scare?.55:am);d.fl=fl;if(d.meet)this.meetLight(T,cam)},
+  const am=clamp(lerp(1,(d.lum*.30*fl+.05)+(d.safe?.35:0),k),0,1);for(const[l,i]of d.vmL)l.intensity=i*(d.cl?.8:d.scare?(d.scare.soft?.55:.20):am);d.fl=fl;if(d.meet)this.meetLight(T,cam)},
  // the characters are drawings with no light on them, so the light is worked out here, for each of them
  drTint(e,mat){const d=this.dr;if(!d)return;const k=d.k;if(k<=0)return;const P=e.rpos||e,x=P.x,y=(P.y||0)+1,z=P.z;let L=.035;
   const T=d.tl,add=(px,py,pz,i,f)=>{const q=Math.hypot(px-x,py-y,pz-z);if(q<f)L+=i*Math.pow(1-q/f,1.6)};
@@ -239,8 +242,16 @@ export const deadMethods={
   if(this.zombies)for(const z of this.zombies.values())if(z.kid&&z.P&&z.P.mat&&z.P.mat.uniforms){z.P.mat.color.setRGB(1,1,1);this.drTint({x:z.x,y:z.y,z:z.z,torchOff:1},z.P.mat)}
   for(const m of d.mon){const v=d.vis.get(m.id);if(v&&v.mat){v.mat.color.setRGB(1,1,1);const o={x:v.px,y:v.py,z:v.pz,alive:true};this.drTint(o,v.mat);v.nmat.opacity=clamp(1.5-v.q/16,0,1)}}},
  // the grab is drawn over everything, like the weapon in your hands. Returns true while it is on
- drScareDraw(dt){const d=this.dr;if(!d||!d.scare)return false;const s=d.scare;s.t+=dt;const L=1.15;if(s.t>L){this.drScareEnd();return false}const u=s.t/L,rf=!!(this.app.settings||{}).reduceFlash,Z=[1.55,3.15,2.5,1.15,1.15,1.55,2.1,1.15,1.25,1.25][s.ty],Y=[4.42,1.34,3.05,2.55,2.45,.55,.75,2.55,1.28,2.62][s.ty],k=1-Math.pow(1-clamp(u*3.4,0,1),3),out=clamp((u-.82)/.18,0,1),j=rf?.3:1;
-  if(this.vmModel)this.vmModel.visible=false;s.m.update(dt,{scare:1,st:1,near:1,speed:0,pose:5,look:0,pitch:0,face:0});s.m.root.rotation.y=0;s.m.root.position.set(Math.sin(s.t*61)*.035*j,-Y+Math.sin(s.t*47)*.03*j-(1-k)*.9-out*2.2,-Z-(1-k)*3.2);return true},
+ drScareDraw(dt){const d=this.dr;if(!d||!d.scare)return false;const s=d.scare,ty=s.ty,c=this.vmCam,o=s.m.root;s.t+=dt;const L=s.soft?1.15:1.85,t=s.t;if(t>L){this.drScareEnd();return false}
+  const rf=!!(this.app.settings||{}).reduceFlash,Z=[1.55,3.15,2.5,1.15,1.15,1.55,2.1,1.15,1.25,1.25][ty],Y=[4.42,1.34,3.05,2.55,2.45,.55,.75,2.55,1.28,2.62][ty];if(this.vmModel)this.vmModel.visible=false;s.m.update(dt,{scare:1,st:1,near:1,speed:0,pose:5,look:0,pitch:0,face:0});o.rotation.set(0,0,0);
+  if(s.soft){const u=t/L,k=1-Math.pow(1-clamp(u*3.4,0,1),3),out=clamp((u-.82)/.18,0,1),j=rf?.3:.7;o.position.set(Math.sin(t*61)*.035*j,-Y+Math.sin(t*47)*.03*j-(1-k)*.9-out*2.2,-Z-(1-k)*3.2);return true}
+  const T0=.34,T1=.50,P=d.vmP;let x=0,y=0,z=0,fov=58,bk=0;
+  if(t<T0){const u=t/T0,k=1-Math.pow(1-u,3),e=1-k;z=-Z*lerp(2.7,1.55,k);
+   if(ty===0){y=e*1.9;o.rotation.x=e*.5}else if(ty===1){z=-Z*lerp(3,1.3,u*u)}else if(ty===2)y=e*2.4;else if(ty===4){o.rotation.y=Math.PI*(1-clamp((u-.45)*3,0,1));z=-Z*1.7}else if(ty===5){o.rotation.z=Math.PI;y=e*1.6+2*Y}else if(ty===6)y=-e*1.5;else if(ty===8){x=-e*1.7;o.rotation.y=e*1.3}else if(ty===9){z=-Z*1.75;o.rotation.z=.25*k}else{x=e*1.5}
+   P.intensity=R()<.25?.4:3.2;P.position.set(.5,-.5,-.4)}
+  else if(t<T1){bk=1;z=-Z*2;P.intensity=0}
+  else{const u=(t-T1)/(L-T1),k=1-Math.pow(1-clamp(u*6,0,1),3),out=clamp((u-.86)/.14,0,1);z=-Z*lerp(1.4,ty===1?1.02:ty===2?.70:.74,k)+u*Z*.06;const q=(1-u*.6);x=Math.sin(t*67)*.030*q;y=Math.sin(t*53)*.026*q+(ty===0?-.06:ty===5?-.20:0);fov=lerp(58,ty===2?74:84,k)-u*8;o.rotation.z=Math.sin(t*41)*.05*q+(ty%2?.12:-.10)*u;bk=out>0?1:0;P.intensity=(R()<.10?.5:3.6)*(1-u*.3);P.position.set(Math.sin(t*9)*.6,-.55,-.25)}
+  if(Math.abs(c.fov-fov)>.05){c.fov=fov;c.updateProjectionMatrix()}dw(d,d.sk,'opacity',String(bk));o.position.set(x,-Y+y,z);return true},
  drPrompt(me){const d=this.dr;if(!d||!me.alive||me.knocked||me.drop)return null;for(const g of d.gens){if(D(me.pos.x,me.pos.z,g.x,g.z)>2.9||Math.abs(me.pos.y-g.y)>2.4)continue;if(g.on>0)return'Generator running · '+Math.ceil(g.on)+' s of light';if(d.out)return'The generator is dead';return g.p>.01?'Hold to start the generator · '+Math.round(g.p*100)+'%':'Hold to start the generator (loud)'}return this.dmPrompt(me)},
  // out of the match: once in a while you may knock on the walls near whoever you are watching
  drGhost(x,z){const d=this.dr;if(!d||this.role==='client')return;this.drNoise(x,z,30);this.emit({k:'drf',x,y:W.H(x,z)+1,z})},

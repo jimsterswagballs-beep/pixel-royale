@@ -12,13 +12,29 @@ export function dreadSound(A){
  function start(){if(N||!ok)return;const o=out(0),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=300;lp.connect(o);const L=[],mk=(f,ty,g)=>{const x=c.createOscillator(),y=c.createGain();x.type=ty;x.frequency.value=f;y.gain.value=g;x.connect(y);y.connect(lp);x.start();L.push(x);return[x,y]};
   mk(36.7,'sine',.8);mk(38.9,'sine',.6);mk(55,'sawtooth',.10);mk(58.27,'sawtooth',.09);const hi=mk(622,'sine',0),hi2=mk(659,'sine',0);
   const n=c.createBufferSource();n.buffer=A.noiseBuf;n.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=210;nf.Q.value=1.4;const ng=c.createGain();ng.gain.value=.5;n.connect(nf);nf.connect(ng);ng.connect(lp);n.start();L.push(n);const lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=.07;lg.gain.value=120;lf.connect(lg);lg.connect(nf.frequency);lf.start();L.push(lf);
-  const hp=c.createGain();hp.gain.value=0;hp.connect(o);hi[0].disconnect();hi2[0].disconnect();hi[0].connect(hp);hi2[0].connect(hp);N={o,lp,L,hp}}
+  const vx=c.createGain();vx.gain.value=0;vx.connect(o);for(const f of[110,116.5,155.6,164.8]){const x=c.createOscillator();x.type='sawtooth';x.frequency.value=f;const w=c.createOscillator(),wg=c.createGain();w.frequency.value=.05+R()*.07;wg.gain.value=f*.022;w.connect(wg);wg.connect(x.frequency);for(const[b,q]of[[420,7],[980,10]]){const k=c.createBiquadFilter();k.type='bandpass';k.frequency.value=b;k.Q.value=q;x.connect(k);k.connect(vx)}x.start();w.start();L.push(x,w)}const hp=c.createGain();hp.gain.value=0;hp.connect(o);hi[0].disconnect();hi2[0].disconnect();hi[0].connect(hp);hi2[0].connect(hp);N={o,lp,L,hp,vx}}
+ // v122: the island has an echo. Everything out there also goes into a long, dark hall, more of it the further away it is
+ let EC=null;function echo(){if(EC||!ok)return EC;try{const mob=matchMedia('(pointer:coarse)').matches,sec=mob?1.7:3.4,sr=c.sampleRate,b=c.createBuffer(mob?1:2,sr*sec|0,sr);for(let k=0;k<b.numberOfChannels;k++){const a=b.getChannelData(k);let y=0;for(let i=0;i<a.length;i++){const u=i/a.length,q=.05+.45*Math.pow(1-u,3);y+=((R()*2-1)-y)*q;a[i]=y*Math.pow(1-u,2.6)*(i<sr*.022?i/(sr*.022):1)*(1+.5*Math.sin(u*31))}}const v=c.createConvolver();v.buffer=b;const i=c.createGain(),o=c.createGain();i.connect(v);v.connect(o);o.gain.value=1.5;o.connect(A.sfxG);EC={i,o}}catch(e){EC=null}return EC}
+ const wetTo=(d,k)=>{const q=echo();if(!q)return;const g=c.createGain();g.gain.value=k;d.connect(g);g.connect(q.i)};
+ // a choir with nobody in it: four voices on notes that do not belong together, sliding
+ function choir(dest,notes,len,g,at=0){const t=c.currentTime+at;for(const f of notes){const o=c.createOscillator(),e=c.createGain(),l=c.createOscillator(),lg=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*(1+(R()-.5)*.01),t);o.frequency.linearRampToValueAtTime(f*(1+(R()-.45)*.07),t+len);l.frequency.value=4.4+R()*1.6;lg.gain.value=f*.012;l.connect(lg);lg.connect(o.frequency);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g/notes.length,t+len*.45);e.gain.linearRampToValueAtTime(0,t+len);for(const[b,q]of[[430,6],[1020,9],[2500,12]]){const k=c.createBiquadFilter();k.type='bandpass';k.frequency.value=b*(1+(R()-.5)*.08);k.Q.value=q;o.connect(k);k.connect(e)}e.connect(dest);o.start(t);l.start(t);o.stop(t+len+.1);l.stop(t+len+.1)}}
  const S={
-  stop(){if(N){try{N.o.gain.setTargetAtTime(0,c.currentTime,.2);const q=N;setTimeout(()=>{for(const x of q.L)try{x.stop()}catch(e){}q.o.disconnect()},900)}catch(e){}N=null}},
+  stop(){if(EC){const q=EC;EC=null;try{q.o.gain.setTargetAtTime(0,c.currentTime,.3);setTimeout(()=>{q.o.disconnect();q.i.disconnect()},1500)}catch(e){}}if(N){try{N.o.gain.setTargetAtTime(0,c.currentTime,.2);const q=N;setTimeout(()=>{for(const x of q.L)try{x.stop()}catch(e){}q.o.disconnect()},900)}catch(e){}N=null}},
   click(on){if(!ok)return;const o=out(.5);T(on?1500:900,.03,.5,'square',o);Z(.03,5000,2500,.5,'highpass',o)},
-  at(n,p,g=1){if(!ok||!p)return;const wide=n==='genon'||n==='scream'||n==='charge',d=A.spatialNode(p,g,wide?WIDE:PX);if(!d)return;S.play(n,d)},
+  at(n,p,g=1){if(!ok||!p)return;const wide=n==='genon'||n==='scream'||n==='charge',d=A.spatialNode(p,g,wide?WIDE:PX);if(!d)return;{const L=A.listener,q=Math.hypot(p.x-L.x,p.z-L.z);wetTo(d,Math.min(1.3,.10+q*.022))}S.play(n,d)},
   play(n,d){switch(n){
    case'steps':{let t=0;for(let i=0;i<4+R()*3;i++){Z(.09,500,130,.9,'lowpass',d,t);T(70,.08,.5,'sine',d,45,t);t+=.36+R()*.12}break}
+   case'riser':{for(const q of[1,1.06,1.41,2.0,2.83])T(70*q,1.5,.16,'sawtooth',d,330*q);Z(1.5,300,6500,.5,'bandpass',d);break}
+   case'sting':{const b=[311,329.6,466.2,493.9,698.5,739.9];for(const f of b){T(f*2,.10,.13,'sawtooth',d,f*2.05);T(f*2.05,1.5,.085,'sawtooth',d,f*1.93,.09)}T(48,1.1,1.1,'sine',d,30);Z(.10,7000,2400,.5,'highpass',d);break}
+   case'bell':{const f=98+R()*9;for(const[q,g,l]of[[1,.5,5],[2.0,.4,4],[2.4,.35,3.4],[3.0,.2,2.6],[4.5,.14,1.7],[5.33,.1,1.2]])T(f*q,l,g,'sine',d,f*q*.997);Z(.05,1500,500,.4,'bandpass',d);break}
+   case'groan':{const f=44+R()*26;for(const q of[1,1.51,2.27,3.4])T(f*q,2.6,.22/q,'sawtooth',d,f*q*(.62+R()*.3));Z(2.4,260,120,.5,'bandpass',d,.1);T(f*7,1.6,.05,'triangle',d,f*4.2,.5);break}
+   case'choir':{const f=[110,116.5,123.5][R()*3|0];choir(d,[f,f*1.4142,f*1.587,f*2.06],5.5+R()*2,1.5);break}
+   case'saw':{for(let i=0;i<5;i++){Z(.42,900,2100,.5,'bandpass',d,i*.55);Z(.30,1700,700,.42,'bandpass',d,i*.55+.28)}break}
+   case'cry':{let t=0;for(let i=0;i<4;i++){speak(d,330+R()*60,.42,.55,t,5);t+=.52;Z(.18,1300,2600,.16,'bandpass',d,t-.08)}break}
+   case'sky':T(23,5.2,1.5,'sine',d,41);T(34.5,5,.8,'sine',d,29);for(const q of[1,1.03,1.5])T(61*q,4.6,.18,'sawtooth',d,38*q);Z(4.8,120,420,.6,'lowpass',d);break;
+   case'gulp':T(130,.35,.9,'sine',d,48);T(74,.5,.9,'sine',d,30,.22);Z(.4,520,160,1.1,'lowpass',d);for(let i=0;i<6;i++)Z(.04,1500+R()*1500,500,.7,'bandpass',d,.1+i*.05);break;
+   case'rip':for(let i=0;i<16;i++)Z(.030,3000+R()*4500,1500,.9,'bandpass',d,i*.026+R()*.012);break;
+   case'bones':for(let i=0;i<7;i++){Z(.022,4200,900,1.3,'bandpass',d,i*.075+R()*.04);T(210+R()*160,.035,.5,'triangle',d,90,i*.075)}break;
    case'whisper':whisper(d,.55);break;
    case'breath':Z(.9,500,1700,.45,'bandpass',d);Z(1.2,1500,320,.5,'bandpass',d,.95);break;
    case'knockwall':for(const t of[0,.24,.48,1.1])if(t<1||R()<.4){T(110,.12,1,'sine',d,60,t);Z(.06,1400,300,.8,'lowpass',d,t)}break;
@@ -57,7 +73,8 @@ export function dreadSound(A){
    case'knock':for(const t of[0,.3,.6])T(150,.09,.9,'triangle',d,80,t);break}},
   shriek(d,g){const w=crush(),o=c.createGain();o.gain.value=g;w.connect(o);o.connect(d);const t=c.currentTime;for(const[f,b]of[[620,1],[655,.8],[935,.7],[1390,.5],[88,1]]){const q=c.createOscillator(),e=c.createGain();q.type='sawtooth';q.frequency.setValueAtTime(f*.6,t);q.frequency.exponentialRampToValueAtTime(f*1.7,t+.09);q.frequency.setValueAtTime(f*1.6,t+.2);q.frequency.exponentialRampToValueAtTime(f*.55,t+1.05);e.gain.setValueAtTime(b*.35,t);e.gain.setValueAtTime(b*.35,t+.6);e.gain.exponentialRampToValueAtTime(.001,t+1.1);q.connect(e);e.connect(w);const l=c.createOscillator(),lg=c.createGain();l.frequency.value=37+R()*22;lg.gain.value=f*.13;l.connect(lg);lg.connect(q.frequency);l.start(t);l.stop(t+1.12);q.start(t);q.stop(t+1.12)}
    Z(1.0,6500,900,.8,'bandpass',w)},
-  scream(ty){if(!ok)return;const o=out(1);S.shriek(o,.75);T(42,1.3,1.4,'sine',o,24);Z(.12,9000,3000,1.2,'highpass',o);if(ty===2)S.play('burst',o);else if(ty===0)T(74,1.2,.8,'sawtooth',o,30)},
+  // it has you: a breath of nothing, then everything
+  scream(ty,soft){if(!ok)return;const o=out(soft?.45:1);if(!soft)wetTo(o,.35);S.play(['bones','charge','burst','bones','rip','skitter','gulp','bones','rip','rip'][ty]||'bones',o);S.shriek(o,.75);if(!soft)setTimeout(()=>{try{const q=out(1);S.shriek(q,.85);T(38,1.2,1.5,'sine',q,22);Z(.10,9000,3000,1.2,'highpass',q);T(3150,2.6,.045,'sine',q,3140,.9);wetTo(q,.4)}catch(e){}},400);T(42,1.3,1.4,'sine',o,24);Z(.12,9000,3000,1.2,'highpass',o);if(ty===2)S.play('burst',o);else if(ty===0)T(74,1.2,.8,'sawtooth',o,30)},
   // the signal: everything else goes quiet, three wrong notes, a carrier tone, and a voice that is not reading what is written
   air(){if(!ok)return;const o=out(.8);Z(.5,7000,1200,.8,'highpass',o);for(const[f,t]of[[466,.45],[440,.45],[311,1.05],[293.7,1.05],[220,1.65],[207.7,1.65]])T(f,.62,.30,'square',o,f*.985,t);T(1000,1.1,.10,'sine',o,995,2.4);let t=3.4;for(let i=0;i<11;i++){const l=.12+R()*.3;speak(o,72+R()*40,l,.8,t,i%4===3?29:5);t+=l+.05+(i%4===3?.3:0)}Z(5,4000,3000,.05,'highpass',o,2.3);T(36,6,.9,'sine',o,33)},
   voice(m,q,p,dt){if(!ok||q>90||m.gone>0)return;let k=tick.get(m.id);if(!k)tick.set(m.id,k={t:R(),s:0});k.t-=dt;k.s-=dt;
@@ -72,7 +89,9 @@ export function dreadSound(A){
    else if(m.ty===8){if(k.t<0){k.t=2.4+R();S.at('breath',p,.8)}}
    else if(k.t<0){k.t=m.st===1?.8:6+R()*7;S.at(m.st===1?'snap':'call',p,m.st===1?.8:.75)}},
   gt:0,hb:0,ev:12,
-  update(dt,s){if(!ok)return;if(!N)start();if(!N)return;const t=c.currentTime,f=s.fear;if((S.gt-=dt)<0){S.gt=.12;N.o.gain.setTargetAtTime(s.over?0:s.bus?.05:(.13+.30*f)*s.k,t,.8);N.lp.frequency.setTargetAtTime(220+f*900,t,.6);N.hp.gain.setTargetAtTime(f>.5&&!s.over?(f-.5)*.05:0,t,.5)}
+  update(dt,s){if(!ok)return;if(!N)start();if(!N)return;const t=c.currentTime,f=s.fear;if((S.gt-=dt)<0){S.gt=.12;N.o.gain.setTargetAtTime(s.over?0:s.bus?.05:(.13+.30*f)*s.k,t,.8);N.lp.frequency.setTargetAtTime(220+f*900,t,.6);N.vx.gain.setTargetAtTime(s.over?0:Math.max(0,f-.22)*.55+(s.ins||0)*.22,t,1.6);N.hp.gain.setTargetAtTime(f>.5&&!s.over?(f-.5)*.05:0,t,.5)}
    if(s.over)return;S.hb-=dt;if(f>.38&&S.hb<0){S.hb=1.25-f*.75;const o=out(.25+f*.5);T(54,.15,1,'sine',o,34);T(48,.18,.8,'sine',o,30,.19)}
-   if((S.ev-=dt)<0&&!s.bus){S.ev=10+R()*18;const a=R()*6.28,l=35+R()*40,L=A.listener,p={x:L.x+Math.cos(a)*l,y:L.y,z:L.z+Math.sin(a)*l};S.at(['creak','knockwall','hum','call','whisper'][R()*5|0],p,2.2)}}};
+   if((S.ev-=dt)<0&&!s.bus){S.ev=10+R()*18;const a=R()*6.28,l=35+R()*40,L=A.listener,p={x:L.x+Math.cos(a)*l,y:L.y,z:L.z+Math.sin(a)*l};S.at(['creak','knockwall','hum','call','whisper','bell','groan','groan','choir','saw','cry'][R()*11|0],p,2.4)}
+   // being hunted has a beat: low drums that come faster the closer it is, and a bow over a string that keeps going up
+   const h=s.hunt&&s.near<34&&!s.safe?1-s.near/34:0;S.hu=(S.hu||0)+(h-(S.hu||0))*Math.min(1,dt*(h>0?1.4:.5));if(S.hu>.12&&(S.dr=(S.dr||0)-dt)<0){S.dr=.56-.30*S.hu;S.dn=((S.dn||0)+1)%8;const o=out(.16+.42*S.hu),q=S.dn%4;T(q===3?78:62,.16,1,'sine',o,q===3?48:33);Z(.05,420,120,.5,'lowpass',o);if(S.hu>.35&&S.dn%2===0){const f=196*Math.pow(2,S.dn/12)*(1+S.hu*.5);T(f,S.dr*1.9,.10*S.hu,'sawtooth',o,f*1.05);T(f*1.059,S.dr*1.9,.09*S.hu,'sawtooth',o,f*1.12)}if(S.hu>.6&&q===1)Z(.12,5200,3000,.22,'highpass',o)}}};
  return S}

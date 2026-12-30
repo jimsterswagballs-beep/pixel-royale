@@ -15,7 +15,7 @@ export const netMethods={
   if(this.net.peers&&this.net.peers.size>0){
    a.snap+=dt;if(a.snap>=1/16){a.snap=0;const s=this.storm;
     const es=[];for(const e of this.list)es.push([e.id,r2(e.pos.x),r2(e.pos.y),r2(e.pos.z),r2(e.yaw),r2(e.pitch),this.packFlags(e),e.wi,Math.round(e.hp),Math.round(e.sh),Math.round(e.ts),e.alive?1:0,e.kills,e.bot?1:0,r2(e.vel.x),r2(e.vel.z),Math.round((e.kT||0)*10),Math.round((e.reviveT||0)*10),e.reviver===undefined?-1:e.reviver]);
-    this.net.broadcast({t:'s',tm:r2(this.t),bt:r2(this.bus.t),e:es,st:[s.phase,s.state,r2(s.cx),r2(s.cz),r2(s.r),r2(s.tcx),r2(s.tcz),r2(s.tr),r2(s.t),s.dmg||0],fl:this.floodSnap(),dr:this.drSnap(),ev:this.outEvents.length?this.outEvents:undefined,sp:this.supplyT,cs:[...this.cards.values()].map(c=>[c.id,c.owner,r2(c.x),r2(c.y),r2(c.z),c.carrier,Math.round(c.t)]),vs:[...this.vans.values()].map(v=>[v.id,v.state,Math.round(v.t*10),Math.round(v.cdT),v.user]),cr:this.carSnap()});this.outEvents=[]}
+    this.net.broadcast({t:'s',tm:r2(this.t),bt:r2(this.bus.t),e:es,st:[s.phase,s.state,r2(s.cx),r2(s.cz),r2(s.r),r2(s.tcx),r2(s.tcz),r2(s.tr),r2(s.t),s.dmg||0],fl:this.floodSnap(),dr:this.drSnap(),cw:this.cw?this.cwSnap():undefined,ev:this.outEvents.length?this.outEvents:undefined,sp:this.supplyT,cs:[...this.cards.values()].map(c=>[c.id,c.owner,r2(c.x),r2(c.y),r2(c.z),c.carrier,Math.round(c.t)]),vs:[...this.vans.values()].map(v=>[v.id,v.state,Math.round(v.t*10),Math.round(v.cdT),v.user]),cr:this.carSnap()});this.outEvents=[]}
    else if(this.outEvents.length>40){this.net.broadcast({t:'ev',e:this.outEvents});this.outEvents=[]}
   }else this.outEvents=[];
  },
@@ -30,7 +30,7 @@ export const netMethods={
   const e=this.list.find(x=>x.peer===from);if(e&&m.t==='ghost'){if(!e.alive&&this.dr&&!(e.ghT>this.t)&&Number.isFinite(m.x)&&Number.isFinite(m.z)){e.ghT=this.t+11;this.drGhost(m.x,m.z)}return}if(!e||!e.alive&&m.t!=='p')return;if(e.knocked&&m.t!=='p'&&m.t!=='hold')return;
   m=this.acGate(from,e,m);if(!m)return;   // v67: anti-cheat (anticheat.js)
   switch(m.t){
-   case'ping':this.pingHost(e,m.k,m.x,m.y,m.z);break;case'order':this.orderHost(e,m.k);break;case'kit':this.kitSet(e,m.k);break;case'card':this.rgPick(e,m.k);break;case'lost':this.mdLost(e);break;case'met':if(this.dr)this.meetSafe(e,m.ty);break;case'hide':if(this.dr)this.dmHide(e,m.id);break;case'shake':if(this.dr)this.drNoise(e.pos.x,e.pos.z,26,e.id);break;
+   case'cw':this.cwMsg(e,m);break;case'ping':this.pingHost(e,m.k,m.x,m.y,m.z);break;case'order':this.orderHost(e,m.k);break;case'kit':this.kitSet(e,m.k);break;case'card':this.rgPick(e,m.k);break;case'chv':this.ch2Vote(e,m.k);break;case'lost':this.mdLost(e);break;case'met':if(this.dr)this.meetSafe(e,m.ty);break;case'hide':if(this.dr)this.dmHide(e,m.id);break;case'shake':if(this.dr)this.drNoise(e.pos.x,e.pos.z,26,e.id);break;
    case'hold':e.holdI=!!m.on;break;
    case'car':this.carReq(e,m.k,m.id);break;
    case'carin':{const c=this.carOf(e);if(c&&e.seat===0)c.inp={th:+m.th||0,st:+m.st||0,br:m.br?1:0};break}
@@ -66,7 +66,7 @@ export const netMethods={
     if(!a[11]&&e.alive){e.alive=false;e.deadT=0}}}
   const s=this.storm,st=m.st;s.phase=st[0];s.state=st[1];s.tcx=st[5];s.tcz=st[6];s.tr=st[7];s.t=st[8];s.dmg=st[9];
   s.cx=lerp(s.cx,st[2],.5);s.cz=lerp(s.cz,st[3],.5);s.r=lerp(s.r,st[4],.5);if(Math.abs(s.r-st[4])>30){s.r=st[4];s.cx=st[2];s.cz=st[3]}
-  if(m.fl)this.floodApply(m.fl);if(m.dr)this.drApply(m.dr);
+  if(m.fl)this.floodApply(m.fl);if(m.dr)this.drApply(m.dr);if(m.cw&&this.cw)this.cwApply(m.cw);
   if(m.cr)this.applyCarSnap(m.cr);
   if(m.cs)this.applyFieldSnap(m);
   this.hostT=m.tm;this.supplyT=m.sp;

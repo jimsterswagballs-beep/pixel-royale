@@ -259,7 +259,7 @@ export class HUD{
   const el=this.q('#chaoslbl');
   const on=g.gm==='chaos'&&!g.over;
   el.style.display=on?'block':'none';
-  if(on){const t=`CHAOS RISING · next event in ${Math.max(0,Math.ceil(g.chaosT||0))}s`;if(el.textContent!==t)el.textContent=t}
+  if(on)g.ch2Hud(el)
  }
  updateTeam(g,me){
   const box=this.q('#team');const now=performance.now();if(this.teamT&&now-this.teamT<200)return;this.teamT=now;

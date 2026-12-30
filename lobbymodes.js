@@ -1,6 +1,8 @@
 // v111: the lobby dresses up for the mode you picked. Every mode has its own hour and weather, its own things on the dock, something going on out at sea, and
 // something else in your hand. Built the first time it is needed and then kept.
 //  sky: h hour of the day (nothing: your own clock) · k weather · tick(t,dt,S) S is the LobbyScene, at() turns dock places into world places
+import {craft} from './crewfilm.js';
+import {makeFoe} from './crewfoes.js';
 import * as THREE from 'three';
 import {put,makeShip} from './cutset.js';
 import {WEAPONS} from './data.js';
@@ -13,7 +15,11 @@ function flag(c,sym){const g=new THREE.Group();put(g,C(.05,.06,3.6,8),L('#f4f0e2
 function mush(c,s=1){const g=new THREE.Group();put(g,C(.10*s,.16*s,.7*s,10),L('#e9dcc4'),0,.35*s,0);const q=S(.42*s,18,10);put(g,q,L(c,c,.55),0,.66*s,0).scale.y=.62;for(let i=0;i<5;i++)put(g,S(.06*s,8,6),BM('#eaffd0'),Math.cos(i*1.26)*.28*s,.82*s,Math.sin(i*1.26)*.28*s);return g}
 const card=c=>{const cv=document.createElement('canvas');cv.width=64;cv.height=90;const x=cv.getContext('2d');x.fillStyle='#f7f9ff';x.fillRect(0,0,64,90);x.fillStyle=RAR[c.r].c;x.fillRect(5,5,54,80);x.fillStyle='rgba(255,255,255,.95)';const n=[4,5,6,8][c.r];x.beginPath();for(let k=0;k<n*2;k++){const a=k*Math.PI/n-Math.PI/2,r=k%2?8:19;x.lineTo(32+Math.cos(a)*r,42+Math.sin(a)*r)}x.closePath();x.fill();const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})};
 
+const VX=['#ff4a6a','#ffb02a','#ffe23d','#5aff8a','#3ad8ff','#8a7aff','#ff7af0'];
 export const LOBBY={
+ // v123: the ship hangs over the sea, pixels rain on the dock, and Big Cuddle has found the way down
+ crew:{h:21.4,k:'fair',hold:0,make(g,q){q.p=[];for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.24,.24,.24),new THREE.MeshLambertMaterial({color:VX[i%7],emissive:VX[i%7],emissiveIntensity:.55}));m.userData={x:(i%2?1:-1)*(1.45+R()*1.6),z:-5+R()*9,h:.5+R()*2.4,s:R()*6};g.add(m);q.p.push(m)}const s=q.s=craft();s.scale.setScalar(.95);g.add(s);const f=q.f=makeFoe(0);f.root.position.set(8.2,.35,-10.5);f.root.rotation.y=-.6;f.root.scale.setScalar(1.15);g.add(f.root)},
+  tick(t,dt,S0,q){for(const m of q.p){const u=m.userData;m.position.set(u.x,u.h+Math.sin(t*1.4+u.s)*.18,u.z);m.rotation.set(.6,t*1.6+u.s,.6)}q.s.position.set(Math.sin(t*.12)*9-4,13+Math.sin(t*.7)*.5,-34);q.s.rotation.set(Math.sin(t*.8)*.07,.25,Math.sin(t*.6)*.05);q.s.userData.fl.forEach((m,i)=>m.scale.set(1,.8+.25*Math.sin(t*40+i*2),1));q.s.userData.tip.visible=t%.8<.4;q.f.update(dt,{st:(t%7)>5.2?1:0,aux:(t%7)>5.2?.7:0,mad:0})}},
  br:{hold:0,make(g,q){ // the bus on its rounds, far away
    const b=q.bus=new THREE.Group();put(b,B(1.2,.8,2.8),L('#2f7bff'));put(b,B(1.24,.14,2.84),L('#ffd23d'),0,.05,0);const s=put(b,S(1.7,18,14),L('#ff5a7a'),0,3.3,0);s.scale.set(1,1.12,1.3);put(b,S(1.72,18,14),L('#ffd23d'),0,3.3,0).scale.set(.45,1.12,1.31);for(const x of[-.5,.5])for(const z of[-1,1])put(b,C(.02,.02,2,4),L('#ffffff'),x,1.2,z);b.scale.setScalar(1.6);g.add(b)},
   tick(t,dt,S0,q){const u=(t*.012)%1;q.bus.position.set(34-u*78,15+Math.sin(t*.8)*.4,-34);q.bus.rotation.y=-Math.PI/2;q.bus.rotation.z=Math.sin(t*.9)*.05}},

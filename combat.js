@@ -188,7 +188,7 @@ export const combatMethods={
   if(t.duel&&!this._duelHit)return;   // v74: nobody else can touch the two in a duel
   if(by&&by!==t&&(by.bot)){amount*=this.botDmg}
   if(t.cdef&&t.cdef.id==='jameson'&&this.kidCount(t)>0)amount*=.85;   // v77: Proud Dad
-  if(t.safeT>this.t&&!this.over)return;if(this.rgS&&t.rg){if(by&&by.rg)amount=this.rgHit(t,by,amount,wid,head);amount=this.rgIn(t,amount,wid);if(amount<=0)return}if(t.kit==='heavy')amount*=.9;if(by&&by.kit)this.squadHit(t,by);
+  if(t.safeT>this.t&&!this.over)return;if(this.chFx){if(by&&this.evOn('dmg2'))amount*=1.8;if(this.evOn('big'))amount*=.7}if(this.rgS&&t.rg){if(by&&by.rg)amount=this.rgHit(t,by,amount,wid,head);amount=this.rgIn(t,amount,wid);if(amount<=0)return}if(t.kit==='heavy')amount*=.9;if(by&&by.kit)this.squadHit(t,by);
   if(t.cdef&&t.cdef.id==='cal')amount*=.9;           // Cal's Thick Skin passive: 10% less damage from everything
   amount=this.meleeGuard(t,by,amount);   // v63: guard and parry
   if(amount<=0)return;

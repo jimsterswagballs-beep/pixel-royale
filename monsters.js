@@ -14,13 +14,37 @@ const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return 
 const vn=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),s=f=>f*f*(3-2*f),u=s(x-i),v=s(y-j),w=s(z-k),h=(a,b,c)=>hash(i+a,j+b,k+c);
  return lerp(lerp(lerp(h(0,0,0),h(1,0,0),u),lerp(h(0,1,0),h(1,1,0),u),v),lerp(lerp(h(0,0,1),h(1,0,1),u),lerp(h(0,1,1),h(1,1,1),u),v),w)};
 const C=new THREE.Color();
-// wet skin and wet cloth: they catch the torch
-const WET=()=>new THREE.MeshPhongMaterial({vertexColors:true,shininess:38,specular:'#3a4248',side:THREE.DoubleSide});
+// wet skin and wet cloth: they catch the torch. v122: worked out for every pixel. Pores, wrinkles, warts and veins on skin; threads, stains and creases on cloth;
+// scratches and dirt on plastic and metal. paint() writes what each part is made of (0 skin, 1 cloth, 2 hard) into the attribute "mt"
+export const SURF={lo:false};
+const SF=`varying vec3 vO;varying float vMt;float wetK=1.,wetS=0.;
+float h3(vec3 p){p=fract(p*.3183099+vec3(.11,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float rdg(float n,float p){return pow(1.-abs(2.*n-1.),p);}
+float surf(vec3 p,inout vec3 c){float w=length(fwidth(p));p+=sin(p.yzx*11.+sin(p.zxy*7.)*1.7)*.022;float k1=clamp(1.2-w*22.,0.,1.),k2=clamp(1.2-w*75.,0.,1.),a=n3(p*5.),H=0.;
+ if(vMt<.5){float wr=k1>0.?rdg(n3(p*vec3(13.,31.,13.)+a*2.5),4.):0.,ve=rdg(n3(p*7.+a*1.6+7.)*.8+n3(p*17.)*.2,18.)*smoothstep(.35,.6,n3(p*3.3+1.)),wt=smoothstep(.74,.92,n3(p*27.));
+  #ifndef WLO
+  float po=k2>0.?n3(p*130.):.5;H-=po*.0011*k2;c*=1.+(po-.5)*.35*k2;float dr=smoothstep(.80,.92,n3(p*vec3(62.,40.,62.)));H+=dr*.002*k2;wetS=dr*k2;
+  #endif
+  H+=(wt*.005-wr*.0046+ve*.0030)*k1;c*=mix(1.,.45,wr*k1*.8);c=mix(c,vec3(.055,.020,.050),ve*.62);c=mix(c,c*vec3(1.16,.70,.66),smoothstep(.55,.85,a)*.7);c*=.72+.55*a;wetK=.55+1.5*smoothstep(.35,.75,n3(p*3.+4.));}
+ else if(vMt<1.5){float b=n3(p*13.),fo=n3(p*vec3(9.,2.6,9.)+3.),cr=rdg(n3(p*vec3(12.,4.5,12.)+b*.8),3.),ck=rdg(n3(p*vec3(26.,17.,26.)+a*2.),9.),st=smoothstep(.42,.66,n3(p*vec3(2.7,1.7,2.7)+9.)*.62+b*.38),run=smoothstep(.56,.80,n3(p*vec3(26.,1.5,26.))*.8+b*.2);H+=(fo*.040-cr*.013-ck*.004)*k1;
+  #ifndef WLO
+  float th=k2>0.?n3(p*vec3(210.,60.,210.))+n3(p*vec3(60.,230.,60.)):1.;H+=(th-1.)*.0020*k2;c*=1.+(th-1.)*.7*k2;
+  #endif
+  c*=(.50+.70*fo)*(1.-.50*cr*k1)*(1.-.62*ck*k1);float lu=dot(c,vec3(.3,.5,.2));c=mix(c,vec3(lu)*vec3(.62,.60,.46),st*.75);c=mix(c,c*.30,run*.8);c+=vec3(.020,.026,.010)*smoothstep(.60,.8,b)*st;wetK=.10+1.1*run+.35*st;}
+ else{float b=n3(p*13.),sc=smoothstep(.80,.88,n3(p*vec3(3.,120.,3.)+a*5.))*smoothstep(.5,.7,n3(p*4.+5.))*k1,di=smoothstep(.34,.68,n3(p*3.1+2.)*.6+b*.4),dr=smoothstep(.60,.84,n3(p*vec3(22.,1.6,22.))),cp=smoothstep(.70,.76,n3(p*9.)*.7+b*.3);H-=sc*.0012+cp*.004*k1;c=mix(c,c*vec3(.24,.18,.13)+vec3(.012,.009,.005),di);c=mix(c,c*.32,dr*.85);c=mix(c,vec3(.10,.055,.030),cp);c=mix(c,vec3(.20,.19,.17),sc*.3);wetK=1.2-1.05*di;}
+ return H;}
+`;
+const wetC=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float mt;varying vec3 vO;varying float vMt;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;vMt=mt;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SF).replace('#include <color_fragment>','#include <color_fragment>\nfloat sH=surf(vO,diffuseColor.rgb);').replace('#include <specularmap_fragment>','#include <specularmap_fragment>\nspecularStrength*=wetK+wetS*2.;')
+ .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float de=dot(sx,r1)*faceDirection;vec3 gr=sign(de)*(dFdx(sH)*r1+dFdy(sH)*r2);normal=normalize(abs(de)*normal-gr);}')
+ .replace('#include <opaque_fragment>','{float rm=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=rm*(vec3(.006,.009,.014)+reflectedLight.directDiffuse*.55);}\n#include <opaque_fragment>')};
+const WET=()=>{const m=new THREE.MeshPhongMaterial({vertexColors:true,shininess:38,specular:'#3a4248',side:THREE.DoubleSide}),lo=SURF.lo;if(lo)m.defines={WLO:1};m.onBeforeCompile=wetC;m.customProgramCacheKey=()=>'wet'+(lo?1:0);return m};
 const BLACK=()=>new THREE.MeshBasicMaterial({color:'#000',side:THREE.DoubleSide,fog:false});
 // colour every vertex with f(x,y,z,n) -> [r,g,b] or a css colour, and make it ready to merge
-function paint(g,f){g=g.index?g.toNonIndexed():g;for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);const p=g.attributes.position,a=new Float32Array(p.count*3);
+function paint(g,f,mt=f&&f.mt||0){g=g.index?g.toNonIndexed():g;for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);const p=g.attributes.position,a=new Float32Array(p.count*3);
  for(let i=0;i<p.count;i++){const c=typeof f==='function'?f(p.getX(i),p.getY(i),p.getZ(i)):f;if(Array.isArray(c)){a[i*3]=c[0];a[i*3+1]=c[1];a[i*3+2]=c[2]}else{C.set(c);a[i*3]=C.r;a[i*3+1]=C.g;a[i*3+2]=C.b}}
- g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
+ g.setAttribute('color',new THREE.BufferAttribute(a,3));g.setAttribute('mt',new THREE.BufferAttribute(new Float32Array(p.count).fill(mt),1));return g}
 const at=(g,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx)=>{g.applyMatrix4(new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),V(sx,sy,sz)));return g};
 // a tube through points with its own thickness everywhere. bump(u,a) pushes the surface in and out
 function tube(P,rad,o={}){const n=o.n||P.length*4,m=o.m||10,c=new THREE.CatmullRomCurve3(P),pos=[],idx=[],fr=c.computeFrenetFrames(n,false),q=V(0,0,0);
@@ -41,7 +65,7 @@ function ik(up,lo,a,b,l1,l2,pole){const d=clamp(a.distanceTo(b),.05,(l1+l2)*.999
 
 // ================================================================ Long Harold
 function harold(){
- const root=new THREE.Group(),body=new THREE.Group();root.add(body);const wet=WET(),oil=(x,y,z)=>{const n=vn(x*3,y*2.2,z*3),d=vn(x*11,y*1.3,z*11);const k=.11+.20*n-.09*d,low=clamp(1-y/1.6,0,1);return[k*(.95-.35*low),k*(.74-.18*low),k*(.30+.12*low)]};
+ const root=new THREE.Group(),body=new THREE.Group();root.add(body);const wet=WET(),oil=(x,y,z)=>{const n=vn(x*3,y*2.2,z*3),d=vn(x*11,y*1.3,z*11);const k=.11+.20*n-.09*d,low=clamp(1-y/1.6,0,1);return[k*(.95-.35*low),k*(.74-.18*low),k*(.30+.12*low)]};oil.mt=1;
  // the coat: it hangs from the shoulders in heavy folds and drags on the floor
  const pr=[[1.02,0],[.93,.12],[.80,.6],[.68,1.3],[.58,2.1],[.54,2.8],[.60,3.35],[.66,3.7],[.52,3.98],[.26,4.14]].map(q=>new THREE.Vector2(...q)),cg=new THREE.LatheGeometry(new THREE.SplineCurve(pr).getPoints(44),64),p=cg.attributes.position;
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),dn=clamp(1-y/3.6,0,1),f=1+(.10*Math.sin(a*9+vn(a*2,y*.6,1)*5)+.05*Math.sin(a*19+y*1.1))*dn+.05*(vn(x*4,y*4,z*4)-.5);let yy=y;if(y<.25)yy+=.16*(vn(a*5,1,2)-.3);p.setXYZ(i,x*f,yy,z*f*(y>2.6?.72:.72+.2*dn))}
@@ -49,6 +73,9 @@ function harold(){
  // buttons, a torn collar, weed and rope hung on him
  for(let i=0;i<6;i++)coat.push(paint(at(new THREE.CylinderGeometry(.05,.05,.03,10),.05,3.5-i*.42,.50+i*.032,Math.PI/2),'#6a5a2a'));
  coat.push(paint(tube([V(-.55,3.72,.1),V(-.2,3.35,.5),V(.25,2.95,.52),V(.5,2.5,.3),V(.45,2.2,-.25),V(-.1,2.35,-.5),V(-.55,2.9,-.2),V(-.55,3.72,.1)],.045,{n:60,m:7,bump:(u,a)=>.25*Math.sin(u*260+a)}),'#4a4030'));
+ {const org=(x,y,z)=>{const n=vn(x*34,y*34,z*34);return[.27+.16*n,.25+.15*n,.21+.13*n]},grow=(cx,cy,cz,nx,nz,n,sp)=>{for(let i=0;i<n;i++){const q=hash(i,cx*9,1)*TAU,l=Math.sqrt(hash(i,cy*7,2))*sp,rr=.022+.045*hash(i,3,cz*5),x=cx-nz*Math.cos(q)*l,z=cz+nx*Math.cos(q)*l,y=cy+Math.sin(q)*l,g=new THREE.CylinderGeometry(rr*.42,rr,rr*1.25,7,1,true);g.rotateX(Math.PI/2);g.rotateY(Math.atan2(nx,nz)+(hash(i,5,5)-.5)*.7);coat.push(paint(at(g,x,y,z),org));coat.push(paint(at(new THREE.SphereGeometry(rr*.40,5,4),x+nx*rr*.3,y,z+nz*rr*.3),'#050404'))}};grow(-.34,3.55,.42,-.45,.9,17,.30);grow(.52,1.5,.42,.7,.7,15,.34);grow(-.62,.9,.35,-.8,.55,13,.26);grow(.5,3.72,-.1,.95,.2,10,.2);
+ // the hem has rotted into strips
+ for(let i=0;i<22;i++){const a=i/22*TAU+hash(i,1,1)*.2,rr=.94,x=Math.cos(a)*rr,z=Math.sin(a)*rr*.9,l=.25+.55*hash(i,2,2);coat.push(paint(tube([V(x*.93,.55,z*.93),V(x*1.02,.25,z*1.02),V(x*1.10,.03,z*1.10),V(x*(1.12+l*.5),.012,z*(1.12+l*.5))],u=>.07*(1-u*.7),{n:9,m:5,flat:.22}),oil))}}
  for(let i=0;i<16;i++){const a=i*2.4,y0=2.2+R()*1.6,r0=.6,l=.5+R()*1.1,x=Math.cos(a)*r0,z=Math.sin(a)*r0*.8;coat.push(paint(tube([V(x,y0,z),V(x*1.12,y0-l*.4,z*1.12),V(x*1.06+.06*Math.sin(i),y0-l,z*1.1)],u=>.035*(1-u*.8),{n:10,m:4,flat:.25}),i%3?'#16281a':'#2c3a14'))}
  body.add(mesh(coat,wet));
  // head: a deep hood on a neck that is too long. Nothing in it but wet dark, two lights, and the mouth
@@ -66,7 +93,7 @@ function harold(){
  const throat=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),new THREE.MeshBasicMaterial({color:'#2a0306'}));throat.scale.set(.5,1.9,.4);throat.position.set(0,.24,.2);head.add(throat);
  const eyes=[];for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.021,8,8),new THREE.MeshBasicMaterial({color:'#e9f2d0',fog:false}));e.position.set(s*(s>0?.155:.13),s>0?.72:.67,.30);head.add(e);eyes.push(e)}
  // arms: sleeves that reach the floor, and hands that should not fit in them
- const arms=[];const sl=(r0,r1)=>paint(tube([V(0,0,0),V(.02,-.35,0),V(-.02,-.7,0),V(0,-1,0)],u=>lerp(r0,r1,u),{n:16,m:12,bump:(u,a)=>.16*(vn(Math.cos(a)*2+3,u*9,Math.sin(a)*2+3)-.5)+.07*Math.sin(a*4+u*5)+.05*Math.sin(u*31+Math.sin(a)*3)*u}),(x,y,z)=>oil(x+3,y+3,z)),skin=(x,y,z)=>{const n=vn(x*30,y*30,z*30);return[.26+.12*n,.28+.12*n,.23+.09*n]};
+ const arms=[];const sl=(r0,r1)=>paint(tube([V(0,0,0),V(.02,-.35,0),V(-.02,-.7,0),V(0,-1,0)],u=>lerp(r0,r1,u),{n:16,m:12,bump:(u,a)=>.16*(vn(Math.cos(a)*2+3,u*9,Math.sin(a)*2+3)-.5)+.07*Math.sin(a*4+u*5)+.05*Math.sin(u*31+Math.sin(a)*3)*u}),(x,y,z)=>oil(x+3,y+3,z),1),skin=(x,y,z)=>{const n=vn(x*30,y*30,z*30);return[.26+.12*n,.28+.12*n,.23+.09*n]};
  for(const s of[-1,1]){const up=new THREE.Mesh(sl(.20,.17),wet),lo=new THREE.Mesh(sl(.17,.25),wet),h=new THREE.Group();h.add(mesh([...hand(skin,1.9,s<0?.35:.85),paint(tube([V(0,.3,0),V(0,0,0)],.055,{n:4,m:7}),skin)],wet));body.add(up,lo,h);arms.push({s,up,lo,h,at:V(s*.56,3.68,0),to:V(s*.8,1.2,.25)})}
  // his lantern: sea glass, and something moving in it
  const lan=new THREE.Group();{const m='#2a2620',L=[paint(at(new THREE.CylinderGeometry(.16,.19,.07,8),0,-.62,0),m),paint(at(new THREE.ConeGeometry(.2,.16,8),0,-.16,0),m),paint(at(new THREE.TorusGeometry(.1,.014,5,14),0,-.02,0),m)];for(let i=0;i<4;i++){const a=i*1.571+.785;L.push(paint(at(new THREE.CylinderGeometry(.012,.012,.4,5),Math.cos(a)*.15,-.41,Math.sin(a)*.15),m))}lan.add(mesh(L,wet))}
@@ -123,10 +150,10 @@ export class Tele{
 }
 const CASE=[['#3c2a1c','#241810'],['#2b2d30','#17181a'],['#4a4438','#2a2620'],['#33231f','#1a1210']];
 // one set: a deep tube case, a bezel, knobs, vents, and the bulging glass
-function tvGeo(w,h,d,k){const[c,e]=CASE[k%4],L=[],B=(ww,hh,dd,x,y,z,col,rx=0)=>L.push(paint(at(new THREE.BoxGeometry(ww,hh,dd,1,1,1),x,y,z,rx),col)),gr=(x,y,z)=>{const n=vn(x*3,y*26,z*4);C.set(c);return[C.r*(.7+.6*n),C.g*(.7+.6*n),C.b*(.7+.6*n)]};
- L.push(paint(at(new THREE.BoxGeometry(w,h,d*.6,4,4,2),0,0,-d*.1),gr));L.push(paint(at(new THREE.CylinderGeometry(w*.36,w*.62,d*.4,4,1),0,0,-d*.56,-Math.PI/2,0,0).applyMatrix4(new THREE.Matrix4().makeScale(1,h/w,1)),e));
+function tvGeo(w,h,d,k){const[c,e]=CASE[k%4],L=[],B=(ww,hh,dd,x,y,z,col,rx=0)=>L.push(paint(at(new THREE.BoxGeometry(ww,hh,dd,1,1,1),x,y,z,rx),col,2)),gr=(x,y,z)=>{const n=vn(x*3,y*26,z*4);C.set(c);return[C.r*(.7+.6*n),C.g*(.7+.6*n),C.b*(.7+.6*n)]};gr.mt=2;
+ L.push(paint(at(new THREE.BoxGeometry(w,h,d*.6,4,4,2),0,0,-d*.1),gr));L.push(paint(at(new THREE.CylinderGeometry(w*.36,w*.62,d*.4,4,1),0,0,-d*.56,-Math.PI/2,0,0).applyMatrix4(new THREE.Matrix4().makeScale(1,h/w,1)),e,2));
  const sw=w*.70,sh=h*.76,ox=-w*.09;for(const s of[-1,1]){B(sw+.10,.05,.08,ox,s*(sh/2+.02),d*.22,e);B(.05,sh+.08,.08,ox+s*(sw/2+.02),0,d*.22,e)}
- for(let i=0;i<2;i++)L.push(paint(at(new THREE.CylinderGeometry(w*.045,w*.05,.05,10),w*.375,h*(.26-i*.2),d*.22,Math.PI/2),'#8a8478'));for(let i=0;i<5;i++)B(w*.13,.012,.02,w*.375,-h*(.08+i*.06),d*.205,'#0c0c0c');
+ for(let i=0;i<2;i++)L.push(paint(at(new THREE.CylinderGeometry(w*.045,w*.05,.05,10),w*.375,h*(.26-i*.2),d*.22,Math.PI/2),'#6a6458',2));for(let i=0;i<5;i++)B(w*.13,.012,.02,w*.375,-h*(.08+i*.06),d*.205,'#0c0c0c');
  return{L,screen:()=>{const g=new THREE.PlaneGeometry(sw,sh,8,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)/sw*2,v=p.getY(i)/sh*2;p.setZ(i,.06*(1-u*u*.6-v*v*.6))}g.translate(ox,0,d*.2);return g}}}
 export function makeTV(tele,k=0,ch=2){const g=new THREE.Group(),T=tvGeo(.95,.74,.7,k),m=mesh([...T.L,...[-1,1].map(s=>paint(at(new THREE.CylinderGeometry(.008,.008,.6,4),s*.16,.62,-.05,0,0,-s*.5),'#777'))],new THREE.MeshLambertMaterial({vertexColors:true}));m.position.y=.37;const s=new THREE.Mesh(T.screen(),tele.ch[ch].m);s.position.y=.37;g.add(m,s);g.userData.scr=s;return g}
 function broadcast(tele){
@@ -160,4 +187,7 @@ function neighbour(key){
 
 export {TAU,V,lerp,clamp,hash,vn,WET,BLACK,paint,at,tube,mesh,tooth,hand,ik};
 export const KINDS=['harold','hummer','broadcast','neighbour','child','crawler','caller','neighbour','passenger','usher','clinger'];
-export function makeMonster(kind,o={}){const m=kind==='harold'?harold():kind==='hummer'?hummer():kind==='broadcast'?broadcast(o.tele):MORE[kind]?MORE[kind](o):MORE3[kind]?MORE3[kind](o):neighbour(o.key);m.kind=kind;return m}
+export function makeMonster(kind,o={}){const m=kind==='harold'?harold():kind==='hummer'?hummer():kind==='broadcast'?broadcast(o.tele):MORE[kind]?MORE[kind](o):MORE3[kind]?MORE3[kind](o):neighbour(o.key);m.kind=kind;return kind==='clinger'||kind==='neighbour'?m:nerves(m)}
+// v122: nothing alive moves like this. They stop in the middle of a step for a moment and make up for it, and now and then a cramp goes through all of it.
+// While one stands still at the edge of the light it is only worked out a few times a second, which is cheaper and looks worse in the right way
+function nerves(m){const up=m.update;let hold=0,acc=0,next=1+R()*3,fit=0,ft=3+R()*6;m.update=(dt,s)=>{acc+=dt;if(s.scare){up(acc,s);acc=0;return}next-=dt;ft-=dt;if(next<0){next=.5+R()*(s.near?2.2:4.5);hold=.06+R()*(s.st===1?.05:.17)}if(ft<0){ft=4+R()*(s.near?5:11);fit=.22+R()*.3}if(hold>0){hold-=dt;return}if(!(s.speed>.2)&&!s.near&&acc<.075)return;const d=Math.min(.3,acc);acc=0;if(fit>0&&!s.stun){fit-=d;up(d,Object.assign({},s,{look:(s.look||0)+(R()-.5)*1.1,pitch:(s.pitch||0)+(R()-.5)*.5}));m.root.traverse(o=>{if(o.isGroup&&o!==m.root&&R()<.30)o.rotation.z+=(R()-.5)*.10})}else up(d,s)};return m}

@@ -112,7 +112,7 @@ export const movementMethods={
   e.sprinting=spr&&wl>.1&&onG;
   let justJumped=false;
   // grapple
-  if(onG)e.airJ=0;else if(e.rg&&inp.jumpP&&(e.airJ||0)<(e.rg.air||0)&&!stunned&&!e.grap&&!e.dash&&!swim&&!e.drop&&!e.knocked){e.airJ=(e.airJ||0)+1;V.y=JUMP*this.rgMul(e,'jump');this.fx.ring(P,1.2,'#dff4ff',.3);if(e.local)this.audio.play('jump',null,.6)}
+  if(onG)e.airJ=0;else if(e.rg&&inp.jumpP&&(e.airJ||0)<((e.rg.air||0)+(e.rg.e_jump||0))&&!stunned&&!e.grap&&!e.dash&&!swim&&!e.drop&&!e.knocked){e.airJ=(e.airJ||0)+1;V.y=JUMP*this.rgMul(e,'jump');this.fx.ring(P,1.2,'#dff4ff',.3);if(e.local)this.audio.play('jump',null,.6)}
   if(e.grap){const g=e.grap;const gx=g.x-P.x,gy=g.y-(P.y+1),gz=g.z-P.z,gd=Math.hypot(gx,gy,gz);g.t+=dt;V.set(gx/gd*38,gy/gd*38,gz/gd*38);if(gd<3||g.t>2.4){e.grap=null;V.multiplyScalar(.45)}e.grounded=false}
   else if(e.dash){const d=e.dash;V.x=d.vx;V.z=d.vz;d.t-=dt;if((d.kind==='bite'||d.kind==='strike')&&this.findBiteTarget(e,1.9))d.t=0;if(d.t<=0){e.dash=null;V.x*=.25;V.z*=.25;if(d.end)d.end.call(this,e)}}
   else if(e.sliding){

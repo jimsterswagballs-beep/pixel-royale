@@ -106,7 +106,7 @@ export const squadMethods={
  squadReset(){const b=document.getElementById('kitBox');if(b)b.remove();this.pings=[];this.rb=null},
  mateCol(e){return(this.squadCol&&this.squadCol.get(e.id))||'#7dff6a'},
  // markers for the HUD: [{key,cls,x,y,z,name,d,col}]
- pingMarks(){return(this.pings||[]).map((p,i)=>({key:'pg'+p.by+(p.q?'q'+p.e:''),cls:'ping '+p.k,x:p.x,y:p.y+(p.k==='enemy'?1.3:.7),z:p.z,name:p.q?'Marked':PK[p.k][0]+(p.n&&p.by!==this.myId?' · '+p.n:''),d:p,col:PK[p.k][1]}))},
+ pingMarks(){return this.r2Marks().concat((this.pings||[]).map((p,i)=>({key:'pg'+p.by+(p.q?'q'+p.e:''),cls:'ping '+p.k,x:p.x,y:p.y+(p.k==='enemy'?1.3:.7),z:p.z,name:p.q?'Marked':PK[p.k][0]+(p.n&&p.by!==this.myId?' · '+p.n:''),d:p,col:PK[p.k][1]})))},
 };
 
 // ------------------------------------------------------------------ the team panel (hud.js calls this five times a second)
