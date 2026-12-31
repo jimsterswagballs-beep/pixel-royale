@@ -57,10 +57,10 @@ const SH=[
   run(F,A,B,t,u,dt){const k=out(u);A.glow=0;F.lit=[.004,.005,.014];A.at(lerp(-2.6,.15,k),lerp(2.4,5.9,k),0);F.face(A,1,0);A.rz=lerp(-.7,-.12,k);A.arm.rotation.z=lerp(-.4,2.45,out(u*1.3));B.at(0,-60,0);F.shot(lerp(-.8,.2,k),lerp(1.1,1.4,k),lerp(15.5,13.6,k),0,lerp(4.2,5.6,k),0,lerp(46,40,k),lerp(-.06,.02,k));F.P.uBloom.value=.7;
    F.ev(.33,()=>{F.flash(.25,'#cfe4ff');F.snd('dlDraw',.8)});for(let i=0;i<2;i++)F.fx.emit(A.g.position.x+(R()-.5)*1.4,A.g.position.y+R()*1.6,0,-1.5,-2.5,0,'#9fd8ff',.7,0,.09,0,0,.9);if(R()<dt*14)F.meteor(-1+R()*2,.9,-1.4+R()*2,.5,.7,.007,.8)}},
  // silence
- {t:8.6,in(F){F.P.uBlack.value=1;F.sil=0;F.look('star');F.snd('heart',.9);F.duck(1)},
+ {t:8.6,in(F){F.P.uBlack.value=1;F.sil=0;F.look('star');F.snd('heart',.9)},
   run(F,A,B,t,u){F.P.uBlack.value=1;F.P.uLine.value=inn(seg(u,.3,1))*1.02;A.off2();B.off2();F.U.uMoonC.value.set('#dfe9ff');F.shot(0,1.3,9,0,1.2,0,40)}},
  // the cut
- {t:9.1,in(F,A,B){F.duck(0);F.P.uBlack.value=0;F.P.uLine.value=0;F.U.uMoonR.value=.3;F.U.uMoon.value.copy(MOON);F.obj('shards',shards);F.ink(.5,0);F.inkT=.5;F.snd('dlCut',1.4);F.snd('dlFinal',1);F.shake(.8);F.split=0;F.flash(.9)},
+ {t:9.1,in(F,A,B){F.P.uBlack.value=0;F.P.uLine.value=0;F.U.uMoonR.value=.3;F.U.uMoon.value.copy(MOON);F.obj('shards',shards);F.ink(.5,0);F.inkT=.5;F.snd('dlCut',1.4);F.snd('dlFinal',1);F.shake(.8);F.split=0;F.flash(.9)},
   run(F,A,B,t,u,dt){const k=out(u);B.at(-.75,0,0);A.at(lerp(1.1,2.5,k),0,.2);F.shot(lerp(.6,1.0,k),1.15,lerp(5.4,5.9,k),.6,1.2,0,50,-.05);F.face(A,1,0);F.face(B,1,0);B.view('side',-1);A.rz=-.5;A.sy=.86;B.rz=.28;A.arm.rotation.z=-.55;B.arm.rotation.z=1.4;F.P.uC.value.set(.47,.5);F.P.uSplit.value=.012+.16*inn(u)+.02*k}},
  // back to back; nobody has moved yet
  {t:9.6,in(F,A,B){F.reset('star');F.U.uMoonR.value=.3;F.U.uMoon.value.copy(MOON);F.obj('shards',shards);F.U.uCrackN.value.set(.34,1,.18).normalize();F.flash(1);F.inkT=0;F.P.uInk.value=0},
@@ -75,7 +75,7 @@ export function duelFilmFrame(F,d,t,dt){
  if(F.job!==d){finisherEnd(F);F.job=d;F.i=-1;F.d=d;F.white=0;F.hush();F.whiteV=5;
   F.bang=(x,y,z,k,c,air)=>{F.hit(x,y,z,k,c);F.shake(.35*k+.12);F.rad(.05+.07*k);F.flash(.16*k,c);if(!air){F.ripple(x,z,.8*k);F.spray(x,z,16*k,4+3*k)}};
   F.lab=(e,s,c)=>{const n=F.say('',`nm ${s}`);n.style.setProperty('--c',c);n.textContent=e.name||'?';const q=document.createElement('small');q.textContent=e===F.game.me?'You':e.cdef?e.cdef.role||'':'';n.append(q)};F.unlab=()=>{for(const e of F.el.children)e.classList.add('out');setTimeout(()=>F.el.replaceChildren(),230)};
-  F.duck=on=>{const a=F.app.audio;try{a.musG.gain.setTargetAtTime(on?0:a.vol.music*.35,a.ctx.currentTime,on?.04:.3)}catch(e){}}}
+  F.duck=null}   // v135: the katana's film and finisher leave the music alone
  const A=F.who('a',d.a),B=F.who('b',d.b);F.blade(A,EA,DA);F.blade(B,EB,DB);
  if(d.fin&&t>=d.f0)return finisherFrame(F,d,A,B,t-d.f0,dt);
  let i=0;while(i<SH.length-1&&t>=SH[i+1].t)i++;const S=SH[i],lt=t-S.t,end=(SH[i+1]||{t:FILM_OUT}).t;

@@ -31,7 +31,7 @@ const SH=[
  {t:1.25,in(F,A,B){F.snd('heart',1.3);F.snd('dlSheath',.5);F.bk=0},
   run(F,A,B,t,u,dt){B.at(0,0,0);B.view('front',-1);weak(B,t);B.arm.rotation.z=-1.32;A.at(-15,0,-6);F.face(A,1,.3);A.arm.rotation.z=-.9;const k=sm(u);F.shot(lerp(1.0,.75,k),lerp(.62,.5,k),lerp(3.5,2.8,k),lerp(-.1,-.05,k),lerp(.95,.85,k),0,lerp(48,43,k),lerp(-.08,-.04,k));
    if(R()<dt*20)F.fx.emit((R()-.5)*1.4,.3+R()*1.4,.2,(R()-.5)*.4,.7+R(),0,F.cb,1.1,-.2,.07,0,.1,.9);F.ev(.5,()=>F.snd('heart',1.5));
-   const d=sm(seg(u,.42,.98));F.P.uBlack.value=d;F.duck(1)}},
+   const d=sm(seg(u,.42,.98));F.P.uBlack.value=d}},
  // nothing but two shapes. From the side, a long way apart
  {t:2.35,in(F){F.P.uBlack.value=0;dark(F,1);F.P.uBloom.value=.42;F.P.uCA.value=0;F.P.uSat.value=1;F.snd('heart',1.2)},
   run(F,A,B,t,u,dt,lt){solid(A,F.ca);solid(B,F.cb);F.lit=[0,0,0];const s=lt/.40,x=lerp(-6.3,-3.0,u);A.at(x,0,0);A.view('side',1);walk(A,s);A.arm.rotation.z=-.62+.05*Math.sin(s*Math.PI);B.at(3.5,0,0);B.view('side',-1);weak(B,t);B.arm.rotation.z=-1.30;steps(F,.4,1.6,4);F.shot(lerp(-.4,-.1,u),1.5,lerp(12.6,10.6,u),lerp(-.4,-.1,u),1.4,0,34,0);F.P.uBars.value=1.25}},
@@ -44,7 +44,7 @@ const SH=[
  // silence
  {t:5.75,in(F){F.P.uBlack.value=1},run(F,A,B,t,u){F.P.uBlack.value=1;F.P.uAng.value=.62;F.P.uLine.value=inn(seg(u,.15,1))*1.02;A.off2();B.off2();F.shot(0,1.3,9,0,1.2,0,40)}},
  // the cut: the same picture with the colours turned inside out
- {t:6.15,in(F){F.P.uBlack.value=0;F.P.uLine.value=0;dark(F,1,F.ca);F.P.uBloom.value=0;F.snd('dlCut',1.5);F.snd('dlFinal',1.1);F.snd('boom',1);F.shake(.9);F.duck(0)},
+ {t:6.15,in(F){F.P.uBlack.value=0;F.P.uLine.value=0;dark(F,1,F.ca);F.P.uBloom.value=0;F.snd('dlCut',1.5);F.snd('dlFinal',1.1);F.snd('boom',1);F.shake(.9)},
   run(F,A,B,t,u){const flip=u>.52,k=out(u);F.bgC.set(flip?F.cb:F.ca);solid(A,'#000000');solid(B,flip?'#ffffff':'#000000');F.lit=[0,0,0];A.at(lerp(1.4,2.7,k),0,.1);A.view('side',1);A.rz=-.55;A.sy=.84;A.sx=1.12;A.arm.rotation.z=-.72;B.at(-.9,0,0);B.view('side',-1);B.rz=.30;B.sy=.86;B.arm.rotation.z=1.7;F.shot(.8,1.05,lerp(6.2,6.8,k),.7,1.25,0,46,-.05);F.P.uSplit.value=.012+.15*inn(u)+.02*k}},
  // colour comes back; nobody has moved
  {t:6.6,in(F,A,B){solid(A);solid(B);dark(F,0);F.reset('star');F.P.uAng.value=-.32;F.U.uMoonR.value=.38;F.U.uMoon.value.set(-.06,.30,-1).normalize();F.obj('shards',shards);F.flash(1);F.U.uCrackN.value.set(.62,.78,.1).normalize()},
