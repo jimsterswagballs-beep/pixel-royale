@@ -183,7 +183,7 @@ export const deadMethods={
   d.flick=Math.max(0,(d.flick||0)-dt);
   d.tele.update(dt,d.airT>0,d.stat>.3);d.airT=Math.max(0,d.airT-dt);
   // ---- models
-  this.meetLook();let nd=1e9,nm=null,hunted=false;const live=new Set();
+  let nd=1e9,nm=null,hunted=false;const live=new Set();
   for(const m of d.mon){live.add(m.id);let v=d.vis.get(m.id);if(!v||(m.ty===NEI||m.ty===7)&&v.key!==m.key){if(v)this.drDrop(m.id,v);v=makeMonster(KINDS[m.ty],{tele:d.tele,key:m.key});v.key=m.key;v.px=m.x;v.py=m.y;v.pz=m.z;v.yaw=m.yaw;d.g.add(v.root);d.vis.set(m.id,v)}
    if((m.ty===NEI||m.ty===7)&&v.nm!==m.n){v.nm=m.n;v.setName(m.n)}
    const far=D(v.px,v.pz,m.x,m.z)>9,k=far?1:1-Math.exp(-(m.ty===HAR?40:13)*dt);v.px=lerp(v.px,m.x,k);v.py=lerp(v.py,m.y,k);v.pz=lerp(v.pz,m.z,k);v.yaw+=angDiff(v.yaw,m.yaw)*(far?1:1-Math.exp(-(m.ty===HAR?60:9)*dt));

@@ -41,7 +41,7 @@ export const deadMind={
   const F=L.filter(q=>!(d.said[q[0]]>t));if(F.length){const q=pick(F);say(q[0],q[1])}},
  // ------------------------------------------------------------------ every frame, after the monsters
  mdTick(dt,nd){const d=this.dr,me=this.me;if(!d||!d.iE)return;const live=me.alive&&!me.drop&&!this.over&&!me.knocked,F=fear(this);this.mdPlace(dt,nd,live);
-  if(live&&d.k>.5&&!d.meet){const lit=d.safe,friend=this.teamMode&&this.list.some(e=>e!==me&&e.team===me.team&&e.alive&&!e.drop&&D(e.pos.x,e.pos.z,me.pos.x,me.pos.z)<13),up=lit?-.013:(.0021+(me.torchOff?.0036:0)+d.fear*.0062+(d.stat>.3?.012:0))*(friend?.6:1)*(F==='Low'?.6:1);d.ins=clamp(d.ins+up*dt,0,F==='Low'?.6:1)}
+  if(live&&d.k>.5&&!d.meet){const lit=d.safe,friend=this.teamMode&&this.list.some(e=>e!==me&&e.team===me.team&&e.alive&&!e.drop&&D(e.pos.x,e.pos.z,me.pos.x,me.pos.z)<13),up=lit?-.013:(.0021+(me.torchOff?.0036:0)+d.fear*.0062+(d.stat>.3?.012:0))*(friend?.6:1)*(F==='Low'?.6:1)*1.3;d.ins=clamp(d.ins+up*dt,0,F==='Low'?.6:1)}
   {const w=Math.round(d.ins*25)*4+'%';if(d.iw!==w){d.iw=w;d.iE.firstChild.style.width=w;d.iE.classList.toggle('h',d.ins>.6)}const s=live||me.knocked?'block':'none';if(d.is!==s){d.is=s;d.iE.style.display=d.iL.style.display=s}const l=d.ins>.8?'IT IS IN HERE WITH YOU':d.ins>.6?'You are losing it. Find pills':'Insanity';if(d.il!==l){d.il=l;d.iL.textContent=l}}
   if(d.fhp>0&&(d.fhT-=dt)<0)d.fhp=0;
   if(!live){if(d.hz||d.cl){this.hzEnd(d,true);if(d.cl&&!d.melt)this.clEnd(d,true)}return}
