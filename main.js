@@ -27,7 +27,7 @@ import {makeBotRoster} from './botnames.js';
 import {saveSeal,checkSeal,AC} from './anticheat.js';
 import {askPlatform,savedPlatform,storePlatform,TouchUI} from './touch.js';
 const INTER_SECS=22; // seconds everyone waits on the starter island before the bus leaves
-import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS,CREW_KEYS,CREW_PERK} from './teams.js';
+import {buildEntrants,MODES,MODE_KEYS,GM,GM_KEYS,CREW_KEYS,CREW_PERK,RUSH_PERK} from './teams.js';
 import DEADART from './mode_dead.jpg';
 import {darkMethods} from './darkcull.js';
 import {moodMethods} from './deadmood.js';
@@ -50,6 +50,13 @@ import {crewArt,makeFace} from './crewart.js';
 import {crewKid} from './crewkid.js';
 import {crewPoint} from './crewpoint.js';
 import {crewGhost} from './crewghost.js';
+import {rushSim} from './rushsim.js';
+import {rushBoss,attOf} from './rushboss.js';
+import {rushVis} from './rushvis.js';
+import {rushHud} from './rushhud.js';
+import {rushFx} from './rushfx.js';
+import {rushCut} from './rushcut.js';
+import {rushParty,partyTest} from './rushparty.js';
 import {crewMore} from './crewmore.js';
 import {crewDeal} from './crewdeal.js';
 import {crewFx} from './crewfx.js';
@@ -59,7 +66,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=132; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=133; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -137,7 +144,7 @@ class App{
   const s=this.settings;let pr=Math.min(devicePixelRatio||1,2)*this.q.pr*(s.scale/100)*(s.adaptive?(this.dynK||1):1);
   pr=Math.min(pr,pixelCap(s.quality,innerWidth,innerHeight)*(s.adaptive?Math.max(.7,this.dynK||1):1));this.still=0;
   if(s.res!=='native'){const hgt=parseInt(s.res);pr=Math.min(pr,hgt/innerHeight)}
-  this.pf={Off:1,Slight:.62,Medium:.45,Chunky:.32}[s.pix]||.62;this.canvas.style.imageRendering='auto';
+  this.pf={Off:1,Slight:.62,Medium:.45,Chunky:.32}[s.pix]||.62;if(this.game&&this.game.bz)this.pf=Math.max(this.pf,.84);this.canvas.style.imageRendering='auto';
   this.renderer.setPixelRatio(Math.max(.2,pr));this.renderer.setSize(innerWidth,innerHeight,false);this.game.resize(innerWidth,innerHeight)}
  // v69: the old CSS filter (saturation / brightness) is only used when the post pipeline is not drawing the frame; the pipeline does it in its own shader
  syncFilter(post){const want=post?'none':(this.cssFilter||'none');if(this.filterOn!==want){this.filterOn=want;this.canvas.style.filter=want}}
@@ -260,13 +267,13 @@ buildTitle(){
  }
  renderGamemodes(){
   const m=$('gmModal'),T=this.gmTarget(),can=this.gmCanEdit();if(!m)return;
-  const gmNow=T.gm||'br',rb=gmNow==='rumble',cw=gmNow==='crew',chars=['mason','zach','jay','jameson'],P=this.profile;
-  const teamChips=(cw?CREW_KEYS:MODE_KEYS).map(k=>{const n=MODES[k].size,who=[P.char,...chars.filter(c=>c!==P.char),'cal_pirate','doran_diver'].slice(0,n).reverse();return`<button class="gt${T.mode===k?' sel':''}" data-mode="${k}"><span class="gt-p n${n}">${who.map(c=>`<img src="${IMG[c]?IMG[c].front:''}" alt="">`).join('')}</span><b>${MODES[k].name}</b><small>${cw?CREW_PERK[k]:MODES[k].perk}</small></button>`}).join('');
-  const GI={crew:'heart',br:'storm',dead:'eye',rumble:'flag',rogue:'card',classes:'medal',chaos:'bolt',outbreak:'skull',siege:'isle',melee:'sword'};
+  const gmNow=T.gm||'br',rb=gmNow==='rumble',cw=gmNow==='crew',rz=gmNow==='rush',chars=['mason','zach','jay','jameson'],P=this.profile;
+  const teamChips=(cw?CREW_KEYS:MODE_KEYS).map(k=>{const n=MODES[k].size,who=[P.char,...chars.filter(c=>c!==P.char),'cal_pirate','doran_diver'].slice(0,n).reverse();return`<button class="gt${T.mode===k?' sel':''}" data-mode="${k}"><span class="gt-p n${n}">${who.map(c=>`<img src="${IMG[c]?IMG[c].front:''}" alt="">`).join('')}</span><b>${MODES[k].name}</b><small>${cw?CREW_PERK[k]:rz?RUSH_PERK[k]:MODES[k].perk}</small></button>`}).join('');
+  const GI={rush:'crown',crew:'heart',br:'storm',dead:'eye',rumble:'flag',rogue:'card',classes:'medal',chaos:'bolt',outbreak:'skull',siege:'isle',melee:'sword'};
   const gmCards=GM_KEYS.map(k=>`<button class="gc gc-${k}${gmNow===k?' sel':''}" data-gm="${k}">${GM[k].isNew?'<em>New</em>':''}<span class="gc-a"${k==='dead'?` style="background-image:url('${DEADART}')"`:''}>${k==='dead'?'':glyph(GI[k])}</span><span class="gc-t"><b>${GM[k].name}</b><small>${GM[k].sub}</small>${k==='rogue'?this.rgLine():''}</span></button>`).join('');
   m.innerHTML=`<div class="gm-panel gm2"><div class="gm-head"><h2>Choose how you play</h2><button class="gm-done">Done</button></div>`+
    `<div class="gm-sec"><div class="gc-row">${gmCards}</div></div>`+
-   (rb?`<p class="gm-note">Team Rumble makes its own two teams. Your party always plays on the same side.</p>`:`<div class="gm-sec"><h3>${cw?'How many of you are on board':'Team size'}</h3><div class="gt-row${cw?' five':''}">${teamChips}</div></div>`)+
+   (rb?`<p class="gm-note">Team Rumble makes its own two teams. Your party always plays on the same side.</p>`:`<div class="gm-sec"><h3>${cw?'How many of you are on board':rz?'How many of you fight':'Team size'}</h3><div class="gt-row${cw?' five':''}">${teamChips}</div></div>`)+
    (T.mode==='solo'||rb?'':`<button class="gm-fill" data-fill="1"><span>${cw?'Fill the empty places with bots':'Fill empty teammate slots with bots'}</span><span class="tog${T.fill?' on':''}"></span></button>`)+
    (can?'':'<p class="gm-note">Only the party host can change these.</p>')+`</div>`;
   m.querySelector('.gm-done').onclick=()=>this.closeGamemodes();
@@ -311,6 +318,7 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 31, 2026 · VERSION 8.0</div><h3>New mode: Boss Rush</h3><ul><li><b>Boss Rush, in 3D.</b> One to four players against eight bosses: Xiao Long Bao, UnCoolguy16, Evil Fung, the Unlikely Alliance, Evil Zach, Fella, the Hover Trio and Darrel. The dialog is the one of the old game.</li><li><b>Eight arenas.</b> A kitchen full of lanterns, a factory, the sea floor, a stage in a neon city, a hall of mirrors, a ball park, a neon hall and a birthday party.</li><li><b>Every boss has tricks of his own.</b> Get on a plate before the steam comes, follow the laser in a blackout, climb a mushroom when the goop rises, parry a Black Flash, hit a pitch back, or play Darrel's party games.</li><li><b>A cutscene for every boss.</b> Click or tap to skip.</li><li><b>Five characters and 42 upgrades.</b> Coolguy15, Zach, Jay, Terry and Adrian with his grapple and momentum. Take one of three upgrades after each boss.</li><li><b>Final attacks.</b> Survive the Encore of boss 4 and the song of Evil Zach.</li><li><b>A secret boss.</b> Something is wrong with Mason.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 31, 2026 · VERSION 7.3</div><h3>Pixel Panic: ghosts, a bear warning, Flip Flop and Angry Man</h3><ul><li><b>You can hear and see him coming.</b> The edge of the screen glows on the side Big Cuddle comes from, his face shows up there, his steps get heavy, your heart beats faster and the lights dip.</li><li><b>Out? You are a ghost.</b> In a crew you float through walls until the next round. Boo scares foes away, even Big Cuddle for a moment. Point marks pixels for everybody.</li><li><b>Flip Flop.</b> Half of him laughs, half of him cries. He counts for two seconds and then swaps two of you. Alone, he swaps you with a foe. Taunt next to him to stop him.</li><li><b>Angry Man.</b> He runs after whoever took the most pixels this round. Alone, he gets faster the longer your row is.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 7.2</div><h3>Pixel Panic: fairer, with a new pointer</h3><ul><li><b>Big Cuddle always takes three hearts.</b> He pushes you away, and rests a little longer before he picks somebody again.</li><li><b>No more second chances.</b> When everybody is down, it is over, in solo too. Solo and duo players have four hearts, so one hug leaves them with one.</li><li><b>Shorter rounds for small crews.</b> Solo, duo and trio have fewer pixels to find.</li><li><b>A new pointer.</b> Arrows on the floor lead you to the pixels, around walls and around Big Cuddle. A marker hangs over the pixel, and everything has the colour of that pixel.</li><li><b>It thinks ahead.</b> It prefers groups, leaves the pixels next to your friends to them, and stops jumping back and forth. With five left, it marks every one of them, even behind walls.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 7.1</div><h3>Faster, with smoother scene changes</h3><ul><li><b>Matches start much faster.</b> The long freeze before a match is mostly gone, above all in Pixel Panic.</li><li><b>Smoother scene changes.</b> The next scene is made ready while the screen is covered, and the wave waits until it runs smoothly.</li><li><b>Less waiting later.</b> The map picture, the island and the cutscene stage are prepared in the lobby, a little at a time.</li><li><b>Less work in every frame.</b> Hidden things are left alone, and bots and see-through things cost less.</li><li><b>Fixed:</b> the tips box for Pixel Panic no longer runs off the screen.</li></ul></section>
@@ -973,7 +981,7 @@ buildTitle(){
  boardThen(fn){
   if(this.boarding)return;this.boarding=true;
   const finish=()=>{const f=$('boardFade');f.classList.add('pre');void f.offsetWidth;f.classList.remove('pre');f.classList.add('show');
-   setTimeout(()=>{try{fn();if(this.playing&&!this.game.cw)this.game.busIntroStart()}finally{this.boarding=false;this.starter.reset();this.starter.clearCrowd()}
+   setTimeout(()=>{try{fn();if(this.playing&&!this.game.cw&&!this.game.bz)this.game.busIntroStart()}finally{this.boarding=false;this.starter.reset();this.starter.clearCrowd()}
     this.settle(()=>f.classList.remove('show'))},650)};
   const gm=(this.lobby&&this.lobby.gm)||this.profile.gm||'br',md=(this.lobby&&this.lobby.mode)||this.profile.mode||'solo',N=this.starter.crowd.length+1;
   this.starter.board(finish,{title:(GM[gm]||GM.br).name,sub:(gm==='rumble'?'':(MODES[md]||MODES.solo).name+' · ')+N+' players',touch:document.body.classList.contains('mobile'),audio:this.audio});
@@ -988,7 +996,7 @@ buildTitle(){
  startOffline(){this.audio.init();this.audio.resume();this.beginGame(this.soloConfig())}
  soloConfig(){
   const P=this.profile;
-  const ents=buildEntrants({mode:P.mode,humans:[{name:P.name,char:P.char,cos:this.cos,hostMe:true}],roster:makeBotRoster(P.gm==='rumble'||P.gm==='crew'?Math.max(7,P.bots):P.bots),fill:P.fill,gm:P.gm});
+  const ents=buildEntrants({mode:P.mode,humans:[{name:P.name,char:P.char,cos:this.cos,hostMe:true}],roster:makeBotRoster(P.gm==='rumble'||P.gm==='crew'||P.gm==='rush'?Math.max(7,P.bots):P.bots),fill:P.fill,gm:P.gm});
   const me=ents.find(e=>e.hostMe);
   this.net=new LocalNet();const cfg=this.makeCfg('host',this.net,(Math.random()*1e9)|0,ents,me.id,P.diff);cfg.mode=P.mode;cfg.gm=P.gm||'br';
   cfg.crowd=ents.filter(e=>e!==me).map(e=>({id:e.id,team:e.team,bot:!!e.bot,name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
@@ -996,7 +1004,7 @@ buildTitle(){
  }
  beginGame(cfg){{const q=EMOTE_BY[this.profile.equipEmote];if(q&&q.audio)setTimeout(()=>this.audio.preloadSong(q.audio,q.long),4000)}
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
-  this.starter.hide();this.game.teamMode=(!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble')&&cfg.gm!=='crew';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
+  this.starter.hide();this.game.teamMode=(!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble')&&cfg.gm!=='crew'&&cfg.gm!=='rush';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
   if(this.net)this.net.onMsg=(f,m)=>{
    if(this.voteMsg(f,m))return;if(m.t==='toLobby'){this.leaveMatch();return}
    if(m.t==='quit'){if(this.playing&&this.game.peerLeft)this.game.peerLeft(f);return}
@@ -1110,7 +1118,7 @@ buildTitle(){
   if(this.boarding||this.inter||!this.lobby||!this.net)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
   const L=this.lobby;
   const humans=L.players.map(p=>({pid:p.pid,u:p.u,name:p.name,char:p.char,cos:p.cos,hostMe:p.pid==='host'}));
-  const ents=buildEntrants({mode:L.mode,humans,roster:makeBotRoster(L.gm==='crew'?Math.max(7,L.bots):L.bots),fill:L.fill,gm:L.gm});
+  const ents=buildEntrants({mode:L.mode,humans,roster:makeBotRoster(L.gm==='crew'||L.gm==='rush'?Math.max(7,L.bots):L.bots),fill:L.fill,gm:L.gm});
   const seed=(Math.random()*1e9)|0;
   const slim=ents.map(e=>({id:e.id,name:e.name,char:e.char,bot:e.bot,cos:e.cos,team:e.team}));
   const me=ents.find(e=>e.hostMe);
@@ -1173,6 +1181,6 @@ buildTitle(){
   this.input.endFrame();
  }
 }
-Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewMore,crewDeal,crewFx,crewKid,crewPoint,crewGhost);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewMore,crewDeal,crewFx,crewKid,crewPoint,crewGhost);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rushSim));Object.assign(Game.prototype,rushBoss,rushVis,rushHud,rushFx,rushCut,rushParty);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
-startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__CW=CREWMAP;window.__D={KRK,makeFace,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}
+startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__CW=CREWMAP;window.__D={attOf,partyTest,KRK,makeFace,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}

@@ -26,7 +26,7 @@ export const AC={
 };
 const F=Number.isFinite,I=Number.isInteger;
 // [burst, per second] for each message type
-const LIM={cw:[40,24],p:[130,36],hold:[10,10],car:[6,3],carin:[40,30],fire:[8,40],melee:[8,10],build:[24,16],pick:[10,8],drop:[8,4],heal:[4,3],ab:[8,6],strike:[3,1],slam:[5,2],trap:[6,3],throw:[6,3],emo:[6,3],ghost:[3,1],ping:[6,3],order:[6,3],chv:[5,3],kit:[3,1],card:[6,3],hide:[4,2],met:[9,.5],lost:[2,.2],shake:[6,3],kcmd:[6,3]};
+const LIM={cw:[40,24],bz:[60,26],p:[130,36],hold:[10,10],car:[6,3],carin:[40,30],fire:[8,40],melee:[8,10],build:[24,16],pick:[10,8],drop:[8,4],heal:[4,3],ab:[8,6],strike:[3,1],slam:[5,2],trap:[6,3],throw:[6,3],emo:[6,3],ghost:[3,1],ping:[6,3],order:[6,3],chv:[5,3],kit:[3,1],card:[6,3],hide:[4,2],met:[9,.5],lost:[2,.2],shake:[6,3],kcmd:[6,3]};
 
 function acNew(now){return{b:{},score:0,t0:now,hist:[],last:null,view:null,runs:{},led:{w:{},i:{},a:{}},healPool:0,healFree:40,healT:now,why:[],kicked:false,vh:[],aim:[],air:0,hov:0,far:null,jet:false}}
 function bucket(a,type,now,cap,rate){const b=a.b[type]||(a.b[type]={n:cap,t:now});b.n=Math.min(cap,b.n+(now-b.t)*rate);b.t=now;if(b.n<1)return false;b.n-=1;return true}
@@ -49,6 +49,7 @@ export const anticheatMethods={
   const P=e.pos,rnow=now;
   switch(m.t){
    case'hold':return{t:'hold',on:!!m.on};
+   case'bz':{if(!this.bz)return null;const O=['ok','nx','rt','pa','ds'],N=['ch','up'];if(O.includes(m.a))return{t:'bz',a:m.a};if(N.includes(m.a))return I(m.i)&&m.i>=0&&m.i<5?{t:'bz',a:m.a,i:m.i}:null;if((m.a==='f'||m.a==='ab')&&F(m.y)&&F(m.p)&&I(m.s)&&Math.abs(m.y)<1e4){const p=Math.max(-1.2,Math.min(1.2,m.p)),ch=e.bz&&e.bz.ch,W={cg:[0],za:[1,2,3],ja:[4,5],te:[6],ad:[7]}[ch]||[];if(m.a==='f')return W.includes(m.w)?{t:'bz',a:'f',w:m.w,y:m.y,p,s:m.s}:null;return I(m.n)&&m.n>=0&&m.n<3?{t:'bz',a:'ab',n:m.n,y:m.y,p,s:m.s}:null}return null}
    case'cw':if(m.a==='art'){const q=this.cw&&!e.cwArted&&cleanArt(m);return q?{t:'cw',a:'art',...packArt(q)}:null}return this.cw&&['px','ta','v','an','eye','sk','endless','dl','boo','pin'].includes(m.a)&&(['ta','eye','sk','endless','boo','pin'].includes(m.a)||I(m.i)&&m.i>=-1&&m.i<400)&&!(m.a==='px'&&m.i<0)?{t:'cw',a:m.a,i:m.i}:null;
    case'ping':return[m.x,m.y,m.z].every(F)&&I(m.k)?{t:'ping',x:m.x,y:m.y,z:m.z,k:m.k}:null;
    case'order':return I(m.k)?{t:'order',k:m.k}:null;
@@ -66,7 +67,8 @@ export const anticheatMethods={
     if(![x,y,z,m.yw,m.pt].every(F)||Math.abs(x)>AC.bound||Math.abs(z)>AC.bound||y<-80||y>700){strike(this,e,a,20,'bad position');return null}
     const f=I(m.f)&&m.f>=0&&m.f<(1<<23)?m.f:0,w=I(m.w)&&m.w>=-1&&m.w<=WEAPONS.length*10+9?m.w:e.wi;
     const vx=clamp1(m.vx,AC.maxDrop),vz=clamp1(m.vz,AC.maxDrop);
-    if(this.cw)return{t:'p',x,y,z,yw:m.yw,pt:m.pt,f,w:-1,vx,vz};   // v123: a friendly game on a small ship, with vents that carry you across it; pixels are checked by distance
+    if(this.bz&&(y<499||y>540||Math.abs(x)>32||Math.abs(z)>32))return null;
+    if(this.cw||this.bz)return{t:'p',x,y,z,yw:m.yw,pt:m.pt,f,w:-1,vx,vz};   // v123: a friendly game on a small ship, with vents that carry you across it; pixels are checked by distance
     if(e.car>=0||e.carAnim)return{t:'p',x,y,z,yw:m.yw,pt:m.pt,f,w,vx,vz};   // the host ignores positions while you drive
     if(a.last&&now-a.last.t>.3){a.lag=Math.min(8,now-a.last.t);a.lagT=now}   // a gap: the movement made during it is still to come
     const drop=(f&(16|32|64))!==0,grounded=(f&8)!==0,rgm=(e.rg?this.rgMul(e,'speed')*1.04:1)*(this.evOn('speed')?1.6:this.evOn('tiny')?1.15:1),cap=(drop?AC.maxDrop:grounded?AC.maxGround:AC.maxAir)*rgm,pv=a.last;

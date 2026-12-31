@@ -87,7 +87,7 @@ export class HUD{
   {const s=W.WRECK;x.save();x.translate(X(s.x),X(s.z));x.fillStyle='#7a4a26';x.strokeStyle='#2c1a0c';x.lineWidth=1.4;x.beginPath();x.moveTo(0,17);x.quadraticCurveTo(6,6,4.5,-13);x.lineTo(-4.5,-13);x.quadraticCurveTo(-6,6,0,17);x.fill();x.stroke();x.fillStyle='#fff';for(const z of[-8,-1,6])x.fillRect(-6,z,12,2.4);x.fillStyle='#9a6a40';x.fillRect(2,26,29,3);x.restore()}
   this.mapImg=c;this.mapK=k;this.mapS=S}
  onStart(g){
-  this.g=g;if(!this.mapImg&&g.gm!=='crew')this.mapSoon();   // v129: made in the lobby, a little at a time; Pixel Panic has its own map
+  this.g=g;if(!this.mapImg&&g.gm!=='crew'&&g.gm!=='rush')this.mapSoon();   // v129: made in the lobby, a little at a time; Pixel Panic has its own map
   this.q('#killfeed').innerHTML='';this.q('#toasts').innerHTML='';this.clearStormFx();this.q('#dmgnums').innerHTML='';this.dmgNums=[];
   this.root.style.display='block';this.q('#fps').style.display=g.settings.fps?'block':'none';
   const me=g.me;this.abilEls=[];const ab=this.q('#abil');ab.innerHTML='';

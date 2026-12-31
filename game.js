@@ -133,7 +133,7 @@ export class Game{
   if(e.alive){e.bot=true;this.initBot(e);e.ai.state='loot';e.name+=' (bot)'}}
  get settings(){return this.app.settings}
  get me(){return this.ents.get(this.myId)}
- cleanup(){this.cwClear();this.krClear();if(this.audio)this.audio.stopEmotes();if(this.emoF)this.emoFilmEnd();
+ cleanup(){this.cwClear();this.bzClear();this.krClear();if(this.audio)this.audio.stopEmotes();if(this.emoF)this.emoFilmEnd();
   if(this.fieldMeshes)for(const m of this.fieldMeshes.values())this.dynamic.remove(m);
   for(const e of this.list){if(e.spr)this.dynamic.remove(e.spr.group)}
   for(const l of this.loot.values())if(l.mesh)this.dynamic.remove(l.mesh);
@@ -162,7 +162,7 @@ export class Game{
   this.t=0;this.tokensPaid=false;this.deathT=0;this.recBuf=[];this.recShots=[];this.replay=null;this.state='bus';this.winnerId=null;this.spectateId=-1;this.over=false;this.kills=[];this.nextLootId=1000000;this.nextProjId=1;this.nextTrapId=1;
   this.storm={phase:-1,state:'idle',t:25,cx:0,cz:0,r:480,ocx:0,ocz:0,or:480,tcx:0,tcz:0,tr:480,dmg:0};
   this.supplyT=45;this.supplies=[];
-  const crew=this.gm==='crew';if(!crew)this.genLoot(mulberry32(this.seed+99));this.setupFields();this.resetSporeTraps();this.fungusReset&&this.fungusReset();this.gm=cfg.gm||'br';this.riftReset&&this.riftReset();
+  const crew=this.gm==='crew'||this.gm==='rush';if(!crew)this.genLoot(mulberry32(this.seed+99));this.setupFields();this.resetSporeTraps();this.fungusReset&&this.fungusReset();this.gm=cfg.gm||'br';this.riftReset&&this.riftReset();
   if(!crew)this.initStormMesh();
   // cars: the host places them on the roads, guests wait for the snapshot
   this.clearCars();if(this.role!=='client'&&!crew)this.seedCars(12);
@@ -174,6 +174,7 @@ export class Game{
   this.view.recoilP=this.view.recoilY=0;this.running=true;this.audio.mode='game';
   const me=this.me;me.yaw=Math.atan2(-this.bus.dx,-this.bus.dz);
   this.cwSetup();   // v123: the ship, when the mode is Pixel Panic
+  this.bzSetup();   // v133: the arenas of Boss Rush
   this.hud.onStart(this);
  }
  busPos(t){const b=this.bus;b.pos.set(b.sx+b.dx*b.speed*t,b.y,b.sz+b.dz*b.speed*t)}
@@ -274,7 +275,7 @@ export class Game{
   const nd=Math.hypot(dx,dz);s.name.visible=e.alive&&!this.replay&&nd<48&&e!==camTarget&&!(s.cloakK>.3);if(s.name.visible)this.drawName(e)
   const ss=clamp(1.1+nd*.012,1,2.2);s.name.scale.set(2.8*ss,.7*ss,1);
   s.shadow.visible=(e.grounded||!!e.drop===false)&&!(s.cloakK>.5);
-  s.shadow.position.y=(e.alive?0:-(s.group.position.y-P.y))+(this.cw?500:W.H(P.x,P.z))-P.y+.06;s.shadow.material.opacity=.32*(e.alive?1:1-Math.min(1,s.mat.dis||0));
+  s.shadow.position.y=(e.alive?0:-(s.group.position.y-P.y))+(this.cw||this.bz?500:W.H(P.x,P.z))-P.y+.06;s.shadow.material.opacity=.32*(e.alive?1:1-Math.min(1,s.mat.dis||0));
  }
  // what the camera follows: you, your zombie (until you pick a player to watch), or the player you are spectating
  viewEnt(){const me=this.me;if(me&&me.alive)return me;if(this.zProxy&&!this.zSpec)return this.zProxy;let t=this.ents.get(this.spectateId);if(!t||!t.alive||t===me){t=this.list.find(e=>e.alive&&e!==me);if(t)this.spectateId=t.id;else if(this.zProxy){this.zSpec=false;return this.zProxy}}return t||me}
@@ -286,7 +287,7 @@ export class Game{
   if(to!==undefined&&to!==null){const e=this.ents.get(to);if(e&&e.peer!==undefined&&e.id!==this.myId){this.net.send(e.peer,{t:'ev',e:[ev]});return}if(e&&e.bot){if(ev.k==='st')this.applyStatusLocal(e,ev);return}this.handleEvent(ev);return}
   if((ev.k==='sh'||ev.k==='ex')&&this.botHear){this.botHear(ev);if(this.dr)this.drHear(ev)}
   this.handleEvent(ev);this.outEvents.push(ev)}
- handleEvent(ev){if(ev.k==='cw'){this.onCw(ev);return}
+ handleEvent(ev){if(ev.k==='cw'){this.onCw(ev);return}if(ev.k==='bz'){this.onBz(ev);return}
   const me=this.me;const fx=this.fx,au=this.audio;
   try{this.app.achEv(ev,this)}catch(e){}   // v83: achievements
   switch(ev.k){
@@ -385,7 +386,7 @@ export class Game{
   const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();const next=()=>{if(run!==this.t0id||!this.running)return;if(!this.victoryStart(w,won,fin))fin()};if(this.dr||this.rumble||!this.finishFilm(next))next()},this.dr?4300:900)}
  // ---------- main update
  update(dt){
-  if(!this.running)return;const real=Math.min(dt,.05);dt=this.krSlow(this.finaleSlow(real));this.t+=dt;if(this.cw){this.cwUpdate(dt);return}this.emoteInput(real);this.rollInput();
+  if(!this.running)return;const real=Math.min(dt,.05);dt=this.krSlow(this.finaleSlow(real));this.t+=dt;if(this.cw){this.cwUpdate(dt);return}if(this.bz){this.bzUpdate(dt);return}this.emoteInput(real);this.rollInput();
   const me=this.me;
   this.updateBus(dt);this.updateDropPreview(dt);if(this.decor)this.decor.update(this.t);if(this.scenery)this.scenery.update(dt,this.t);if(this.wet)this.wet.update(dt,this.camera.position,this.fx,(n,p,v)=>this.audio.play(n,p,v));if(this.fungus)this.fungus.update(dt,this.t,this.camera.position,this.fx);
   if(me.alive)this.updateLocal(dt);else this.updateSpectate(dt);
@@ -432,9 +433,10 @@ export class Game{
  }
  // ---------- camera & render
  tpPose(me,pos,quat){
+  if(this.bz&&this.bzCamPose(pos,quat))return;
   const pitch=me.pitch,yaw=me.yaw,cp=Math.cos(pitch);
   const fwd=[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp];
-  const wh=this.cw?this.cwWatch():me,tgt=[wh.pos.x,wh.pos.y+(this.cw?2.25:1.5),wh.pos.z],dist=(this.cw?this.cw.K?7.4:5.6:4.8)+(me.emote&&me.emote.d.wide?2.1:0);
+  const wh=this.cw?this.cwWatch():me,tgt=[wh.pos.x,wh.pos.y+(this.cw?2.25:this.bz?2.7:1.5),wh.pos.z],dist=(this.cw?this.cw.K?7.4:5.6:this.bz?8.2:4.8)+(me.emote&&me.emote.d.wide?2.1:0);
   if(this.cw&&this.cwView===1&&wh===me){fwd[0]*=-1;fwd[2]*=-1}   // v129: from the front, so you can see your own face
   const hit=W.rayWorld(tgt[0],tgt[1],tgt[2],-fwd[0],-fwd[1],-fwd[2],dist+.3);
   const d=hit?Math.max(.6,hit.t-.3):dist;
@@ -450,7 +452,7 @@ export class Game{
   // third person while diving and gliding; blends back to first person when the player lands
   const me=this.me;if(me)me.rpos.copy(me.pos); // the local hero's sprite is drawn from its live position
   // third person while diving, gliding, emoting and while in a car (until you get out)
-  const tpWant=fpv&&(!!this.cw&&!(me.cwV>=0)&&(this.cwView!==2||this.cwOut(me))||!!me.duel||me.drop==='free'||me.drop==='glide'||!!me.emote||me.car>=0||!!me.carAnim)?1:0;
+  const tpWant=fpv&&(!!this.bz||!!this.cw&&!(me.cwV>=0)&&(this.cwView!==2||this.cwOut(me))||!!me.duel||me.drop==='free'||me.drop==='glide'||!!me.emote||me.car>=0||!!me.carAnim)?1:0;
   this.tpK=(this.tpK||0)+(tpWant-(this.tpK||0))*(1-Math.exp(-9*dt));
   if(fpv){this.positionFPS(dt);
    if(this.tpK>.002){const fp=cam.position.clone(),fq=cam.quaternion.clone(),tp=new THREE.Vector3(),tq=new THREE.Quaternion();this.tpPose(me,tp,tq);cam.position.lerpVectors(fp,tp,this.tpK);cam.quaternion.copy(fq).slerp(tq,this.tpK)}}
@@ -466,12 +468,12 @@ export class Game{
   // finale: the camera bounces on every beat (the pulse is set by the beat detector in finale.js)
   if(this.finState&&this.finState.on)cam.position.y+=this.finState.beat.pulse*.16;
   cam.updateProjectionMatrix();
-  if(this.cw)this.cwCam(cam,dt);else{this.sky.position.copy(cam.position);updateSun(this,cam)}
+  if(this.cw)this.cwCam(cam,dt);else if(this.bz)this.bzCam(cam,dt);else{this.sky.position.copy(cam.position);updateSun(this,cam)}
   this.audio.listener={x:cam.position.x,y:cam.position.y,z:cam.position.z,yaw:fpv?this.me.yaw:(this.specYaw||0)};
   this.duelApply(dt);
-  if(this.replay)this.replaySwap(true,dt);if(this.dr)this.hzStare(true);for(const e of this.list)this.updateSprite(e,dt,cam.position);if(this.cw)this.cwKidDraw(dt,cam.position);if(this.dr)this.hzStare(false);if(this.replay)this.replaySwap(false);if(this.dr)this.drSprites();
+  if(this.replay)this.replaySwap(true,dt);if(this.dr)this.hzStare(true);for(const e of this.list)this.updateSprite(e,dt,cam.position);if(this.cw)this.cwKidDraw(dt,cam.position);if(this.bz)this.bzSprites();if(this.dr)this.hzStare(false);if(this.replay)this.replaySwap(false);if(this.dr)this.drSprites();
   const st=this.storm;const inStorm=!this.over&&this.insideStorm(cam.position.x,cam.position.z)===false;this.inStormTint=inStorm;this.fx.stormy=inStorm;
-  const wantVm=fpv&&!this.cw&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow&&!(this.dr&&this.dr.meet);
+  const wantVm=fpv&&!this.cw&&!this.bz&&this.me.drop===null&&(this.tpK||0)<.02&&!this.duelShow&&!(this.dr&&this.dr.meet);
   if(wantVm)this.updateViewmodel(dt);
   if(this.dr)this.dmSpy();const scr=this.dr&&(this.drScareDraw(dt)||this.clDraw(dt));
   this.renderWorld(cam,wantVm||scr?(this.drawVmFn||(this.drawVmFn=()=>dry(()=>this.renderer.render(this.vmScene,this.vmCam)))):null);
@@ -490,7 +492,7 @@ export class Game{
   if(this.skyBake){this.skyBake.setSize(S.skyRes||384);this.skyBake.enable(S.skyBake!==false);this.skyBake.setHdr(this.post.enabled?4.5:1)}
   W.LODK.value={Low:S.lite?.45:.6,Medium:.8,Ultra:1.5}[S.quality]||1;HQ.value=S.relief?1:0;W.WIND.a.value=S.sway?1:0;this.shN=0}
  renderWorld(cam,drawVm){
-  if(this.cw){{const now=performance.now();if(now-(this.tuneT||0)>1500){this.tuneT=now;tuneScene(this.dynamic)}}placeWorld(this.scene);this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,null);this.cwPass()}finally{this.scene.matrixWorldAutoUpdate=true}return}
+  if(this.cw||this.bz){{const now=performance.now();if(now-(this.tuneT||0)>1500){this.tuneT=now;tuneScene(this.dynamic)}}placeWorld(this.scene);this.scene.matrixWorldAutoUpdate=false;try{this.drawWorld(cam,null);if(this.cw)this.cwPass()}finally{this.scene.matrixWorldAutoUpdate=true}return}
   if(this.dress)this.dress.update(.05,cam.position,Math.min(520,this.scene.fog.far));
   if(this.world&&this.world.updateLod)this.world.updateLod(cam.position.x,cam.position.z);
   if(this.skyBake)this.skyBake.tick();

@@ -67,7 +67,7 @@ export const botMethods={
   else{let tot=0;const ws=W.POIS.map(po=>{const w=dw?(dw[po.type]||1):1;tot+=w;return w});let r=Math.random()*tot,pi=0;for(let i=0;i<ws.length;i++){r-=ws[i];if(r<=0){pi=i;break}}
    const po=W.POIS[pi],a=Math.random()*6.283,rad=Math.random()*po.r*.6;tgt={x:po.x+Math.cos(a)*rad,z:po.z+Math.sin(a)*rad}}
   e.ai.dropTgt=tgt;e.ai.dropAt=Math.random()*.4+.05;
-  e.ai.exitS=this.gm==='crew'?60:this.busExitFor(tgt,60);   // v42: jump at the point on the bus route whose fall lands near the target
+  e.ai.exitS=this.gm==='crew'||this.gm==='rush'?60:this.busExitFor(tgt,60);   // v42: jump at the point on the bus route whose fall lands near the target
   e.persona=key},
  botCfg(){return DIFF[this.diff]||DIFF.Normal},
  inZoneAt(x,z,m=0){const s=this.storm;if(Math.hypot(x-s.cx,z-s.cz)>s.r-m)return false;const nz=this.nextZone();if(nz&&Math.hypot(x-nz.x,z-nz.z)>nz.r-m)return false;return true},
