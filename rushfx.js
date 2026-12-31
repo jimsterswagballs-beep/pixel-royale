@@ -39,7 +39,7 @@ export const rushFx={
   case'ech':{const b=c.B[0],g=ECH[ev.u];if(b&&g)c.F.push({k:'ech',b,g,t:T});break}
   case'tr':if(e){e.bz.trT=T+ev.d;au.play('squeak',mine?null:e.rpos,1);if(mine)this.bzBig('Trapped','',1.1,'#7af0ff')}break;
   case'ctr':this.bzBig(e?'Home run':'',e?e.name+' hit it back':'',1.7,'#ffe25a');c.cheer=T+5;au.play('clang',null,1.2);au.play('win',null,.7);shk(1);break;
-  case'ult':this.bzWipe();c.st='fight';c.t=0;c.dlg=null;c.ultD=1;c.ult=1;if(ev.r){this.bzPrep();this.bzPlace()}for(const b of c.B){b.dead=0;b.hp=1;b.inv=1;b.mode=b.fn=b.jx=null;b.cd=99;if(this.role!=='client')this.bzAtt('ult').call(this,b)}for(const q of this.list)q.bz.inv=2;this.bzPanelOff();this.bzSong('ult');this.bzLarp();au.play('titan',null,1);break;
+  case'ult':this.bzWipe();c.dth=0;c.fin=0;c.st='fight';c.t=0;c.dlg=null;c.ultD=1;c.ult=1;if(ev.r){this.bzPrep();this.bzPlace()}for(const b of c.B){b.dead=0;b.hp=1;b.inv=1;b.mode=b.fn=b.jx=null;b.cd=99;if(this.role!=='client')this.bzAtt('ult').call(this,b)}for(const q of this.list)q.bz.inv=2;this.bzPanelOff();this.bzSong('ult');this.bzLarp();au.play('titan',null,1);break;
   case'sec':this.bzWipe();c.lone=0;c.mpT=99;this.bzCutStart('sec');au.play('lose',null,.6);try{this.audio.musicEl.pause()}catch(q){}break;
   case'crk':if(e){const p=e.rpos,x=p.x-Math.sin(ev.y)*6,z=p.z-Math.cos(ev.y)*6;c.N.push({x,y:2.8,z,v:'CRACK!',t:T,cr:1,m:mine});fx.burst(x,OY+1.4,z,14,8,'#fff1a0',.35,3);au.play('head',mine?null:p,.8);if(mine)shk(.18)}break;
   case'od':if(e){const p=V(e.rpos.x,e.rpos.y+1,e.rpos.z);e.bz.adOd=3;fx.ring(p,8,'#ff9ad5',.6);fx.burst(p.x,p.y,p.z,36,9,'#ffd6f2',.7,2);au.play('titan',mine?null:p,.6);if(mine)this.bzBig('OVERDRIVE','',1.2,'#ff9ad5')}break;

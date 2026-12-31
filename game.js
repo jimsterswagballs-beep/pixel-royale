@@ -433,7 +433,7 @@ export class Game{
  }
  // ---------- camera & render
  tpPose(me,pos,quat){
-  if(this.bz&&this.bzCamPose(pos,quat))return;
+  if(this.bz){if(!this.bzCamPose(pos,quat))this.bzChase(pos,quat);return}
   const pitch=me.pitch,yaw=me.yaw,cp=Math.cos(pitch);
   const fwd=[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp];
   const wh=this.cw?this.cwWatch():me,tgt=[wh.pos.x,wh.pos.y+(this.cw?2.25:this.bz?2.7:1.5),wh.pos.z],dist=(this.cw?this.cw.K?7.4:5.6:this.bz?8.2:4.8)+(me.emote&&me.emote.d.wide?2.1:0);

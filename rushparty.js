@@ -25,7 +25,7 @@ const START={
  rope(b,g){g.bzName('Jump rope! Stay in the middle, or jump','#7dff9a');b.act={k:'rope',s:0,t:0,th:R()*TAU,sg:R()<.5?1:-1,rv:b.ph>1?[.36,.7]:[.55],i:0,p:1.4,d:5.8}},
  surprise(b,g){g.bzName('Surprise party!','#ff7ab8');b.act={k:'surprise',s:0,t:0};g.bzE({a:'dk',d:2.6})},
  finale(b,g){g.bzName('Party game medley!','#ffe94a');b.queue=['chairs','red','cake'];b.busy=.7}};
-const crash=(b,g)=>{b.sugar=0;b.act=null;b.queue=null;b.hop=null;b.aux=0;b.y=0;b.crash=[3,2.7,2.4][Math.min(2,b.ph)];b.exp=g.bz.T+b.crash;g.bzE({a:'li',v:0});g.bzE({a:'cr',d:b.crash});g.bzE({a:'su',v:0})};
+export const crash=(b,g)=>{b.sugar=0;b.act=null;b.queue=null;b.hop=null;b.aux=0;b.y=0;b.crash=[3,2.7,2.4][Math.min(2,b.ph)];b.exp=g.bz.T+b.crash;g.bzE({a:'li',v:0});g.bzE({a:'cr',d:b.crash});g.bzE({a:'su',v:0})};
 // ------------------------------------------------------------------ what happens while it runs
 const RUN={
  red(b,a,g,dt){a.t+=dt;const c=g.bz;if(a.s===0){if(!a.i){a.i=1;a.e=0;a.w=R()*TAU;g.bzE({a:'li',v:1})}if((a.e-=dt)<0){a.e=.3;a.w+=.43;const n=9+b.ph*2;g.bzP(Array.from({length:n},(_,k)=>[b.x,b.z,a.w+k*TAU/n,8.6]),{...FACE,l:6,lt:1})}if(a.t>1.7){a.s=1;a.t=0;g.bzE({a:'li',v:2})}}
@@ -50,11 +50,11 @@ export function partyStep(b,T,sdt,dt){const c=this.bz,g=this;for(const e of this
  if(b.phS!==b.ph){b.phS=b.ph;b.act=b.queue=b.hop=null;b.busy=.6;b.crash=0;b.sugar=0;b.pc=1;b.aux=0;b.y=0;b.hc=.5;b.fc2=b.ph>1?9:99;b.sc2=[99,11,9][Math.min(2,b.ph)];b.lk=b.lk2='';this.bzE({a:'su',v:0});this.bzE({a:'li',v:0})}
  b.fc2-=dt;b.sc2-=dt;if(b.crash>0){b.crash-=dt;b.y=0;if(b.crash<=0){b.pc=.8;this.bzE({a:'wo',b:1,s:"OKAY I'M BACK!",c:'#ffe94a'})}return}if(c.fin>c.T)return;
  if(b.hop){const h=b.hop,u=Math.min(1,(h.t+=dt)/h.d),k=u*u*(3-2*u);b.x=lerp(h.x0,h.x1,k);b.z=lerp(h.z0,h.z1,k);b.y=Math.sin(u*PI)*2.4;if(u>=1){b.hop=null;b.y=0}}
- if(!b.act||b.act.k!=='rope')b.yaw=ang(b.x,b.z,T.x,T.z);if(b.act){RUN[b.act.k](b,b.act,g,dt);return}b.busy=Math.max(0,(b.busy||0)-dt);if(b.busy>0||b.hop)return;
+ if(!b.act||b.act.k!=='rope')b.yaw=ang(b.x,b.z,T.x,T.z);if(b.act){c.cur='p_'+b.act.k;RUN[b.act.k](b,b.act,g,dt);return}b.busy=Math.max(0,(b.busy||0)-dt);if(b.busy>0||b.hop)return;
  if(b.queue&&b.queue.length){b.short=1;START[b.queue.shift()](b,g,T);b.short=0;return}
  if(b.sugar>=6){crash(b,g);return}b.pc-=sdt;b.hc-=dt;
  if(b.hc<=0&&b.pc>.45){b.hc=[1.15,.95,.8][Math.min(2,b.ph)]+rnd(0,.35);if(R()<.3)this.bzE({a:'wo',b:1,s:pick(TXT.darrel.words),c:'#ffe94a'});let bs=-1e9,B=null;for(let i=0;i<8;i++){const x=rnd(-18,18),z=rnd(-10,9),s=Math.min(12,D(x,z,b.x,b.z))*.3-Math.abs(D(x,z,T.x,T.z)-11)*.5+R()*2;if(s>bs){bs=s;B=[x,z]}}b.hop={x0:b.x,z0:b.z,x1:B[0],z1:B[1],t:0,d:rnd(.42,.55)};this.bzE({a:'snd',n:'bounce'})}
- if(b.pc<=0){const k=b.ph>0&&b.sc2<=0?'surprise':b.ph>1&&b.fc2<=0?'finale':pick(POOL[Math.min(2,b.ph)].filter(q=>q!==b.lk&&q!==b.lk2));b.lk2=b.lk;b.lk=k;b.sugar=Math.min(6,(b.sugar||0)+SUGAR[k]);this.bzE({a:'su',v:b.sugar});b.pc=[1.3,1.05,.85][Math.min(2,b.ph)];b.hc=.7;if(k==='surprise')b.sc2=[99,40,32][Math.min(2,b.ph)];if(k==='finale')b.fc2=60;b.sm=2;this.bzLater(.45,()=>{b.sm=0});START[k](b,g,T)}}
+ if(b.pc<=0){const k=b.ph>0&&b.sc2<=0?'surprise':b.ph>1&&b.fc2<=0?'finale':pick(POOL[Math.min(2,b.ph)].filter(q=>q!==b.lk&&q!==b.lk2));b.lk2=b.lk;b.lk=k;b.sugar=Math.min(6,(b.sugar||0)+SUGAR[k]);this.bzE({a:'su',v:b.sugar});b.pc=[1.3,1.05,.85][Math.min(2,b.ph)];b.hc=.7;if(k==='surprise')b.sc2=[99,40,32][Math.min(2,b.ph)];if(k==='finale')b.fc2=60;b.sm=2;this.bzLater(.45,()=>{b.sm=0});c.cur='p_'+k;START[k](b,g,T)}}
 // for the tests: one game at a time
 export const partyTest=(g,b,k)=>{b.act=b.queue=b.hop=null;b.busy=0;b.phS=b.ph;START[k](b,g,g.bzTarget(b))};
 // how dangerous a place is, for the bots

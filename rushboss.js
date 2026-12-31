@@ -45,27 +45,29 @@ export const rushBoss={
  bzBosses(dt){const c=this.bz;if(c.st==='enc'){this.bzEncore(dt);return}if(c.st!=='fight')return;const n=c.B.length,two=n===2,tri=n===3;
   if(c.bi===8&&!c.fin){const L=DOOMT-c.t2;c.t2+=dt;if(L<=0){c.gen++;for(const b of c.B){b.inv=1;b.mode=b.fn=b.jx=null}this.bzE({a:'cl'});this.bzSay(TXT.late,'late');return}
    if((c.chT=(c.chT||2)-dt)<0){c.chT=2.6*(.6+R()*.8);const a=c.arena,w=R()*TAU,x=Math.sin(w)*(a.hx-.5),z=Math.cos(w)*(a.hx-.5);this.bzW({x,z,r:1.2,d:.6,c:'#ff1c3a'},()=>{const q=this.bzTarget({x,z});if(q)this.bzP([[x,z,ang(x,z,q.x,q.z),14]],{g:'ebul',d:12,dk:1,s:1.4,r:.5})})}}
-  if(tri&&(c.mpT=(c.mpT===undefined?7:c.mpT)-dt)<0){c.mpT=9-c.B[0].ph;const T=this.bzTarget({x:0,z:0});if(T)ATT2[R()<.5?'foodrain':'horde'].call(this,c.B[0],T,c.B[0].ph)}
+  if(tri&&(c.mpT=(c.mpT===undefined?7:c.mpT)-dt)<0){c.mpT=9-c.B[0].ph;const T=this.bzTarget({x:0,z:0});if(T)ATT2[c.cur=R()<.5?'foodrain':'horde'].call(this,c.B[0],T,c.B[0].ph)}
   for(let i=0;i<n;i++){const b=c.B[i];if(b.hp<=0)continue;b.t+=dt;const sp=(c.lone?1.25:1)*(this.diff==='Easy'?.85:this.diff==='Hard'?1.2:1)*(c.bi===8?1.18:1),hov=tri||c.bi===8?.75+.35*Math.sin(b.t*2.1+i*2):0;const T=this.bzTarget(b);if(!T)continue;
    if(b.jx){const[x0,z0,x1,z1,t0,d]=b.jx,u=clamp((c.T-t0)/d,0,1);b.x=x0+(x1-x0)*u;b.z=z0+(z1-z0)*u;b.y=Math.sin(u*PI)*(b.jh||3.4);b.yaw=ang(x0,z0,x1,z1);continue}
-   if(b.fn){b.fn(dt,T,b);if(b.mode)continue}
+   if(b.fn){c.cur=b.last;b.fn(dt,T,b);if(b.mode)continue}
    if(b.k==='darrel'){partyStep.call(this,b,T,dt*sp,dt);continue}
    if(b.stn>c.T){b.sm=3;b.y=Math.max(0,b.y-dt*6);b.st3=1;continue}if(b.st3){b.st3=0;b.sm=0}
    b.yaw=ang(b.x,b.z,T.x,T.z);
    if(!b.mode){let tx,tz;const a=c.arena;if(two){const s=i?1:-1;if(b.ph===0){tx=s*(a.hx*.42+Math.sin(b.t*.7)*3);tz=-a.hz*.42+Math.sin(b.t*1.1+s)*2.4}else if(b.ph===1){tx=s*Math.cos(b.t*.55)*a.hx*.6;tz=-a.hz*.3+Math.sin(b.t*1.3)*3}else{const q=b.t*.8*s+(s>0?PI:0);tx=Math.cos(q)*a.hx*.62;tz=Math.sin(q)*a.hz*.5}}
      else if(tri){const q=b.t*(.32+.1*b.ph)+i*TAU/3;tx=Math.sin(q)*a.hx*.6;tz=Math.cos(q)*a.hz*.55}
-     else{const l=D(b.x,b.z,T.x,T.z)||1,s=Math.sin(b.t*.5)>0?1:-1,nx=(T.x-b.x)/l,nz=(T.z-b.z)/l,near=b.k==='zach'?5:b.k==='fella'?6:7,w=l>near+6?1:l<near?-1:0;tx=b.x+(nx*w-nz*s*.8)*4;tz=b.z+(nz*w+nx*s*.8)*4;const m=Math.hypot(b.x,b.z);if(m>a.hx*.62){tx-=b.x*.3;tz-=b.z*.3}}
-     const dx=tx-b.x,dz=tz-b.z,l=Math.hypot(dx,dz),v=Math.min(l*1.7,(4.2+b.ph*.6+(b.k==='zach'?2:0))*sp);if(l>.2){b.x+=dx/l*v*dt;b.z+=dz/l*v*dt}[b.x,b.z]=this.bzIn(b.x,b.z,2);b.y=b.y>hov?Math.max(hov,b.y-dt*8):Math.min(hov,b.y+dt*3)}
-   if((b.cd-=dt*sp)<=0&&!b.mode){const pool=(two?(R()<.6?ATK.duo:ATK[b.k]):ATK[b.k])[Math.min(2,b.ph)].filter(k=>k!==b.last&&k!==b.last2&&k!==c.lastA&&!(k==='noodle'&&two));const k=pool[R()*pool.length|0];b.last2=b.last;b.last=c.lastA=k;b.cd=2.4;b.sm=2;this.bzLater(.5,()=>{if(b.sm===2)b.sm=0});const f=this.bzAtt(k);if(f)f.call(this,b,T,b.ph);b.cd+=two?.9:tri?1.5*(c.B.filter(q=>q.hp>0).length-1):0}}},
+     else{const l=D(b.x,b.z,T.x,T.z)||1,s=Math.sin(b.t*.5)>0?1:-1,nx=(T.x-b.x)/l,nz=(T.z-b.z)/l,near=b.k==='zach'?3.4:b.k==='fella'?3.8:4.2,w=b.rest>c.T?0:l>near+6?1:l>near+2.5?.45:l<near*.7?-.3:0;tx=b.x+(nx*w-nz*s*.8)*4;tz=b.z+(nz*w+nx*s*.8)*4;const m=Math.hypot(b.x,b.z);if(m>a.hx*.62){tx-=b.x*.3;tz-=b.z*.3}}
+     const dx=tx-b.x,dz=tz-b.z,l=Math.hypot(dx,dz),v=Math.min(l*1.7,(4.2+b.ph*.6+(b.k==='zach'?2:0))*sp*(b.rest>c.T?.25:1));if(l>.2){b.x+=dx/l*v*dt;b.z+=dz/l*v*dt}[b.x,b.z]=this.bzIn(b.x,b.z,2);b.y=b.y>hov?Math.max(hov,b.y-dt*8):Math.min(hov,b.y+dt*3)}
+   if((b.cd-=dt*sp)<=0&&!b.mode){if(c.P.length>110){b.cd=.4;continue}const pool=(two?(R()<.6?ATK.duo:ATK[b.k]):ATK[b.k])[Math.min(2,b.ph)].filter(k=>k!==b.last&&k!==b.last2&&k!==c.lastA&&!(k==='noodle'&&two));const k=pool[R()*pool.length|0];b.last2=b.last;b.last=c.lastA=k;b.cd=2.4;b.sm=2;this.bzLater(.5,()=>{if(b.sm===2)b.sm=0});const f=this.bzAtt(k);c.cur=k;if(f)f.call(this,b,T,b.ph);b.cd+=two?.9:tri?1.5*(c.B.filter(q=>q.hp>0).length-1):0;
+    // after three or four moves he needs a breath: that is your turn
+    b.na=(b.na||0)+1;if(!tri&&b.na>=(two?4:3+(b.ph>1?1:0))){b.na=0;const t=b.cd;b.cd+=2.1;this.bzLater(Math.max(.3,t/sp-.1),()=>{if(b.hp>0&&!b.mode){b.rest=c.T+2;this.bzE({a:'rst',b:c.B.indexOf(b)})}})}}}},
  // ================================================================== the Encore: both of them stand on their speakers while the song plays, and throw everything
  bzEncore(dt){const c=this.bz,a=c.arena;c.encT+=dt;if(c.encT>ENC-1.4&&!c.encE){c.encE=1;c.gen++;this.bzE({a:'cl'});for(const e of this.list)if(e.knocked){e.knocked=false;e.hp=Math.round(e.maxHp*.4);this.bzE({a:'rv',i:e.id,b:-1})}this.bzE({a:'ence'});this.bzLater(2.4,()=>this.bzSay(this.bzLines('outro'),'up'));return}
   if(c.encE)return;const B=c.B[0],U=c.B[1],bt=(c.encT-BEAT0)/BEAT;B.x=-a.hx+3.5;B.z=U.z=-a.hz+3;U.x=a.hx-3.5;B.y=U.y=2.2+.7*Math.abs(Math.sin(bt*PI));B.yaw=.5;U.yaw=-.5;for(const b of c.B)b.t+=dt;
   if((c.hk=(c.hk===undefined?12:c.hk)-dt)<0){c.hk=12;for(const e of this.list){const[x,z]=this.bzIn(rnd(-14,14),rnd(-9,9),2);void e;this.bzE({a:'kk',x:r1(x),z:r1(z)})}this.bzE({a:'snd',n:'cwding'})}
   // a wave every four beats, three when the song is at its loudest. It takes one breath in the middle
   if(c.wn===undefined){c.wn=-1;c.nb=4}if(bt<c.nb)return;const n=++c.wn,[k,q,nm]=ENCW[n]||[];if(!k)return;c.nb+=q;const T=this.bzTarget({x:0,z:0});if(!T)return;const b=['fan','sniper','lattice','press','rollers'].includes(k)?U:B;b.sm=2;this.bzLater(.5,()=>{b.sm=0});this.bzName(nm,n%2?'#ff7a7a':'#ffd34a');
-  if(k==='smash'){for(let i=0;i<6;i++){const[x,z]=this.bzIn(T.x+(i?rnd(-7,7):0),T.z+(i?rnd(-6,6):0),3);this.bzLater(i*BEAT/2,()=>this.bzW({x,z,r:4,d:BEAT*1.5,c:i%2?'#ff6060':'#ffcf5a'},()=>{this.bzBoom(x,z,4,18,i%2?'#ff6060':'#ffcf5a');if(i%2)this.bzRing(x,z,8,11,'#ffd34a')}))}}
+  c.cur=k;if(k==='smash'){for(let i=0;i<6;i++){const[x,z]=this.bzIn(T.x+(i?rnd(-7,7):0),T.z+(i?rnd(-6,6):0),3);this.bzLater(i*BEAT/2,()=>this.bzW({x,z,r:4,d:BEAT*1.5,c:i%2?'#ff6060':'#ffcf5a'},()=>{this.bzBoom(x,z,4,18,i%2?'#ff6060':'#ffcf5a');if(i%2)this.bzRing(x,z,8,11,'#ffd34a')}))}}
   else if(k==='jump'){for(let i=0;i<q-1;i++)this.bzLater(i*BEAT,()=>this.bzRing((i%2?1:-1)*(a.hx-3.5),-a.hz+3,13,13,i%2?'#ff6060':'#ffcf5a'))}
-  else this.bzAtt(k).call(this,b,T,1)},
+  else{c.cur=k;this.bzAtt(k).call(this,b,T,1)}},
  // ================================================================== bots: keep a distance, stay out of what is marked, jump over rings, pick friends up
  bzBots(dt){const c=this.bz,T=c.T,a=c.arena;for(const e of this.list){if(!e.bot)continue;const z=e.bz,P=e.pos,inp={f:0,s:0,jump:false,jumpP:false,sprint:false,crouch:false,crouchP:false},Q=e.bzB||(e.bzB={s:R()<.5?1:-1,t:0});if(e.knocked){this.move(e,inp,dt);e.flags=this.packFlags(e);continue}
    const b=this.bzNear(e)||c.B[0];if((Q.t-=dt)<0){Q.t=1.2+R()*2.4;Q.s=R()<.5?1:-1}

@@ -34,7 +34,7 @@ import {moodMethods} from './deadmood.js';
 import {deadNew} from './deadnew.js';
 import {deadMind} from './deadmind.js';
 import {extraMethods,extraAppMethods} from './extras.js';
-import {perfMethods,pixelCap} from './perf.js';
+import {lateShaders,perfMethods,pixelCap} from './perf.js';
 import {socialMethods} from './social.js';
 import {partyMethods} from './partydock.js';
 import {transMethods} from './trans.js';
@@ -56,6 +56,7 @@ import {rushVis} from './rushvis.js';
 import {rushHud} from './rushhud.js';
 import {rushFx} from './rushfx.js';
 import {rushCut} from './rushcut.js';
+import {rushFeel} from './rushfeel.js';
 import {rushParty,partyTest} from './rushparty.js';
 import {crewMore} from './crewmore.js';
 import {crewDeal} from './crewdeal.js';
@@ -66,7 +67,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=133; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=134; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -75,7 +76,7 @@ const h=(html)=>{const t=document.createElement('template');t.innerHTML=html.tri
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 class App{
  constructor(){
-  this.canvas=$('gl');this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:false,powerPreference:'high-performance'});
+  this.canvas=$('gl');this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:false,powerPreference:'high-performance'});lateShaders(this.renderer,()=>this.playing&&!this.cut&&!this.warming&&this.game&&this.game.running?this.game.scene:null);
   this.renderer.outputColorSpace=THREE.SRGBColorSpace;
   this.watchGraphics();
   this.loadSettings();this.loadProfile();
@@ -144,7 +145,7 @@ class App{
   const s=this.settings;let pr=Math.min(devicePixelRatio||1,2)*this.q.pr*(s.scale/100)*(s.adaptive?(this.dynK||1):1);
   pr=Math.min(pr,pixelCap(s.quality,innerWidth,innerHeight)*(s.adaptive?Math.max(.7,this.dynK||1):1));this.still=0;
   if(s.res!=='native'){const hgt=parseInt(s.res);pr=Math.min(pr,hgt/innerHeight)}
-  this.pf={Off:1,Slight:.62,Medium:.45,Chunky:.32}[s.pix]||.62;if(this.game&&this.game.bz)this.pf=Math.max(this.pf,.84);this.canvas.style.imageRendering='auto';
+  this.pf={Off:1,Slight:.62,Medium:.45,Chunky:.32}[s.pix]||.62;if(this.game&&this.game.bz)this.pf=1;this.canvas.style.imageRendering='auto';
   this.renderer.setPixelRatio(Math.max(.2,pr));this.renderer.setSize(innerWidth,innerHeight,false);this.game.resize(innerWidth,innerHeight)}
  // v69: the old CSS filter (saturation / brightness) is only used when the post pipeline is not drawing the frame; the pipeline does it in its own shader
  syncFilter(post){const want=post?'none':(this.cssFilter||'none');if(this.filterOn!==want){this.filterOn=want;this.canvas.style.filter=want}}
@@ -318,6 +319,7 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">DECEMBER 31, 2026 · VERSION 8.1</div><h3>Boss Rush: smoother fights and a new defeat screen</h3><ul><li><b>Silverlight.</b> A new song for Evil Zach.</li><li><b>Smooth camera.</b> No more jumps at walls, much less shaking, sharper picture. It follows the boss for you. Press R, or Lock on a phone, for a free camera.</li><li><b>Better controls.</b> The dash goes further and keeps your speed, you can steer in the air, and a button pressed a moment too early still counts.</li><li><b>Break bar.</b> Hits, parries and perfect dodges fill it. When it is full, the boss is stunned and takes much more damage.</li><li><b>Perfect dodge.</b> Dash through an attack at the last moment and your dash is ready again.</li><li><b>Fair fights.</b> Bosses do not run away from you any more and need a breath after a few moves. Burgers drop when you are hurt, and every new phase heals you a bit.</li><li><b>New defeat screen.</b> How close you were, what got you and how to dodge it next time.</li><li><b>New fight screen</b> with a combo counter, and a new character screen with the bosses you have met.</li><li><b>Fewer freezes, in every mode.</b> New things are prepared in the background now, where the game used to stop and wait for the graphics card.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 31, 2026 · VERSION 8.0</div><h3>New mode: Boss Rush</h3><ul><li><b>Boss Rush, in 3D.</b> One to four players against eight bosses: Xiao Long Bao, UnCoolguy16, Evil Fung, the Unlikely Alliance, Evil Zach, Fella, the Hover Trio and Darrel. The dialog is the one of the old game.</li><li><b>Eight arenas.</b> A kitchen full of lanterns, a factory, the sea floor, a stage in a neon city, a hall of mirrors, a ball park, a neon hall and a birthday party.</li><li><b>Every boss has tricks of his own.</b> Get on a plate before the steam comes, follow the laser in a blackout, climb a mushroom when the goop rises, parry a Black Flash, hit a pitch back, or play Darrel's party games.</li><li><b>A cutscene for every boss.</b> Click or tap to skip.</li><li><b>Five characters and 42 upgrades.</b> Coolguy15, Zach, Jay, Terry and Adrian with his grapple and momentum. Take one of three upgrades after each boss.</li><li><b>Final attacks.</b> Survive the Encore of boss 4 and the song of Evil Zach.</li><li><b>A secret boss.</b> Something is wrong with Mason.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 31, 2026 · VERSION 7.3</div><h3>Pixel Panic: ghosts, a bear warning, Flip Flop and Angry Man</h3><ul><li><b>You can hear and see him coming.</b> The edge of the screen glows on the side Big Cuddle comes from, his face shows up there, his steps get heavy, your heart beats faster and the lights dip.</li><li><b>Out? You are a ghost.</b> In a crew you float through walls until the next round. Boo scares foes away, even Big Cuddle for a moment. Point marks pixels for everybody.</li><li><b>Flip Flop.</b> Half of him laughs, half of him cries. He counts for two seconds and then swaps two of you. Alone, he swaps you with a foe. Taunt next to him to stop him.</li><li><b>Angry Man.</b> He runs after whoever took the most pixels this round. Alone, he gets faster the longer your row is.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 30, 2026 · VERSION 7.2</div><h3>Pixel Panic: fairer, with a new pointer</h3><ul><li><b>Big Cuddle always takes three hearts.</b> He pushes you away, and rests a little longer before he picks somebody again.</li><li><b>No more second chances.</b> When everybody is down, it is over, in solo too. Solo and duo players have four hearts, so one hug leaves them with one.</li><li><b>Shorter rounds for small crews.</b> Solo, duo and trio have fewer pixels to find.</li><li><b>A new pointer.</b> Arrows on the floor lead you to the pixels, around walls and around Big Cuddle. A marker hangs over the pixel, and everything has the colour of that pixel.</li><li><b>It thinks ahead.</b> It prefers groups, leaves the pixels next to your friends to them, and stops jumping back and forth. With five left, it marks every one of them, even behind walls.</li></ul></section>
@@ -787,7 +789,7 @@ buildTitle(){
    </div><div class="tip">More changes will appear here as Pixel Royale gets updated.</div></div>`;
   $('upBack').appendChild(this.back());
  }
- buildCredits(){$('credits').innerHTML=`<div class="pg" style="text-align:center"><div class="pg-head"><h2>Credits</h2><div id="crBack"></div></div><h1 class="logo" style="font-size:48px;transform:none">Pixel <span>Royale</span></h1><p style="margin:16px 0;font-size:18px;line-height:1.7">Characters: <b>Coolguy15</b>, <b>Zach</b>, <b>Chill Guy</b> &amp; <b>Jay</b> — your original 2D art<br>Game design &amp; code: built with Claude<br>Engine: <b>three.js</b> · Multiplayer: <b>PeerJS / WebRTC</b><br>Sound effects: procedurally synthesised with the Web Audio API<br>Music: Gymnopédie No. 1 by Erik Satie, performed by Kevin MacLeod (incompetech.com), CC BY 4.0 · Nocturne Op. 9 No. 2 by Chopin<br>Pixel Panic is inspired by <b>Among Huss</b> by <b>NajdokiDev</b> (gamejolt.com). It uses its own art and sound effects<br>Pixel Panic lettering: VT323 by Peter Hull, Londrina and Mali, SIL Open Font License</p><p class="tip">Everything — island, weapons, sound effects — is generated in code, so the game runs fully offline.</p></div>`;$('crBack').appendChild(this.back())}
+ buildCredits(){$('credits').innerHTML=`<div class="pg" style="text-align:center"><div class="pg-head"><h2>Credits</h2><div id="crBack"></div></div><h1 class="logo" style="font-size:48px;transform:none">Pixel <span>Royale</span></h1><p style="margin:16px 0;font-size:18px;line-height:1.7">Characters: <b>Coolguy15</b>, <b>Zach</b>, <b>Chill Guy</b> &amp; <b>Jay</b> — your original 2D art<br>Game design &amp; code: built with Claude<br>Engine: <b>three.js</b> · Multiplayer: <b>PeerJS / WebRTC</b><br>Sound effects: procedurally synthesised with the Web Audio API<br>Music: Gymnopédie No. 1 by Erik Satie, performed by Kevin MacLeod (incompetech.com), CC BY 4.0 · Nocturne Op. 9 No. 2 by Chopin<br>Boss Rush, Evil Zach: Silverlight, from the game Outertale. Cover by the maker of Pixel Royale<br>Pixel Panic is inspired by <b>Among Huss</b> by <b>NajdokiDev</b> (gamejolt.com). It uses its own art and sound effects<br>Pixel Panic lettering: VT323 by Peter Hull, Londrina and Mali, SIL Open Font License</p><p class="tip">Everything — island, weapons, sound effects — is generated in code, so the game runs fully offline.</p></div>`;$('crBack').appendChild(this.back())}
  // ---------- settings
  buildSettings(){
   const p=$('settings');p.innerHTML=`<div class="pg"><div class="pg-head"><h2>Settings</h2><div id="stBack"></div></div><div class="st-body"><div class="tabs" id="stTabs"></div><div id="stBody"></div></div></div>`;$('stBack').appendChild(this.back());
@@ -1181,6 +1183,6 @@ buildTitle(){
   this.input.endFrame();
  }
 }
-Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewMore,crewDeal,crewFx,crewKid,crewPoint,crewGhost);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rushSim));Object.assign(Game.prototype,rushBoss,rushVis,rushHud,rushFx,rushCut,rushParty);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewMore,crewDeal,crewFx,crewKid,crewPoint,crewGhost);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rushSim));Object.assign(Game.prototype,rushBoss,rushVis,rushHud,rushFx,rushCut,rushParty,rushFeel);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
 startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__CW=CREWMAP;window.__D={attOf,partyTest,KRK,makeFace,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}

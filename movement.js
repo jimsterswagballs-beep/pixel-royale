@@ -128,7 +128,7 @@ export const movementMethods={
    if(inp.jump&&!stunned&&!e.use&&!sub&&!(swim&&!e.bot&&e.hopT>0)){if(swim)e.hopT=1.1;V.y=(JUMP+(e.sprinting?.5:0))*(e.rg?this.rgMul(e,'jump'):1);e.airJ=0;justJumped=true;e.grounded=false;e.airCap=Math.max(sp,Math.hypot(V.x,V.z));if(e.local)this.audio.play('jump',null,.5)}
    else e.airCap=Math.hypot(V.x,V.z);
   }else if(!e.grap){
-   if(wl>.05){V.x+=wx*14*dt;V.z+=wz*14*dt;const hh=Math.hypot(V.x,V.z),cap=Math.max(sp,e.airCap||sp);if(hh>cap){V.x*=cap/hh;V.z*=cap/hh}}
+   if(wl>.05){const ac=this.bz?64:14;V.x+=wx*ac*dt;V.z+=wz*ac*dt;const hh=Math.hypot(V.x,V.z),cap=Math.max(sp,e.airCap||sp);if(hh>cap){V.x*=cap/hh;V.z*=cap/hh}}
   }
   if(e.sliding&&justJumped)e.sliding=false;
   // horizontal collision

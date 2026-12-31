@@ -77,7 +77,9 @@ const IC={
  ping:P('<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2" fill="currentColor"/>'),torch:P('<path d="M8 3h8v4l-2 3v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 7zM8 7h8M12 13v2"/>'),build:P('<path d="M4 20h16M6 20V10l6-5 6 5v10M10 20v-6h4v6"/>'),map:P('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'),menu:P('<path d="M8 5v14M16 5v14"/>'),more:P('<circle cx="5" cy="12" r="1.500" fill="currentColor"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/><circle cx="19" cy="12" r="1.500" fill="currentColor"/>'),
  rotate:P('<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>'),mat:P('<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>'),piece:P('<path d="M4 4h7v7H4zM13 13h7v7h-7zM17 4v5M14.500 6.500h5"/>'),guard:P('<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/>')};
 // [id, action, side, x, y (px to the button's centre from that side and from the bottom; negative y = from the top), size, icon, name]
-export const LAYOUT=[
+export // Boss Rush: dash sits by the right thumb, the camera lock in the corner
+const RUSHLAY={sprint:['sprint','',"r",277,100,56],interact:['interact','',"r",40,-40,50]};
+const LAYOUT=[
  ['fire','fire','r',84,92,104,'fire','Fire'],['aim','aim','r',190,62,60,'aim','Aim'],['jump','jump','r',58,200,62,'jump','Jump'],['crouch','crouch','r',62,268,50,'crouch','Crouch'],
  ['reload','reload','r',180,134,54,'reload','Reload'],['interact','interact','r',312,206,66,'interact','Use'],
  ['ab1','ab1','r',241,152,50,'','Ability 1'],['ab2','ab2','r',208,212,50,'','Ability 2'],['ab3','ab3','r',142,258,50,'','Ability 3'],
@@ -153,7 +155,7 @@ export class TouchUI{
     this.input.dx+=dx*k;this.input.dy+=dy*k*.85;this.looked=performance.now()}
 
   // ---- layout: saved per device as {id:{x,y,s}}, on top of the default table
-  geo(id){const d=LAYOUT.find(l=>l[0]===id),o=this.lay[id]||{},S=this.app.settings,big=clamp(Math.min(innerWidth/760,innerHeight/360),.78,1.25)*(S.touchSize||100)/100;
+  geo(id){const d=(this.rz&&RUSHLAY[id])||LAYOUT.find(l=>l[0]===id),o=this.lay[id]||{},S=this.app.settings,big=clamp(Math.min(innerWidth/760,innerHeight/360),.78,1.25)*(S.touchSize||100)/100;
     return{side:(d[2]==='r')!==!!S.touchLeft?'r':'l',x:(o.x??d[3])*(o.x!==undefined?1:big),y:(o.y??d[4])*(o.y!==undefined?1:big),s:d[5]*big*(o.s||1)}}
   place(){
     const op=(this.app.settings.touchOpacity||80)/100;this.root.style.setProperty('--top',op);this.root.classList.toggle('lefty',!!this.app.settings.touchLeft);
@@ -212,7 +214,8 @@ export class TouchUI{
     show('fire',!air&&!car&&!ko);show('fire2',S.touchFire2!==false&&!air&&!car&&!ko&&!bl);show('aim',!air&&!car&&!ko&&!bl&&!!wd);show('jump',!ko);show('crouch',!car&&!ko&&me.drop!=='bus'&&me.drop!=='free');
     show('reload',!air&&!car&&!ko&&!bl&&!!wd&&!wd.melee&&!wd.fungal&&c.mag<wd.mag);show('interact',use&&!bl);
     for(let i=0;i<3;i++)show('ab'+(i+1),!air&&!car&&!ko&&!bl);show('build',!air&&!car&&!ko);show('piece',bl);show('rotate',bl);show('mat',bl);show('ping',!!g.teamMode&&!car);show('torch',!!g.dr&&!air&&!car&&!ko);if(g.dr)this.el.torch.classList.toggle('lock',g.dr.torch);show('sprint',!air&&!car&&!ko);
-    if(g.bz){show('fire2',false);show('aim',!ko);show('crouch',false);show('sprint',!ko);show('jump',!ko);show('interact',false);show('build',false);show('reload',false);show('ping',false);for(let i=1;i<4;i++)show('ab'+i,!ko);this.el.aim.style.opacity=me.bz&&me.bz.pac>0?.45:'';this.el.sprint.style.opacity=me.bz&&me.bz.dash>0?.45:''}else if(g.cw){const iv=me.cwV>=0;show('fire',!iv);show('aim',!iv);show('jump',!iv&&!ko);show('interact',iv||!ko&&g.cwNearVent(me)>=0);this.el.aim.style.opacity=(ko?me.cwGp>0:me.cwDs>0)?.4:'';this.el.fire.style.opacity=(ko?me.cwGb||0:me.cwTc||0)>0?.55:''}else if(this.el.aim.style.opacity)this.el.aim.style.opacity=this.el.fire.style.opacity='';
+    if(this.rz!==!!g.bz){this.rz=!!g.bz;this.place()}
+    if(g.bz){show('fire2',false);show('aim',!ko);show('crouch',false);show('sprint',!ko);show('jump',!ko);show('interact',!ko);this.el.interact.classList.toggle('lock',!!(g.bzLockOn&&g.bzLockOn()));show('build',false);show('reload',false);show('ping',false);for(let i=1;i<4;i++)show('ab'+i,!ko);this.el.aim.style.opacity=me.bz&&me.bz.pac>0?.45:'';this.el.sprint.style.opacity=me.bz&&me.bz.dash>0?.45:''}else if(g.cw){const iv=me.cwV>=0;show('fire',!iv);show('aim',!iv);show('jump',!iv&&!ko);show('interact',iv||!ko&&g.cwNearVent(me)>=0);this.el.aim.style.opacity=(ko?me.cwGp>0:me.cwDs>0)?.4:'';this.el.fire.style.opacity=(ko?me.cwGb||0:me.cwTc||0)>0?.55:''}else if(this.el.aim.style.opacity)this.el.aim.style.opacity=this.el.fire.style.opacity='';
     {const m=!!(wd&&wd.melee);if(this.gIc!==m){this.gIc=m;this.el.aim.querySelector('.ti').innerHTML=m?IC.guard:IC.aim}}
     const txt=(id,t)=>{const e=this.el[id].querySelector('.tn');if(e.textContent!==t)e.textContent=t};
     txt('reload',wd&&!wd.melee?String(c.mag):'');txt('interact',car?'Exit':'');txt('jump',me.drop==='bus'?'Drop':me.drop==='free'?'Glide':'');

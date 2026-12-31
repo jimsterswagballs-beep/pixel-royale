@@ -19,6 +19,25 @@ function place(o,force){
  if(o.matrixWorldNeedsUpdate||force){if(o.matrixWorldAutoUpdate){if(o.parent===null)o.matrixWorld.copy(o.matrix);else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)}o.matrixWorldNeedsUpdate=false;force=true}
  const C=o.children;for(let i=0,l=C.length;i<l;i++)place(C[i],force)}
 export const placeWorld=scene=>place(scene,false);
+// v134: no more freezes when something new shows up. The first picture with a new kind of surface used to wait until the graphics card had built its program (50 to 300 ms).
+// Now the thing is left out for the few pictures that takes, and the card builds it in the background.
+// live(): the scene this is for, or null (menus, films and covered screens draw everything at once, as before)
+export function lateShaders(r,live){
+ if(!r.extensions.has('KHR_parallel_shader_compile'))return;
+ const draw=r.renderBufferDirect,render=r.render,seen=new WeakMap(),q=[];let sc=null,rt=null,tag=0;const rts=new Map();
+ const kind=o=>(o.isInstancedMesh?1:0)|(o.instanceColor?2:0)|(o.isSkinnedMesh?4:0)|(o.receiveShadow?8:0)|(o.isPoints?16:0)|(o.isLine?32:0)|(o.isSprite?64:0)|(o.geometry&&o.geometry.morphAttributes&&o.geometry.morphAttributes.position?128:0)|(o.geometry&&o.geometry.attributes.color?256:0)|(o.geometry&&o.geometry.attributes.color&&o.geometry.attributes.color.itemSize===4?512:0);
+ r.renderBufferDirect=function(cam,scene,geo,mat,o,group){
+  if(scene!==null&&scene===sc&&!mat.isShadowMaterial){const k=kind(o)+tag*1024;let m=seen.get(mat);if(!m)seen.set(mat,m=new Map());const v=m.get(k);
+   if(v===undefined&&!m.size){const P=r.properties.get(mat).currentProgram;if(P&&P.isReady()){m.set(k,{w:0});draw.call(this,cam,scene,geo,mat,o,group);return}}   // prepared while the screen was covered
+   if(v===undefined){m.set(k,{w:1,t:performance.now()});q.push([o,mat,m,k,rt]);r.lateN=(r.lateN||0)+1;return}
+   if(v.w){const P=r.properties.get(mat).currentProgram;if(P&&!P.isReady()&&performance.now()-v.t<1500||!P&&performance.now()-v.t<400){r.lateN++;return}v.w=0}}
+  draw.call(this,cam,scene,geo,mat,o,group)};
+ const fake={isScene:false,traverseVisible(){},traverse(f){for(const a of this.L)f({isMesh:true,__proto__:a[0],material:a[1]})},L:[]};
+ r.render=function(scene,cam){
+  const a=sc,b=rt,c=tag;sc=live()===scene?scene:null;
+  if(sc){rt=r.getRenderTarget();const key=rt?rt.texture.colorSpace+rt.texture.type+rt.samples:'s';tag=rts.get(key);if(tag===undefined)rts.set(key,tag=rts.size);
+   if(q.length){const L=[];for(let i=q.length-1;i>=0;i--){const e=q[i],t=e[4]===rt;if(t){L.push(e);q.splice(i,1)}}if(L.length){fake.L=L;try{r.compile(fake,cam,scene)}catch(e){console.warn(e)}fake.L=[]}}}
+  try{render.call(this,scene,cam)}finally{sc=a;rt=b;tag=c}}}
 const still=()=>{};
 export const pixelCap=(q,w,h)=>Math.sqrt((MAXPX[q]||2.2e6)/Math.max(1,w*h));
 // what a slow device gets, step by step
