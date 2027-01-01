@@ -155,10 +155,10 @@ export class HUD{
  rewardText(r){const a=r.total?`+${r.total} Swag Tokens · ${r.why}`:'',b=r.xp?`+${r.xp} Battle Pass XP`:'';return [a,b].filter(Boolean).join('   |   ')}
  showVictory(g){}
 
- onEnd(g,ev){this.finished=true;this.app.voteStart();$('elim').style.display='none';const won=g.me.team===ev.tm;const v=$('victory');v.classList.toggle('lose',!won);v.style.display='flex';v.classList.remove('play');void v.offsetWidth;v.classList.add('play');
+ onEnd(g,ev){this.finished=true;this.app.voteStart();$('elim').style.display='none';const won=g.esWon(ev);const v=$('victory');v.classList.toggle('lose',!won);v.style.display='flex';v.classList.remove('play');void v.offsetWidth;v.classList.add('play');
   const r=this.app.lastReward||{total:0,why:''};const place=won?1:(g.me.place||0);
-  if(won){$('vicTitle').textContent='Victory Royale';$('vicSub').textContent=g.teamMode?'Your team is the last one standing':'You are the last one standing';this.resSprite($('vicImg'),g.me,null)}
-  else{const w=g.ents.get(ev.win);$('vicTitle').textContent=(w?w.name:'Nobody')+' wins';$('vicSub').textContent=place>0?'You placed #'+place+' of '+g.list.length:'Better luck next match';this.resSprite($('vicImg'),w&&w.char?w:null,null)}
+  if(won){$('vicTitle').textContent='Victory Royale';$('vicSub').textContent=ev.esc?(ev.esc.length>1?'You got off the island with '+(ev.esc.length-1)+(ev.esc.length===2?' other':' others'):'You got off the island, alone'):g.teamMode?'Your team is the last one standing':'You are the last one standing';this.resSprite($('vicImg'),g.me,null)}
+  else{const w=g.ents.get(ev.win);$('vicTitle').textContent=ev.esc?ev.esc.length+(ev.esc.length===1?' person':' people')+' escaped':(w?w.name:'Nobody')+' wins';$('vicSub').textContent=place>0?'You placed #'+place+' of '+g.list.length:'Better luck next match';this.resSprite($('vicImg'),w&&w.char?w:null,null)}
   $('vicBadge').textContent='#'+(place||'-');
   $('vicStats').innerHTML=this.statTiles([['Eliminations',g.me.kills||0],['Survived',this.fmtTime(g.me.alive?g.t:(g.deathT||g.t))],['Placed','#'+(place||'-')]]);this.countUp($('vicStats'));
   $('vicTok').textContent=this.rewardText(r);
@@ -471,7 +471,7 @@ export class HUD{
     for(const cd of g.cards.values()){if(cd.team!==g.me.team)continue;const car=cd.carrier>=0?g.ents.get(cd.carrier):null;mark(car?car.pos.x:cd.x,car?car.pos.z:cd.z,'#eafcff','square')}
    }
    for(const o of teammates)mark(o.pos.x,o.pos.z,o.knocked?'#ff6b6b':g.mateCol(o),'dot');for(const p of g.pingMarks())mark(p.x,p.z,p.col,'diamond');
-   if(wp)mark(wp.x,wp.z,'#ffd23d','diamond');
+   if(g.dr&&g.dr.es)mark(g.dr.es.x,g.dr.es.z,'#ff6a4a','square');if(wp)mark(wp.x,wp.z,'#ffd23d','diamond');
    x.restore();
    // player arrow in the centre (points up, or the way you face when the map is fixed)
    x.save();x.translate(S/2,S/2);if(!rot)x.rotate(-tgt.yaw);
@@ -508,6 +508,7 @@ export class HUD{
     x.fillStyle='#eafcff';x.strokeStyle='#021';x.lineWidth=2;x.fillRect(a-6,c-8,12,16);x.strokeRect(a-6,c-8,12,16);
     x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=4;x.strokeText('Card',a,c-13);x.fillStyle='#eafcff';x.fillText('Card',a,c-13)}
   }
+  if(g.dr&&g.dr.es){const[a,c]=P(g.dr.es.x,g.dr.es.z);x.fillStyle='#ff6a4a';x.strokeStyle='#021';x.lineWidth=2;x.fillRect(a-8,c-8,16,16);x.strokeRect(a-8,c-8,16,16);x.font='800 14px PR,Segoe UI,Arial,sans-serif';x.textAlign='center';x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=4;x.strokeText('Radio mast',a,c-14);x.fillText('Radio mast',a,c-14);x.fillStyle='#ffffff'}
   if(wp){const[a,c]=P(wp.x,wp.z);x.fillStyle='#ffd23d';x.strokeStyle='#000';x.lineWidth=3;x.beginPath();x.moveTo(a,c-16);x.lineTo(a+10,c);x.lineTo(a,c+16);x.lineTo(a-10,c);x.closePath();x.fill();x.stroke();
     x.font='800 15px PR,Segoe UI,Arial,sans-serif';x.strokeText(wp.label,a,c-22);x.fillStyle='#ffd23d';x.fillText(wp.label,a,c-22);x.fillStyle='#ffffff'}
   for(const p of g.pingMarks()){const[a,c]=P(p.x,p.z);x.fillStyle=p.col;x.strokeStyle='#021';x.lineWidth=2;x.beginPath();x.moveTo(a,c-11);x.lineTo(a+8,c);x.lineTo(a,c+11);x.lineTo(a-8,c);x.closePath();x.fill();x.stroke()}

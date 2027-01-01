@@ -10,6 +10,8 @@ export const QUAD=[[-11,-7,'#ff465a','RED'],[11,-7,'#ffe14c','YELLOW'],[-11,7,'#
 const quad=(x,z)=>(x<0?0:1)+(z<0?0:2),cell=(i)=>[(i%GX+.5)*CW-GX*CW/2,((i/GX|0)+.5)*CH-GY*CH/2],inCell=(x,z)=>clamp((x+GX*CW/2)/CW|0,0,GX-1)+GX*clamp((z+GY*CH/2)/CH|0,0,GY-1);
 const FACE={g:'happy',d:10,n:4},LOL={g:'loli',d:10,n:6};
 const SUGAR={red:1,chairs:2,parcel:1,pump:1,cake:2,candle:1,simon:2,lava:2,tail:1,pinball:1,rope:2,surprise:2,finale:6},POOL=[['red','chairs','parcel','pump','cake','candle'],['red','chairs','parcel','pump','cake','candle','simon','lava','tail','pinball'],['red','chairs','parcel','pump','cake','candle','simon','lava','tail','pinball','rope']];
+// games that follow each other without a pause. Afterwards he catches his breath
+const PCH=[[['red','parcel'],['candle','chairs']],[['lava','cake'],['simon','tail'],['pinball','red']],[['rope','red'],['tail','cake'],['candle','pinball','chairs']]];
 // ------------------------------------------------------------------ how each game starts
 const START={
  red(b,g){g.bzName('Red light, green light!','#ff6a7a');const s=b.short;b.act={k:'red',s:0,t:0,n:0,m:s?2:2+Math.min(2,b.ph)}},
@@ -25,7 +27,7 @@ const START={
  rope(b,g){g.bzName('Jump rope! Stay in the middle, or jump','#7dff9a');b.act={k:'rope',s:0,t:0,th:R()*TAU,sg:R()<.5?1:-1,rv:b.ph>1?[.36,.7]:[.55],i:0,p:1.4,d:5.8}},
  surprise(b,g){g.bzName('Surprise party!','#ff7ab8');b.act={k:'surprise',s:0,t:0};g.bzE({a:'dk',d:2.6})},
  finale(b,g){g.bzName('Party game medley!','#ffe94a');b.queue=['chairs','red','cake'];b.busy=.7}};
-export const crash=(b,g)=>{b.sugar=0;b.act=null;b.queue=null;b.hop=null;b.aux=0;b.y=0;b.crash=[3,2.7,2.4][Math.min(2,b.ph)];b.exp=g.bz.T+b.crash;g.bzE({a:'li',v:0});g.bzE({a:'cr',d:b.crash});g.bzE({a:'su',v:0})};
+export const crash=(b,g)=>{b.sugar=0;b.act=null;b.queue=null;b.qc=0;b.hop=null;b.aux=0;b.y=0;b.crash=[3,2.7,2.4][Math.min(2,b.ph)];b.exp=g.bz.T+b.crash;g.bzE({a:'li',v:0});g.bzE({a:'cr',d:b.crash});g.bzE({a:'su',v:0})};
 // ------------------------------------------------------------------ what happens while it runs
 const RUN={
  red(b,a,g,dt){a.t+=dt;const c=g.bz;if(a.s===0){if(!a.i){a.i=1;a.e=0;a.w=R()*TAU;g.bzE({a:'li',v:1})}if((a.e-=dt)<0){a.e=.3;a.w+=.43;const n=9+b.ph*2;g.bzP(Array.from({length:n},(_,k)=>[b.x,b.z,a.w+k*TAU/n,8.6]),{...FACE,l:6,lt:1})}if(a.t>1.7){a.s=1;a.t=0;g.bzE({a:'li',v:2})}}
@@ -47,14 +49,15 @@ const RUN={
  surprise(b,a,g,dt){a.t+=dt;if(a.s===0){if(a.t>.5){a.s=1;a.t=0;const T=g.bzTarget(b);if(!T){b.act=null;return}g.bzName('Ssh... everybody hide!','#ff7ab8');const L=[g.bzIn(T.x,T.z,2)],P=g.list.filter(e=>g.bzUp(e));for(let i=0;i<400&&L.length<5+b.ph;i++){const e=pick(P),q=g.bzIn(e.pos.x+rnd(-13,13),e.pos.z+rnd(-9,9),2);if(!L.some(w=>D(w[0],w[1],q[0],q[1])<6.8))L.push(q)}a.L=L;for(const[x,z]of L)g.bzW({x,z,r:4.4,d:1.8,g:'popper',c:'#ff7ab8'})}return}
   if(a.t>=1.8){const H=g.list.filter(e=>g.bzUp(e)&&a.L.some(q=>D(e.pos.x,e.pos.z,q[0],q[1])<4.5)&&e.bz.inv<=0&&e.bz.hide<=0);g.bzE({a:'pop',L:a.L.map(q=>q.map(r1))});b.act=null;if(H.length){for(const e of H.slice(1))g.bzHit(e,22,{par:0});const e=H[0],h=e.hp;if(g.bzHit(e,28,{par:0})&&g.bz.st==='fight'){g.bzE({a:'pty',i:e.id,v:Math.round(h-Math.max(0,e.hp)),x2:e.knocked?1:0});b.busy=3.9}else b.busy=.8}else{g.bzName('Surprise ruined!','#7dff9a');crash(b,g)}}}};
 export function partyStep(b,T,sdt,dt){const c=this.bz,g=this;for(const e of this.list){const z=e.bz;if(z.lx===undefined){z.lx=e.pos.x;z.lz=e.pos.z}const v=D(e.pos.x,e.pos.z,z.lx,z.lz)/Math.max(dt,.001);z.spd=lerp(z.spd||0,v,Math.min(1,dt*14));z.lx=e.pos.x;z.lz=e.pos.z}
- if(b.phS!==b.ph){b.phS=b.ph;b.act=b.queue=b.hop=null;b.busy=.6;b.crash=0;b.sugar=0;b.pc=1;b.aux=0;b.y=0;b.hc=.5;b.fc2=b.ph>1?9:99;b.sc2=[99,11,9][Math.min(2,b.ph)];b.lk=b.lk2='';this.bzE({a:'su',v:0});this.bzE({a:'li',v:0})}
+ if(b.phS!==b.ph){b.phS=b.ph;b.act=b.queue=b.hop=null;b.qc=0;b.busy=.6;b.crash=0;b.sugar=0;b.pc=1;b.aux=0;b.y=0;b.hc=.5;b.fc2=b.ph>1?9:99;b.sc2=[99,11,9][Math.min(2,b.ph)];b.lk=b.lk2='';this.bzE({a:'su',v:0});this.bzE({a:'li',v:0})}
  b.fc2-=dt;b.sc2-=dt;if(b.crash>0){b.crash-=dt;b.y=0;if(b.crash<=0){b.pc=.8;this.bzE({a:'wo',b:1,s:"OKAY I'M BACK!",c:'#ffe94a'})}return}if(c.fin>c.T)return;
  if(b.hop){const h=b.hop,u=Math.min(1,(h.t+=dt)/h.d),k=u*u*(3-2*u);b.x=lerp(h.x0,h.x1,k);b.z=lerp(h.z0,h.z1,k);b.y=Math.sin(u*PI)*2.4;if(u>=1){b.hop=null;b.y=0}}
  if(!b.act||b.act.k!=='rope')b.yaw=ang(b.x,b.z,T.x,T.z);if(b.act){c.cur='p_'+b.act.k;RUN[b.act.k](b,b.act,g,dt);return}b.busy=Math.max(0,(b.busy||0)-dt);if(b.busy>0||b.hop)return;
- if(b.queue&&b.queue.length){b.short=1;START[b.queue.shift()](b,g,T);b.short=0;return}
+ if(b.queue&&b.queue.length){const k=b.queue.shift();c.cur='p_'+k;if(b.qc){b.sugar=Math.min(6,(b.sugar||0)+SUGAR[k]);this.bzE({a:'su',v:b.sugar})}b.short=1;START[k](b,g,T);b.short=0;return}
+ if(b.qc){b.qc=0;if(b.sugar<6){b.busy=2;this.bzE({a:'rst',b:0,d:2});return}}
  if(b.sugar>=6){crash(b,g);return}b.pc-=sdt;b.hc-=dt;
  if(b.hc<=0&&b.pc>.45){b.hc=[1.15,.95,.8][Math.min(2,b.ph)]+rnd(0,.35);if(R()<.3)this.bzE({a:'wo',b:1,s:pick(TXT.darrel.words),c:'#ffe94a'});let bs=-1e9,B=null;for(let i=0;i<8;i++){const x=rnd(-18,18),z=rnd(-10,9),s=Math.min(12,D(x,z,b.x,b.z))*.3-Math.abs(D(x,z,T.x,T.z)-11)*.5+R()*2;if(s>bs){bs=s;B=[x,z]}}b.hop={x0:b.x,z0:b.z,x1:B[0],z1:B[1],t:0,d:rnd(.42,.55)};this.bzE({a:'snd',n:'bounce'})}
- if(b.pc<=0){const k=b.ph>0&&b.sc2<=0?'surprise':b.ph>1&&b.fc2<=0?'finale':pick(POOL[Math.min(2,b.ph)].filter(q=>q!==b.lk&&q!==b.lk2));b.lk2=b.lk;b.lk=k;b.sugar=Math.min(6,(b.sugar||0)+SUGAR[k]);this.bzE({a:'su',v:b.sugar});b.pc=[1.3,1.05,.85][Math.min(2,b.ph)];b.hc=.7;if(k==='surprise')b.sc2=[99,40,32][Math.min(2,b.ph)];if(k==='finale')b.fc2=60;b.sm=2;this.bzLater(.45,()=>{b.sm=0});c.cur='p_'+k;START[k](b,g,T)}}
+ if(b.pc<=0){let k=b.ph>0&&b.sc2<=0?'surprise':b.ph>1&&b.fc2<=0?'finale':'';if(!k){const q=R()<(this.diff==='Easy'?.3:.5)&&pick(PCH[Math.min(2,b.ph)]);if(q&&q[0]!==b.lk){k=q[0];b.queue=q.slice(1);b.qc=1}else k=pick(POOL[Math.min(2,b.ph)].filter(q=>q!==b.lk&&q!==b.lk2))}b.lk2=b.lk;b.lk=k;b.sugar=Math.min(6,(b.sugar||0)+SUGAR[k]);this.bzE({a:'su',v:b.sugar});b.pc=[1.3,1.05,.85][Math.min(2,b.ph)];b.hc=.7;if(k==='surprise')b.sc2=[99,40,32][Math.min(2,b.ph)];if(k==='finale')b.fc2=60;b.sm=2;this.bzLater(.45,()=>{b.sm=0});c.cur='p_'+k;START[k](b,g,T)}}
 // for the tests: one game at a time
 export const partyTest=(g,b,k)=>{b.act=b.queue=b.hop=null;b.busy=0;b.phS=b.ph;START[k](b,g,g.bzTarget(b))};
 // how dangerous a place is, for the bots

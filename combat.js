@@ -540,12 +540,12 @@ export const combatMethods={
  updateStorm(dt){
   if(this.over)return;if(this.rb&&this.t<25)return;   // v53: the match is decided, the storm stops
   const s=this.storm;
-  if(this.krBusy){}   // v120: the storm waits while the Kraken is up
+  if(this.krBusy||this.esHold()){}   // v120: the storm waits while the Kraken is up
   else if(s.state==='idle'||s.state==='wait'){
    s.t-=dt;if(s.state==='idle'&&this.t<10)return;
    if(s.t<=0&&s.phase+1<PHASES.length){
     s.phase++;const P=PHASES[s.phase];s.state='shrink';s.t=P.shrink;s.dmg=P.dmg;s.or=s.r;s.ocx=s.cx;s.ocz=s.cz;
-    const maxOff=Math.max(0,s.r-P.r)*.8,zn=this.floodPickZone(s,maxOff,P.r,s.phase);
+    const maxOff=Math.max(0,s.r-P.r)*.8,zn=this.esZone(s,P.r,this.floodPickZone(s,maxOff,P.r,s.phase));
     s.tcx=zn[0];s.tcz=zn[1];s.tr=P.r;s.dur=P.shrink;
     this.emit({k:'storm',m:s.phase===0?'The storm is closing!':'Storm shrinking – move!'})}
   }else if(s.state==='shrink'){

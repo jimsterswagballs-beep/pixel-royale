@@ -32,7 +32,7 @@ export const netMethods={
   const e=this.list.find(x=>x.peer===from);if(e&&m.t==='ghost'){if(!e.alive&&this.dr&&!(e.ghT>this.t)&&Number.isFinite(m.x)&&Number.isFinite(m.z)){e.ghT=this.t+11;this.drGhost(m.x,m.z)}return}if(!e||!e.alive&&m.t!=='p')return;if(e.knocked&&m.t!=='p'&&m.t!=='hold'&&!(this.cw&&m.t==='cw')&&!(this.bz&&m.t==='bz'))return;
   m=this.acGate(from,e,m);if(!m)return;   // v67: anti-cheat (anticheat.js)
   switch(m.t){
-   case'cw':this.cwMsg(e,m);break;case'bz':if(this.bz)this.bzMsg(e,m);break;case'ping':this.pingHost(e,m.k,m.x,m.y,m.z);break;case'order':this.orderHost(e,m.k);break;case'kit':this.kitSet(e,m.k);break;case'card':this.rgPick(e,m.k);break;case'chv':this.ch2Vote(e,m.k);break;case'lost':this.mdLost(e);break;case'met':if(this.dr)this.meetSafe(e,m.ty);break;case'hide':if(this.dr)this.dmHide(e,m.id);break;case'shake':if(this.dr)this.drNoise(e.pos.x,e.pos.z,26,e.id);break;
+   case'cw':this.cwMsg(e,m);break;case'bz':if(this.bz)this.bzMsg(e,m);break;case'ping':if(this.dr)this.drPing(e.id,m.x,m.y,m.z);if(!this.dr||this.teamMode)this.pingHost(e,m.k,m.x,m.y,m.z);break;case'order':this.orderHost(e,m.k);break;case'kit':this.kitSet(e,m.k);break;case'card':this.rgPick(e,m.k);break;case'chv':this.ch2Vote(e,m.k);break;case'lost':this.mdLost(e);break;case'met':if(this.dr)this.meetSafe(e,m.ty);break;case'hide':if(this.dr)this.dmHide(e,m.id);break;case'shake':if(this.dr)this.drNoise(e.pos.x,e.pos.z,26,e.id);break;
    case'hold':e.holdI=!!m.on;break;
    case'car':this.carReq(e,m.k,m.id);break;
    case'carin':{const c=this.carOf(e);if(c&&e.seat===0)c.inp={th:+m.th||0,st:+m.st||0,br:m.br?1:0};break}

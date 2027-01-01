@@ -342,6 +342,7 @@ export const botMethods={
   ai.embT=(ai.embT||0)+dt;if(ai.embT>1.2){ai.embT=0;if(W.blocked(P.x,P.y,P.z,R*.8,HCROUCH,.65)){const np=NAV.nearestWalkable(P.x,P.z,6);if(np){P.x=np[0];P.z=np[1];P.y=NAV.groundOfCell(np[0],np[1])+.05;e.vel.set(0,0,0)}}}
   // downhill slide
   if(sprint&&e.sprinting&&ai.slideCd<=0){const[gx,gz]=W.slope(P.x,P.z);if(-(gx*e.vel.x+gz*e.vel.z)>3.2){inp.crouchP=true;ai.slideCd=3}}
+  if(ai.duck>t&&!en){crouch=true;sprint=false}   // Dead Air: something is listening to the steps
   if(crouch&&!e.sliding)inp.crouch=true;
   if(e.sliding||ai.crouchT>0){inp.crouch=e.sliding?(Math.hypot(e.vel.x,e.vel.z)>4):true;ai.crouchT-=dt}
   if(pe.jumpy&&mode!=='fight'&&e.grounded&&sprint&&Math.random()<dt*.25)inp.jump=true;
@@ -446,7 +447,7 @@ export const botMethods={
   const ai=e.ai,pe=ai.p,P=e.pos,t=this.t;
   const eye=this.eyeOf(e);
   const low=(e.hp+e.sh*.6)/e.maxHp;                 // 0..~1.6 ; shields count for a bit
-  const {best,bd,heard}=this.botSense(e,cfg,eye);
+  let {best,bd,heard}=this.botSense(e,cfg,eye);if(best&&this.dr&&this.esTruce(e,best)){best=null;bd=1e9}
   const near=this.nearestMate(e),sup=best?null:this.supportNeed(e);ai.support=sup;
   const kmate=best?null:this.knockedMate(e);ai.kmate=kmate;
   const hitRecent=t-ai.hitT<4;
@@ -513,7 +514,7 @@ export const botMethods={
   }
   else{next=ai.mode} // enemy visible, nothing decided -> keep current
   if(this.botOrder(e,best,bd)&&!(this.dr&&this.drBot(e))){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=false;return}
-  if(this.dr&&(this.drBot(e)||!best&&this.drBotGen(e))){if(ai.mode!=='roam'&&ai.mode!=='flee')this.setMode(e,'roam');ai.fight=false;return}
+  if(this.dr&&(this.drBot(e)||this.esBot(e,best)||!best&&this.drBotGen(e))){if(ai.mode!=='roam'&&ai.mode!=='flee')this.setMode(e,'roam');ai.fight=false;return}
   if(this.kr&&this.kr.g&&this.krBotGo(e,best)){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=false;return}
   if(this.rgS&&this.rgS.alt&&this.r2Bot(e,best,bd)){if(ai.mode!=='roam')this.setMode(e,'roam');ai.fight=!!best;return}
   next=this.botPlus(e,cfg,next,{best,bd,low,armed});if(e.carAnim)return;

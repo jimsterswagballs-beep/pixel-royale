@@ -3,7 +3,7 @@
 //  vc_cards   Wild Cards: the winner's cards fly out, circle, and build a giant picture of the winner
 //  vc_rumble  Team Rumble: both teams charge, and it freezes on the best player
 //  vc_squad   duos, trios, squads: everybody arrives with their own emote
-//  in_dead    Dead Air: the bus radio goes to static, the lights fail, and a seat is empty
+//  in_dead    Dead Air: a cosy old programme, the bus that is watching it, and one person who sits in the wrong seat (v9.0, no monster in it)
 import * as THREE from 'three';
 import {clamp,lerp,sm,seg,out,inn,V,TAU} from './film.js';
 import {put} from './cutset.js';
@@ -12,8 +12,9 @@ import {solidOf,solid,dark} from './finisher.js';
 import {EMOTE_BY,EMOTE_LIST,COS_KINDS} from './emote.js';
 import {cosEmoteAnim} from './cosmetics.js';
 import {CARDS,BY,RAR} from './rogue.js';
-import {makeMonster} from './monsters.js';
-import {dsnd} from './deadfilm.js';
+import {programme,placeCard,artClear} from './deadart.js';
+import {bakeGroup} from './bake.js';
+import {synth} from './voice.js';
 const R=Math.random,LM=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o)),BM=(c,k=1,o)=>new THREE.MeshBasicMaterial(Object.assign({color:new THREE.Color(c).multiplyScalar(k)},o)),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),C=(a,b,h,n=14)=>new THREE.CylinderGeometry(a,b,h,n),S=(r,a=16,b=12)=>new THREE.SphereGeometry(r,a,b);
 export const LEN_END={fn_ar:3.1,fn_smg:3.1,fn_sg:3.0,fn_sn:3.6,fn_pi:3.5,fn_ex:3.3,fn_melee:3.1,fn_fun:3.5,vc_cards:8.8,vc_rumble:8.2,vc_squad:9.6,in_dead:11.8,dd_caught:6.6,dd_dawn:9.4};
 // which film belongs to a weapon
@@ -40,20 +41,6 @@ const emoOf=e=>e.lastEmo||e.cos&&e.cos.em||EMOTE_LIST[(e.id*7+3)%EMOTE_LIST.leng
 const CLOUD=c=>{const g=new THREE.Group(),m=LM(c,{flatShading:true});for(let i=0;i<9;i++){const o=put(g,new THREE.IcosahedronGeometry(1.4+R()*1.2,1),m,(i-4)*1.5,Math.sin(i*2)*.6,R());o.scale.y=.7}return g};
 function field(){const g=new THREE.Group();put(g,C(60,60,.4,48),LM('#7ec850'),0,-.2,0);for(let i=0;i<90;i++){const a=i*2.4,r=5+Math.sqrt(i/90)*40;const t=put(g,new THREE.ConeGeometry(.12,.7,4),LM(i%2?'#5fae3c':'#94d864'),Math.cos(a)*r,.3,Math.sin(a)*r)
   ;t.rotation.z=(R()-.5)*.5}for(let i=0;i<8;i++){const c=CLOUD('#ffffff');c.position.set((i-3.5)*17,11+(i%3)*4,-42-(i%2)*8);g.add(c)}for(const s of[-1,1]){const c=s<0?'#3f9dff':'#ff5a4a';for(let i=0;i<4;i++){put(g,C(.07,.07,5,6),LM('#ffffff'),s*(13+i*3),2.5,-6-i*2);put(g,B(1.9,1.1,.06),LM(c),s*(13+i*3)+1,4.4,-6-i*2)}}return g}
-// the inside of the bus: benches on both sides of an aisle, windows with the night outside, a radio on the front wall
-function cabin(){const g=new THREE.Group(),w=LM('#2a4a8a'),t=LM('#c8ccd4'),s=LM('#8a2f3a'),d=LM('#1a2036'),fl=LM('#3a3f4e');
- put(g,B(6.4,.2,22),fl,0,-.1,0);for(let i=0;i<9;i++)put(g,B(1.1,.02,.5),LM('#555c70'),0,.02,-9+i*2.2);put(g,B(6.4,.2,22),LM('#dfe3ea'),0,4.1,0);put(g,B(6.4,4.2,.2),w,0,2,-10.6);put(g,B(6.4,4.2,.2),w,0,2,10.6);
- for(const q of[-1,1]){put(g,B(.2,1.5,22),w,q*3.15,.7,0);put(g,B(.2,.8,22),t,q*3.15,3.7,0);for(let i=0;i<8;i++)put(g,B(.24,1.9,.35),t,q*3.12,2.4,-10+i*2.85);put(g,new THREE.PlaneGeometry(22,2),BM('#101b30'),q*3.24,2.4,0,0,-q*Math.PI/2);put(g,C(.05,.05,20,8),LM('#ffd23d'),q*1.15,3.35,0,Math.PI/2);
-  for(let i=0;i<6;i++){put(g,B(1.7,.35,1.2),s,q*2.1,.55,-7.4+i*2.6);put(g,B(1.7,1.5,.25),s,q*2.1,1.3,-8+i*2.6);put(g,B(.2,.5,.2),d,q*2.1,.25,-7.4+i*2.6)}}
- const L=g.userData.L=[];for(let i=0;i<5;i++)L.push(put(g,B(1.3,.08,.4),BM('#fff0d0',1.4),0,3.98,-7.6+i*3.6));
- // the radio
- const r=g.userData.radio=new THREE.Group();put(r,B(1.7,1,.5),LM('#6a4a2c'));put(r,B(1.76,.1,.56),LM('#ffcf5a'),0,.5,0);const c=put(r,C(.32,.32,.06,24),LM('#1a1410'),-.5,-.02,.26,Math.PI/2);void c;for(let i=0;i<5;i++)put(r,B(.5,.025,.02),LM('#4a3a28'),-.5,-.16+i*.08,.3);
- const cv=document.createElement('canvas');cv.width=128;cv.height=48;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const sc=put(r,new THREE.PlaneGeometry(.8,.3),new THREE.MeshBasicMaterial({map:tx}),.32,.14,.262);void sc;for(const x of[.1,.55])put(r,C(.09,.09,.09,16),LM('#d8d8d8'),x,-.24,.28,Math.PI/2);put(r,C(.012,.012,1.1,5),LM('#e0e0e0'),.7,1,-.1,0,0,-.35);r.position.set(0,2.6,-10.2);g.add(r);g.userData.cv=cv;g.userData.tx=tx;
- // the belt that is left behind
- const bt=g.userData.belt=new THREE.Group();const b1=put(bt,B(.09,1.1,.03),LM('#d8d8d8'),0,-.55,0);void b1;put(bt,B(.22,.2,.05),LM('#ff5a4a'),0,-1.12,0);bt.position.set(2.1,2.1,-5.05);bt.visible=false;g.add(bt);
- // somebody outside
- const o=g.userData.out=new THREE.Group();put(o,S(.62),BM('#000000'),0,0,0).scale.set(.8,1.25,.6);for(const q of[-1,1])put(o,S(.075),BM('#dfe8ff',1.7),q*.2,.12,.36);put(o,C(1,1.6,3,10),BM('#000000'),0,-2,0);o.visible=false;g.add(o);return g}
-const dial=(F,k,t)=>{const u=F.cab.userData,x=u.cv.getContext('2d');x.fillStyle=k<1?'#ffb84a':'#0a0a0a';x.fillRect(0,0,128,48);if(k<1){x.fillStyle='#3a1c00';for(let i=0;i<13;i++)x.fillRect(6+i*9.4,28,2,i%3?8:14);x.fillStyle='#c81010';x.fillRect(58+Math.sin(t*2)*3+k*40,6,3,36)}else{for(let i=0;i<300;i++){const v=R()*230|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(R()*128,R()*48,4,2)}}u.tx.needsUpdate=true};
 // cards for the Wild Cards film: every one a small canvas with the rarity colour and a bold shape
 function cardTex(id){const c=BY.get(id)||CARDS[0],cv=document.createElement('canvas');cv.width=128;cv.height=180;const x=cv.getContext('2d'),col=RAR[c.r].c;x.fillStyle='#f7f9ff';x.fillRect(0,0,128,180);x.fillStyle=col;x.fillRect(8,8,112,164);const g=x.createLinearGradient(0,0,0,180);g.addColorStop(0,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(0,0,20,.35)');x.fillStyle=g;x.fillRect(8,8,112,164);x.fillStyle='#ffffff';x.font='900 19px Arial Black,Arial';x.textAlign='center';const w=c.n.split(' ');w.forEach((q,i)=>x.fillText(q,64,128+i*22,104));x.beginPath();const n=[4,5,6,8,7][c.r];for(let k=0;k<n*2;k++){const a=k*Math.PI/n-Math.PI/2,r=k%2?17:38;x.lineTo(64+Math.cos(a)*r,62+Math.sin(a)*r)}x.closePath();x.fill();const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t}
 function deck(ids){const g=new THREE.Group();g.userData.c=ids.map(id=>put(g,new THREE.PlaneGeometry(1,1.4),new THREE.MeshBasicMaterial({map:cardTex(id),side:THREE.DoubleSide})));return g}
@@ -167,27 +154,107 @@ export function endings({title,crownAt,mates}){
     F.W.forEach((a,j)=>{if(j!==i){a.off2();return}const x=pose(a,id,t);a.at(x,0,0);a.view('front',1);a.ground=0});const s=i%2?-1:1;F.shot(s*lerp(1.9,1.0,q),lerp(.7,1.2,q),lerp(4.7,3.9,q),s*-.55,1.25,0,48,s*lerp(-.10,.04,q))}},
   {t:6.7,in(F){F.look('gold');title(F);F.snd('win',1);F.flash(.8,'#ffe9a8');F.fw=0},
    run(F,t,u,dt){const k=sm(u);F.W.forEach((a,i)=>{const s=(i-(F.W.length-1)/2)*2.05,x=pose(a,emoOf(a.e),t+i*.2);a.at(s+x*.4,0,-Math.abs(s)*.25);a.view('front',s>0?-1:1);a.ground=0});crownAt(F,F.W[0],clamp((t-6.9)/.5,0,1),t);if(t>7+F.fw*.38&&t<9.3){F.fw++;F.fx.burst((R()-.5)*16,6+R()*4,-7,F.lo?16:54,9,F.fw%2?solidOf(F.W[F.fw%F.W.length].e):'#ffd23d',1.3,4);F.snd('expl',.25)}F.shot(lerp(1.8,-1.8,k),lerp(.7,1.5,k),lerp(7,9.2,k),0,lerp(1.9,2.3,k),0,50,.01)}}]},
- // ============================================================ Dead Air, on the bus. ents: you, and whoever sits in front of you
+ // ============================================================ Dead Air, on the bus. ents: you, and somebody else, who is going to be missed
+ // 0 clock · 1.6 cups and cards · 4.0 it is a television in the bus · 5.4 the voice · 7.0 the lights · 8.4 who is on television · 10.4 black, a torch
+ // main.js (deadIntro) counts on 11.8 s. Soft (Reduce flashing, or Fear: Low): the light goes down once and is never gone, and nothing is sudden
  in_dead:{S:[
-  {t:0,in(F){F.reset('star');F.sea.visible=F.sky.visible=false;F.sc.background=(F.bgD||(F.bgD=new THREE.Color('#05070e')));F.cab=F.obj('cabin',cabin);const u=F.cab.userData;u.belt.visible=u.out.visible=false;F.hemi.intensity=1.1;F.key.intensity=1.1;F.snd('jet',.35);F.nt=0;dial(F,0,0)},
-   run(F,t,u,dt){seats(F,t,true,crowdOf);radio(F,t);lamps(F,1);dial(F,0,t);F.lit=[1.02,.96,.86];F.shot(Math.sin(t*1.3)*.05,2.5+Math.sin(t*3)*.03,lerp(8.6,4.6,sm(u)),0,1.7,-6,56,Math.sin(t*1.1)*.012)}},
-  {t:2.3,in(F){},
-   run(F,t,u,dt){seats(F,t,true,crowdOf);const cut=u>.45;dial(F,cut?1:u*1.4,t);if(!cut)radio(F,t);F.ev(.45,()=>{F.hiss=hiss(F,1);F.shake(.25);F.flash(.12)});const f=cut?(R()<.35?.25:.8):1;lamps(F,f);F.lit=[.9*f,.85*f,.8*f];F.shot(lerp(.25,.05,u),2.72,lerp(-7.9,-8.7,sm(u)),0,2.62,-10.2,40,cut?Math.sin(t*50)*.006:0)}},
-  {t:4.1,in(F){F.snd('drum',.5)},
-   run(F,t,u,dt){dial(F,1,t);const off=u>.52&&u<.8,f=off?0:R()<.3?.2:.7;lamps(F,f);seats(F,t,u<.6,crowdOf);if(u>.6)F.W[1]&&F.W[1].off2();F.ev(.52,()=>{F.snd('zapp',.8);F.snd('land',.8);if(F.hiss)F.hiss.gain.gain.setTargetAtTime(0,F.app.audio.ctx.currentTime,.02)});F.ev(.62,()=>F.snd('step',2.5));F.P.uBlack.value=off?1:0;F.lit=[.8*f,.82*f,.9*f];F.ev(.8,()=>{if(F.hiss)F.hiss.gain.gain.setTargetAtTime(.10,F.app.audio.ctx.currentTime,.05)});const b=F.cab.userData.belt;b.visible=u>.6;b.rotation.x=Math.sin(t*4)*.5*(1-u*.4);F.shot(-.7,2.2,lerp(-1.6,-2.1,u),2.0,1.3,-5.2,46,.02)}},
-  {t:6.4,in(F){F.P.uBlack.value=0;F.snd('heart',1.4);F.cab.userData.belt.visible=true},
-   run(F,t,u,dt){dial(F,1,t);const f=R()<.2?.12:.42;lamps(F,f);seats(F,t,false,crowdOf);if(F.W[1])F.W[1].off2();const a=F.W[0];a.at(2.1,.72,-2.2);a.view('front',-1);a.ground=null;a.rz=Math.sin(t*40)*.012;const o=F.cab.userData.out;o.visible=u>.45;o.position.set(3.0,2.5,lerp(-.2,-1.0,sm((u-.45)/.4)));o.rotation.y=-Math.PI/2+.5;F.lit=[.62*f+.2,.66*f+.2,.8*f+.22];F.ev(.5,()=>{F.snd('heart',1.6);F.snd('zgroan',.35)});F.ev(.93,()=>{F.snd('boom',1)});F.P.uBlack.value=u>.93?1:0;F.shot(lerp(-.9,-.5,u),2.0,lerp(1.4,.9,u),2.5,2.05,-1.8,44,-.03)}},
-  // v122: down the aisle, and the lamps go out one after the other, from the back to the front. There is somebody under every one that is still on
-  {t:9.0,in(F){F.P.uBlack.value=0;for(const k in F.actors)F.actors[k].off2();F.cab.userData.out.visible=false;F.cab.userData.belt.visible=true;F.cd=F.obj('inchild',()=>{const m=makeMonster('usher',{});m.root.userData.m=m;return m.root});F.cd.visible=true;F.snd('heart',1.4);F.n=-1},
-   run(F,t,u,dt){const l=u*2.8,n=l<.35?0:l<.85?1:l<1.3?2:l<1.68?3:l<1.98?4:5,L=F.cab.userData.L;dial(F,1,t);if(n!==F.n){F.n=n;if(n){F.snd('slam',.5);F.snd('zapp',.3)}}L.forEach((m,i)=>{const on=4-i>=n&&n<5,k=on?(R()<.1?.5:1):0;m.material.color.setRGB(1.5*k,1.4*k,1.2*k)});F.hemi.intensity=n<5?.10:.02;F.key.intensity=n<5?.05:0;const z=[9.6,8.1,5.6,3.2,1.1,-.9][n];F.pt.position.set(0,n===5?2.4:3.2,n===5?-5.7:z-1.3);F.pt.color.set('#ffe6c0');F.ptK=n<5?13:l>2.32?16:0;const m=F.cd.userData.m;F.cd.position.set(n===5?.1:0,n===5?-.62:0,n===5?-4.35:z);F.cd.rotation.y=Math.PI;m.update(dt,n===5&&l>2.32?{scare:1,st:1,near:1,speed:0}:{pose:1,st:0,speed:0,near:1,look:0});F.cd.visible=n<5||l>2.32;F.lit=[.1,.1,.1];
-    F.ev(2.32/2.8,()=>{if(F.hiss){try{F.hiss.src.stop()}catch(e){}F.hiss=null}dsnd(F,'scream');F.snd('boom',1.3);F.shake(1);F.flash(.15)});F.P.uBlack.value=l>2.66?1:0;F.shot(Math.sin(t*2)*.03,2.02,-6.3,0,1.95,4,50,Math.sin(t*1.3)*.012)}}]}
+  // only the programme: the room is black, so nobody knows yet that there is one
+  {t:0,in(F){inSet(F);inSound(F)},
+   run(F,t,u){F.P.uBars.value=0;room(F,0,0);riders(F,t,'back',1,crowdOf);tvDraw(F,t);screen(F,0,0,lerp(1.07,1.0,u));inPlay(F,t)}},
+  {t:IT.cups,in(F){inSet(F)},
+   run(F,t,u){F.P.uBars.value=0;room(F,0,0);riders(F,t,'back',1,crowdOf);tvDraw(F,t);screen(F,0,0,1);inPlay(F,t)}},
+  // one move backwards, and the room comes up round it
+  {t:IT.pull,in(F){inSet(F)},
+   run(F,t,u){const k=sm(u/.86);F.P.uBars.value=sm(u/.5);room(F,sm((u-.06)/.42),1);riders(F,t,'back',1,crowdOf);tvDraw(F,t);const d=fit(F,46);F.shot(.10*k,lerp(TVY,3.05,k)+Math.sin(t*5.2)*.012*k,lerp(TVZ+d,1.7,k),0,lerp(TVY,1.95,k),TVZ,46,0);inPlay(F,t)}},
+  // from the front. Everybody moves, and then nobody does. Nobody looks round either
+  {t:IT.call,in(F){inSet(F)},
+   run(F,t,u){const q=Math.min(t,IT.stop),k=sm(u),w=thin(F);room(F,1,1);riders(F,t,'front',1,crowdOf);tvDraw(F,t);F.shot(lerp(lerp(-.05,-.42,k),-1.5,w),2.32+Math.sin(q*5.2)*.014,lerp(-9.4,-8.95,k)-w,lerp(lerp(-.12,-.6,k),-1.85,w),1.55,-5.2,41,0);inPlay(F,t)}},
+  {t:IT.dim,in(F){inSet(F)},
+   run(F,t,u){const s=F.ind.soft,w=thin(F),l=t-IT.dim,gone=l>=.5,k=s?lerp(1,.42,sm(l/.5)):l<.5?1-sm(l/.5):.42*sm((l-.8)/.28);room(F,k,s?1:k>0&&!gone?k:clamp((l-.8)*3,0,1));riders(F,t,'front',!gone,crowdOf);tvDraw(F,t);
+    const b=F.ind.belt;b.visible=F.ind.cup.visible=gone;b.rotation.z=Math.sin((t-IT.dim)*4.4)*.42*Math.exp(-Math.max(0,l-.5)*.7);
+    if(gone)F.shot(lerp(-1.02,-1.1,sm((l-.5)/.9))-.5*w,2.28,lerp(-8.5,-8.25,sm((l-.5)/.9))-.9*w,lerp(-1.5,-1.75,w),1.02,-5.2,36,0);else F.shot(lerp(-.42,-1.5,w),2.32,-8.95-w,lerp(-.6,-1.85,w),1.55,-5.2,41,0);inPlay(F,t)}},
+  // he is at the table. He stays there
+  {t:IT.table,in(F){inSet(F)},
+   run(F,t,u){const k=sm(u/.55);room(F,F.ind.soft?.42:.16,1);riders(F,t,'back',0,crowdOf);F.ind.belt.visible=F.ind.cup.visible=true;tvDraw(F,t);screen(F,.34*(1-k),.06*(1-k),lerp(1.85,1.42,k));if(F.ind.soft)F.P.uBlack.value=sm((t-IT.black+.25)/.25);inPlay(F,t)}},
+  {t:IT.black,in(F){inSet(F);F.P.uBlack.value=1;F.hush();const c=F.say('','dr');c.style.cssText='left:0;right:0;top:41vh;text-align:center;font:700 clamp(18px,min(5.4vh,6vw),52px)/1.2 "Courier New",Courier,monospace;letter-spacing:.02em;color:#D8CFB4;opacity:0';c.textContent='Not every card is true';F.ind.txt=c;
+     const o=F.say('','dr');o.style.cssText='left:50%;top:72vh;width:30vh;height:17vh;margin:-8.5vh 0 0 -15vh;opacity:0';const g=torchSpot();g.style.cssText='width:100%;height:100%;display:block';o.appendChild(g);F.ind.spot=o},
+   run(F,t,u){const I=F.ind;F.P.uBlack.value=1;room(F,0,0);for(const k in F.actors)F.actors[k].off2();I.txt.style.opacity=sm((t-IT.black-.08)/.22).toFixed(3);I.spot.style.opacity=(I.soft?sm((t-IT.torch)/.3):t<IT.torch?0:1).toFixed(3);I.spot.style.transform=`translate(${(Math.sin(t*2.1)*.5).toFixed(2)}vh,${(Math.sin(t*2.9)*.3).toFixed(2)}vh)`;inPlay(F,t)}}]}
  }}
-function lamps(F,k){for(const m of F.cab.userData.L)m.material.color.setRGB(1.5*k,1.4*k,1.2*k);F.hemi.intensity=.14+.95*k;F.key.intensity=.06+.9*k}
-function seats(F,t,both,crowdOf){const sit=(a,x,z,i)=>{a.at(x,.72,z);a.view(F.cam.position.z>z?'front':'back',1);a.view('front',x>0?-1:1);a.ground=null;a.sy=.96+.02*Math.sin(t*5+i);a.rz=Math.sin(t*2.6+i)*.035};sit(F.W[0],2.1,-2.2,0);if(both&&F.W[1])sit(F.W[1],2.1,-4.8,1);let n=2;for(let i=0;i<9;i++){const c=crowdOf(F,i);if(!c)break;const s=[-1,-1,1,-1,1,-1,1,-1,1][i],z=[-7.4,-4.8,-7.4,-2.2,.4,.4,3,3,5.6][i];sit(c,s*2.1,z,n++)}}
-// a cheerful little tune that is about to stop
-function radio(F,t){const A=F.app.audio,b=.17,n=Math.floor(t/b);if(n>F.nt&&A.ctx&&A.sfxG){F.nt=n;const s=[72,0,76,79,0,76,72,0,74,0,77,81,0,77,74,0][n%16];if(s){const f=440*Math.pow(2,(s-69)/12);A.tone(f,.15,.10,'square',A.sfxG,f)}if(n%4===0)A.tone(440*Math.pow(2,([48,53][(n>>3)%2]-69)/12),.2,.14,'triangle',A.sfxG,null)}}
-function hiss(F){const A=F.app.audio,c=A.ctx;if(!c||!A.sfxG)return null;try{const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(R()*2-1)*(R()<.02?1:.5);const src=c.createBufferSource(),gain=c.createGain();src.buffer=b;src.loop=true;gain.gain.value=.22;src.connect(gain);gain.connect(A.sfxG);src.start();src.stop(c.currentTime+10);return{src,gain}}catch(e){return null}}
-export const hushFilm=F=>{if(F&&F.hiss){try{F.hiss.src.stop()}catch(e){}F.hiss=null}if(F){F.P.uSplit.value=0;F.P.uLine.value=0;F.P.uBlack.value=0;F.P.uAng.value=-.32;F.sea.position.y=0;for(const a of F.W||[]){solid(a);a.solid=null}dark(F,0);F.dkK=F.dkK}};
+// ---------------------------------------------------------------- Dead Air, on the bus: the set, the television, the people and the sounds. Made when the film starts, gone when it ends (inFree)
+const IT={cups:1.6,pull:4.0,call:5.4,stop:5.9,dim:7.0,table:8.4,turn:9.3,black:10.4,torch:11.3},TVY=2.62,TVZ=-9.66,SW=2,SH=1.5,ROWS=[-5.2,-2.6,0,2.6,5.2,7.8];
+const inName=(e,n=14)=>Array.from(String(e&&e.name||'').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,'').trim()).slice(0,n).join('').trim();
+// how far the camera has to be for the screen to fill the picture, on a wide screen and on a tall one
+const fit=(F,fov)=>{const a=F.cam.aspect||1.7,h=Math.tan(fov*(a<1.35?1.22:1)*Math.PI/360);return Math.max(SH/2/h,SW/2/(h*a))};
+// 1 on a tall, narrow screen: then only the one seat that matters fits
+const thin=F=>clamp((1.35-(F.cam.aspect||1.7))/.6,0,1);
+const screen=(F,x,y,k)=>F.shot(x,TVY+y,TVZ+fit(F,46)*k,0,TVY,TVZ,46,0);
+function inSet(F){let I=F.ind;if(!I){const S=F.app.settings||{},g=new THREE.Group(),lo=F.lo,soft=!!S.reduceFlash||S.fear==='Low',cv=document.createElement('canvas');cv.width=lo?336:448;cv.height=lo?252:336;
+  const w=LM('#35507f'),t=LM('#b9b6a8'),s=LM('#84303a'),s2=LM('#6a242e'),d=LM('#1a2036'),wd=LM('#5A3A22'),w2=LM('#6d4729'),dk=LM('#141214'),me=LM('#77706a');
+  put(g,B(6.4,.2,22),LM('#3b3d44'),0,-.1,0);put(g,B(1.9,.02,21),LM('#565a63'),0,.01,0);for(let i=0;i<9;i++)put(g,B(1.7,.02,.12),LM('#7b7f86'),0,.025,-9+i*2.2);put(g,B(6.4,.2,22),t,0,4.1,0);for(const z of[-10.6,10.6])put(g,B(6.4,4.2,.2),w,0,2,z);
+  for(const q of[-1,1]){put(g,B(.2,1.5,22),w,q*3.15,.7,0);put(g,B(.06,.10,22),t,q*3.02,1.46,0);put(g,B(.2,.8,22),t,q*3.15,3.7,0);for(let i=0;i<8;i++)put(g,B(.24,1.9,.3),t,q*3.12,2.4,-10+i*2.85);put(g,C(.045,.045,20,8),LM('#c79f36'),q*1.22,3.4,0,Math.PI/2);
+   for(const z of ROWS){put(g,B(1.9,.35,1.15),s,q*1.95,.55,z);put(g,B(1.9,1.12,.24),s,q*1.95,1.0,z+.62);put(g,B(1.94,.10,.28),s2,q*1.95,1.58,z+.62);put(g,B(1.9,.05,.06),s2,q*1.95,.70,z-.57);put(g,B(1.7,.36,.9),d,q*1.95,.19,z+.05)}}
+  // the set: a wooden case on two brackets, a dark frame, knobs and a loudspeaker on the right
+  const x0=.24,fw=.13;put(g,B(2.86,1.92,.8),wd,x0,TVY,-10.12);for(const q of[-1,1]){put(g,B(2.9,.11,.16),w2,x0,TVY+q*.92,-9.68);put(g,B(.10,1.94,.16),w2,x0+q*1.4,TVY,-9.68);put(g,B(SW+fw*2,fw,.10),dk,0,TVY+q*(SH+fw)/2,-9.66);put(g,B(fw,SH,.10),dk,q*(SW+fw)/2,TVY,-9.66);put(g,B(.08,.5,.08),me,x0+q*.9,3.78,-10.1)}
+  put(g,B(.34,1.62,.06),dk,1.38,TVY,-9.69);for(const y of[.52,.14])put(g,C(.11,.12,.10,16),me,1.38,TVY+y,-9.62,Math.PI/2);for(let i=0;i<6;i++)put(g,B(.24,.022,.02),me,1.38,TVY-.22-i*.08,-9.65);
+  bakeGroup(g,{castShadow:false});
+  const inst=(geo,m,L)=>{const q=new THREE.InstancedMesh(geo,m,L.length),o=new THREE.Matrix4();L.forEach((p,i)=>q.setMatrixAt(i,o.makeTranslation(...p)));q.frustumCulled=false;g.add(q);return q};
+  const lamp=BM('#fff0d0'),win=BM('#101b30');inst(B(1.3,.08,.4),lamp,[-7.6,-4,-.4,3.2,6.8].map(z=>[0,3.98,z]));for(const q of[-1,1])put(g,new THREE.PlaneGeometry(22,2.1),win,q*3.24,2.4,0,0,-q*Math.PI/2);
+  // the loops hang from the two rails, and swing with the bus
+  const loops=[-1,1].map(q=>{const p=new THREE.Group();for(let i=0;i<7;i++){put(p,B(.05,.36,.02),LM('#d8d0b8'),0,-.2,-8.2+i*2.6);put(p,new THREE.TorusGeometry(.10,.022,6,14),LM('#d8d0b8'),0,-.47,-8.2+i*2.6)}bakeGroup(p,{castShadow:false});p.position.set(q*1.22,3.4,0);g.add(p);return p});
+  // what is left in the seat
+  const belt=new THREE.Group();put(belt,B(.09,.78,.03),LM('#d8d8d0'),0,-.39,0);put(belt,B(.2,.17,.05),LM('#c8503f'),0,-.84,0);bakeGroup(belt,{castShadow:false});belt.position.set(-1.28,1.6,ROWS[0]+.44);g.add(belt);
+  const cup=new THREE.Group();put(cup,C(.17,.12,.38,18),LM('#e6dec6'),0,.19,0);put(cup,C(.1615,.151,.07,18),LM('#8e2a2e'),0,.235,0);put(cup,C(.185,.185,.025,18),LM('#f0ead6'),0,.38,0);put(cup,C(.155,.155,.01,18),LM('#4a3c2c'),0,.395,0);bakeGroup(cup,{castShadow:false});cup.position.set(-1.98,.725,ROWS[0]-.18);g.add(cup);
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;put(g,new THREE.PlaneGeometry(SW,SH),new THREE.MeshBasicMaterial({map:tx}),0,TVY,-9.655);
+  const E=F.vd.ents,mate=E[1]||E[0],C0=F.vd.crowd[0],nm=inName(mate),all=inName(mate,24);
+  I=F.ind={soft,g,tx,cv,x:cv.getContext('2d'),lamp,win,loops,belt,cup,lit:[0,0,0],fr:-1,po:-1,im:null,mate,name:all,oc:{back:2,calm:soft},op:{names:[C0?inName(C0):'',inName(E[0]),nm],calm:soft},os:{calm:soft},a:null,n:0,card:placeCard(nm)};
+  F.sc.add(g)}
+ F.reset('gold');F.sea.visible=F.sky.visible=false;F.sc.background=F.bgD||(F.bgD=new THREE.Color('#05070e'));F.P.uSat.value=.9;F.P.uBloom.value=.6;I.belt.visible=I.cup.visible=false;I.g.visible=true}
+// k: the light in the bus, 0..1 · tv: the set as a lamp
+function room(F,k,tv){const I=F.ind;F.lit=I.lit;F.hemi.intensity=1.05*k;F.key.intensity=.75*k;F.fill.intensity=.7*k;I.lamp.color.setRGB(1.5*k,1.34*k,1.02*k);I.win.color.setRGB(.008*k,.016*k,.04*k);const q=.05*tv*(1-k);I.lit[0]=1.02*k+q;I.lit[1]=.95*k+q*1.3;I.lit[2]=.83*k+q*1.6;F.pt.color.set('#9FB8C8');F.pt.position.set(0,TVY,-8.5);F.ptK=7*tv}
+// everybody in their seats. They sway together until the voice stops them, and then they stay exactly as they were
+function riders(F,t,view,mate,crowdOf){const q=Math.min(t,IT.stop),sit=(a,x,z,i)=>{const h=Math.max(0,Math.sin(q*2.3+i*2.1))*Math.abs(Math.sin(q*12+i));a.at(x+Math.sin(q*3.9-i*.12)*.05,.34,z+.02);a.view(view,x>0?-1:1);a.ground=null;a.py=h*.07;a.sy=1+h*.03;a.rz=Math.sin(q*3.9-i*.12)*.075};
+ sit(F.W[0],1.85,ROWS[0],0);if(F.W[1]){if(mate)sit(F.W[1],-1.85,ROWS[0],1);else F.W[1].off2()}
+ for(let i=0;i<9;i++){const c=crowdOf(F,i);if(!c)break;sit(c,SEAT[i][0],ROWS[SEAT[i][1]],i+2)}for(let i=0;i<2;i++)F.ind.loops[i].rotation.z=Math.sin(q*3.9-.5)*.20}
+const SEAT=[[1.45,1],[-1.45,1],[-1.5,2],[2.3,2],[1.5,3],[-2.3,3],[-1.5,4],[1.5,4],[1.6,5]];
+// ---------------------------------------------------------------- what is on
+function tvDraw(F,t){const I=F.ind,n=Math.floor(t*12+1e-4),p=t<IT.turn?0:Math.min(4,1+Math.floor((t-IT.turn)/.15+1e-4));if(n===I.fr&&p===I.po)return;I.fr=n;I.po=p;const q=n/12,x=I.x,w=I.cv.width,h=I.cv.height;
+ if(t<IT.cups)programme(x,w,h,'clock',q*1.25+.55,I.oc);else if(t<IT.table-.3)programme(x,w,h,'cups',clamp(q-IT.cups,0,5.3),I.op);else guest(I,x,w,h,q,p);I.tx.needsUpdate=true}
+// the one who is missing, at the table with their back to us: one breath, and then round in four poses. Nothing comes out of the picture
+const POSE=[['back',1,0],['back',.74,.05],['side',1,.03],['front',.76,-.03],['front',1,0]];
+function guest(I,x,w,h,t,p){programme(x,w,h,'chair',t,I.os);x.save();x.scale(w/112,h/84);const e=I.mate,im=charTex(artKey(e.char,e.cos),POSE[p][0]).image,b=p?0:Math.sin(clamp((t-IT.table)/.9,0,1)*Math.PI)*.028;
+ if(im&&im.width){const H=78*(1+b),W=78*im.width/im.height*POSE[p][1]*(1-b*.4);x.imageSmoothingEnabled=false;x.fillStyle='rgba(8,6,6,.35)';x.beginPath();x.ellipse(56,66,30,6,0,0,TAU);x.fill();x.save();x.translate(56,78);x.rotate(POSE[p][2]);x.drawImage(im,-W/2,-H,W,H);x.restore();x.imageSmoothingEnabled=true}
+ // the near side of the table, with their cup and their card
+ x.fillStyle='#5d4e38';x.fillRect(0,61,112,23);x.fillStyle='#8f7d5c';x.fillRect(0,62.5,112,22);x.fillStyle='rgba(255,217,160,.20)';x.beginPath();x.ellipse(56,74,54,10,0,0,TAU);x.fill();
+ x.fillStyle='rgba(30,20,12,.35)';x.fillRect(12,79.5,33,2);x.drawImage(I.card,10,61,32,19);const P=(c,...a)=>{x.fillStyle=c;x.beginPath();for(let i=0;i<a.length;i+=2)x.lineTo(a[i],a[i+1]);x.closePath();x.fill()};P('#b3a888',80,56,94,56,91.5,75,82.5,75);P('#e6dec6',80,56,89,56,88,75,82.5,75);P('#6E1F22',80.9,62.5,93.1,62.5,92.8,65,81.2,65);x.fillStyle='#f0ead6';x.beginPath();x.ellipse(87,56,7.3,2.1,0,0,TAU);x.fill();x.fillStyle='#6a5c46';x.beginPath();x.ellipse(87,56.2,5.8,1.4,0,0,TAU);x.fill();
+ // the same old tube over all of it
+ x.globalCompositeOperation='saturation';x.fillStyle='rgba(120,130,140,.38)';x.fillRect(0,0,112,84);x.globalCompositeOperation='source-over';x.fillStyle='rgba(24,32,42,.20)';x.fillRect(0,0,112,84);x.fillStyle='rgba(6,8,12,.17)';for(let y=0;y<84;y+=3)x.fillRect(0,y,112,1);
+ const g=x.createRadialGradient(56,40,34,56,42,76);g.addColorStop(0,'rgba(8,10,14,0)');g.addColorStop(1,'rgba(8,10,14,.62)');x.fillStyle=g;x.fillRect(0,0,112,84);x.restore()}
+// wet grass in a small circle of light
+function torchSpot(){const c=document.createElement('canvas');c.width=384;c.height=218;const x=c.getContext('2d');x.fillStyle='#6a6444';x.fillRect(0,0,384,218);for(let i=0;i<620;i++){const a=(i*97.3)%384,y=(i*53.7)%230,h=9+(i*31%17),d=((i*17)%11-5);x.strokeStyle=['#454a2c','#8f8c58','#b0a86c','#555b36','#d2c788'][i%5];x.lineWidth=1.2+i%3*.5;x.beginPath();x.moveTo(a,y);x.quadraticCurveTo(a+d*.3,y-h*.6,a+d,y-h);x.stroke()}
+ x.globalCompositeOperation='multiply';x.fillStyle='#FFD9A0';x.fillRect(0,0,384,218);x.globalCompositeOperation='destination-in';x.setTransform(1,0,0,.568,192,109);const g=x.createRadialGradient(0,0,20,0,0,188);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.55,'rgba(0,0,0,.78)');g.addColorStop(.82,'rgba(0,0,0,.34)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(-192,-192,384,384);return c}
+// ---------------------------------------------------------------- sounds. All of them go through two volumes of our own, so that skipping the film stops them
+function inSound(F){const I=F.ind,A=F.app.audio,c=A.ctx;if(I.a||!c||!A.sfxG)return;try{const G=(v,to)=>{const g=c.createGain();g.gain.value=v;g.connect(to);return g},bus=G(1,A.sfxG),vox=G(1,A.voxG),hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),tv=G(1,hp);hp.type='highpass';hp.frequency.value=30;lp.type='lowpass';lp.frequency.value=11000;hp.connect(lp);lp.connect(bus);
+  const hum=G(0,bus),f=c.createBiquadFilter(),src=c.createBufferSource();f.type='lowpass';f.frequency.value=130;f.connect(hum);src.buffer=A.noiseBuf;src.loop=true;src.connect(f);src.start();I.a={A,c,bus,vox,hp,lp,tv,hum,src};
+  // the voice takes up to a tenth of a second to work out, so it is ready before it is needed. A long name is said faster, not higher. A name it cannot read is left out
+  const n=I.name.replace(/[^\p{L}' ]+/gu,' ').trim(),Y=synth((/[a-z]/i.test(n)?n+', you':'You')+' are in the wrong seat.','man',{rate:clamp(1.05-n.length*.016,.78,.96)}),b=c.createBuffer(1,Y.length,16000);b.getChannelData(0).set(Y);const v=c.createBufferSource(),k=G(I.soft?.8:1,vox);v.buffer=b;v.connect(k);I.a.voice=v}catch(e){}}
+const hz=m=>440*Math.pow(2,(m-69)/12),vibe=m=>s=>{s.A.tone(hz(m),.55,.13,'sine',s.tv,null);s.A.tone(hz(m)*4,.10,.025,'sine',s.tv,null)},bass=m=>s=>s.A.tone(hz(m),.36,.15,'triangle',s.tv,null),tick=s=>{s.A.noise(.025,3200,1800,.10,'bandpass',s.tv);s.A.tone(1400,.02,.05,'sine',s.tv,900)},tap=s=>{s.A.noise(.06,1100,260,.22,'lowpass',s.tv);s.A.tone(210,.06,.12,'sine',s.tv,110)},laugh=(f,n)=>s=>{for(let i=0;i<n;i++)s.A.noise(.10,f*(1-i*.05),f*.7,.085,'bandpass',s.bus,i*.125)},creak=f=>s=>s.A.noise(.07,f,f*.7,.10,'bandpass',s.tv),to=(p,v,c,k=.05)=>p.setTargetAtTime(v,c.currentTime,k);
+// [second, sound, 1 = a change that must never be left out]. The tune is ours: a little round on a toy piano that never gets to its last note
+const CUES=[...[[.08,67],[.28,72],[.48,76],[.68,74],[.88,79],[1.6,76],[1.8,74],[2.0,72],[2.4,69],[2.6,72],[2.8,74],[3.2,76],[3.4,79],[3.6,76],[4.0,77],[4.2,76],[4.4,74],[4.8,72],[5.0,74],[5.2,71],[5.4,72],[5.6,76],[5.8,74]].map(q=>[q[0],vibe(q[1])]),...[[.08,48],[.88,55],[1.6,48],[2.0,55],[2.4,53],[2.8,55],[3.2,48],[3.6,55],[4.0,50],[4.4,55],[4.8,48],[5.2,55],[5.6,48]].map(q=>[q[0],bass(q[1])]),
+ [.36,tick],[1.16,tick],[1.85,tap],[2.45,tap],[3.05,tap],[3.62,s=>s.A.noise(.2,2600,1700,.045,'bandpass',s.tv)],
+ // out of the picture, and into a small loudspeaker at the front of a bus
+ [4.0,s=>{to(s.hp.frequency,420,s.c,.25);to(s.lp.frequency,2700,s.c,.25);to(s.hum.gain,.5,s.c,.3)},1],[4.35,laugh(900,4)],[4.8,laugh(1250,5)],[5.2,laugh(760,4)],
+ [5.5,s=>s.voice&&s.voice.start()],
+ [IT.stop,s=>{to(s.tv.gain,0,s.c,.012);to(s.hum.gain,.16,s.c,.05)},1],
+ [7.0,(s,I)=>{s.A.tone(118,.6,.10,'triangle',s.bus,I.soft?84:46);to(s.hum.gain,.05,s.c,.15)},1],[7.9,s=>s.A.tone(1900,.05,.022,'sine',s.bus,1500)],[8.22,s=>s.A.tone(1750,.05,.014,'sine',s.bus,1400)],
+ [8.4,s=>{to(s.tv.gain,.9,s.c,.1);s.A.tone(98,2,.05,'sine',s.bus,97)},1],[8.45,s=>s.A.noise(.8,500,900,.035,'bandpass',s.tv)],[9.3,creak(900)],[9.45,creak(760)],[9.6,creak(820)],[9.75,(s,I)=>{creak(640)(s);if(!I.soft)s.A.tone(62,.65,.30,'sine',s.bus,55)}],
+ [10.4,s=>{to(s.hum.gain,0,s.c,.02);to(s.tv.gain,0,s.c,.02)},1],[IT.torch,(s,I)=>{const v=I.soft?.5:1;s.A.noise(.02,2600,1500,.30*v,'bandpass',s.bus);s.A.tone(1900,.018,.10*v,'square',s.bus,1100);s.A.noise(.025,1700,900,.18*v,'bandpass',s.bus,.055)}]].sort((a,b)=>a[0]-b[0]);
+// plays what is due. What is long past (the picture stood still, or the sound was off) is left out
+function inPlay(F,t){const I=F.ind;if(t>=5.5&&t<7.9&&!I.sub){I.sub=F.say('','dr');I.sub.style.cssText='left:8vw;right:8vw;bottom:14vh;text-align:center;font:italic 600 clamp(15px,3.1vh,28px) Georgia,serif;color:#efe6cf;text-shadow:0 1px 4px #000,0 0 12px #000';I.sub.textContent=(I.name?I.name+', you':'You')+' are in the wrong seat'}else if(t>=7.9&&I.sub&&I.sub.parentNode)I.sub.remove();
+ while(I.n<CUES.length&&CUES[I.n][0]<=t){const q=CUES[I.n++];if(I.a&&I.a.c.state==='running'&&(q[2]||t-q[0]<.3))try{q[1](I.a,I)}catch(e){}}}
+// everything made for this film goes again
+function inFree(F){const I=F.ind;if(!I)return;F.ind=null;F.fill.intensity=.9;F.ptK=0;F.lit=[1,1,1];F.sc.remove(I.g);I.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.material&&!o.material.vertexColors)o.material.dispose()});I.tx.dispose();I.cv.width=I.cv.height=1;artClear();
+ const s=I.a;if(s){for(const g of[s.bus,s.vox])to(g.gain,0,s.c,.02);setTimeout(()=>{try{for(const k of['bus','vox','hp','lp','tv','hum','src','voice'])s[k]&&s[k].disconnect();s.src.stop();s.voice&&s.voice.stop()}catch(e){}},220)}}
+export const hushFilm=F=>{if(F){inFree(F);F.P.uSplit.value=0;F.P.uLine.value=0;F.P.uBlack.value=0;F.P.uAng.value=-.32;F.sea.position.y=0;for(const a of F.W||[]){solid(a);a.solid=null}dark(F,0);F.dkK=F.dkK}};
 // glass that broke when somebody flew into it, and the ring of a scope
 function cracks(F){const e=F.say('','crk');let s='';for(let i=0;i<13;i++){const a=i/13*TAU+R()*.3,l=30+R()*45;let x=50,y=50,p='M50 50';for(let k=1;k<5;k++){x=50+Math.cos(a+(R()-.5)*.25)*l*k/4;y=50+Math.sin(a+(R()-.5)*.25)*l*k/4;p+=`L${x.toFixed(1)} ${y.toFixed(1)}`}s+=`<path d="${p}"/>`}for(const r of[9,19]){let p='';for(let i=0;i<=13;i++){const a=i/13*TAU,q=r*(.8+R()*.4);p+=(i?'L':'M')+(50+Math.cos(a)*q).toFixed(1)+' '+(50+Math.sin(a)*q).toFixed(1)}s+=`<path d="${p}"/>`}e.style.cssText='position:absolute;inset:0';e.innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%" fill="none" stroke="#fff" stroke-width=".5" opacity=".9">${s}</svg>`}
 function scope(F){const e=F.say('','scp');e.style.cssText='position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0 37vh,#000 37.4vh)';e.innerHTML='<i style="position:absolute;left:50%;top:50%;width:74vh;height:2px;margin:-1px 0 0 -37vh;background:rgba(0,0,0,.75)"></i><i style="position:absolute;left:50%;top:50%;height:74vh;width:2px;margin:-37vh 0 0 -1px;background:rgba(0,0,0,.75)"></i>'}

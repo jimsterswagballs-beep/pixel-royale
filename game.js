@@ -3,6 +3,7 @@ import {rogue2Methods} from './rogue2.js';
 import {chaos2Methods} from './chaos2.js';
 import {squadMethods} from './squad.js';
 import {deadMore} from './deadmore.js';
+import {deadMast} from './deadmast.js';
 import {deadMethods} from './deadair.js';
 import {armoryMethods} from './armory.js';
 import {vehReset} from './vehnav.js';
@@ -363,10 +364,10 @@ export class Game{
    case'rg':this.rgEvent(ev);break;case'ch2':this.onCh2(ev);break;
    case'kr':this.krEvent(ev);break;
    case'sq':this.squadEvent(ev);break;
-   case'dra':case'drj':case'drh':case'drs':case'drd':case'drg':case'drf':case'drw':case'drx':case'drq':case'drv':this.drEvent(ev);break;
+   case'dra':case'drj':case'drh':case'drs':case'drd':case'drg':case'drf':case'drw':case'drx':case'drq':case'drv':case'dre':case'drb':case'drm':case'drn':this.drEvent(ev);break;
   }
  }
- onMeRebooted(ev){
+ onMeRebooted(ev){if(this.dr)this.dr.melt=0;
   const me=this.me;me.alive=true;me.knocked=false;me.deadT=0;this.dmgIn=[];
   if(this.role==='client'){me.pos.set(ev.x,ev.y,ev.z);me.rpos.copy(me.pos);me.vel.set(0,0,0)}
   this.endReplay();this.spectateId=-1;this.zSpec=false;this.hud.hideElim();this.hud.elimShown=false;this.app.showCursor(false);this.app.lock();
@@ -376,14 +377,14 @@ export class Game{
   const place=ev.p||me.place;me.place=place;this.hud.showElim(place,killer?killer.name:(KILL_NAMES[ev.w]||ev.w||'the storm'),me.kills,this,this.killHow(ev,killer),killer);this.deathT=this.t;this.awardTokens(false);
   if(this.rumble&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.rbBack=this.t+5}
   else if(fungalCause(ev.w,this.gm)&&!this.over){this.hud.pendingElim.at=performance.now()+1e8;this.zWait=true}   // you will rise as a zombie: no replay, and the elimination card waits
-  else if(this.dr){const q=[-50,-51,-52,-53,-56,-57,-58,-59,-60,-65].indexOf(ev.w);this.app.profile.deadBy=q>=0?q:-1;this.app.saveProfile();if(this.dr.melt)this.hud.pendingElim.at=performance.now()+3900;else if(q>=0)this.drCaught(q)}else if(!this.dr)this.startReplay(killer,me,ev.w<0?KILL_NAMES[ev.w]||'':this.killHow(ev,killer))}
+  else if(this.dr){const q=[-50,-51,-52,-53,-56,-57,-58,-59,-60,-65,-71].indexOf(ev.w);this.app.profile.deadBy=q>=0?q:-1;this.app.saveProfile();if(this.dr.melt)this.hud.pendingElim.at=performance.now()+3900;else if(q>=0)this.drCaught(q)}else if(!this.dr)this.startReplay(killer,me,ev.w<0?KILL_NAMES[ev.w]||'':this.killHow(ev,killer))}
  onEnd(ev){
   if(this.over)return;if(this.vicShow&&this.vicShow.id==='dd_caught')this.vicStop(true);this.joyWin(ev.tm);this.over=true;this.winnerId=ev.win;const w=this.ents.get(ev.win);this.overT=this.t;
-  const mine=this.me.team===ev.tm;this.awardTokens(mine);
-  const run0=()=>this.running,fin=()=>{if(run0()&&!this.hlPlay(show))show()};const show=()=>{if(mine){this.audio.play('win');this.hud.showVictory(this)}else this.hud.announce((w?w.name:'Nobody')+' wins!','#ffd23d');this.hud.onEnd(this,ev)};
+  const mine=this.esWon(ev);if(ev.et&&!mine&&this.me.alive)this.me.place=ev.et.length+1;this.awardTokens(mine);
+  const run0=()=>this.running,fin=()=>{if(run0()&&!this.hlPlay(show))show()};const show=()=>{if(mine){this.audio.play('win');this.hud.showVictory(this)}else this.hud.announce(ev.esc?'They got away without you':(w?w.name:'Nobody')+' wins!','#ffd23d');this.hud.onEnd(this,ev)};
   if(this.finaleEnd(ev,fin))return;
   // v104: the winner's victory scene plays in every mode, also when there was no Final Five before it
-  const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.team===w.team&&e.alive)]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();const next=()=>{if(run!==this.t0id||!this.running)return;if(!this.victoryStart(w,won,fin))fin()};if(this.dr||this.rumble||!this.finishFilm(next))next()},this.dr?4300:900)}
+  const run=this.t0id=(this.t0id||0)+1,won=w?[w,...this.list.filter(e=>e!==w&&e.alive&&(ev.esc?ev.esc.includes(e.id):e.team===w.team))]:[];setTimeout(()=>{if(run!==this.t0id||!this.running)return;if(this.replay)this.endReplay();const next=()=>{if(run!==this.t0id||!this.running)return;if(!this.victoryStart(w,won,fin))fin()};if(this.dr||this.rumble||!this.finishFilm(next))next()},this.dr?4300:900)}
  // ---------- main update
  update(dt){
   if(!this.running)return;const real=Math.min(dt,.05);dt=this.krSlow(this.finaleSlow(real));this.t+=dt;if(this.cw){this.cwUpdate(dt);return}if(this.bz){this.bzUpdate(dt);return}this.emoteInput(real);this.rollInput();
@@ -481,6 +482,7 @@ export class Game{
  setSpriteDepth(use,db,depthTex,cam){
   if(this.cwMats)for(const m of this.cwMats){const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}
   for(const e of this.list){for(const m of[e.spr.mat,e.spr.nmat]){const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}
+  if(this.dr)this.drDepth(m=>{const u=m.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far});
   if(this.zombies)for(const z of this.zombies.values()){if(!z.kid||!z.P||!z.P.mat)continue;const u=z.P.mat.uniforms;u.uUse.value=use?1:0;u.uRes.value.set(db.x,db.y);u.tDepth.value=use?depthTex:null;u.uNear.value=cam.near;u.uFar.value=cam.far}}   // v77c: kids are occluded by walls like players
  // v69: build the graphics pipeline pieces that depend on the settings (called by the app whenever a setting changes)
  initGfx(){
@@ -538,7 +540,7 @@ export class Game{
  }
  resize(w,h){this.camera.aspect=w/h;this.vmCam.aspect=w/h;this.camera.updateProjectionMatrix();this.vmCam.updateProjectionMatrix()}
 }
-Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(bossMethods));Object.assign(Game.prototype,emofilmMethods,joyMethods,wheelMethods,repInfoMethods);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,rogue2Methods);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(chaos2Methods));Object.assign(Game.prototype,deadMore,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(deadMast));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(bossMethods));Object.assign(Game.prototype,emofilmMethods,joyMethods,wheelMethods,repInfoMethods);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(squadMethods));Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rogueMethods));Object.assign(Game.prototype,rogue2Methods);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(chaos2Methods));Object.assign(Game.prototype,deadMore,armoryMethods,busMethods,victoryMethods,replayMethods,anticheatMethods,deathMethods,creepMethods,zombieMethods,floodMethods,finaleMethods,duelMethods,weatherMethods,stormFxMethods,twisterMethods,emoteMethods,knockMethods,movementMethods,combatMethods,lootMethods,botMethods,netMethods,structMethods,heroMethods,carMethods,chaosMethods,infectMethods,dynWeaponMethods,meleeMethods,trapMethods,ambienceMethods,riftMethods,dynastyMethods,kidMethods,cosGameMethods,dropMethods);
 // v102: one broken effect or rule must never stop the match. Each of these parts runs on its own: if it fails, it is skipped for that frame, the error is
 // noted once, and everything else goes on. (A mistake in the drawing of other players' duels used to freeze the whole picture until the duel was over.)
 for(const n of['updateDropPreview','updateCars','updateChaos','updateTwisters','updateZombies','updateCreepHost','updateMines','botTick','updateProjs','updateInfection','updateDynWeapons','updateSporeTraps','updateHero','updateTraps','updateStorm','floodHost','updateSupplies','updateEntTimers','tickKnock','updateEmotes','updateClientSim','updateRemoteMotion','updateCarVis','updateUseFx','updateWeatherVis','updateFungusAmbience','updateRift','updateChaosVis','updateCreepVis','updateZombieVis','updateLootVis','updateInfectVis','updateSporeTrapVis','updateCosFx','updateProjVis','seaFxUpdate','updateTrapVis','updateStormVis','floodUpdate','updateHeroVis','finaleUpdate','duelUpdate','structUpdateUI','bldUpdate','recordReplay','duelCam','duelApply','updateSprite','updateViewmodel','replayCam','syncFieldVis','drHost','drUpdate','drLight','drSprites','drScareDraw','drEvent','dmSpy','dmTick','dmHost','squadHost','squadTick','squadEvent','rgHost','rgTick','rgEvent']){

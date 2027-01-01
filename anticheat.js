@@ -26,7 +26,7 @@ export const AC={
 };
 const F=Number.isFinite,I=Number.isInteger;
 // [burst, per second] for each message type
-const LIM={cw:[40,24],bz:[60,26],p:[130,36],hold:[10,10],car:[6,3],carin:[40,30],fire:[8,40],melee:[8,10],build:[24,16],pick:[10,8],drop:[8,4],heal:[4,3],ab:[8,6],strike:[3,1],slam:[5,2],trap:[6,3],throw:[6,3],emo:[6,3],ghost:[3,1],ping:[6,3],order:[6,3],chv:[5,3],kit:[3,1],card:[6,3],hide:[4,2],met:[9,.5],lost:[2,.2],shake:[6,3],kcmd:[6,3]};
+const LIM={cw:[40,24],bz:[60,26],p:[130,36],hold:[10,10],car:[6,3],carin:[40,30],fire:[8,40],melee:[8,10],build:[24,16],pick:[10,8],drop:[8,4],heal:[4,3],ab:[8,6],strike:[3,1],slam:[5,2],trap:[6,3],throw:[6,3],emo:[6,3],ghost:[3,1],ping:[6,3],order:[6,3],chv:[5,3],kit:[3,1],card:[6,3],hide:[10,6],met:[9,.5],lost:[2,.2],shake:[6,3],kcmd:[6,3]};
 
 function acNew(now){return{b:{},score:0,t0:now,hist:[],last:null,view:null,runs:{},led:{w:{},i:{},a:{}},healPool:0,healFree:40,healT:now,why:[],kicked:false,vh:[],aim:[],air:0,hov:0,far:null,jet:false}}
 function bucket(a,type,now,cap,rate){const b=a.b[type]||(a.b[type]={n:cap,t:now});b.n=Math.min(cap,b.n+(now-b.t)*rate);b.t=now;if(b.n<1)return false;b.n-=1;return true}
@@ -57,7 +57,7 @@ export const anticheatMethods={
    case'chv':return I(m.k)?{t:'chv',k:m.k}:null;
    case'lost':return{t:'lost'};
    case'met':return I(m.ty)&&m.ty>=0&&m.ty<10?{t:'met',ty:m.ty}:null;
-   case'hide':return I(m.id)?{t:'hide',id:m.id}:null;
+   case'hide':return I(m.id)&&m.id>=-4?{t:'hide',id:m.id}:null;
    case'shake':return{t:'shake'};
    case'kit':return I(m.k)?{t:'kit',k:m.k}:null;
    case'p':{

@@ -47,6 +47,8 @@ export function dreadSound(A){
    case'drip':T(900+R()*700,.07,.4,'sine',d,2200);T(400,.05,.2,'sine',d,900,.07);break;
    case'thud':T(56,.22,1.1,'sine',d,30);Z(.16,380,90,1,'lowpass',d);break;
    case'hum':{const f=128+R()*8;for(const q of[1,1.5,2.01,3.02])T(f*q,1.35,.20/q,'triangle',d,f*q*.985);T(f*.5,1.35,.26,'sine',d,f*.49);break}
+   case'beat':{const f=92+R()*4;T(f,.16,1.1,'sine',d,62);T(f*2.01,.20,.34,'triangle',d,f*1.9);Z(.05,420,150,.5,'lowpass',d);break}
+   case'foot':Z(.07,620,180,.9,'lowpass',d);T(74,.07,.5,'sine',d,48);break;
    case'humhunt':{const f=230+R()*40;for(const q of[1,1.06,1.5,2.1])T(f*q,.34,.22/q,'sawtooth',d,f*q*1.22);Z(.3,900,2600,.3,'bandpass',d);break}
    case'charge':{for(const q of[1,1.07,1.5,2.02,3.1])T(130*q,1.5,.34/q,'sawtooth',d,520*q);Z(1.5,400,3800,.6,'bandpass',d);T(45,1.5,.8,'sine',d,80);break}
    case'burst':Z(.7,8000,900,.9,'highpass',d);for(let i=0;i<7;i++)T(300+R()*1800,.05,.3,'square',d,200+R()*900,i*.07);T(60,.6,.7,'sine',d,30);break;
@@ -74,18 +76,19 @@ export function dreadSound(A){
   shriek(d,g){const w=crush(),o=c.createGain();o.gain.value=g;w.connect(o);o.connect(d);const t=c.currentTime;for(const[f,b]of[[620,1],[655,.8],[935,.7],[1390,.5],[88,1]]){const q=c.createOscillator(),e=c.createGain();q.type='sawtooth';q.frequency.setValueAtTime(f*.6,t);q.frequency.exponentialRampToValueAtTime(f*1.7,t+.09);q.frequency.setValueAtTime(f*1.6,t+.2);q.frequency.exponentialRampToValueAtTime(f*.55,t+1.05);e.gain.setValueAtTime(b*.35,t);e.gain.setValueAtTime(b*.35,t+.6);e.gain.exponentialRampToValueAtTime(.001,t+1.1);q.connect(e);e.connect(w);const l=c.createOscillator(),lg=c.createGain();l.frequency.value=37+R()*22;lg.gain.value=f*.13;l.connect(lg);lg.connect(q.frequency);l.start(t);l.stop(t+1.12);q.start(t);q.stop(t+1.12)}
    Z(1.0,6500,900,.8,'bandpass',w)},
   // it has you: a breath of nothing, then everything
-  scream(ty,soft){if(!ok)return;const o=out(soft?.45:1);if(!soft)wetTo(o,.35);S.play(['bones','charge','burst','bones','rip','skitter','gulp','bones','rip','rip'][ty]||'bones',o);S.shriek(o,.75);if(!soft)setTimeout(()=>{try{const q=out(1);S.shriek(q,.85);T(38,1.2,1.5,'sine',q,22);Z(.10,9000,3000,1.2,'highpass',q);T(3150,2.6,.045,'sine',q,3140,.9);wetTo(q,.4)}catch(e){}},400);T(42,1.3,1.4,'sine',o,24);Z(.12,9000,3000,1.2,'highpass',o);if(ty===2)S.play('burst',o);else if(ty===0)T(74,1.2,.8,'sawtooth',o,30)},
+  scream(ty,soft){if(!ok)return;const o=out(soft?.45:1);if(!soft)wetTo(o,.35);S.play(['bones','charge','burst','bones','rip','skitter','gulp','bones','rip','rip','slam'][ty]||'bones',o);S.shriek(o,.75);if(!soft)setTimeout(()=>{try{const q=out(1);S.shriek(q,.85);T(38,1.2,1.5,'sine',q,22);Z(.10,9000,3000,1.2,'highpass',q);T(3150,2.6,.045,'sine',q,3140,.9);wetTo(q,.4)}catch(e){}},400);T(42,1.3,1.4,'sine',o,24);Z(.12,9000,3000,1.2,'highpass',o);if(ty===2)S.play('burst',o);else if(ty===0)T(74,1.2,.8,'sawtooth',o,30)},
   // the signal: everything else goes quiet, three wrong notes, a carrier tone, and a voice that is not reading what is written
   air(){if(!ok)return;const o=out(.8);Z(.5,7000,1200,.8,'highpass',o);for(const[f,t]of[[466,.45],[440,.45],[311,1.05],[293.7,1.05],[220,1.65],[207.7,1.65]])T(f,.62,.30,'square',o,f*.985,t);T(1000,1.1,.10,'sine',o,995,2.4);let t=3.4;for(let i=0;i<11;i++){const l=.12+R()*.3;speak(o,72+R()*40,l,.8,t,i%4===3?29:5);t+=l+.05+(i%4===3?.3:0)}Z(5,4000,3000,.05,'highpass',o,2.3);T(36,6,.9,'sine',o,33)},
   voice(m,q,p,dt){if(!ok||q>90||m.gone>0)return;let k=tick.get(m.id);if(!k)tick.set(m.id,k={t:R(),s:0});k.t-=dt;k.s-=dt;
    if(m.ty===0){if(m.sp>0&&k.s<0){k.s=.42;S.at('thud',p,.9)}if(k.t<0){k.t=2.2+R()*4;S.at(R()<.5?'drip':'creak',p,.8)}}
-   else if(m.ty===1){if(k.t<0){k.t=m.st===1?.32:1.15;S.at(m.st===1?'humhunt':'hum',p,m.st===1?1.1:.85)}if(m.sp>4&&k.s<0){k.s=.13;S.at('thud',p,.45)}}
+   else if(m.ty===1){if(k.t<0){k.t=m.be?1:2.6+R()*1.6;if(m.st!==1&&!m.be)S.at('hum',p,.6)}if(m.sp>4&&k.s<0){k.s=.13;S.at('thud',p,.45)}}
    else if(m.ty===2){if(k.t<0){k.t=.8+R()*1.6;S.at('talk',p,.9)}if(m.sp>0&&k.s<0){k.s=.3;const d=A.spatialNode(p,.6,PX);if(d)T(1900+R()*900,.03,.4,'square',d,900)}}
    else if(m.ty===4){if(k.t<0){k.t=m.st===1?.9:5+R()*6;S.at(m.st===1?'gasp':'lull',p,m.st===1?1.2:.6)}if(m.st===1&&k.s<0){k.s=.17;S.at('settle',p,.8)}}
    else if(m.ty===5){if(k.t<0){k.t=m.st===1?.5:1.1+R()*1.2;S.at(m.st===1?'skitter':'drip',{x:p.x,y:p.y-2.6,z:p.z},m.st===1?1.1:.95)}if(m.sp>0&&k.s<0){k.s=.7;S.at('skitter',p,.35)}}
    else if(m.ty===6){if(m.st===1&&k.t<0){k.t=.5;S.at('croak',p,1.2)}}
    else if(m.ty===7){if(m.st===1&&k.t<0){k.t=.8;S.at('snap',p,.8)}}
    else if(m.ty===9){if(m.sp>0&&k.s<0){k.s=m.st===1?.2:.62;S.at('thud',p,m.st===1?.7:.4)}if(k.t<0){k.t=m.st===1?.8:5+R()*5;S.at(m.st===1?'gasp':m.pose===1?'whisper':'lull',p,.8)}}
+   else if(m.ty===10){if(m.sp>0&&k.s<0){k.s=m.sp<3?.26:.13;S.at('foot',p,.5)}if(k.t<0){k.t=3+R()*3;S.at('leaves',p,.35)}}
    else if(m.ty===8){if(k.t<0){k.t=2.4+R();S.at('breath',p,.8)}}
    else if(k.t<0){k.t=m.st===1?.8:6+R()*7;S.at(m.st===1?'snap':'call',p,m.st===1?.8:.75)}},
   gt:0,hb:0,ev:12,

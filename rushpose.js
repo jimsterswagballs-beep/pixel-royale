@@ -1,0 +1,75 @@
+// "Boss Rush": how a boss stands, runs, jumps and gets tired. The drawing stays as it is; it is squashed, stretched, bent and leaned, and he holds a solid weapon.
+// Everything here is worked out from what every machine already knows: where he is, how fast he moves, and the events of the host. So guests see the same poses.
+import * as THREE from 'three';
+import {clamp,lerp} from './data.js';
+import {crispMat} from './shared.js';
+import * as A from './rushart.js';
+import {WHO} from './rushboss.js';
+const OY=500,R=Math.random,PI=Math.PI,TAU=PI*2,V=(x,y,z)=>new THREE.Vector3(x,y,z),Mx=new THREE.Matrix4(),Q=new THREE.Quaternion(),E0=new THREE.Euler(),P0=new THREE.Vector3(),S0=new THREE.Vector3(),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// what each of them holds: the thing, how big, and the colour of the hand. two: his drawing has no arms, so he gets a second hand
+const HOLD={bao:['chop',1,'#ffffff',1],ucg:['egun',1.25,'#ffffff',1],fung:['spat',1,'#f6e6c8'],zach:['eknife',1,'#ffee00'],fella:['bat',1.1,'#ffffff'],jackson:['twig',1,'#ffd0b4'],mason:['ruler',1,'#f0c8b0'],doom:['spear',1.1,'#241a24'],darrel:[null,1,'#ff8a22',1]};
+// where the hand with the weapon is (sideways in half widths, up in parts of his height), how the weapon is turned, and where the other hand is. Plus to the front means a turn below zero
+const POSE={idle:[.95,.42,-.5,-.9,.36],run:[.8,.44,-1.05,-.8,.46],wind:[.7,.66,.55,-.75,.6],air:[.95,.82,-.2,-.95,.86],open:[1.02,.07,-1.66,-.72,.1],stun:[1,.16,-1.9,-1,.2],slide:[-.55,.74,.95,.7,.86],raise:[.82,1.02,-.06,-.82,1.0],point:[1,.66,-1.35,-.8,.34],shoot:[1,.52,-1.5,-.5,.5],call:[.95,.9,-.3,-.9,.3]};
+const GUN={idle:.02,run:.5,wind:.7,air:.5,open:-1.05,stun:-.9,raise:1.35,point:0,shoot:0,slide:.4,call:1.25};
+// the big moments: who, how he stands, how long it lasts (without the pace of the difficulty)
+const BIGP=[['Every burner','feast','raise',10.9],['Rush hour','rushh','call',11.4],['High tide','hightide','raise',13.2],['Every mirror','mhall','raise',11.6],['Bases loaded','grand','call',11.4],['Stealing','steal','run',1]];
+export const rushPose={
+ // the host tells everybody the name of a move; the big ones have a pose of their own
+ bzBigPose(s){const c=this.bz,q=s&&BIGP.find(o=>s.startsWith(o[0]));if(q&&q[1]!=='steal')c.bgp={k:q[1],p:q[2],t:c.T,end:c.T+q[3]*(this.diff==='Easy'?1.25:this.diff==='Hard'?.95:1)}},
+ // the colour and shape of one boss for this frame. False when there is nothing to see
+ bzPose(b,dt){const c=this.bz,T=c.T,cam=this.camera.position,dk=c.dkK||0,kk=b.k==='doom'||b.dm?'doom':b.k,Hw=WHO[kk],fx=this.fx;
+  if(!b.g){const g=b.g=new THREE.Group(),m=b.m=crispMat(A.tex(Hw[3])),p=b.p=new THREE.Mesh(new THREE.PlaneGeometry(1,1,2,10),m);p.geometry.translate(0,.5,0);p.layers.set(1);g.add(p);this.dynamic.add(g);b.bx=b.x;b.bz=b.z;b.fc=1;b.v={vx:0,vz:0,vy:0,py:b.y,sq:0,sv:0,st:0,pk:0,air:0,ph:0,ln:0,bd:0,fd:1,kick:0,cr:0,h:[.95,.42,-.5,-.9,.36],x:0,z:0,y:0,H:1,W:1}}
+  const v=b.v;b.fl=Math.max(0,(b.fl||0)-dt);if(b.hide){b.g.visible=false;return false}
+  const s3=b.k==='doom'&&c.s3p,x=v.x=s3?s3[0]:b.x,z=v.z=s3?s3[1]:b.z,dx=cam.x-x,dz=cam.z-z,a=Math.atan2(dx,dz),rx=Math.cos(a),rz=-Math.sin(a),fight=c.st==='fight';
+  // how fast he is, smoothed. A blink or a new fight does not count
+  if(dt>.004){const k=1-Math.exp(-16*dt),jx=(x-b.bx)/dt,jz=(z-b.bz)/dt,tp=Math.hypot(x-b.bx,z-b.bz)>4;v.vx=lerp(v.vx,tp?0:jx,k);v.vz=lerp(v.vz,tp?0:jz,k);v.vy=(b.y-v.py)/dt;b.bx=x;b.bz=z;v.py=b.y}
+  const spd=Math.hypot(v.vx,v.vz),ms=clamp((v.vx*rx+v.vz*rz)/Math.max(4,spd),-1,1);if(b.rc>0)b.rc=Math.max(0,b.rc-dt*7);v.kick=Math.max(0,v.kick-dt*7);
+  const nm=kk==='fung'?'fung'+Math.min(2,b.ph):kk==='doom'?'doom'+((T*6|0)%2):Hw[3],sc=b.scl||1;b.m.map=A.tex(nm);const H=b.h*sc,W=H*A.ratio(nm),side=Math.sin(b.yaw)*rx+Math.cos(b.yaw)*rz;if(Math.abs(side)>.25)b.fc=side>0?1:-1;const fc=b.fc;
+  const hov=kk==='will'||kk==='jackson'||b.k==='mason'||kk==='doom',down=b.dead||b.fall||b.hp<=0,talk=c.st==='dlg'&&c.dlg&&c.dlg.t>0&&this.bzWho(c.dlg.L[c.dlg.i][0])===b.k,roll=kk==='bao'&&b.aux===1,big=c.bgp&&T<c.bgp.end&&fight&&!down?c.bgp:null;
+  let spin=b.sp0||0;if(roll)spin=-T*13*fc;
+  // ---- what he is doing
+  const stun=!down&&(b.sm===3||b.brk>T),open=!down&&!stun&&b.rest>T&&fight,wind=b.sm===2&&!open&&!stun,slide=!hov&&kk==='fella'&&spd>17&&b.y<.4&&fight,wrun=kk==='ucg'&&c.ai===1&&spd>11&&spd<25&&Math.abs(z)>c.arena.hz-3.2&&fight,run=!hov&&!slide&&spd>3&&b.y<.5,air=!hov&&b.y>.3;
+  const ps=stun?'stun':open?'open':slide?'slide':wrun||b.gun&&!big?'shoot':big?big.p:wind?'wind':air?'air':run?'run':b.pnt?'point':'idle';
+  // ---- jumps: long while he flies, flat when he lands. The heavier he is, the more
+  if(!hov&&!down&&fight){if(b.y>.12){v.air=1;v.pk=Math.max(v.pk,b.y)}else if(v.air){v.air=0;const hv=kk==='bao'?5.4:kk==='fung'?2.6:2.1;v.sv+=Math.min(9.5,2+v.pk*hv);if(v.pk>.35)this.bzLand(b,v.pk);v.pk=0}}
+  const u=Math.min(dt,.034);v.sv+=(-200*v.sq-(kk==='fung'?11:15)*v.sv)*u;v.sq=clamp(v.sq+v.sv*u,-.2,.46);v.st=lerp(v.st,air?clamp(v.vy*(kk==='fung'?.02:.013),-.08,.24):0,1-Math.exp(-20*dt));
+  v.ph+=spd*dt*(kk==='fella'?.85:1.05);const st=Math.sin(v.ph),rn=run||wrun?clamp(spd/8,0,1.2):0,bt=(c.st==='cut'?T:b.t)*5,br=Math.sin(b.t*3);
+  let y=b.y+(hov||down?0:rn?Math.abs(st)*.42*rn:air||open||stun||slide?0:Math.abs(Math.sin(bt))*.1),sy=(1-v.sq+v.st)*(1-.03*br),sx=(1+v.sq*.78-v.st*.55)*(1+.03*br),rot=hov?Math.sin(bt)*.03:0,bend=0,lean=0,tr=1,tg=1,tb=1;
+  if(rn){const k=Math.cos(v.ph*2)*.07*rn;sy*=1-k;sx*=1+k*.7;lean=-ms*(kk==='ucg'?.27:kk==='fella'?.2:kk==='zach'?.3:.14)*Math.min(1,rn);rot+=st*(kk==='fella'?.1:kk==='ucg'?.05:.04)*rn;bend=ms*fc*(kk==='zach'?.3:.16)*rn;const q=v.ph/PI|0;if(q!==v.fs){v.fs=q;if(fight&&kk!=='zach'||spd>10)fx.dust(x-v.vx*.04,OY+.1,z-v.vz*.04,kk==='fella'?4:3,1.6,kk==='fella'?'#c89468':undefined)}}
+  if(slide){const m=Math.abs(ms);lean=1.12*Math.sign(ms||1)*m;sy*=1-.34*(1-m);sx*=1+.12*(1-m);bend=-.1;if(R()<dt*60){fx.dust(x,OY+.12,z,2,2.6,'#d09a6c');fx.puff(x-v.vx*.05,OY+.3,z-v.vz*.05,(R()-.5)*3,1.5+R()*2,(R()-.5)*3,'#d8a47c',.9,1.3,1.6,.5,.5,1)}}
+  if(wind){const k=.5+.5*Math.sin(T*30);sx*=1.08+.04*k;sy*=.93;bend=-.1}
+  // he is tired: bent over, heavy breath, the weapon lies on the floor, and an arrow says it is your turn
+  if(open||stun){const q=.5+.5*Math.sin(T*(open?4.4:9)),l=(open?b.rest:Math.max(b.brk||0,b.stn||0,T+.5))-T,k=clamp(l*3,0,1);if(open){sy*=1-(.2+.05*q)*k;sx*=1+(.1+.05*q)*k;bend=(.3+.03*q)*k;rot-=.05*fc*k;tr=.86;tg=.95;tb=1.14;if(R()<dt*2.6)fx.puff(x+rx*fc*W*.42+Math.sin(a)*.6,OY+y+H*.42,z+rz*fc*W*.42+Math.cos(a)*.6,rx*fc*1.8,.5,rz*fc*1.8,'#ffffff',.7,.5,1.5,.5,0,1.5)}else{rot+=.13*Math.sin(T*7);sy*=.9;sx*=1.06;bend=.12*Math.sin(T*3.5)}
+   if(c.B.length<3||stun){const o=OY+y+H*sy,ay=H*sy+y+1.25+.22*Math.sin(T*5),s=clamp(H/5.2,.6,1.1)*Math.min(1,l*4);this.bzM('arrow',x+Math.sin(a)*.3,ay,z+Math.cos(a)*.3,a+.35*Math.sin(T*2.4),s*.95);void o}
+   if(open)for(let i=0;i<4;i++){const e=(T*1.1+i*.25)%1,w=i*1.7+(T*1.1+i*.25|0)*2.1,l2=W*.32+e*1.3,X=Math.sin(w)*l2;this.bzM('drop',x+rx*X+Math.sin(a)*.5,y+H*sy*.86+e*1.6-e*e*3.4,z+rz*X+Math.cos(a)*.5,a,1.15*Math.min(1,e*6)*(1-e*.4),undefined,undefined,0,-Math.sin(w)*.6)}
+   else for(let i=0;i<4;i++){const w=T*4+i*PI/2;this.bzM('star',x+Math.sin(w)*W*.55,y+H*sy+.25+.12*Math.sin(w*2),z+Math.cos(w)*W*.55,a+T*3,1)}}
+  if(talk){const k=Math.abs(Math.sin(T*13));sy*=1+.07*k;sx*=1-.04*k}
+  // ---- the big moments
+  if(big){const t=T-big.t,k=big.k;if(k==='feast'){sx*=1+.03*Math.sin(T*22);sy*=1+.06*Math.abs(Math.sin(T*4));if(R()<dt*14)fx.puff(x+(R()-.5)*W*.5,OY+y+H,z,(R()-.5)*2,3+R()*2,(R()-.5)*2,'#fff4e4',1.1,1.1,1.6,.5,0,.6)}else if(k==='hightide'){bend=.16*Math.sin(t*2.1);rot+=.08*Math.sin(t*2.1);this.bzPut('bubble',x,OY+Math.max(1,y-.2),z,3.6+.15*Math.sin(t*3),0)}else if(k==='mhall'){rot+=.06*Math.sin(t*5);bend=.1*Math.sin(t*5)}else if(k==='rushh'){bend=-.08;rot+=.03*Math.sin(t*8)}else if(k==='grand')bend=-.1+.05*Math.sin(t*4)}
+  v.ln=lerp(v.ln,lean,1-Math.exp(-(slide?26:12)*dt));v.bd=lerp(v.bd,bend,1-Math.exp(-13*dt));rot+=v.ln;if(slide)y+=Math.abs(Math.sin(v.ln))*W*.4;
+  let al=1;if(b.dead){const k=T-b.dead;rot=Math.min(1.5,k*2.4)*fc;y+=Math.max(0,.6-k)*k*6;al=clamp(2.5-k,0,1);if(R()<dt*30&&k<2){fx.burst(x+(R()-.5)*3,OY+1+R()*3,z,5,6,Hw[R()<.5?1:2],.5,3);if(R()<.3)fx.explosion(V(x+(R()-.5)*3,OY+1+R()*4,z),2.2,Hw[1])}}else if(b.fall){rot=1.45*b.fall*fc;y=Math.max(0,b.y)+(kk==='darrel'?W*.42*b.fall:0)}else if(b.hp<=0){al=.9;rot=1.45*fc;sy=.9;y=0}
+  // ---- right between the camera and you he becomes a ghost, so that he never hides you
+  const me=this.me,mx=me.pos.x-cam.x,mz=me.pos.z-cam.z,ml=Math.hypot(mx,mz)||1,dl=-(dx*mx+dz*mz)/ml,off=Math.abs(dx*mz-dz*mx)/ml;v.fd=lerp(v.fd,this.bzFree()&&!down&&!me.knocked&&dl<ml-.4&&off<W*.55*clamp(dl/ml,.2,1)+1||this.bzFree()&&!down&&dl>-W&&dl<Math.min(4.5,ml-.4)&&off<W*.5+2.5+Math.max(0,dl)*.5?b.sm===2?.4:.11:1,1-Math.exp(-(dl<8.5?40:12)*dt));al*=v.fd>.97?1:v.fd;
+  const gx=x+(b.rcx||0)*(b.rc||0),gz=z+(b.rcz||0)*(b.rc||0);b.g.position.set(gx,OY,gz);b.p.rotation.set(0,a,0);b.p.rotateZ(rot+spin);const hh=spin?H*.5:0,sn=Math.sin(rot+spin),cs=Math.cos(rot+spin);b.p.position.set(sn*hh*Math.cos(a),y+hh-cs*hh,-sn*hh*Math.sin(a));b.p.scale.set(W*sx*fc,H*sy,1);b.m.jelly(down||spin?0:v.bd,0);b.m.opacity=al;b.g.visible=al>.02;
+  const D1=1-.86*dk,calm=this.bzCalm();if(b.sil)b.m.color.setRGB(.012,.004,.012);else if(b.fl>0){const k=calm?1.25:2;b.m.color.setRGB(k,k,k)}else if(!open&&(c.lone&&b.hp>0||b.ph===2))b.m.color.setRGB(1.15*D1,(calm?.86:.86+.1*Math.sin(T*8))*D1,.86*D1);else b.m.color.setRGB(D1*tr,D1*tg,D1*tb);
+  // a soft shadow under his feet. It gets smaller and stays on the floor while he flies, so you see where he comes down
+  if(!b.sil&&al>.2){const k=clamp(1-b.y*.1,.45,1)*sc*(1+v.sq*.5);this.bzShad(x,z,clamp(W*.5,1.3,2.6)*k)}
+  v.a=a;v.y=y;v.H=H;v.W=W;
+  // ---- the light behind him, and the sparks that come off him. Weaker when the camera is close
+  if(b.hp>0&&!b.dead&&!b.sil&&!b.fall){const near=clamp((Math.hypot(dx,dz)-3)/9,.12,1),k=(c.st==='cut'?.5:open?.16:.34)*near*v.fd;this.bzGl(x-Math.sin(a)*1.1,y+H*.5,z-Math.cos(a)*1.1,H*.82,Hw[1],k*(1-dk*.7));if(!open&&R()<dt*(b.ph===2?20:10)){const q=R()*TAU;fx.emit(x+Math.sin(q)*W*.55,OY+y+R()*H*.8,z+Math.cos(q)*W*.55,Math.sin(q)*1.3,1.4+R(),Math.cos(q)*1.3,Hw[R()<.6?1:2],.8,-.5,.3)}}
+  // ---- his hands and what he holds
+  const Ho=HOLD[kk],P=POSE[ps]||POSE.idle,k=1-Math.exp(-(slide||ps==='shoot'?24:13)*dt),h=v.h;for(let i=0;i<5;i++)h[i]=lerp(h[i],i===2&&kk==='ucg'?GUN[ps]||0:i===1&&ps==='open'&&(kk==='ucg'||kk==='fung')?(kk==='ucg'?.26:.17):P[i],k);
+  if(!Ho||!b.g.visible||v.fd<.72||b.hp<=0||b.dead||b.sil||spin||b.fall||c.st==='sel'||c.ult||b.k==='mason'&&c.cut&&c.cut.k!=='sec')return true;
+  // a place on his body, after he is squashed, bent and turned
+  const ft=.45,at=(u0,v0)=>{const lx=(u0*.5+v.bd*Math.min(1.2,v0)**2)*W*sx*fc,ly=v0*H*sy,X=lx*cs-ly*sn;P0.set(gx+rx*X+Math.sin(a)*ft,OY+y+lx*sn+ly*cs,gz+rz*X+Math.cos(a)*ft);return P0},sw=run?st*.07:0,shk=wind||big?Math.sin(T*(wind?26:9))*(wind?.12:.06):0,hs=sc*(kk==='darrel'?1.5:1.15);
+  const pipe=kk==='ucg'&&b.aux,bat=kk==='fella'&&b.aux>0;
+  if(pipe||bat){const q=pipe?b.yaw:b.yaw+1.25-2.5*b.aux,l=pipe?3.95:1,yy=pipe?1.7:2.05,X=Math.sin(q),Z=Math.cos(q);if(pipe){this.bzMdir('pipe',x+X*l,yy,z+Z*l,X,.02,Z,1);this.bzMdir('fist',x+X*1.5,yy,z+Z*1.5,0,1,0,1.3,0,Ho[2]);this.bzMdir('fist',x+X*2.2,yy,z+Z*2.2,0,1,0,1.3,0,Ho[2])}else{this.bzMdir('bat',x+X*l,yy,z+Z*l,X,.06,Z,1.4,T*3);this.bzMdir('fist',x+X*1.1,yy,z+Z*1.1,0,1,0,1.25,0,Ho[2])}return true}
+  if(Ho[0]){const p=at(h[0],h[1]+sw+(hov?.02*Math.sin(b.t*2.6):0)),X=p.x,Y=p.y,Z=p.z,flip=fc<0?PI:0;let th=a+flip-.3*fc,rz2=h[2]+shk+(b.wsp||0)+sw*1.5;
+   if(kk==='ucg'){const w=wrun?(z>0?PI:0):b.yaw;th=a+flip+clamp(wrap(w-PI/2-a-flip),-.95,.95);rz2+=v.kick*.5}else if(big&&big.k==='mhall')rz2+=Math.sin((T-big.t)*2.2)*.5;else if(big&&big.k==='feast')rz2+=Math.sin(T*9)*.35;
+   if(!run&&ps==='idle')rz2+=Math.sin(b.t*2)*.08;
+   Mx.compose(P0.set(X,Y,Z),Q.setFromEuler(E0.set(0,th,rz2,'YXZ')),S0.setScalar(Ho[1]*sc));this.bzMx(Ho[0],Mx);this.bzM('fist',X+Math.sin(a)*.12,Y-OY,Z+Math.cos(a)*.12,a+flip,hs,undefined,undefined,0,h[2]*.5,Ho[2])}
+  if(Ho[3]){const p=at(h[3],h[4]-sw+.02*br);this.bzM('fist',p.x,p.y-OY,p.z,a+(fc<0?0:PI),hs,undefined,undefined,0,.3,Ho[2]);if(!Ho[0]){const q=at(-h[3],h[4]+sw+.02*br);this.bzM('fist',q.x,q.y-OY,q.z,a,hs,undefined,undefined,0,.3,Ho[2])}}
+  return true},
+ // he comes down: dust, a thud, a ring of crumbs, and the floor shakes when he is close. Only looks
+ bzLand(b,pk){const big=b.k==='bao',l=Math.hypot(b.x-this.me.pos.x,b.z-this.me.pos.z),n=big?10:pk>1?7:4;for(let i=0;i<n;i++){const a=i*TAU/n+R()*.3;this.fx.puff(b.x+Math.sin(a)*1.1,OY+.15,b.z+Math.cos(a)*1.1,Math.sin(a)*(big?6:4),.5+R()*.7,Math.cos(a)*(big?6:4),b.k==='fung'?'#8fd8d8':'#b8a890',.5+R()*.25,big?1.1:.8,1.5,.5,0,2.6)}if(b.k==='bao'||b.k==='fung')this.audio.play(big?'slam':'bounce',{x:b.x,y:OY+1,z:b.z},big?.45:.5);if(big&&l<14)this.view.shake=Math.max(this.view.shake,.28*(1-l/14))},
+};

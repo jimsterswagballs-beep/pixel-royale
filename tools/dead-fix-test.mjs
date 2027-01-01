@@ -1,0 +1,7 @@
+// Dead Air fixes: the storm waits for a repair and for somebody near the mast, and being knocked out in a wardrobe is told to everybody
+import {play,report} from './play.mjs';
+report([await play('storm and wardrobe','dead',{},()=>!!(app.game.dr&&app.game.running),async({run})=>{const fail=[],o=await run(()=>{const g=app.game,d=g.dr,s=g.storm,me=g.me,r={};me.drop=null;me.knocked=false;const keep=[s.state,s.phase,d.es];const at=q=>{me.pos.set(q,0,0)};
+ const set=(st,n,ph,state,hl,x)=>{d.es={x:0,y:0,z:0,st,n,hl,cd:50};s.phase=ph;s.state=state;for(const e of g.list)if(e!==me)e.pos.set(900,0,900);at(x);return!!g.esHold()};
+ r.repairWait=set(0,1,4,'wait',0,1);r.nobody=set(0,0,4,'wait',0,1);r.atBox=set(1,0,4,'wait',0,14);r.lastShrink=set(1,1,5,'shrink',0,5);r.away=set(1,0,4,'wait',0,60);r.early=set(0,1,2,'wait',0,1);r.limit=set(1,1,4,'wait',151,5);[s.state,s.phase,d.es]=keep;
+ const em=g.emit,L=[];g.emit=function(e){L.push(e);return em.call(this,e)};const b=g.list.find(e=>e!==me&&e.alive);d.ro.length;b.hid=0;b.knocked=true;g.dmHost(.04);g.emit=em;r.told=L.some(e=>e.k==='drw'&&e.i===b.id&&e.n===-1);r.hid=b.hid;b.knocked=false;d.melt=1;try{g.onMeRebooted({v:me.id,x:0,y:0,z:0})}catch(e){r.rb=String(e).slice(0,80)}r.melt=d.melt;return r});
+ const want={repairWait:true,nobody:false,atBox:true,lastShrink:true,away:false,early:false,limit:false,told:true,hid:-1,melt:0};for(const k in want)if(o[k]!==want[k])fail.push(k+' is '+o[k]+', should be '+want[k]);return{fail,info:o}})]);

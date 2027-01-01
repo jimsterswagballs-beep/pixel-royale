@@ -9,7 +9,7 @@ import {charTex,artKey} from './shared.js';
 import {makeMonster,makeTV,Tele,KINDS,vn} from './monsters.js';
 import {watcher} from './deadmood.js';
 const R=Math.random,LM=c=>new THREE.MeshLambertMaterial({color:c}),BM=(c,k=1)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),fog:false}),C=(a,b,h,n=8)=>new THREE.CylinderGeometry(a,b,h,n);
-const FACE=[4.42,1.34,3.05,2.0,2.45,.55,.75,2.0,1.28,2.62],BACK=[-1.15,-2.0,-2.0,-.6,-.85,-1.0,-1.35,-.6,-.75,-.8];
+const FACE=[4.42,1.34,1.3,1.25,2.45,.55,.75,1.25,1.28,2.62,1.62],BACK=[-1.15,-2.0,-2.0,-.6,-.85,-1.0,-1.35,-.6,-.75,-.8,-1.2];
 const tele=F=>F.tele||(F.tele=new Tele());
 // a clearing: black trees, wet grass, a path
 function wood(){const g=new THREE.Group(),gr=new THREE.PlaneGeometry(70,70,46,46),p=gr.attributes.position;gr.rotateX(-Math.PI/2);const col=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),q=clamp(Math.abs(x+Math.sin(z*.3)*.8)/1.6,0,1),n=vn(x*.8,1,z*.8);p.setY(i,(n-.5)*.35*q*clamp((Math.hypot(x,z)-1.5)/3,0,1));const k=.5+.7*n;col[i*3]=lerp(.20,.09,q)*k;col[i*3+1]=lerp(.16,.12,q)*k;col[i*3+2]=lerp(.13,.075,q)*k}gr.setAttribute('color',new THREE.BufferAttribute(col,3));gr.computeVertexNormals();g.add(new THREE.Mesh(gr,new THREE.MeshLambertMaterial({vertexColors:true})));
