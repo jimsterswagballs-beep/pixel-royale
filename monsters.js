@@ -145,7 +145,7 @@ function harold(){
    // the lantern swings as long as he is free to move. That it stops is how you know that looking works
    const mv=!s.scare&&!s.calm&&(s.speed===undefined||s.speed>.2);st.sw=to(st.sw,mv?1:0,mv?2:16,dt);lan.rotation.set(Math.sin(st.w*1.57+.7)*.03*st.sw,0,Math.sin(st.w*1.57)*.055*st.sw);
    const want=full?1:s.scare?ramp(sc,.2,.6):s.shut===undefined?(s.pose===5?1:0):clamp(s.shut,0,1);st.sh+=clamp(want-st.sh,-dt*2.5,dt*2.5);if(full)st.sh=1-.95*ramp(sc,.66,.95);st.on=to(st.on,s.calm||s.stun?0:1,7,dt);if(s.scare)st.on=1;
-   leaf.scale.y=lerp(.10,.455,st.sh);glass.visible=st.on>.06;glass.scale.set(st.on,1,st.on);const g=Math.max(.05,1-st.sh*.93)*st.on;hl.visible=g>.02;hl.scale.setScalar(full?.01:2.1*g+.25*st.on);m.lk=g;light.copy(lan.position);light.y-=.5;light.z+=.25;
+   leaf.scale.y=lerp(.10,.455,st.sh);glass.visible=st.on>.06;glass.scale.set(st.on,1,st.on);const g=Math.max(.05,1-st.sh*.93)*st.on;hl.visible=g>.02;hl.scale.setScalar(full?.01:(s.scare?.8:2.1)*g+.25*st.on);m.lk=g;light.copy(lan.position);light.y-=.5;light.z+=.25;
    // a drop from the edge of the hood, every 2.3 seconds
    st.dr+=dt;if(st.dr>2.3)st.dr=0;const f=st.dr;drop.visible=!s.scare&&f<.62&&!!s.near;if(drop.visible){const y=head.position.y-.07-Math.max(0,f-.12)**2*9.4;drop.position.set(.06,y,head.position.z+.40);if(y<.03)drop.visible=false}
    lining.visible=run.visible=full&&sc>.5;

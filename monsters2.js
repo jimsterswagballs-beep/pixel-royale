@@ -119,7 +119,9 @@ function caller(){
    body.position.y=.34*k+(.62*air-.16*gr)*run;body.rotation.set((-.30*k+(st.h<.72?lerp(-.16,.22,st.h/.72):0)*run),0,0);body.scale.set(1+.10*gr*run,1+.025*br+(.10*air-.10*gr)*run,1+.08*air*run);
    lip.rotation.x=.02+.50*k;lip.scale.set(1,1+1.5*k,1);lip.visible=k>.04||s.scare;
    stalk.rotation.set(-.10-1.15*k,0,.05);st.wv=s.stun||rush?0:.5-.5*Math.cos(st.w*5.03);fin.rotation.x=.10+1.35*st.wv;
-   body.position.z=0;fall.visible=full;if(full){const d=ramp(sc,.12,.34),q=ramp(sc,.5,.9);fall.position.set(0,2.05-.25*q,lerp(-.5,.62,d)+.20*q);fall.rotation.x=lerp(-1.9,-.02,d)+.16*Math.sin(sc*9)*(1-q);body.position.y=.25}
+   body.position.z=0;fall.visible=full;stalk.visible=true;stalk.position.set(.02,.34,-.16);if(full){const d=ramp(sc,.12,.34),q=ramp(sc,.5,.9);fall.position.set(0,2.05-.25*q,lerp(-.5,.62,d)+.20*q);fall.rotation.x=lerp(-1.9,-.02,d)+.16*Math.sin(sc*9)*(1-q);body.position.y=.25;
+    // and then the glove, in front of the cloth. It waves once, the way it always did
+    const r=ramp(sc,.95,1.25);stalk.visible=r>0;stalk.position.set(.02,lerp(-1.5,-.35,r),1.5);stalk.rotation.set(-.04,0,0);fin.rotation.x=.06+1.35*ramp(sc,1.42,1.54)*(1-ramp(sc,1.62,1.74))}
    else if(s.scare){const q=ramp(sc,.25,1.0);body.scale.set(1+.12*q,1-.72*q,1+.12*q);stalk.rotation.x=-.1-1.3*q}
    const sink=!rush&&!s.scare;for(const l of legs){let z=l.f*.50,y=.06,x=l.s*.72;if(run>0){z+=l.f*.28*air-(st.h>=.72?lerp(-.25,.25,(st.h-.72)/.28):0);y+=.50*air}if(sink){x=l.s*.60;z=l.f*.40}a.copy(l.at);a.y+=body.position.y;b.set(x,y,z);ik(l.u,l.l,a,b,.46,.48,P3(l.s*(sink?1:.6),sink?.05:1.2,sink?l.f:0));l.u.visible=l.l.visible=k>.03&&!s.scare}}}}
 const sm01=k=>k*k*(3-2*k);
@@ -146,7 +148,7 @@ function passenger(){
    body.rotation.x=.16*k;body.scale.set(1,1,1+.012*br);head.rotation.set(.10*k,st.tu,0);head.position.y=1.0+(full?.03*ramp(sc,.5,.7):0);
    // tight, slack. In a scare it clicks shut
    const ck=s.scare?(s.soft?ramp(sc,.38,.46):ramp(sc,.98,1.05)):0;bl.scale.z=s.scare?1.75-.80*ck:1.10+.13*br;
-   for(const a of arms){const x=full?lerp(.66,-.16,ramp(sc,.56,1.0)):.335,w=full?ramp(sc,.1,.45):k;a.to.set(a.s*lerp(.275,x,w),lerp(.15,(full?1.20:1.02)+.11*a.s*(full?1:0),w),lerp(.40,full?.44+.05*a.s:.66,w));ik(a.u,a.l,a.at,a.to,.50,.50,P3(a.s*(.2+1.4*w),-.7+.9*w,-.3+.3*w))}}}}
+   for(const a of arms){const x=full?lerp(.66,-.16,ramp(sc,.56,1.0)):.335,w=full?ramp(sc,.1,.45):k;a.to.set(a.s*lerp(.275,x,w),lerp(.15,(full?.80:1.02)+.09*a.s*(full?1:0),w),lerp(.40,full?.44+.05*a.s:.66,w));ik(a.u,a.l,a.at,a.to,.50,.50,P3(a.s*(.2+1.4*w),-.7+.9*w,-.3+.3*w))}}}}
 
 // a face pressed against the other side of the glass, and the fingers that keep it there
 function clinger(){

@@ -182,7 +182,7 @@ export function endings({title,crownAt,mates}){
  }}
 // ---------------------------------------------------------------- Dead Air, on the bus: the set, the television, the people and the sounds. Made when the film starts, gone when it ends (inFree)
 const IT={cups:1.6,pull:4.0,call:5.4,stop:5.9,dim:7.0,table:8.4,turn:9.3,black:10.4,torch:11.3},TVY=2.62,TVZ=-9.66,SW=2,SH=1.5,ROWS=[-5.2,-2.6,0,2.6,5.2,7.8];
-const inName=(e,n=14)=>Array.from(String(e&&e.name||'').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,'').trim()).slice(0,n).join('').trim();
+const inName=e=>{const L=Array.from(String(e&&e.name||'').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,'').trim());return L.length>24?L.slice(0,23).join('').trim()+'…':L.join('').trim()};
 // how far the camera has to be for the screen to fill the picture, on a wide screen and on a tall one
 const fit=(F,fov)=>{const a=F.cam.aspect||1.7,h=Math.tan(fov*(a<1.35?1.22:1)*Math.PI/360);return Math.max(SH/2/h,SW/2/(h*a))};
 // 1 on a tall, narrow screen: then only the one seat that matters fits
@@ -205,7 +205,7 @@ function inSet(F){let I=F.ind;if(!I){const S=F.app.settings||{},g=new THREE.Grou
   const belt=new THREE.Group();put(belt,B(.09,.78,.03),LM('#d8d8d0'),0,-.39,0);put(belt,B(.2,.17,.05),LM('#c8503f'),0,-.84,0);bakeGroup(belt,{castShadow:false});belt.position.set(-1.28,1.6,ROWS[0]+.44);g.add(belt);
   const cup=new THREE.Group();put(cup,C(.17,.12,.38,18),LM('#e6dec6'),0,.19,0);put(cup,C(.1615,.151,.07,18),LM('#8e2a2e'),0,.235,0);put(cup,C(.185,.185,.025,18),LM('#f0ead6'),0,.38,0);put(cup,C(.155,.155,.01,18),LM('#4a3c2c'),0,.395,0);bakeGroup(cup,{castShadow:false});cup.position.set(-1.98,.725,ROWS[0]-.18);g.add(cup);
   const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;put(g,new THREE.PlaneGeometry(SW,SH),new THREE.MeshBasicMaterial({map:tx}),0,TVY,-9.655);
-  const E=F.vd.ents,mate=E[1]||E[0],C0=F.vd.crowd[0],nm=inName(mate),all=inName(mate,24);
+  const E=F.vd.ents,mate=E[1]||E[0],C0=F.vd.crowd[0],nm=inName(mate),all=nm;
   I=F.ind={soft,g,tx,cv,x:cv.getContext('2d'),lamp,win,loops,belt,cup,lit:[0,0,0],fr:-1,po:-1,im:null,mate,name:all,oc:{back:2,calm:soft},op:{names:[C0?inName(C0):'',inName(E[0]),nm],calm:soft},os:{calm:soft},a:null,n:0,card:placeCard(nm)};
   F.sc.add(g)}
  F.reset('gold');F.sea.visible=F.sky.visible=false;F.sc.background=F.bgD||(F.bgD=new THREE.Color('#05070e'));F.P.uSat.value=.9;F.P.uBloom.value=.6;I.belt.visible=I.cup.visible=false;I.g.visible=true}

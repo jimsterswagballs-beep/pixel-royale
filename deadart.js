@@ -9,14 +9,17 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
 const make=(w,h,seed,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.lineCap=x.lineJoin='round';f(x,w,h,mulberry32(seed));return c};
 
 // ------------------------------------------------------------------ names
-// at most 14 letters as a reader counts them (an accent or an emoji is one), without the invisible characters that turn text round
+// at most 24 letters as a reader counts them, and three dots when there were more (an accent or an emoji is one), without the invisible characters that turn text round
 const HIDE=/[\p{Cc}\p{Co}\p{Cs}\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/gu;
 let SEG;const letters=s=>{if(SEG===undefined)try{SEG=new Intl.Segmenter(undefined,{granularity:'grapheme'})}catch(e){SEG=null}return SEG?Array.from(SEG.segment(s),q=>q.segment):s.match(/\P{M}\p{M}*/gu)||[]};
-const short=n=>{const s=String(n===undefined||n===null?'':n).slice(0,400).replace(/\s+/g,' ').replace(HIDE,'').trim().toUpperCase();
- return letters(s).slice(0,14).map(g=>Array.from(g).slice(0,8).join('')).join('').trim()||'PLAYER'};
+export const short=n=>{const s=String(n===undefined||n===null?'':n).slice(0,400).replace(/\s+/g,' ').replace(HIDE,'').trim().toUpperCase();
+ const L=letters(s).map(g=>Array.from(g).slice(0,8).join(''));return(L.length>24?L.slice(0,23).join('').trim()+'…':L.join('').trim())||'PLAYER'};
 // one line of text in the middle of x,y: as big as fits, and squeezed a little before it gets smaller
-const fit=(x,s,cx,cy,w,size,fam=TYPE,wt='bold')=>{x.font=`${wt} ${size}px ${fam}`;const m=x.measureText(s).width||1,k=Math.min(1,w/m),z=k<1?Math.min(size,size*k/.78):size,q=k<1?Math.min(1,w/(m*z/size)):1;
+export const fit=(x,s,cx,cy,w,size,fam=TYPE,wt='bold')=>{x.font=`${wt} ${size}px ${fam}`;const m=x.measureText(s).width||1,k=Math.min(1,w/m),z=k<1?Math.min(size,size*k/.78):size,q=k<1?Math.min(1,w/(m*z/size)):1;
  x.save();x.font=`${wt} ${z}px ${fam}`;x.textAlign='center';x.textBaseline='middle';x.translate(cx,cy);x.scale(q,1);x.fillText(s,0,0);x.restore();return z};
+// the same for a name. A long one goes on two lines, where a word ends, or in the middle when it is all one word. h: the height there is for it
+const halves=s=>{const G=letters(s),m=G.length/2;let c=-1,b=0;G.forEach((g,i)=>{if(!i||i>G.length-2)return;const sp=g===' ',k=sp?i:/[-_.]/.test(g)?i+1:-1;if(k>0&&(c<0||Math.abs(k-m)<Math.abs(c-m))){c=k;b=sp?1:0}});if(c<0){if(G.length<=14||/[\u0590-\u08ff\u0900-\u0dff]/.test(s))return null;c=Math.ceil(m)}return[G.slice(0,c).join(''),G.slice(c+b).join('')]};
+const fitName=(x,n,cx,cy,w,h,size,fam=TYPE)=>{const two=letters(n).length>12?halves(n):null;if(!two){fit(x,n,cx,cy,w,size,fam);return}const z=Math.min(size,h*.52);fit(x,two[0],cx,cy-h*.25,w,z,fam);fit(x,two[1],cx,cy+h*.25,w,z,fam)};
 const KEEP=32,kept=()=>new Map(),named=(M,name,f)=>{const n=short(name);let c=M.get(n);if(c)M.delete(n);else{c=f(n);if(M.size>=KEEP)M.delete(M.keys().next().value)}M.set(n,c);return c};
 const CARDS=kept(),FRONT=kept(),BACK=kept(),TAPES=kept(),ONE=new Map();
 const once=(k,f)=>{let c=ONE.get(k);if(!c)ONE.set(k,c=f());return c};
@@ -38,7 +41,7 @@ export const placeCard=name=>named(CARDS,name,n=>make(128,80,901,(x,w,h,r)=>{pap
  // the fold runs along the top: a light edge, and the back half just showing over it
  x.fillStyle='#a89c7e';x.fillRect(0,0,w,5);x.fillStyle='#f1ead2';x.fillRect(0,5,w,2);const g=x.createLinearGradient(0,7,0,h);g.addColorStop(0,'rgba(255,250,230,.28)');g.addColorStop(.45,'rgba(255,250,230,0)');g.addColorStop(1,'rgba(70,50,26,.30)');x.fillStyle=g;x.fillRect(0,7,w,h-7);
  ring(x,105,67,17,r,.36);x.strokeStyle='rgba(74,58,40,.55)';x.lineWidth=1;x.strokeRect(6.5,12.5,w-13,h-19);
- x.fillStyle=INK;fit(x,n,64,42,106,30);x.fillStyle='rgba(74,58,40,.6)';x.fillRect(34,60,60,1);
+ x.fillStyle=INK;fitName(x,n,64,40,106,40,30);x.fillStyle='rgba(74,58,40,.6)';x.fillRect(34,60,60,1);
  x.fillStyle='rgba(60,44,24,.5)';x.fillRect(0,h-2,w,2);x.fillRect(w-1,6,1,h);x.fillStyle='#8a7d60';poly(x,w,h,w-9,h,w,h-8)}));
 
 // ------------------------------------------------------------------ the Announcer's sheet
@@ -48,12 +51,12 @@ const sheet=(x,w,h,r)=>{paper(x,w,h,r,'#DED6BD');for(const y of[h/3,h*2/3]){x.fi
 export const sheetFront=name=>named(FRONT,name,n=>make(256,340,911,(x,w,h,r)=>{sheet(x,w,h,r);mark(x,40,31,14,'rgba(74,58,44,.55)','#DED6BD');x.fillStyle='rgba(74,58,44,.45)';x.fillRect(70,24,160,1);x.fillRect(70,37,104,1);
  typing(x,r,62,128,26,204,.25);typing(x,r,206,306,26,204,.25);
  // the one clean place on the page
- x.fillStyle='rgba(255,251,234,.42)';x.fillRect(18,138,220,54);x.fillStyle=INK;fit(x,n,128,166,206,46);x.strokeStyle='rgba(110,31,34,.8)';x.lineWidth=2;x.beginPath();x.moveTo(30,191);x.quadraticCurveTo(120,187,226,192);x.stroke();
+ x.fillStyle='rgba(255,251,234,.42)';x.fillRect(18,138,220,54);x.fillStyle=INK;fitName(x,n,128,166,206,50,46);x.strokeStyle='rgba(110,31,34,.8)';x.lineWidth=2;x.beginPath();x.moveTo(30,191);x.quadraticCurveTo(120,187,226,192);x.stroke();
  x.fillStyle='rgba(60,46,30,.6)';for(const y of[96,244]){x.beginPath();x.arc(10,y,4,0,TAU);x.fill()}ring(x,206,288,27,r,.20)}));
 export const sheetBack=name=>named(BACK,name,n=>make(256,340,912,(x,w,h,r)=>{sheet(x,w,h,r);
  // the typing on the other side shines through, the wrong way round
  x.save();x.translate(w,0);x.scale(-1,1);typing(x,r,24,70,26,204,.07);typing(x,r,262,322,26,204,.07);x.restore();
- x.fillStyle='#241d1b';fit(x,n,128,118,226,58);x.fillStyle=RED;x.fillRect(56,151,144,3);x.fillStyle='#241d1b';fit(x,'GOOD',128,188,200,60);fit(x,'NIGHT',128,234,220,60)}));
+ x.fillStyle='#241d1b';fitName(x,n,128,112,226,72,58);x.fillStyle=RED;x.fillRect(56,151,144,3);x.fillStyle='#241d1b';fit(x,'GOOD',128,188,200,60);fit(x,'NIGHT',128,234,220,60)}));
 // torchlight coming through the paper. Two pale shades and nothing round the edge, to lay over the sheet. The head is too low, and not in the middle
 export const sheetShade=()=>once('shade',()=>make(128,128,913,(x,w,h)=>{x.save();x.translate(64,62);const g=x.createRadialGradient(0,0,20,0,0,61);g.addColorStop(0,'rgba(255,217,160,.46)');g.addColorStop(.62,'rgba(255,217,160,.34)');g.addColorStop(1,'rgba(255,217,160,0)');x.fillStyle=g;x.fillRect(-64,-64,128,128);x.restore();
  const c='rgba(122,92,62,';for(const[q,a]of[[3.2,.20],[1.6,.26],[0,.42]]){x.fillStyle=c+a+')';x.beginPath();x.ellipse(43,80,17+q,22+q,.34,0,TAU);x.fill();x.beginPath();x.moveTo(18-q,120);x.bezierCurveTo(22-q,104-q,44,104-q,60,106-q);x.bezierCurveTo(84,108-q,98+q,110,102+q,120);x.closePath();x.fill()}
@@ -81,7 +84,7 @@ export const usherStage=()=>once('stage',()=>make(128,128,931,(x,w,h)=>{x.fillSt
  x.fillStyle=PAPER;poly(x,76,99,79,92,92,92,95,99);x.fillStyle=INK;x.fillRect(81,95,9,1.5);
  const v=x.createRadialGradient(64,62,40,64,62,92);v.addColorStop(0,'rgba(11,10,12,0)');v.addColorStop(1,'rgba(11,10,12,.9)');x.fillStyle=v;x.fillRect(0,0,w,h)}));
 // woven school tape, sewn on with a few big stitches
-export const nameTape=name=>named(TAPES,name,n=>make(128,24,941,(x,w,h,r)=>{x.fillStyle='#cfc6ac';x.fillRect(0,0,w,h);x.fillStyle=RED;x.fillRect(0,2,w,1);x.fillRect(0,h-3,w,1);x.fillStyle='#64191c';fit(x,n,64,12.5,110,18,SANS);
+export const nameTape=name=>named(TAPES,name,n=>make(256,48,941,(x,w,h,r)=>{w/=2;h/=2;x.scale(2,2);x.fillStyle='#cfc6ac';x.fillRect(0,0,w,h);x.fillStyle=RED;x.fillRect(0,2,w,1);x.fillRect(0,h-3,w,1);x.fillStyle='#64191c';fitName(x,n,64,12.2,110,18,18,SANS);
  // the weave goes over the letters too
  for(let y=0;y<h;y+=2){x.fillStyle='rgba(60,46,28,.13)';x.fillRect(0,y,w,1)}for(let i=0;i<w;i+=2){x.fillStyle=`rgba(255,250,232,${(.05+r()*.13).toFixed(3)})`;x.fillRect(i,0,1,h)}
  x.strokeStyle='#3a3238';x.lineWidth=1.6;for(const a of[4,123])for(const b of[5,12,19]){x.beginPath();x.moveTo(a-2,b-1.5);x.lineTo(a+2,b+1.5);x.stroke()}}));
@@ -126,7 +129,7 @@ export const wallMessage=i=>{i=((i|0)%WALL.length+WALL.length)%WALL.length;retur
 export const PROGRAMMES=['clock','chair','cups','test','bus'];
 const gr=mulberry32(971),GRAIN=Array.from({length:72},()=>[gr()*112|0,gr()*84|0,1+gr()*2|0,gr()<.5]);
 // a name on a card: [the whole of it, and the two lines it is set in when it is long]. Worked out once, not in every frame. Joined writing is never cut
-const SAID=new Map(),said=n=>{let L=SAID.get(n);if(L)return L;const s=short(n),G=letters(s),m=G.length/2;L=[s];if(G.length>8){let c=-1;G.forEach((g,i)=>{if(g===' '&&(c<0||Math.abs(i-m)<Math.abs(c-m)))c=i});if(c>0)L.push(G.slice(0,c).join(''),G.slice(c+1).join(''));else if(G.length>9&&!/[\u0590-\u08ff\u0900-\u0dff]/.test(s))L.push(G.slice(0,Math.ceil(m)).join(''),G.slice(Math.ceil(m)).join(''))}if(SAID.size>=12)SAID.clear();SAID.set(n,L);return L};
+const SAID=new Map(),said=n=>{let L=SAID.get(n);if(L)return L;const s=short(n),two=letters(s).length>8?halves(s):null;L=two?[s,...two]:[s];if(SAID.size>=12)SAID.clear();SAID.set(n,L);return L};
 const tube=(x,t,calm)=>{x.fillStyle='rgba(159,184,200,.10)';x.fillRect(0,0,112,84);const f=Math.floor(t*12)*13;for(let i=0;i<72;i++){const g=GRAIN[i];x.fillStyle=g[3]?'rgba(226,236,240,.13)':'rgba(8,10,14,.18)';x.fillRect((g[0]+f*(1+i%3))%112,(g[1]+f*(1+i%2)*5)%84,g[2],1)}
  x.fillStyle='rgba(6,8,12,.20)';for(let y=0;y<84;y+=3)x.fillRect(0,y,112,1);
  if(!calm){const y=((t*7)%130+130)%130-16;x.fillStyle='rgba(200,216,224,.07)';x.fillRect(0,y,112,11);x.fillStyle='rgba(8,10,14,.16)';x.fillRect(0,y+11,112,1);x.fillRect(0,y+4,112,1)}

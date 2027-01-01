@@ -49,6 +49,8 @@ export const deadMethods={
   // the lights: your torch, and two that go wherever they are needed. They exist for the whole match, so no material is ever rebuilt while you play
   const q=(this.app.settings||{}).quality,tl=d.tl=new THREE.SpotLight('#ffedd2',0,60,.46,.62,.85);tl.castShadow=q==='High'||q==='Ultra';if(tl.castShadow){tl.shadow.mapSize.set(1024,1024);tl.shadow.camera.near=.4;tl.shadow.camera.far=46;tl.shadow.bias=-.002;tl.shadow.normalBias=.12;tl.shadow.radius=2}
   this.scene.add(tl,tl.target);d.pl=(q==='Low'?[0]:[0,1]).map(()=>{const l=new THREE.PointLight('#ffd9a0',0,34,1.3);this.scene.add(l);return l});
+  // the dark behind a scare: a black sheet at the back of the picture, in front of the whole island
+  {const m=d.bk=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshBasicMaterial({color:'#020203',transparent:true,opacity:0,fog:false}));m.position.z=-9.7;m.renderOrder=-99;m.visible=false;m.frustumCulled=false;this.vmScene.add(m)}
   d.sm=new Map();d.vmP=new THREE.PointLight('#ffe2b8',0,7,1.2);this.vmScene.add(d.vmP);d.vmL=this.vmScene.children.filter(o=>o.isLight&&o!==d.vmP).map(l=>[l,l.intensity]);
   // dusk already, and a sky that stays shut
   if(this.wxS){this.wxS={segs:[{k:'fog',t0:0,t1:1e9}],windA:this.wxS.windA,hour0:18.55,moon:.2};this.wxSegs=this.wxS.segs;this.twisters=[]}
@@ -57,14 +59,14 @@ export const deadMethods={
   const a=this.audio;if(a.musicEl)try{a.musicEl.pause()}catch(e){}
  },
  drClear(){
-  const d=this.dr;if(!d)return;if(d.scare)this.drScareEnd();this.moClear(d);for(const q of d.sm.values())q.m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});this.vmScene.remove(d.vmP);document.body.classList.remove('scared');this.dkClear(d);this.mdClear(d);this.dmClear(d);this.dr=null;document.body.classList.remove('dread');
+  const d=this.dr;if(!d)return;if(d.scare)this.drScareEnd();this.moClear(d);for(const q of d.sm.values())q.m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});this.vmScene.remove(d.vmP,d.bk);d.bk.geometry.dispose();d.bk.material.dispose();document.body.classList.remove('scared');this.dkClear(d);this.mdClear(d);this.dmClear(d);this.dr=null;document.body.classList.remove('dread');
   for(const l of[d.tl,...d.pl]){this.scene.remove(l);if(l.target)this.scene.remove(l.target);if(l.shadow&&l.shadow.map)l.shadow.map.dispose();l.dispose&&l.dispose()}
   for(const[l,i]of d.vmL)l.intensity=i;if(this.vmModel)this.vmModel.visible=true;
   this.camera.far=1600;this.camera.updateProjectionMatrix();this.sky.scale.setScalar(1);
   for(const v of[...d.vis.values(),...[...d.sm.values()].map(q=>q.m)])if(v.kind==='announcer')freeMaps(v.root);ART.artClear();
   this.dynamic.remove(d.g);d.g.traverse(o=>{if(o.isMesh){o.geometry.dispose()}});for(const o of d.tele.ch){o.t.dispose();o.m.dispose()}
   if(d.snd)d.snd.stop();if(d.dom)d.dom.style.display='none';this.audio.resumeMusic();this.renderer.toneMappingExposure=1},
- drDom(){const d=this.dr;let b=$('dread');if(!b){b=document.createElement('div');b.id='dread';b.innerHTML='<canvas width="160" height="90"></canvas><div class="dv"></div><div class="dr"></div><div class="dc"><small></small><b></b><i></i><u></u></div><div class="dw"></div>';document.body.appendChild(b)}b.style.display='block';d.dom=b;d.cv=b.querySelector('canvas');d.cx=d.cv.getContext('2d');d.vg=b.querySelector('.dv');d.card=b.querySelector('.dc');d.whis=b.querySelector('.dw');d.rd=b.querySelector('.dr');d.wr=new Map();d.card.className='dc';d.sk=b.querySelector('.sk');if(!d.sk){d.sk=document.createElement('div');d.sk.className='sk';b.appendChild(d.sk);const c=document.createElement('style');c.textContent='#dread .sk{position:absolute;inset:0;background:#000;opacity:0}body.scared #hud,body.scared #dread .in,body.scared #dread .il,body.scared #dread .db,body.scared #dread .dc{opacity:0!important}';document.head.appendChild(c)}d.sk.style.opacity=0},
+ drDom(){const d=this.dr;let b=$('dread');if(!b){b=document.createElement('div');b.id='dread';b.innerHTML='<canvas width="160" height="90"></canvas><div class="dv"></div><div class="dr"></div><div class="dc"><small></small><b></b><i></i><u></u></div><div class="dw"></div>';document.body.appendChild(b)}b.style.display='block';d.dom=b;d.cv=b.querySelector('canvas');d.cx=d.cv.getContext('2d');d.vg=b.querySelector('.dv');d.card=b.querySelector('.dc');d.whis=b.querySelector('.dw');d.rd=b.querySelector('.dr');d.wr=new Map();d.card.className='dc';d.sk=b.querySelector('.sk');if(!d.sk){d.sk=document.createElement('div');d.sk.className='sk';b.appendChild(d.sk);const c=document.createElement('style');c.textContent='#dread .sk{position:absolute;inset:0;background:#000;opacity:0}body.scared #hud,body.scared #toastG,body.scared #achPop,body.scared #touch,body.scared #dread .sq,body.scared #dread .in,body.scared #dread .il,body.scared #dread .db,body.scared #dread .dc{opacity:0!important}';document.head.appendChild(c)}d.sk.style.opacity=0},
 
  // ------------------------------------------------------------------ host: the monsters
  // where light keeps them away
@@ -238,12 +240,14 @@ export const deadMethods={
  // v122: twice. It is there, then a blink of nothing, then it is all there is. Each of them gets to you in its own way
  drSM(ty,key){const d=this.dr;let q=d.sm.get(ty);if(q&&q.key!==key&&(ty===NEI||ty===7)){q.m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});q=null}if(!q){q={m:makeMonster(KINDS[ty],{tele:d.tele,key:key||'coolguy15',art:ART,name:this.app.profile.name||''}),key};q.m.root.traverse(o=>o.layers.enable(0));d.sm.set(ty,q);try{this.renderer.compile(q.m.root,this.vmCam,this.vmScene)}catch(e){}}return q.m},
  drSoft(){const S=this.app.settings||{};return !!S.reduceFlash||S.fear==='Low'},
- drScare(ty,n){const d=this.dr,me=this.me;if(d.scare)this.drScareEnd();d.scareT=this.t;if(d.hush>0)this.dmLoud();const o=d.mon.find(q=>q.ty===ty),m=this.drSM(ty,o&&o.key);d.scare={m,ty,t:0,soft:this.drSoft(),fov:this.vmCam.fov};this.vmScene.add(m.root);d.snd.scream(ty,d.scare.soft);this.view.shake=d.scare.soft?.7:1.4;me.use=null;d.fear=1;d.ins=Math.min(1,(d.ins||0)+.14);document.body.classList.add('scared')},
- drScareEnd(){const d=this.dr;if(!d||!d.scare)return;const s=d.scare;this.vmScene.remove(s.m.root);s.m.root.rotation.set(0,0,0);this.vmCam.fov=s.fov;this.vmCam.updateProjectionMatrix();d.vmP.intensity=0;d.scare=null;dw(d,d.sk,'opacity','0');document.body.classList.remove('scared');if(this.vmModel)this.vmModel.visible=true},
+ drScare(ty,n){const d=this.dr,me=this.me;if(d.scare)this.drScareEnd();d.scareT=this.t;if(d.hush>0)this.dmLoud();const o=d.mon.find(q=>q.ty===ty),m=this.drSM(ty,o&&o.key);d.scare={m,ty,t:0,sc:0,cu:0,yell:false,soft:this.drSoft(),fov:this.vmCam.fov};this.vmScene.add(m.root);m.root.visible=true;this.view.shake=Math.max(this.view.shake,d.scare.soft?.2:.9);
+  // an achievement waits until it is over (achNext goes on by itself when it was already busy)
+  const A=this.app;if(A.achNext&&!A._achBusy){A._achBusy=true;d.scare.ach=1}me.use=null;d.fear=1;d.ins=Math.min(1,(d.ins||0)+.14);document.body.classList.add('scared')},
+ drScareEnd(){const d=this.dr;if(!d||!d.scare)return;const s=d.scare;this.vmScene.remove(s.m.root);s.m.root.rotation.set(0,0,0);s.m.root.visible=true;d.bk.visible=false;this.vmCam.fov=s.fov;this.vmCam.updateProjectionMatrix();d.vmP.intensity=0;d.scare=null;dw(d,d.sk,'opacity','0');document.body.classList.remove('scared');if(s.ach)this.app.achNext();if(this.vmModel)this.vmModel.visible=true},
  // ------------------------------------------------------------------ everybody, every frame
  drTorch(on){const d=this.dr,me=this.me;if(!d||!me.alive)return;d.torch=on===undefined?!d.torch:on;me.torchOff=!d.torch;d.snd.click(d.torch)},
  drUpdate(dt){
-  const d=this.dr;if(!d)return;const me=this.me,t=this.t,cam=this.camera,cp=cam.position,view=this.viewEnt()||me,vp=view.pos;
+  const d=this.dr;if(!d)return;if(d.scare&&(this.vicShow||this.over))this.drScareEnd();const me=this.me,t=this.t,cam=this.camera,cp=cam.position,view=this.viewEnt()||me,vp=view.pos;
   if(this.input.pressed('torch')&&me.alive&&this.playing!==false)this.dmTorchKey();this.dmTick(dt);
   if(!me.alive&&!this.over&&this.input.pressed('interact')&&!(d.ghT>t)){const v=this.viewEnt();if(v&&v.alive){d.ghT=t+12;if(this.role==='client')this.net.toHost({t:'ghost',x:v.pos.x,z:v.pos.z});else this.drGhost(v.pos.x,v.pos.z);this.hud.toast('You knocked on the wall','#a8b8d8')}}
   // night falls while you are still in the air; when somebody has won the sun comes up
@@ -291,9 +295,11 @@ export const deadMethods={
   const h=d.hall;if(h){h.t+=dt;const l=D(h.x,h.z,cam.position.x,cam.position.z),dot=(-Math.sin(me.yaw)*(h.x-me.pos.x)-Math.cos(me.yaw)*(h.z-me.pos.z))/(l||1);h.v.update(dt,{pose:0,near:0,look:0,speed:0,face:0});if(dot>.86||l<8||h.t>12){h.s=(h.s||0)+dt;if(h.s>.32||l<8||h.t>12){d.g.remove(h.v.root);d.hall=null;d.snd.at('breath',{x:h.x,y:me.pos.y+1.5,z:h.z},.8);d.flick=.25}}}},
  drHall(){const d=this.dr,me=this.me;for(let i=0;i<14;i++){const a=me.yaw+(R()<.5?1:-1)*(.75+R()*.5),l=15+R()*11,x=me.pos.x-Math.sin(a)*l,z=me.pos.z-Math.cos(a)*l,h=W.H(x,z);if(h<1||W.blocked(x,h+.2,z,.7,2,.5)||!W.losClear(me.pos.x,me.pos.y+1.6,me.pos.z,x,h+3,z))continue;const v=makeMonster('harold',{});v.root.position.set(x,h,z);v.root.rotation.y=Math.atan2(me.pos.x-x,me.pos.z-z);d.g.add(v.root);d.hall={v,x,z,t:0};return}},
  // the screen: the dark round the edge, snow, and the card from the broadcast
- drPaint(dt){const d=this.dr,rf=!!(this.app.settings&&this.app.settings.reduceFlash),air=d.airT>0,st=clamp(d.stat+(air?(d.airT>8.7?.75:.10):0)+(d.scare?.35:0)+(d.dawn>0&&d.dawn<.15?.6:0),0,rf?.35:1);
+ drPaint(dt){const d=this.dr,rf=!!(this.app.settings&&this.app.settings.reduceFlash),air=d.airT>0;let st=clamp(d.stat+(air?(d.airT>8.7?.75:.10):0)+(d.dawn>0&&d.dawn<.15?.6:0),0,rf?.35:1),sc=d.scare;
+  // in a scare the snow is only the cut into it and out of it. None at all with Reduce flashing
+  if(sc){const t=sc.t,l=sc.len||9;st=rf?0:sc.soft?.25*clamp(1-t/.2,0,1):Math.max(.9*clamp(1-t/.15,0,1),t>l-.15&&t<l-.03?.55:0)}
   if(st>.02){if((d.nt=(d.nt||0)-dt)<0){d.nt=.045;const x=d.cx;x.globalAlpha=1;x.drawImage(d.tele.nz,-(R()*30|0),-(R()*36|0),190,150);if(R()<.4){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,R()*90,160,3+R()*14)}}dw(d,d.cv,'opacity',(st*.8).toFixed(1));dw(d,d.cv,'display','block')}else dw(d,d.cv,'display','none');
-  const b=.5+.5*Math.sin(this.t*(2.2+d.fear*5));dw(d,d.vg,'opacity',(Math.round(clamp((.42+d.fear*.5*(.8+.2*b)+(d.sg||0)*.05)*d.k,0,1)*25)/25).toFixed(2));dw(d,d.rd,'opacity',(Math.round((d.fear>.55?(d.fear-.55)*1.6*b:0)*20)/20).toFixed(2));
+  const b=.5+.5*Math.sin(this.t*(2.2+d.fear*5));dw(d,d.vg,'opacity',sc?'.3':(Math.round(clamp((.42+d.fear*.5*(.8+.2*b)+(d.sg||0)*.05)*d.k,0,1)*25)/25).toFixed(2));dw(d,d.rd,'opacity',sc?'0':(Math.round((d.fear>.55?(d.fear-.55)*1.6*b:0)*20)/20).toFixed(2));
   d.card.classList.toggle('on',air&&!this.over);if(air&&d.txt){d.typed=(d.typed||0)+dt*15;const a=d.txt[0],c=d.txt[1],n=d.typed|0;setTxt(d.card.children[0],'DEAD AIR');let s=a.slice(0,n);if(d.lie&&n>a.length&&Math.sin(this.t*3.1)>.94)s=a.split('').reverse().join('');setTxt(d.card.children[1],s||' ');setTxt(d.card.children[2],c.slice(0,Math.max(0,n-a.length-4))||' ');setTxt(d.card.children[3],(d.nm||'').slice(0,Math.max(0,n-a.length-c.length-8)))}},
  // ---- light. Called last by the weather, so it has the final word
  drLight(dt,u){
@@ -315,7 +321,7 @@ export const deadMethods={
   if(d.es){const s=d.es;C.push([D(s.x,s.z,cam.position.x,cam.position.z)*.7,s.x,s.y+4,s.z,s.st===1?'#ffd7a0':'#ff6a4a',s.st===1?34:10+6*Math.sin(this.t*2.6),s.st===1?24:16])}
   C.sort((a,b)=>a[0]-b[0]);d.pl.forEach((l,i)=>{const c=C[i];if(!c||k<=0){l.intensity=0;return}l.position.set(c[1],c[2],c[3]);l.color.set(c[4]);l.intensity=c[5]*k;l.distance=c[6]});
   // what is in your hands is lit by the same torch
-  const am=clamp(lerp(1,(d.lum*.30*fl+.05)+(d.safe?.35:0),k),0,1);for(const[l,i]of d.vmL)l.intensity=i*(d.cl?.8:d.scare?(d.scare.soft?.55:.20):am);d.fl=fl;if(d.meet)this.meetLight(T,cam)},
+  const am=clamp(lerp(1,(d.lum*.30*fl+.05)+(d.safe?.35:0),k),0,1);for(const[l,i]of d.vmL)l.intensity=i*(d.cl?.8:d.scare?d.scare.am||0:am);d.fl=fl;if(d.meet)this.meetLight(T,cam)},
  // the characters are drawings with no light on them, so the light is worked out here, for each of them
  drTint(e,mat){const d=this.dr;if(!d)return;const k=d.k;if(k<=0)return;const P=e.rpos||e,x=P.x,y=(P.y||0)+1,z=P.z;let L=.035;
   const T=d.tl,add=(px,py,pz,i,f)=>{const q=Math.hypot(px-x,py-y,pz-z);if(q<f)L+=i*Math.pow(1-q/f,1.6)};
@@ -326,16 +332,16 @@ export const deadMethods={
   if(this.zombies)for(const z of this.zombies.values())if(z.kid&&z.P&&z.P.mat&&z.P.mat.uniforms){z.P.mat.color.setRGB(1,1,1);this.drTint({x:z.x,y:z.y,z:z.z,torchOff:1},z.P.mat)}
   for(const m of d.mon){const v=d.vis.get(m.id);if(v&&v.mat&&v.nmat){v.mat.color.setRGB(1,1,1);const o={x:v.px,y:v.py,z:v.pz,alive:true};this.drTint(o,v.mat);v.nmat.opacity=clamp(1.5-v.q/16,0,1)}}},
  // the grab is drawn over everything, like the weapon in your hands. Returns true while it is on
- drScareDraw(dt){const d=this.dr;if(!d||!d.scare)return false;const s=d.scare,ty=s.ty,c=this.vmCam,o=s.m.root;s.t+=dt;const L=s.soft?1.15:1.85,t=s.t;if(t>L){this.drScareEnd();return false}
-  const rf=!!(this.app.settings||{}).reduceFlash,Z=[1.55,3.15,2.1,1.15,1.15,1.55,2.1,1.15,1.25,1.25,1.5][ty],Y=[4.42,1.34,1.3,1.25,2.45,.55,.75,1.25,1.28,2.62,1.62][ty];if(this.vmModel)this.vmModel.visible=false;SS.soft=s.soft;s.m.update(dt,SS);o.rotation.set(0,0,0);
-  if(s.soft){const u=t/L,k=1-Math.pow(1-clamp(u*3.4,0,1),3),out=clamp((u-.82)/.18,0,1),j=rf?.3:.7;o.position.set(Math.sin(t*61)*.035*j,-Y+Math.sin(t*47)*.03*j-(1-k)*.9-out*2.2,-Z-(1-k)*3.2);return true}
-  const T0=.34,T1=.50,P=d.vmP;let x=0,y=0,z=0,fov=58,bk=0;
-  if(t<T0){const u=t/T0,k=1-Math.pow(1-u,3),e=1-k;z=-Z*lerp(2.7,1.55,k);
-   if(ty===0){y=e*1.9;o.rotation.x=e*.5}else if(ty===1){z=-Z*lerp(3,1.3,u*u)}else if(ty===2)y=e*2.4;else if(ty===4)z=-Z*1.7;else if(ty===5){o.rotation.z=Math.PI;y=e*1.6+2*Y}else if(ty===6)y=-e*1.5;else if(ty===8){x=-e*1.7;o.rotation.y=e*1.3}else if(ty===9){z=-Z*1.75;o.rotation.z=.25*k}else{x=e*1.5}
-   P.intensity=R()<.25?.4:3.2;P.position.set(.5,-.5,-.4)}
-  else if(t<T1){bk=1;z=-Z*2;P.intensity=0}
-  else{const u=(t-T1)/(L-T1),k=1-Math.pow(1-clamp(u*6,0,1),3),out=clamp((u-.86)/.14,0,1);z=-Z*lerp(1.4,ty===1?1.02:ty===2?.70:.74,k)+u*Z*.06;const q=(1-u*.6);x=Math.sin(t*67)*.030*q;y=Math.sin(t*53)*.026*q+(ty===0?-.06:ty===5?-.20:0);fov=lerp(58,ty===2?74:84,k)-u*8;o.rotation.z=Math.sin(t*41)*.05*q+(ty%2?.12:-.10)*u;bk=out>0?1:0;P.intensity=(R()<.10?.5:3.6)*(1-u*.3);P.position.set(Math.sin(t*9)*.6,-.55,-.25)}
-  if(Math.abs(c.fov-fov)>.05){c.fov=fov;c.updateProjectionMatrix()}dw(d,d.sk,'opacity',String(bk));o.position.set(x,-Y+y,z);return true},
+ drScareDraw(dt){const d=this.dr;if(!d||!d.scare)return false;const s=d.scare,ty=s.ty,q=(s.soft?SHOW2:SHOW)[ty],c=this.vmCam,o=s.m.root,S=d.snd,P=d.vmP;dt=Math.min(dt,.1);s.t+=dt;const L=s.len=q.L,t=s.t;if(t>L){this.drScareEnd();return false}
+  for(const e=q.cue;e&&s.cu<e.length&&t>=e[s.cu][0];s.cu++)S.at(e[s.cu][1],this.me.pos,e[s.cu][2]);if(!s.yell&&t>=q.yell){s.yell=true;S.scream(ty,s.soft)}
+  // the way in and the way out. Nothing blinks: the dark only comes once and goes once
+  const a=s.soft?.20:.12,z1=L-(s.soft?.36:.26),z2=L-(s.soft?.20:.16),gone=t>=z2,bk=t<z1?0:gone?1-(t-z2)/(L-z2):(t-z1)/(z2-z1);dw(d,d.sk,'opacity',bk.toFixed(2));if(this.vmModel)this.vmModel.visible=gone;o.visible=!gone;
+  const k=clamp(t/a,0,1),B=d.bk;B.visible=!gone;B.material.opacity=k;B.material.depthWrite=k>=1;if(gone){P.intensity=0;s.am=.1;return true}
+  const sc=ramp(q.sc,t,1),e=Math.max(.0001,sc-s.sc);s.sc=Math.max(sc,s.sc);SS.soft=s.soft;o.rotation.set(0,0,0);if(!s.on){s.on=1;s.m.update(.0001,SS)}s.m.update(e,SS);if(ty===BRO)d.tele.f=3;   // the chair is the next picture that is drawn, so your card comes in time
+  // put what matters in the middle, as far away as the picture needs, wide or tall. One push when it screams, and it settles
+  const fov=50,h=Math.tan(fov*Math.PI/360),G=i=>ramp(q.cam,t,i,true),w=Math.max(G(5)/2/h,G(4)/2/(h*(c.aspect||1.7)))*(s.soft||t<q.yell?1:1-.09*Math.exp(-(t-q.yell)*9)*clamp((t-q.yell)/.05,0,1));
+  o.rotation.x=G(6);FOC.set(G(1),G(2),G(3)).applyEuler(o.rotation);o.position.set(-FOC.x,-FOC.y,-w-FOC.z);if(c.fov!==fov){c.fov=fov;c.updateProjectionMatrix()}
+  const l=q.li,g=clamp((t-.04)/(s.soft?.3:.14),0,1);P.color.set(l[0]);P.intensity=l[1]*g;P.position.set(l[2],l[3],l[4]);s.am=l[5]*g;for(const[v,i]of d.vmL)v.intensity=i*s.am;return true},
  drPrompt(me){const d=this.dr;if(!d||!me.alive||me.knocked||me.drop)return null;{const q=this.esPrompt(me);if(q)return q}for(const g of d.gens){if(D(me.pos.x,me.pos.z,g.x,g.z)>2.9||Math.abs(me.pos.y-g.y)>2.4)continue;if(g.on>0)return'Generator running · '+Math.ceil(g.on)+' s of light';if(d.out)return'The generator is dead';return g.p>.01?'Hold to start the generator · '+Math.round(g.p*100)+'%':'Hold to start the generator (loud)'}return this.dmPrompt(me)},
  // out of the match: once in a while you may knock on the walls near whoever you are watching
  drGhost(x,z){const d=this.dr;if(!d||this.role==='client')return;this.drNoise(x,z,30);this.emit({k:'drf',x,y:W.H(x,z)+1,z})},
@@ -344,6 +350,52 @@ export const deadMethods={
 function dw(d,e,k,v){const q=d.wr,o=q.get(e)||q.set(e,{}).get(e);if(o[k]!==v){o[k]=v;e.style[k]=v}}
 function setTxt(e,v){if(e.textContent!==v)e.textContent=v}
 const SS={scare:1,soft:false,st:1,near:1,speed:0,pose:5,look:0,pitch:0,face:0};
+// ---- the scares. Times are in seconds. Each has its own rhythm: something stands still, then it happens, then one picture is held.
+//  L    how long. The last .26 (soft .36) are the way out: black, and then the island again
+//  yell when the scream comes. Before it there is only what is in cue: [second, sound, loudness]
+//  sc   [second, second of the model's own scare animation]: where it goes fast and where it stands still
+//  cam  [second, x,y,z of what has to be in the middle, how much width and height around it must fit, tilt (+ is from above)]. So it also works on a tall screen
+//  li   [colour, strength, x,y,z of the lamp as seen from your eyes, strength of the two even lights]
+const SHOW=[
+ // Harold: the hood comes down over you. Dark, and a drip. Then the lamp inside opens: nobody
+ {L:2.0,yell:1.0,cue:[[.1,'creak',1],[.66,'drip',1]],sc:[[0,0],[.12,0],[.46,.34],[.52,.5],[.90,.64],[1.10,.95],[2.0,1.5]],cam:[[0,0,4.15,.3,1.6,2.4,0],[.12,0,4.15,.3,1.6,2.4,0],[.5,0,4.36,.5,.5,.95,0],[1.0,0,4.36,.5,.5,.95,0],[1.85,0,4.36,.45,.44,.82,0]],li:['#dfeee2',3,.5,.5,.1,.5]},
+ // the Hummer: the drum is there at once. Six tenths of nothing. One dent
+ {L:1.95,yell:1.05,cue:[[.14,'rip',.5],[1.04,'beat',2]],sc:[[0,0],[.10,0],[.40,.34],[1.02,1.0],[1.10,1.13],[1.60,1.28],[1.95,1.5]],cam:[[0,0,1.25,1.7,2.4,1.9,0],[.10,0,1.25,1.7,2.4,1.9,0],[.42,0,1.28,1.95,1.55,1.3,0],[1.04,0,1.28,1.95,1.45,1.2,0],[1.12,0,1.28,1.95,1.25,1.0,0],[1.8,0,1.28,1.95,1.2,.97,0]],li:['#ffe6c4',4,-.9,.8,-.2,.45]},
+ // the Broadcast: one set, one empty chair. Then it is yours
+ {L:2.0,yell:.90,cue:[[.16,'snap',.35]],sc:[[0,.5],[.84,.85],[.90,.96],[2.0,1.7]],cam:[[0,-.17,1.27,.25,2.5,1.7,0],[.84,-.17,1.27,.25,2.2,1.5,0],[.98,-.17,1.25,.25,1.6,1.1,0],[1.9,-.17,1.24,.25,1.5,1.0,0]],li:['#9fb8c8',2.2,.8,1,-.3,.4]},
+ // the Neighbour: he only stands there, like anybody. Then there are five of him, all at once
+ {L:1.8,yell:.62,cue:[[.60,'rip',1]],sc:[[0,0],[.58,.49],[.90,.96],[1.06,1.14],[1.5,1.6],[1.8,1.7]],cam:[[0,0,.95,0,1.9,2.2,0],[.58,0,.97,0,1.8,2.05,0],[.94,0,1.08,0,1.25,1.5,0],[1.7,0,1.10,0,1.15,1.4,0]],li:['#ffe9c8',2,.5,.5,0,.5]},
+ // the Tall Child: five buttons, one by one. It opens. A name, and nobody
+ {L:2.1,yell:.82,cue:[[.16,'settle',1],[.27,'settle',1],[.38,'settle',1],[.49,'settle',1],[.60,'settle',1]],sc:[[0,0],[.10,.03],[.66,.34],[.78,.5],[1.0,.88],[1.55,1.05],[1.95,1.5],[2.1,1.6]],cam:[[0,0,2.40,.30,1.1,1.5,0],[.12,0,2.40,.30,1.1,1.5,0],[.76,0,2.42,.30,.8,1.15,0],[1.0,0,2.48,.25,.44,.62,0],[2.0,0,2.49,.25,.42,.58,0]],li:['#ffdcae',3.4,.5,.6,0,.55]},
+ // the Crawler: the wallpaper comes down. A hole. An eye from a door looks through it
+ {L:1.85,yell:.98,cue:[[.1,'rip',1.2],[.62,'skitter',.5]],sc:[[0,.1],[.10,.16],[.27,.34],[.78,.76],[1.06,1.36],[1.85,1.5]],cam:[[0,0,.60,.72,2.1,1.5,0],[.27,0,.58,.72,1.9,1.35,0],[.78,0,.56,.72,1.3,1.0,0],[1.08,0,.54,.74,.5,.50,0],[1.75,0,.54,.74,.46,.46,0]],li:['#fff0cc',3.4,-.5,.5,0,.7]},
+ // the Caller: the tent falls on you straight away. Quiet under the cloth. Then its glove comes up, and waves once
+ {L:1.95,yell:.94,cue:[[0,'gulp',1.3],[.56,'call',.5]],sc:[[0,.06],[.08,.14],[.34,.34],[.60,.9],[.88,.95],[1.10,1.25],[1.95,2.1]],cam:[[0,0,1.05,1.0,2.0,1.7,0],[.34,0,1.0,1.0,1.9,1.5,0],[.88,0,1.05,1.1,1.5,1.25,0],[1.12,0,1.09,1.5,.5,.60,0],[1.85,0,1.09,1.5,.46,.55,0]],li:['#ffdba6',4,.7,.7,0,1.0]},
+ // the Mirror: the longest look of all. Then it turns its back on you
+ {L:1.95,yell:1.02,cue:[[.66,'creak',.8]],sc:[[0,0],[.68,.54],[1.14,.95],[1.95,1.4]],cam:[[0,0,.95,0,1.9,2.2,0],[.68,0,.97,0,1.7,1.95,0],[1.14,0,1.0,0,1.5,1.7,0],[1.85,0,1.02,0,1.4,1.6,0]],li:['#bcd0dc',2,.5,.5,0,.5]},
+ // the Passenger: a seat. Two arms come round, and the belt clicks
+ {L:1.9,yell:.96,cue:[[.5,'scrape',.8],[.94,'pipe',.9]],sc:[[0,0],[.50,.44],[.86,.97],[.96,1.06],[1.9,1.6]],cam:[[0,0,.90,.05,1.5,1.7,0],[.50,0,.95,.05,1.25,1.4,0],[.96,0,.98,.15,1.0,1.06,0],[1.8,0,.98,.15,.95,1.0,0]],li:['#ffe2b8',3.6,-.6,.8,0,.75]},
+ // the Usher: his curtain opens and there is the little stage. The big ones come from both sides, two pulls
+ {L:2.05,yell:.52,cue:[[1.14,'scrape',1],[1.42,'scrape',1]],sc:[[0,0],[.40,.04],[.62,.31],[1.12,.79],[1.30,1.0],[1.42,1.07],[1.60,1.27],[1.8,1.31],[2.05,1.34]],cam:[[0,0,2.42,.1,1.3,1.8,0],[.40,0,2.48,.1,1.15,1.5,0],[.66,0,2.57,.2,.8,.90,0],[1.9,0,2.58,.2,.62,.74,0]],li:['#ffdf9a',3.2,.5,.6,0,.6]},
+ // the Announcer: the bell, and he sits there politely. Then he turns the page over
+ {L:2.1,yell:.92,cue:[[.60,'leaves',1.4]],sc:[[0,0],[.60,.49],[.94,.87],[1.72,1.2],[2.0,1.6],[2.1,1.62]],cam:[[0,0,1.62,.3,1.7,2.0,0],[.60,0,1.66,.3,1.5,1.75,0],[.96,0,1.62,.34,1.12,1.38,0],[1.72,0,1.62,.34,1.05,1.3,0],[2.0,0,1.63,.5,.7,.8,0]],li:['#ffd9a0',3.2,.6,.6,0,.55]}];
+// the soft ones: another action of the same thing, slower, and nothing jumps
+const SHOW2=[
+ {yell:.3,cam:[[0,.16,4.02,.2,1.3,1.75,-.16],[1.3,.20,3.92,.2,1.2,1.6,-.16]],li:['#dfeee2',3.4,-.4,.2,0,.8]},
+ {yell:9,cue:[[.28,'beat',1],[.48,'beat',1],[.68,'beat',1]],cam:[[0,0,1.22,1.4,1.9,1.6,0],[1.3,0,1.22,1.4,1.8,1.5,0]],li:['#ffe6c4',3.4,-.9,.8,-.2,.65]},
+ {yell:.3,cam:[[0,-.17,1.27,.25,2.1,1.5,0],[1.3,-.17,1.26,.25,1.7,1.2,0]],li:['#9fb8c8',2,.8,1,-.3,.5]},
+ {yell:.3,cam:[[0,0,.95,0,2.0,2.2,0],[1.3,0,.95,0,2.0,2.2,0]],li:['#ffe9c8',2,.5,.5,0,.6]},
+ {yell:.3,cam:[[0,0,2.34,.1,.95,1.2,0],[1.3,0,2.38,.1,.8,.95,0]],li:['#ffdcae',3.2,.5,.6,0,.75]},
+ {yell:.3,cam:[[0,0,.52,.6,1.3,1.05,-.1],[.45,0,.52,.6,1.3,1.05,-.1],[1.3,0,1.5,.1,1.7,1.5,-.1]],li:['#fff0cc',3.4,-.5,.5,0,.8]},
+ {yell:.3,cam:[[0,0,.85,-.05,1.7,1.7,.15],[1.3,0,.55,0,1.8,1.6,.25]],li:['#ffdba6',3.6,.6,.7,0,.9]},
+ {yell:.3,cam:[[0,0,.95,0,2.0,2.2,0],[1.3,0,.95,0,2.0,2.2,0]],li:['#bcd0dc',2,.5,.5,0,.6]},
+ {yell:.3,cue:[[.54,'pipe',.5]],cam:[[0,0,.95,.05,1.3,1.4,0],[1.3,0,1.0,.05,1.1,1.2,0]],li:['#ffe2b8',3.2,-.6,.8,0,.85]},
+ {yell:.3,cam:[[0,.05,2.25,.2,1.5,1.7,0],[1.3,.12,2.25,.2,1.4,1.6,0]],li:['#ffdf9a',3,.5,.6,0,.7]},
+ {yell:9,cue:[[.3,'leaves',1]],cam:[[0,0,1.66,.3,1.5,1.75,0],[.25,0,1.66,.3,1.5,1.75,0],[1.0,0,1.43,.72,1.05,1.15,1.0],[1.3,0,1.43,.72,1.0,1.1,1.0]],li:['#ffd9a0',3,.5,.7,0,.7]}];
+for(const q of SHOW2){q.L=1.45;q.sc=[[0,0],[.14,0],[1.1,1.05],[1.45,1.15]]}SHOW2[NEI].sc=[[0,0],[.14,0],[.50,.44],[1.10,.84],[1.45,.9]];
+// the value of row i at second t, with soft corners (ease) or straight
+const ramp=(K,t,i,ease)=>{let k=1;while(k<K.length-1&&K[k][0]<t)k++;const a=K[k-1],b=K[k];let u=clamp((t-a[0])/Math.max(.001,b[0]-a[0]),0,1);if(ease)u=u*u*(3-2*u);return a[i]+(b[i]-a[i])*u};
+const FOC=new THREE.Vector3();
 const freeMaps=o=>o.traverse(q=>{const m=q.material;if(m&&m.map){m.map.dispose();m.dispose()}});
 const NIGHT=new THREE.Color('#8fa4d6'),NIGHTG=new THREE.Color('#20242e'),NFOG=new THREE.Color('#05070a'),UP=new THREE.Vector3(0,1,0);
 // an old yard generator with a work light on a mast

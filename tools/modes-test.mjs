@@ -1,0 +1,3 @@
+// Starts every mode once and lets it run for 40 s of game time. Looks for errors only.
+import {play,report} from './play.mjs';
+const gms=process.argv.slice(3);report(await Promise.all(gms.map(gm=>play('mode '+gm,gm,{},()=>!!(app.game&&app.game.running),async({run,wait,shot})=>{const o=await run(async()=>{const g=app.game;window.__busy=true;const t0=g.t;for(let i=0;i<1000;i++){g.update(.04);if(i%40===39)await new Promise(r=>setTimeout(r,0))}window.__busy=false;return{gm:g.gm,ran:Math.round(g.t-t0),alive:g.list.filter(e=>e.alive).length,storm:g.storm&&g.storm.state}});await wait(600);await shot('mode-'+gm);return{fail:[],info:o}}))));
