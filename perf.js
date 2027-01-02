@@ -33,9 +33,10 @@ export function lateShaders(r,live){
    if(v.w){const P=r.properties.get(mat).currentProgram;if(P&&!P.isReady()&&performance.now()-v.t<1500||!P&&performance.now()-v.t<400){r.lateN++;return}v.w=0}}
   draw.call(this,cam,scene,geo,mat,o,group)};
  const fake={isScene:false,traverseVisible(){},traverse(f){for(const a of this.L)f({isMesh:true,__proto__:a[0],material:a[1]})},L:[]};
+ r.ahead=null;   // something that is not in the scene yet: its programs are made in the background
  r.render=function(scene,cam){
   const a=sc,b=rt,c=tag;sc=live()===scene?scene:null;
-  if(sc){rt=r.getRenderTarget();const key=rt?rt.texture.colorSpace+rt.texture.type+rt.samples:'s';tag=rts.get(key);if(tag===undefined)rts.set(key,tag=rts.size);
+  if(sc){if(r.ahead){const o=r.ahead;r.ahead=null;try{r.compile(o,cam,scene)}catch(e){console.warn(e)}}rt=r.getRenderTarget();const key=rt?rt.texture.colorSpace+rt.texture.type+rt.samples:'s';tag=rts.get(key);if(tag===undefined)rts.set(key,tag=rts.size);
    if(q.length){const L=[];for(let i=q.length-1;i>=0;i--){const e=q[i],t=e[4]===rt;if(t){L.push(e);q.splice(i,1)}}if(L.length){fake.L=L;try{r.compile(fake,cam,scene)}catch(e){console.warn(e)}fake.L=[]}}}
   try{render.call(this,scene,cam)}finally{sc=a;rt=b;tag=c}}}
 const still=()=>{};

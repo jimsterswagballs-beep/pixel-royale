@@ -59,7 +59,7 @@ const MK={
  drop(){return new Kit(.045).add(La([[0,-.24],[.15,-.16],[.19,0],[.1,.2],[0,.42]],7),'#8fe4ff',0,0,0,{e:1}).done()},
  // ---- the kitchen
  lid(){const k=new Kit(.05).add(La([[1,0],[1,.16],[.86,.3],[.5,.46],[0,.52]],14),'#e4b972').add(Cy(1.05,1.05,.13,14),'#8a5a28',0,.1,0).add(Cy(.16,.2,.2,7),'#7a4a20',0,.6,0);for(let i=0;i<4;i++)k.add(B(1.55,.05,.07),'#b8843c',0,.36,0,{ry:i*PI/4,ol:0});return k.done()},
- basket(){const k=new Kit(.12);for(let t=0;t<2;t++){const y=.75+t*1.5;k.add(Cy(4.6,4.6,1.3,22),t?'#e6b876':'#d29a56',0,y,0);k.add(Cy(4.78,4.78,.24,22),'#8a5a28',0,y+.62,0,{ol:.05});k.add(Cy(4.72,4.72,.16,22),'#8a5a28',0,y-.5,0,{ol:0});for(let i=0;i<22;i+=2){const a=(i+.5)*TAU/22;k.add(B(.3,1.1,.08),'#b8803c',Math.sin(a)*4.57,y,Math.cos(a)*4.57,{ry:a,ol:0})}}k.add(La([[4.7,0],[4.5,.35],[2.6,1.05],[0,1.3]],22),'#f0cc90',0,3,0);for(let i=0;i<6;i++)k.add(B(7.6,.1,.18),'#c08c48',0,3.72,0,{ry:i*PI/6,ol:0});k.add(Cy(.55,.7,.6,10),'#7a4a20',0,4.45,0);return k.done()},
+ basket(top=1){const k=new Kit(.12);for(let t=0;t<2;t++){const y=.75+t*1.5;k.add(Cy(4.6,4.6,1.3,22),t?'#e6b876':'#d29a56',0,y,0);k.add(Cy(4.78,4.78,.24,22),'#8a5a28',0,y+.62,0,{ol:.05});k.add(Cy(4.72,4.72,.16,22),'#8a5a28',0,y-.5,0,{ol:0});for(let i=0;i<22;i+=2){const a=(i+.5)*TAU/22;k.add(B(.3,1.1,.08),'#b8803c',Math.sin(a)*4.57,y,Math.cos(a)*4.57,{ry:a,ol:0})}}if(!top)return k.done();k.add(La([[4.7,0],[4.5,.35],[2.6,1.05],[0,1.3]],22),'#f0cc90',0,3,0);for(let i=0;i<6;i++)k.add(B(7.6,.1,.18),'#c08c48',0,3.72,0,{ry:i*PI/6,ol:0});k.add(Cy(.55,.7,.6,10),'#7a4a20',0,4.45,0);return k.done()},
  stick(){const k=new Kit(.14),q={rx:PI/2};k.add(new THREE.CylinderGeometry(.66,.78,20,8).rotateX(PI/2),'#ecd09c',0,0,10);k.add(new THREE.CylinderGeometry(.78,.92,20,8).rotateX(PI/2),'#c23a2a',0,0,-10);for(const[z,c]of[[.1,'#ffcf5a'],[-1,'#ffcf5a'],[-17,'#ffcf5a'],[-18.4,'#2a1420']])k.add(new THREE.CylinderGeometry(.97,.97,.5,8).rotateX(PI/2),c,0,0,z,{ol:0});void q;return k.done()},
  plate(){const k=new Kit(.02,[3,1,3]);k.add(La([[1,0],[1,.11],[.98,.13],[.66,.03]],26),'#f6f2ff');k.add(new THREE.CircleGeometry(.68,26).rotateX(-PI/2),'#e2e8ff',0,.035,0,{ol:0});k.add(new THREE.RingGeometry(.8,.88,26).rotateX(-PI/2),'#4a98ff',0,.105,0,{ol:0,e:1});k.add(new THREE.RingGeometry(.5,.54,20).rotateX(-PI/2),'#9ac4ff',0,.045,0,{ol:0,e:1});return k.done()},
  // yellow at the foot, orange, a red tip that leans over
@@ -75,9 +75,22 @@ const MK={
  ball(){const k=new Kit(.03).add(Sp(1,16,11),'#fffdf4',0,0,0,{sm:1});for(const s of[-1,1])for(let i=0;i<16;i++){const a=i*TAU/16,x=s*(.62+.14*Math.cos(a*2)),r=Math.sqrt(Math.max(0,1-x*x))*1.01;k.add(B(.17,.05,.05),'#e0323c',x*1.01,Math.sin(a)*r,Math.cos(a)*r,{rx:-a,ry:0,ol:0})}return k.done()},
  // ---- the dojo: a cut of light, and bits of mirror
  slash(){return new Kit(0).add(new THREE.OctahedronGeometry(1),'#fff6b0',0,0,0,{e:1.3,s:[1,.3,.5]}).add(new THREE.OctahedronGeometry(1),'#ffffff',0,.1,0,{e:1.5,s:[.45,.4,.46]}).done()},
+ // ---- for the cutscenes: a steamer without its lid, crumbs, paper, leaves, black flakes and drops, notes, a birthday cake
+ steamer:()=>MK.basket(0),
+ crumb(){return new Kit(.025).add(B(.3,.3,.3),'#ffffff').done()},
+ paper(){return new Kit(0).add(B(.3,.42,.03),'#ffffff',0,0,0,{e:1}).done()},
+ leaf(){return new Kit(.02).add(new THREE.OctahedronGeometry(.3),'#ffffff',0,0,0,{s:[.55,1.1,.14],e:1}).done()},
+ flake(){return new Kit(0).add(new THREE.TetrahedronGeometry(.34),'#ffffff',0,0,0,{s:[1,1.2,.3]}).done()},
+ blob(){return new Kit(0).add(Sp(1,12,9),'#ffffff',0,0,0,{sm:1,e:1}).done()},
+ note(){return new Kit(.035).add(Sp(.2,8,6),'#ffffff',-.12,-.3,0,{s:[1.2,.85,.5],sm:1,e:1}).add(B(.07,.8,.07),'#ffffff',.08,.1,0,{e:1}).add(B(.34,.12,.07),'#ffffff',.22,.42,0,{rz:-.5,e:1}).done()},
+ bcake(){const k=new Kit(.07);[[4,'#fff1d6','#ff5a9a'],[3,'#ff9ac8','#ffffff'],[2.1,'#fff1d6','#ff5a9a']].forEach(([w,a,b],i)=>{const y=i*1.5;k.add(Cy(w,w,1.35,26),a,0,.68+y,0);k.add(Cy(w*1.05,w*1.05,.32,26),b,0,1.36+y,0,{ol:.05});const n=Math.round(w*4.4);for(let j=0;j<n;j++){const q=j*TAU/n;k.add(Sp(.26,6,4),b,Math.sin(q)*w*1.02,1.14+y,Math.cos(q)*w*1.02,{s:[1,j%3?1.1:1.9,.6],ol:0});if(j%2)k.add(Sp(.19,6,5),['#ffe94a','#7dfcff','#b98cff','#7dff9a'][(j>>1)%4],Math.sin(q)*w*1.01,.5+y,Math.cos(q)*w*1.01,{ol:.03,e:1})}});for(let i=0;i<8;i++){const q=i*TAU/8,x=Math.sin(q)*1.45,z=Math.cos(q)*1.45;k.add(Cy(.1,.1,.95,7),i%2?'#7dfcff':'#ffe94a',x,5.1,z,{ol:.03});k.add(B(.03,.14,.03),INK,x,5.62,z,{ol:0})}k.add(Sp(.4,10,7),'#ff2a4a',0,4.95,0,{sm:1});return k.done()},
+ // ---- a chip of potato, the grate of a steam vent, and what comes out of it
+ fry(){return new Kit(.035).add(B(.3,.3,1.7),'#ffcb3e').add(B(.31,.31,.2),'#d9891e',0,0,.84,{ol:0}).add(B(.31,.31,.2),'#d9891e',0,0,-.84,{ol:0}).add(B(.2,.04,1.3),'#ffe894',0,.155,0,{ol:0,e:1}).done()},
+ grate(){const k=new Kit(.03).add(new THREE.TorusGeometry(1.02,.09,5,18).rotateX(PI/2),'#8a8494',0,.06,0);for(let i=-2;i<=2;i++)k.add(B(.12,.1,1.9*Math.sqrt(1-i*i*.18)),'#5c5668',i*.38,.06,0,{ol:0});return k.add(Cy(.98,.98,.02,18),'#140e14',0,.015,0,{ol:0}).done()},
+ jet(){const k=new Kit(.05);for(const[x,y,z,r]of[[0,.2,0,.3],[.1,.62,.05,.36],[-.12,1.1,0,.42],[.16,1.65,-.08,.52],[-.2,2.25,.1,.62],[.3,2.85,.05,.66],[-.34,3.2,-.15,.6],[.02,3.65,.1,.72],[.5,3.5,-.3,.42],[-.05,4.3,0,.44]])k.add(Sp(r,9,7),'#fffaf2',x,y,z,{sm:1});return k.done()},
  shard(){return new Kit(.03).add(new THREE.TetrahedronGeometry(.34),'#d8ccff',0,0,0,{s:[1,1.3,.35],e:1}).done()},
 };
-const CAP={fist:12,flame:190,lid:24,shard:96,slash:10,star:16,drop:16,eknife:72,shad:48,car0:8,car1:8,car2:8,stick:12,train:3};
+const CAP={fry:150,grate:48,jet:40,fist:12,flame:190,lid:24,shard:96,slash:10,star:44,drop:16,crumb:220,paper:160,leaf:60,flake:220,blob:44,note:40,steamer:1,bcake:1,basket:8,eknife:72,shad:48,car0:8,car1:8,car2:8,stick:12,train:3};
 const colour=new Map(),col=c=>{let q=colour.get(c);if(!q)colour.set(c,q=new THREE.Color(c));return q};
 const shadT=()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,32);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(.62,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)};
 export const rushModel={

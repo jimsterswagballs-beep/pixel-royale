@@ -228,7 +228,7 @@ export class Audio{
   const el=this.musicEl=document.createElement("audio");el.preload="auto";
   this.musicSrc=this.ctx.createMediaElementSource(el);this.musicSrc.connect(this.musG);
   this.musicOrder=[];this.musicIdx=-1;
-  el.addEventListener("ended",()=>this.nextTrack());
+  el.addEventListener("ended",()=>{if(!this.songOn)this.nextTrack()});   // a fight that has its own song puts the playlist back itself
   this.nextTrack()}
  nextTrack(){if(this.musicIdx<0||this.musicIdx>=this.musicOrder.length-1){
    const prev=this.musicOrder[this.musicOrder.length-1];

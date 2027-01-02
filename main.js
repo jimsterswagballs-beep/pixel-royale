@@ -56,7 +56,9 @@ import {rushVis} from './rushvis.js';
 import {rushHud} from './rushhud.js';
 import {rushFx} from './rushfx.js';
 import {rushCut} from './rushcut.js';
+import {rushIntroMethods} from './rushintro.js';
 import {rushFeel} from './rushfeel.js';
+import {bopOf} from './rushbeat.js';
 import {rushParty,partyTest} from './rushparty.js';
 import {crewMore} from './crewmore.js';
 import {crewDeal} from './crewdeal.js';
@@ -67,7 +69,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=135; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=136; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -169,7 +171,7 @@ class App{
   if(!this.playing)return;
   if(!l&&!this.paused&&!this.endCursor&&!this.input.capture){this.setPause(true)}}
  showCursor(on){this.endCursor=on;if(on&&document.pointerLockElement)document.exitPointerLock()}
- setPause(p){this.paused=p;$('pause').classList.toggle('show',p);if(p){this.renderPause('main')}else{this.lock()}}
+ setPause(p){this.paused=p;this.game.bzHold(p);$('pause').classList.toggle('show',p);if(p){this.renderPause('main')}else{this.lock()}}
  lock(){if(this.game&&this.game.cw&&this.game.cw.draw)return;if(this.mobile){this.input.locked=true;return}try{const r=this.canvas.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(()=>{try{this.canvas.requestPointerLock()}catch(e){}})}catch(e){}}
  // platform: PC (keyboard and mouse) or mobile (touch controls, no pointer lock)
  initPlatform(){
@@ -259,7 +261,7 @@ buildTitle(){
   let m=$('gmModal');if(!m){m=document.createElement('div');m.id='gmModal';document.body.appendChild(m);m.onclick=e=>{if(e.target===m)this.closeGamemodes()}}
   this.renderGamemodes();m.classList.add('show');
  }
- closeGamemodes(){const m=$('gmModal');if(m)m.classList.remove('show');if(this.gmWho==='party')this.lobbyUpdate();else this.refreshMode();this.sfx('click')}
+ closeGamemodes(){const m=$('gmModal');if(m)m.classList.remove('show');if(this.gmWho==='party')this.lobbyUpdate();else this.refreshMode();this.sfx('click');if(this.gmCanEdit())this.rushIntroFirst(this.gmTarget().gm)}
  gmSet(patch){
   if(!this.gmCanEdit())return;
   const T=this.gmTarget();Object.assign(T,patch);if(T.mode==='six'&&T.gm!=='crew')T.mode='squad';
@@ -319,6 +321,7 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">JANUARY 2, 2027 · VERSION 9.1</div><h3>Boss Rush: louder, wilder, harder</h3><ul><li><b>New attacks for every boss.</b> They overlap, aim ahead of you and sometimes bluff. There is always a way out.</li><li><b>Normal and Hard are harder.</b> Easy stays easy.</li><li><b>New boss intros, and every boss now goes down in a scene of its own.</b> Big new scenes for the Encore and the secret boss too.</li><li><b>The camera moves to the music</b> in the two biggest fights, with new screen effects. Settings, Gameplay, Camera bop: Full, Low or Off.</li><li><b>An opening film</b> the first time you pick Boss Rush. Watch it again in Settings, Gameplay.</li><li>Many more particles, and fewer stutters in the fights.</li></ul><h3>Lobby</h3><ul><li>Boss Rush has a stage of its own, and every other mode has a richer scene.</li></ul><h3>Playing together</h3><ul><li>Everyone needs version 9.1 to join each other.</li><li>When the host disappears in Boss Rush, you get back to a clean menu.</li></ul></section>
     <section class="update-entry"><div class="date">JANUARY 1, 2027 · VERSION 9.0</div><h3>Dead Air overhaul</h3><ul><li>Every monster has a new look and new behaviour.</li><li>New monster: the Announcer. He calls a name and then walks after that player. Light on his paper slows him down.</li><li>A new intro and new jump scares.</li><li>New way to win: near the end, find the two signal boxes, tune them, and hold out at the radio mast until the bus comes. Bots can do it too.</li><li>Insanity now has four stages. When you are Shaken, stand still indoors with your torch off to find messages on the walls.</li><li>You can peek out of wardrobes, but every monster has its own answer to hiding.</li><li>Ping the Neighbour to make him leave.</li></ul><h3>Boss Rush overhaul</h3><ul><li>Bosses move in their own way and chain attacks together. Hit them when the yellow arrow shows that they are tired.</li><li>Five new attacks and five big final moments.</li><li>New models, effects and arena details. Normal and Hard are harder, Easy stays easy.</li></ul></section>
  <section class="update-entry"><div class="date">DECEMBER 31, 2026 · VERSION 8.3</div><h3>Dead Air</h3><ul><li>No more cutscenes when you see a monster for the first time.</li><li>Your insanity goes up a bit faster.</li></ul></section>
     <section class="update-entry"><div class="date">DECEMBER 31, 2026 · VERSION 8.2</div><h3>Two fixes</h3><ul><li>The lobby tabs no longer show up in the middle of a match.</li><li>The Starfall Katana finisher keeps the music playing.</li></ul></section>
@@ -943,8 +946,9 @@ buildTitle(){
     slider('Button size','touchSize',70,140,5,'',re(pc));slider('Button opacity','touchOpacity',25,100,5,'',re(pc))}
    slider('Mouse sensitivity','sens',.2,3,.05,'Base look speed',v=>(+v).toFixed(2));slider('Camera sensitivity','camSens',.2,3,.05,'Look speed while not aiming',v=>(+v).toFixed(2));slider('Aim-down-sights sensitivity','adsSens',.2,2,.05,'Multiplier while zoomed',v=>(+v).toFixed(2));tog('Invert Y axis','invertY');tog('Toggle crouch','crouchToggle','Press once to crouch instead of holding');tog('Toggle aim','aimToggle');tog('Auto sprint','autoSprint','Sprint whenever you move forward');{const pr=h(`<div class="set"><label>Control layout<span class="d">Keyboard &amp; mouse, or touch screen with a joystick</span></label><div class="row"><button class="btn sm">${this.mobile?'Use PC controls':'Use mobile controls'}</button></div></div>`);pr.querySelector('button').onclick=()=>{this.setPlatform(this.mobile?'pc':'mobile',true);this.sfx('ui');this.renderSettings()};body.appendChild(pr)}}
   if(this.stTab==='Gameplay'){{const ri=h(`<div class="set"><label>Season intro<span class="d">Watch the ${SEASON.name} intro again</span></label><button class="btn sm">&#9654; Watch</button></div>`);ri.querySelector('button').onclick=()=>{this.sfx('ui');if(this.playing){this.toast('Leave the match first');return}this.playIntro(false)};body.appendChild(ri)}
-   tog('Show other players\' drawings','drawings','In Pixel Panic. When this is off you see made-up faces instead');sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Emote cutscenes','emoFilm','Grandmaster and Fella Thing fill your screen when you use them');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');sel('Dead Air fear level','fear',[['Low','Low: no screen monster'],['Normal','Normal'],['Full','Terrifying']]);tog('Reduce flashing','reduceFlash','Softer flashes, lightning and beat effects');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
-   {const rs=h(`<div class="set"><label>Reset gameplay settings<span class="d">Puts every setting on this tab back to its default</span></label><button class="btn sm red">Reset</button></div>`);rs.querySelector('button').onclick=()=>{for(const k of ['xcol','xsize','hitmarkers','dmgNumbers','shake','bob','mapRotate','sporeFx','hudScale','wxLabel','lowHpPulse'])S[k]=DEFAULT_SETTINGS[k];set();this.sfx('ui');this.toast('Gameplay settings reset');this.renderSettings()};body.appendChild(rs)}}
+   {const ri=h(`<div class="set"><label>Boss Rush intro<span class="d">Watch the Boss Rush intro again</span></label><button class="btn sm">&#9654; Watch</button></div>`);ri.querySelector('button').onclick=()=>{this.sfx('ui');if(this.playing){this.toast('Leave the match first');return}this.playRushIntro()};body.appendChild(ri)}
+   tog('Show other players\' drawings','drawings','In Pixel Panic. When this is off you see made-up faces instead');sel('Crosshair colour','xcol',[['#ffffff','White'],['#4aff8a','Green'],['#4ad8ff','Cyan'],['#ffd84a','Yellow'],['#ff5a5a','Red'],['#ff7ab8','Pink']]);slider('Crosshair size','xsize',.6,2,.1,'',v=>(+v).toFixed(1));tog('Hit markers','hitmarkers');tog('Emote cutscenes','emoFilm','Grandmaster and Fella Thing fill your screen when you use them');tog('Damage numbers','dmgNumbers');slider('Screen shake','shake',0,2,.1,'',v=>(+v).toFixed(1));slider('Head bob','bob',0,2,.1,'',v=>(+v).toFixed(1));sel('Camera bop','bop',['Full','Low','Off'],'In Boss Rush the camera moves to the beat of the big songs. Your aim stays where it is');body.lastElementChild.querySelector('select').value=bopOf(S);tog('Rotate minimap with player','mapRotate');slider('Infection screen effect','sporeFx',0,100,5,'How much the fungus covers your screen while infected (0 = off)',v=>v+'%');slider('HUD size','hudScale',70,130,5,'Scales the whole in-game HUD',v=>v+'%');sel('Dead Air fear level','fear',[['Low','Low: no screen monster'],['Normal','Normal'],['Full','Terrifying']]);tog('Reduce flashing','reduceFlash','Softer flashes, lightning and beat effects');tog('Weather label','wxLabel','The weather and wind line in the corner');tog('Low health warning','lowHpPulse','Red screen edge pulse when you are nearly out');
+   {const rs=h(`<div class="set"><label>Reset gameplay settings<span class="d">Puts every setting on this tab back to its default</span></label><button class="btn sm red">Reset</button></div>`);rs.querySelector('button').onclick=()=>{for(const k of ['xcol','xsize','hitmarkers','dmgNumbers','shake','bob','bop','mapRotate','sporeFx','hudScale','wxLabel','lowHpPulse'])S[k]=DEFAULT_SETTINGS[k];set();this.sfx('ui');this.toast('Gameplay settings reset');this.renderSettings()};body.appendChild(rs)}}
   if(this.stTab==='Key Bindings')this.renderBinds(body);
  }
  renderBinds(body){
@@ -993,7 +997,7 @@ buildTitle(){
  }
  // Play (solo): everyone in the match is shown on the island, then the countdown ends and the bus leaves.
  soloStart(){
-  if(this.boarding||this.inter||this.swT)return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
+  if(this.boarding||this.inter||this.swT)return;if(this.rushIntroFirst(this.profile.gm,()=>this.soloStart()))return;this.sfx('ui');this.audio.init();this.audio.resume();this.lock();
   const cfg=this.soloConfig();
   this.sweep(()=>this.beginIntermission({crowd:cfg.crowd,me:cfg.ents.find(e=>e.id===cfg.myId),seed:cfg.seed,onEnd:()=>this.endIntermission(()=>this.beginGame(cfg))}));
  }
@@ -1007,7 +1011,7 @@ buildTitle(){
   cfg.crowd=ents.filter(e=>e!==me).map(e=>({id:e.id,team:e.team,bot:!!e.bot,name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
   return cfg;
  }
- beginGame(cfg){{const q=EMOTE_BY[this.profile.equipEmote];if(q&&q.audio)setTimeout(()=>this.audio.preloadSong(q.audio,q.long),4000)}
+ beginGame(cfg){this.rushIntroStop();{const q=EMOTE_BY[this.profile.equipEmote];if(q&&q.audio)setTimeout(()=>this.audio.preloadSong(q.audio,q.long),4000)}
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
   this.starter.hide();this.game.teamMode=(!!cfg.mode&&cfg.mode!=='solo'||cfg.gm==='rumble')&&cfg.gm!=='crew'&&cfg.gm!=='rush';this.game.start(cfg);this.net=cfg.net;this.playing=true;this.paused=false;this.endCursor=false;$('bigmap').style.display='none';
   if(this.net)this.net.onMsg=(f,m)=>{
@@ -1096,7 +1100,7 @@ buildTitle(){
    else if(m.t==='full'){this.toast('Lobby is full');this.leaveLobby()}
    else if(m.t==='toLobby'){this.leaveMatch()}};
   this.lobbyOnMsg=net.onMsg;
-  net.onClosed=()=>{this.toast('Disconnected from host');this.cancelIntermission();if(this.playing){this.playing=false;this.game.running=false;this.hud.hide();if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;for(const id of ['elim','victory'])$(id).style.display='none'}this.leaveLobby(true)};
+  net.onClosed=()=>{this.toast('Disconnected from host');this.cancelIntermission();if(this.playing){this.playing=this.paused=this.endCursor=false;this.game.running=false;this.game.leaveReset();this.hud.hide();$('pause').classList.remove('show');$('bigmap').style.display='none';if(document.pointerLockElement)document.exitPointerLock();this.input.locked=false;for(const id of ['elim','victory'])$(id).style.display='none'}this.leaveLobby(true)};
  }
  // ---- v87: party lobby chat. Guests send {t:'chat'} to the host, who checks it and broadcasts {t:'chatm'} to everyone (so names cannot be faked). Ready / join / leave show up as system lines.
  lobbyChatSend(text){const L=this.lobby;if(!L||!this.net)return;text=String(text).slice(0,120);if(L.host){const me=L.players.find(p=>p.pid==='host');if(me)this.lobbyChatFrom(me,text)}else this.net.toHost({t:'chat',text})}
@@ -1146,6 +1150,7 @@ buildTitle(){
   const st=$('intS'),kn=st.firstChild;let id=null;const mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}S().stick={x,y:-y};kn.style.transform=`translate(${x*36}px,${y*36}px)`};st.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();id=e.pointerId;st.setPointerCapture(id);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const n of['pointerup','pointercancel'])st.addEventListener(n,()=>{id=null;S().stick=null;kn.style.transform=''});
  }
  beginIntermission({crowd,secs=INTER_SECS,onEnd,seed,me}){
+  this.rushIntroStop();
   for(const el of document.querySelectorAll('#ui>.screen'))el.classList.remove('show');$('nav').classList.remove('show');
   const now=performance.now();this.inter={t0:now,secs,end:now+secs*1000,shown:-1,onEnd:onEnd||null,n:crowd.length+1,k:0,last:now};this.game.weatherPreview(seed);
   this.starter.setCrowd(crowd);this.starter.myId=me?me.id:-1;this.starter.team=me?me.team:undefined;this.starter.reset();this.starter.ride=0;this.starter.intro=4.6;$('intF').replaceChildren();this.starter.onParty=()=>{const e=document.createElement('div');e.textContent='The DJ started a dance party';$('intF').append(e);setTimeout(()=>e.remove(),4200)};
@@ -1186,6 +1191,6 @@ buildTitle(){
   this.input.endFrame();
  }
 }
-Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewMore,crewDeal,crewFx,crewKid,crewPoint,crewGhost);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rushSim));Object.assign(Game.prototype,rushBoss,rushVis,rushHud,rushFx,rushCut,rushParty,rushFeel);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
+Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(crewSim));Object.assign(Game.prototype,crewBoss,crewHud,crewVis,crewArt,crewMore,crewDeal,crewFx,crewKid,crewPoint,crewGhost);Object.defineProperties(Game.prototype,Object.getOwnPropertyDescriptors(rushSim));Object.assign(Game.prototype,rushBoss,rushVis,rushHud,rushFx,rushCut,rushParty,rushFeel);Object.assign(Game.prototype,extraMethods,darkMethods,moodMethods,deadNew,deadMind);Object.assign(App.prototype,rushIntroMethods,extraAppMethods,perfMethods,shopMethods,passMethods,cosAppMethods,lockerMethods,historyMethods,questMethods,achMethods,accountMethods,profileMethods,socialMethods,partyMethods,transMethods,wheelApp,wishMethods);
 // v67: the game object is not put on `window` in a normal build, so a console or a bookmarklet cannot reach into it (set PR_DEV=1 when building to get window.app back for testing)
 startGlyphs();const app=new App();if(typeof __DEV__!=='undefined'&&__DEV__){window.__W=W;window.__CW=CREWMAP;window.__D={attOf,partyTest,KRK,makeFace,makeMonster,Tele,THREE,meleeStyle,CAR_TYPES,NAV:NAVX,GLYPHS,glyph,GLYPH_MAP,WEAPONS,AC,makeW:makeWeaponModel};window.app=app;app.__len=VIC_LEN}

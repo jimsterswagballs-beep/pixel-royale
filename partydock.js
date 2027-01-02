@@ -12,7 +12,7 @@ const TOP=1.10,STEP=1.45,GAP=2.35,ZF=8.1,ZB=5.75;
 const ICO={crown:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 18h18l1.5-11-6 4.2L12 4 7.500 11.200 1.500 7z"/></svg>',tick:'<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M4 13l5 5L20 6"/></svg>',chat:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 4h18v13H10l-5 4v-4H3z"/></svg>',copy:'<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg>'};
 export class PartyDock{
  constructor(S){this.S=S;this.game=S.game;this.m=new Map();this.v={x:0,w:4,h:3,cx:.5,cy:.55};this.box=null;this.bt=0;this.tm=0;
-  const g=this.g=new THREE.Group(),L=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||'#000'}),W=['#a9784c','#996a41','#b98a5a'].map(c=>L(c)),d=L('#5f4128'),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),C=(a,b,h,n=10)=>new THREE.CylinderGeometry(a,b,h,n);S.g.add(g);
+  const g=this.g=new THREE.Group(),L=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||'#000'}),WC=['#a9784c','#996a41','#b98a5a'],W=WC.map(c=>L(c)),d=L('#5f4128'),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),C=(a,b,h,n=10)=>new THREE.CylinderGeometry(a,b,h,n);S.g.add(g);
   // the landing stage at the end of the dock, with a step for the back row
   for(let i=0;i<24;i++)put(g,B(.60,.16,5.5+(i%3)*.07),W[(i*7)%3],-7.18+i*.625,1.02,6.95);for(const z of[4.5,6.9,9.3])put(g,B(15,.24,.22),d,0,.84,z);
   for(const x of[-7.1,-3.6,0,3.6,7.1])for(const z of[4.6,9.3])put(g,C(.17,.21,5),d,x,-1.5,z);
@@ -23,7 +23,10 @@ export class PartyDock{
   for(const x of[-6.4,6.4])put(g,C(.07,.09,5.4,8),d,x,TOP+2.7,4.55);
   for(let i=0;i<=22;i++){const u=i/22,x=-6.4+u*12.8,y=TOP+5.2-Math.sin(u*Math.PI)*.95;if(i<22){const u2=(i+1)/22,x2=-6.4+u2*12.8,y2=TOP+5.2-Math.sin(u2*Math.PI)*.95,w=put(g,B(Math.hypot(x2-x,y2-y)+.02,.03,.03),d,(x+x2)/2,(y+y2)/2,4.55);w.rotation.z=Math.atan2(y2-y,x2-x)}if(i%2){const b=put(g,new THREE.SphereGeometry(.095,8,6),new THREE.MeshBasicMaterial({color:'#ffe2a0'}),x,y-.14,4.55);this.bulbs.push(b)}}
   this.rings=[0,1].map(()=>{const r=put(g,new THREE.RingGeometry(.62,.74,28,1,0,6.283),new THREE.MeshBasicMaterial({color:'#ffd84a',transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide}),0,TOP+.02,ZF,-Math.PI/2);r.visible=false;return r});
-  this.li=new THREE.PointLight('#ffcf8a',0,20,1.4);this.li.position.set(0,4.6,7.6);g.add(this.li);g.visible=false}
+  this.li=new THREE.PointLight('#ffcf8a',0,20,1.4);this.li.position.set(0,4.6,7.6);   // not in the scene: the lamp of the dock shines for it (lobbyscene.js)
+  g.visible=false;
+  // a mode can have a stage of another colour (wood: three colours, beam: the posts)
+  this.paint=M=>{const w=M.wood||WC;W.forEach((m,i)=>m.color.set(w[i]));d.color.set(M.beam||'#5f4128')};this.paint(S.M||{})}
  // who stands where. You are always in front, near the middle; five or more people use the step as well
  places(n){const out=[],f=n>4?Math.ceil(n/2):n,b=n-f,row=(k,z,y)=>{const o=[];for(let i=0;i<k;i++)o.push([(i-(k-1)/2)*GAP,z,y]);return o.sort((a,c)=>Math.abs(a[0])-Math.abs(c[0])||a[0]-c[0])};const o=b&&f===b?GAP/4:0;out.push(...row(f,ZF,TOP).map(q=>[q[0]-o,q[1],q[2]]));if(b)out.push(...row(b,ZB,TOP+STEP).map(q=>[q[0]+o,q[1],q[2]]));return out}
  sync(){const A=this.game.app,L=A.lobby,me=A.pdMe(),P=[...L.players].sort((a,b)=>(b.pid===me)-(a.pid===me)),free=P.length<8?(P.length===1?2:1):0,spots=this.places(Math.min(8,P.length+free));this.spots=spots;this.n=P.length;const seen=new Set();
@@ -36,7 +39,7 @@ export class PartyDock{
    if(p.ready&&!q.ready&&this.live){q.hop=0;this.spark(q,'#7dff8a')}q.ready=!!p.ready;q.p=p;q.tx=s[0];q.tz=s[1];q.ty=s[2]});
   for(const q of this.m.values())if(!seen.has(q.pid)&&q.st!=='out'){q.st='out';q.t=0;q.sx=q.x;q.sz=q.z;q.sy=q.y}
   this.free=spots.slice(P.length);this.live=true;this.gm=this.S.gm;this.rings.forEach((r,i)=>{const s=this.free[i];r.visible=!!s;if(s)r.position.set(s[0],s[2]+.02,s[1])})}
- kill(a){this.game.scene.remove(a.g,a.sh);a.m.dispose()}
+ kill(a){a.free()}
  puff(q){const h=this.S.at(q.x,q.y+.8,q.z);for(let i=0;i<14;i++)this.game.fx.puff(h.x+(R()-.5),h.y+R()*1.4,h.z+(R()-.5),(R()-.5)*3,1+R()*2,(R()-.5)*3,'#ffffff',.6,.6,1.4,.7,0,.9)}
  spark(q,c){const h=this.S.at(q.x,q.y+1.6,q.z);this.game.fx.burst(h.x,h.y,h.z,22,6,c,.8,7)}
  clear(){for(const q of this.m.values())if(q.a)this.kill(q.a);this.m.clear();this.live=false}

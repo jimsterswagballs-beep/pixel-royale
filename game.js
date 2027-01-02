@@ -123,7 +123,7 @@ export class Game{
   yield'Furnishing the houses';this.dress=dressWorld(this.scene,lo);this.wet=new Wet(this.scene,lo);
   yield'Checking the weather';W.sealStatic();this.worldBuilt=true;this.weatherMenuReset()}
  ensureWorld(){if(!this.worldBuilt){const g=this._ws||this.worldSteps();while(!g.next().done);}}
- renderMenu(dt){this.menuT=(this.menuT||0)+dt;if(this.fgK||this.fgTintV)this.fungusMenu();if(this.decor)this.decor.update(this.menuT);if(this.scenery)this.scenery.update(dt,this.menuT);if(this.fungus)this.fungus.update(dt,this.menuT,this.camera.position,null);if(this.sporeFx)this.sporeFx.update(dt,0);const cam=this.camera;if(!this.lobby3d)this.lobby3d=new LobbyScene(this);this.app.starter.hide();this.lobby3d.frame(dt);if((this.mSkyT=(this.mSkyT||0)-dt)<=0){this.mSkyT=60;this.menuSky()}else this.weatherLight(this.wx,dt);this.sky.material.uniforms.uTime.value=this.menuT;this.sky.position.copy(cam.position);updateSun(this,cam);if(this.wxFog)this.scene.fog.color.setRGB(...this.wxFog);if(this.worldBuilt)this.world.water.position.y=Math.sin(this.menuT*.8)*.08;this.renderWorld(cam)}
+ renderMenu(dt){this.menuT=(this.menuT||0)+dt;if(this.fgK||this.fgTintV)this.fungusMenu();if(this.decor)this.decor.update(this.menuT);if(this.scenery)this.scenery.update(dt,this.menuT);if(this.fungus)this.fungus.update(dt,this.menuT,this.camera.position,null);if(this.sporeFx)this.sporeFx.update(dt,0);const cam=this.camera;if(!this.lobby3d)this.lobby3d=new LobbyScene(this);this.app.starter.hide();this.lobby3d.frame(dt);if((this.mSkyT=(this.mSkyT||0)-dt)<=0){this.mSkyT=60;this.menuSky()}else this.weatherLight(this.wx,dt);this.sky.material.uniforms.uTime.value=this.menuT;this.sky.position.copy(cam.position);updateSun(this,cam);if(this.wxFog)this.scene.fog.color.setRGB(...this.wxFog);this.lobby3d.late();if(this.worldBuilt)this.world.water.position.y=Math.sin(this.menuT*.8)*.08;this.renderWorld(cam)}
  // the world seen from the flying starter island: everything that moves in the menu, but the camera is somebody else's
  aerial(dt){this.menuT=(this.menuT||0)+dt;if(this.decor)this.decor.update(this.menuT);if(this.scenery)this.scenery.update(dt,this.menuT);if(this.wx)this.weatherLight(this.wx,dt);this.sky.material.uniforms.uTime.value=this.menuT;if(this.world)this.world.water.position.y=W.FLOOD.y+Math.sin(this.menuT*.8)*.08;this.fx.update(dt)}
  // the hour and the weather the match will start with
@@ -131,7 +131,7 @@ export class Game{
  // a human left mid-match: their team is told (team modes), then a bot takes over if they were still alive
  peerLeft(pid){const e=this.list.find(x=>x.peer===pid);if(!e)return;e.peer=undefined;
   if(this.teamMode&&e.alive)this.emit({k:'ntf',tm:e.team,c:'#ffd27a',t:`${e.name} left the match, a bot is taking over`});
-  if(e.alive){e.bot=true;this.initBot(e);e.ai.state='loot';e.name+=' (bot)'}}
+  if(e.alive){e.bot=true;if(e.bz)e.bz.ready=1;this.initBot(e);e.ai.state='loot';e.name+=' (bot)'}}
  get settings(){return this.app.settings}
  get me(){return this.ents.get(this.myId)}
  cleanup(){this.cwClear();this.bzClear();this.krClear();if(this.audio)this.audio.stopEmotes();if(this.emoF)this.emoFilmEnd();

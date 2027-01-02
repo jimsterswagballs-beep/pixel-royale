@@ -150,6 +150,8 @@ export class Actor{
   const geo=new THREE.PlaneGeometry(2.1,2.1,2,8);geo.translate(0,.88,0);this.q=new THREE.Mesh(geo,this.m);this.p.add(this.q);this.g.scale.setScalar(size);this.size=size;
   this.sh=new THREE.Mesh(new THREE.CircleGeometry(.75,18),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));this.sh.rotation.x=-Math.PI/2;this.sh.position.y=.06;scene.add(this.g);scene.add(this.sh);this.s=1;this.v=0;this.rest=1;this.off();}
  off(){this.on=false;this.g.visible=this.sh.visible=false;this.rz=0;this.sx=this.sy=1;this.py=0;this.flip=1;this.s=1;this.v=0;this.rest=1;this.bend=0;this.ground=null;this.view('front')}
+ // out of the scene for good (the picture is shared and stays)
+ free(){this.g.removeFromParent();this.sh.removeFromParent();this.m.dispose();this.q.geometry.dispose();this.sh.geometry.dispose();this.sh.material.dispose()}
  at(x,y,z){this.on=true;this.g.visible=true;this.g.position.set(x,y,z);return this}
  view(v,f){if(this.vw!==v){this.vw=v;this.m.map=this.tex[v]}if(f)this.flip=f;return this}
  kick(v){this.v+=v}                 // squash (+) or stretch (-) impulse

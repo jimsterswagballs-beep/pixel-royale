@@ -3,39 +3,48 @@
 import {clamp} from './data.js';
 const R=Math.random,PI=Math.PI,TAU=PI*2,D=(a,b,c,d)=>Math.hypot(a-c,b-d),rnd=(a,b)=>a+R()*(b-a),r1=v=>Math.round(v*100)/100,ang=(a,b,c,d)=>Math.atan2(c-a,d-b);
 const EB={g:'ebul',d:13},DUMP={g:'dump',d:13,n:2},BU={g:'bubble',d:12,n:1},EK={g:'eknife',d:14},SA={g:'sauce',d:12,fz:1,n:4};
-// ==================================================================== difficulty. share: how often he starts a chain instead of a single attack; gap: pauses inside a chain; cd: pauses after a single attack of a boss who fights alone; open: how long he is open after it; ph: speed in each part; big: pace of the big moment
-const HOLD={flood:5,dish:2.7};
-export const DIFF={Easy:{share:.35,gap:1.25,cd:1,open:1.5,ph:[1,1,1],big:1.25},Normal:{share:.6,gap:.9,cd:.85,open:1,ph:[1,1.06,1.12],big:1},Hard:{share:.7,gap:.85,cd:.8,open:.8,ph:[1,1.06,1.12],big:.95}};
+// ==================================================================== difficulty. share: how often he starts a chain instead of a single attack; gap: pauses inside a chain; cd: pauses after a single attack of a boss who fights alone; open: how long he is open after it; ph: speed in each part; big: pace of the big moment; wn: length of a warning; sv: speed of what they throw; ow: length of the warnings of older attacks (PURE); xv: how many more marks the second voice sets.
+// ov: how often a second attack joins in, in each part; lead: how far he aims in front of you; wn: length of the warnings of the newer attacks; fk: how often he bluffs; rc: the time he thinks you need to react
+const HOLD={flood:5,dish:2.7,press:3.2,rulers:1.35,lattice:1.3,boil:2.3,lasers:1.5,strips:2.3,march:2.5,mirrors:2.6,echo:1.5,cage:1.8,prison:1.3,rollers:2.9,crowd:3,current:3.2,krain:2.8,vpulse:2.2,pulse:1.5,tidal:2};
+// these fill the floor. With more than one boss nobody else starts anything until they are through
+const FULL={dish:2.7,press:3.5,rulers:1.4,strips:1.6,vents:3.2,tag:1.8,toss:1};
+// big attacks that move or fill a large part of the floor. They only start once the marks of the one before are through
+const CLEAR=['whirlk','batsweep','walkoff','vents','blacksun','usweep','roll','hitrun','whirl','pin','homer','starcut','boil','lasers','march','sdash','feint','slap','ladle','whip','finalcut'];
+// what you have to jump. Two bosses never ask for it at the same time
+const JUMPS=['pulse','ladle2','pin','link','huddle','twig','laser','rollers','cross'];
+// the older attacks that are nothing but marks on the floor and what comes out of them. Their warnings have a fixed length, ow in DIFF makes them shorter
+export const PURE=new Set(['steam','sticks','soup','burners','piston','cactus','mines','lattice','sniper','spat','jelly','prison','geyser','fog','bmeteor','rain','reg','lanterns','press','trail','burgers','mirrors','finalcut','krain','homer','sauce','saus','bdrop','horde','bfire','echoes','march']);
+export const DIFF={Easy:{share:.35,gap:1.25,cd:1,open:1.5,ph:[1,1,1],big:1.25,ov:[0,.12,.22],lead:.25,wn:1.3,fk:0,rc:.45,sv:1,ow:1,xv:0},Normal:{share:.7,gap:.7,cd:.6,open:.7,ph:[1.25,1.36,1.5],big:1,ov:[.85,.9,.9],lead:1,wn:.79,fk:.35,rc:.26,sv:1.45,ow:.75,xv:4},Hard:{share:.8,gap:.58,cd:.48,open:.5,ph:[1.32,1.45,1.6],big:.92,ov:[.75,.95,1],lead:1,wn:.78,fk:.5,rc:.22,sv:1.55,ow:.72,xv:5}};
 // seconds he stands open after a chain, after a few single attacks, and after the big moment
 const OPEN={one:2,duo:1.8,tri:1.6,doom:1.5},BREATH=1.8,OPENBIG=4;
 // ==================================================================== chains. A list for each part: attack, pause, attack, pause, attack. The pause counts from the start of an attack, or from its end when he has to finish it himself (jumps, spins, beams).
 // The first chain of parts two and three is how that part opens
 export const CHAIN={
- bao:[[['ladle',.5,'vents'],['steam',1.7,'sticks',1.2,'chop'],['lanterns',1.7,'noodle']],
-  [['dish',2.7,'ladle',.5,'vents'],['piston',1.9,'vents',.4,'chop'],['soup',1.5,'noodle']],
-  [['pin',1.7,'roll'],['sticks',2.3,'basket',1.7,'chop'],['burners',1.5,'cross',2.3,'ladle']]],
- ucg:[[['pistol',1.6,'charge'],['cactus',1.6,'wallrun'],['rollers',3.4,'fan']],
-  [['blackout',.5,'charge'],['press',2.8,'wallrun'],['mines',1.3,'whip',.4,'ricochet']],
-  [['car',1.7,'slam',1,'fan'],['wallrun',.5,'sniper',2.5,'charge'],['lattice',3.4,'whip',.4,'pthrow']]],
- fung:[[['tour',.6,'spat'],['jelly',1.6,'slap',.4,'spray'],['trapb',2.2,'spat']],
-  [['flood',5,'slap',.4,'spray'],['geyser',1.7,'tidal'],['prison',2.8,'tour']],
-  [['whirl',.5,'tidal'],['laser',.4,'bmeteor',2.2,'slap'],['tour',.6,'tsunami',2.8,'pop']]],
- duo:[[['crossf',1.8,'echo'],['chop',1.4,'tag'],['train',2.6,'twin']],
-  [['toss',.7,'crossf'],['link',.5,'pincer'],['cage',2.6,'tag']],
-  [['rain',1.8,'toss'],['train',2.4,'blossom',2.8,'tag'],['barrage',1.7,'link',.5,'crossf']]],
- zach:[[['trail',2.2,'combo'],['juggle',1.7,'bflash'],['burgers',1.9,'zigzag']],
-  [['clones',1.9,'backstab'],['mirrors',3,'zigzag'],['whirlk',.5,'krain',1.8,'combo']],
-  [['zigzag',.5,'finalcut',3.4,'bflash'],['clones',1.9,'whirlk',.4,'juggle'],['mirrors',3.2,'trail',2.4,'backstab']]],
- fella:[[['foul',1.6,'batsweep'],['steal',.5,'bunt'],['pitch',.4,'slide']],
-  [['crowd',3.4,'homer'],['relay',3.4,'batsweep'],['sauce',2,'steal',.5,'pitch']],
-  [['walkoff',1.9,'homer',3.3,'batsweep'],['steal',.5,'foul',1.5,'slide'],['crowd',4.4,'pitch',.4,'walkoff']]],
- will:[[['orbit',3.3,'pulse'],['bugs',1.7,'spirits']],[['orbit',3.2,'pulse'],['bugs',1.6,'spirits']],[['pulse',2.4,'orbit'],['bugs',1.5,'spirits']]],
- jackson:[[['pinball',1.9,'reload'],['rulers',1.9,'reload']],[['pinball',1.9,'reload'],['rulers',1.8,'reload']],[['twig',.5,'reload'],['rulers',1.7,'pinball']]],
- mason:[[['saus',1.7,'pizza'],['bdrop',2.3,'hotdog']],[['saus',1.7,'pizza'],['bdrop',2.3,'ladle2']],[['saus',1.6,'ladle2'],['hotdog',1.7,'pizza']]],
- doom:[[['bfire',1.6,'spears',2,'sdash'],['vpulse',1.3,'dspiral'],['echoes',2.1,'sdash']],
-  [['gaze',3.1,'crescent'],['well',4,'usweep'],['three',.5,'sdash']],
-  [['march',3,'usweep'],['crescent',.4,'spears',2.2,'vpulse'],['gaze',3.5,'three']]]};
-export const BIG={bao:'feast',ucg:'rushh',fung:'hightide',zach:'mhall',fella:'grand'};
+ bao:[[['ladle',.5,'vents'],['steam',1.7,'sticks',1.2,'chop'],['lanterns',1.7,'noodle'],['boil',2.4,'ladle']],
+  [['dish',2.7,'boil',2.6,'ladle'],['piston',1.9,'vents',.4,'chop'],['soup',1.5,'noodle'],['roll',.4,'ladle',.5,'vents']],
+  [['pin',1.7,'roll',.4,'basket'],['sticks',2.3,'basket',1.7,'chop'],['burners',1.5,'cross',2.3,'ladle'],['boil',2.8,'roll',.4,'chop']]],
+ ucg:[[['pistol',1.6,'charge'],['cactus',1.6,'wallrun'],['rollers',3.4,'fan'],['lasers',2,'hitrun']],
+  [['blackout',.5,'charge'],['press',2.8,'wallrun'],['mines',1.3,'whip',.4,'ricochet'],['lasers',2,'hitrun',.4,'fan']],
+  [['hitrun',.4,'lasers',2.3,'slam'],['car',1.7,'slam',1,'fan'],['wallrun',.5,'sniper',2.5,'hitrun'],['lattice',3.4,'whip',.4,'pthrow']]],
+ fung:[[['tour',.6,'spat'],['jelly',1.6,'slap',.4,'spray'],['trapb',2.2,'spat'],['current',3.2,'slap']],
+  [['flood',5,'slap',.4,'spray'],['geyser',1.7,'tidal'],['prison',2.8,'tour'],['arms',.5,'slap',.4,'spray']],
+  [['arms',.5,'tour',.6,'slap'],['current',3.4,'bmeteor',2.2,'slap'],['whirl',.5,'tidal'],['laser',.4,'bmeteor',2.2,'slap'],['tour',.6,'tsunami',2.8,'pop']]],
+ duo:[[['crossf',1.8,'echo'],['chop',1.4,'tag'],['train',2.6,'twin'],['strips',2.8,'tag']],
+  [['toss',.7,'crossf'],['link',.5,'pincer'],['cage',2.6,'tag'],['strips',2.6,'toss']],
+  [['rain',1.8,'toss'],['train',2.4,'blossom',2.8,'tag'],['barrage',1.7,'link',.5,'crossf'],['strips',2.6,'toss',.6,'crossf']]],
+ zach:[[['trail',2.2,'combo'],['juggle',1.7,'bflash'],['burgers',1.9,'zigzag'],['feint',.4,'combo']],
+  [['clones',1.9,'backstab'],['mirrors',3,'zigzag'],['whirlk',.5,'krain',1.8,'combo'],['starcut',.3,'feint'],['feint',.3,'backstab']],
+  [['starcut',.3,'feint',.3,'bflash'],['zigzag',.3,'starcut',.3,'combo'],['zigzag',.5,'finalcut',3.4,'bflash'],['clones',1.9,'whirlk',.4,'juggle'],['mirrors',3.2,'trail',2.4,'backstab']]],
+ fella:[[['foul',1.6,'batsweep'],['steal',.5,'bunt'],['pitch',.4,'slide'],['fungo',2.6,'batsweep']],
+  [['crowd',3.4,'homer'],['relay',3.4,'batsweep'],['sauce',2,'steal',.5,'pitch'],['changeup',.4,'slide',.4,'fungo']],
+  [['walkoff',1.9,'homer',3.3,'batsweep'],['steal',.5,'foul',1.5,'slide'],['crowd',4.4,'pitch',.4,'walkoff'],['fungo',2.4,'changeup',.4,'slide'],['changeup',.3,'walkoff']]],
+ will:[[['orbit',3.3,'pulse'],['bugs',1.7,'spirits']],[['orbit',3.2,'pulse'],['haunt',2,'bugs']],[['pulse',2.4,'orbit'],['haunt',1.8,'spirits']]],
+ jackson:[[['pinball',1.9,'reload'],['rulers',1.9,'reload']],[['pinball',1.9,'reload'],['rulers',1.8,'reload']],[['twig',.5,'reload'],['trick',2,'pinball']]],
+ mason:[[['saus',1.7,'pizza'],['bdrop',2.3,'hotdog']],[['saus',1.7,'pizza'],['bdrop',2.3,'ladle2']],[['saus',1.6,'ladle2'],['fries',2,'pizza']]],
+ doom:[[['bfire',1.6,'spears',2,'sdash'],['vpulse',1.3,'dspiral'],['echoes',2.1,'sdash'],['spokes',.3,'sdash']],
+  [['blacksun',.3,'spokes'],['gaze',3.1,'crescent'],['well',4,'usweep'],['three',.5,'sdash'],['nowhere',.3,'crescent',.3,'dspiral']],
+  [['march',3,'usweep'],['crescent',.4,'spears',2.2,'vpulse'],['gaze',3.5,'three'],['blacksun',.3,'sdash',.3,'usweep'],['nowhere',.3,'spokes',.3,'spears']]]};
+export const BIG={bao:'feast',ucg:'rushh',fung:'hightide',zach:'mhall',fella:'grand',doom:'lastsong',duo:'allrails',tri:'project'};
 // after these the floor is still dangerous for a moment, so he waits before he gets tired
 const TAIL={walkoff:1,pin:1.4,slam:.6,toss:.4};
 // ==================================================================== how he moves while he is not attacking. m is his own memory; it starts fresh after every attack that moves him
@@ -70,18 +79,23 @@ export const plan={
  // the next move: a step of his chain, his big moment, a new chain, or a single attack
  bzThink(b,T,dt,sp,pools){const c=this.bz,n=c.B.length,two=n===2,tri=n===3,df=this.bzDiff(),fly=b.mv&&b.mv.h;
   if(b.opn){if(!b.mode&&!fly&&c.T>=b.opT){const d=b.opn;b.opn=0;b.rest=c.T+d;b.cd=d*sp+.2;this.bzE({a:'rst',b:c.B.indexOf(b),d:r1(d)})}return}
-  if(b.cq&&!b.mode)b.cd=Math.min(b.cd,b.cg);if((b.cd-=dt*sp)>0||b.mode||fly)return;if(c.P.length>110){b.cd=.4;if(b.cq)b.cg=.4;return}
+  if(b.cq&&!b.mode)b.cd=Math.min(b.cd,b.cg);if((b.cd-=dt*sp)>0||b.mode||fly||n>1&&c.hz>c.T)return;if(c.P.length>110){b.cd=.4;if(b.cq)b.cg=.4;return}
   let k=null,end=0;const ph=Math.min(2,b.ph),other=c.B.some(q=>q!==b&&q.hp>0&&q.cq);
-  if(n===1&&ph===2&&!b.big&&!b.cq&&!b.op&&BIG[b.k]&&(b.hp<b.max*.26||c.T-b.phT>16)){b.big=1;k=BIG[b.k];end=2}
+  const up=c.B.filter(q=>q.hp>0),hp=c.B.reduce((s,q)=>s+q.hp,0)/c.B.reduce((s,q)=>s+q.max,0),G=n===1?BIG[b.k]:two?up.length===2&&BIG.duo:up.length>1&&BIG.tri;
+  // the big moment: once per fight, and only when his friends are free as well
+  if(ph===2&&G&&!c.B[0].big&&!b.cq&&!b.op&&(b.k==='doom'?hp<.17||c.t2>157-36:hp<.26||c.T-b.phT>16)&&!up.some(q=>q!==b&&(q.mode||q.stn>c.T||q.mv&&q.mv.h))){c.B[0].big=1;k=G;end=2;for(const q of c.B){q.cq=null;q.opn=0}}
   else if(!b.cq&&!other&&(b.op||R()<df.share*(tri?.65:1))){const L=(CHAIN[two&&!c.lone?'duo':b.k]||[])[ph];if(L){const Q=L.filter(q=>q!==b.lc&&!(c.lone&&q.includes('burners')));b.cq={s:b.lc=b.op?L[0]:Q[R()*Q.length|0],i:0}}}b.op=0;
+  const full=c.W.some(w=>w.t0+w.d>c.T+.3)||c.C.some(w=>w.t0+w.d>c.T+.1)||c.S.some(s=>c.T-s.t0<.5);if(!k&&b.cq&&full&&n===1&&CLEAR.includes(b.cq.s[b.cq.i])){b.cd=.12;return}
   if(b.cq){const q=b.cq;k=q.s[q.i];b.cg=(q.s[q.i+1]||0)*df.gap;q.i+=2;if(q.i>=q.s.length){b.cq=null;end=1}}
-  const single=!k;if(single){const P=pools.filter(q=>q!==b.last&&q!==b.last2&&q!==c.lastA&&!((q==='noodle'||q==='burners')&&two)&&!(c.lone&&(q==='toss'||q==='link'||q==='twin'||q==='huddle')));k=P[R()*P.length|0]}
-  b.last2=b.last;b.last=c.lastA=k;b.cd=2.4;b.sm=2;this.bzLater(.5,()=>{if(b.sm===2)b.sm=0});const f=this.bzAtt(k);c.cur=k;if(f)f.call(this,b,T,b.ph);
+  const busy=n>1&&(c.B.some(q=>q!==b&&q.hp>0&&q.mode)||c.W.some(w=>w.t0+w.d>c.T+.25));const hop=n>1&&(c.jmT>c.T||c.S.length||c.L.length||c.E.length||c.B.some(q=>q!==b&&(q.mode==='beam'||q.mode==='link')));if(k&&(busy&&FULL[k]||hop&&JUMPS.includes(k))&&end!==2){b.cd=.3;b.cq=null;return}const single=!k;if(single){const P=pools.filter(q=>q!==b.last&&q!==b.last2&&q!==c.lastA&&!((q==='noodle'||q==='burners')&&two)&&!(c.lone&&(q==='toss'||q==='link'||q==='twin'||q==='huddle'||q==='strips'))&&!(busy&&FULL[q])&&!(hop&&JUMPS.includes(q))&&!(full&&n===1&&CLEAR.includes(q)));if(!P.length){b.cd=.3;return}k=P[R()*P.length|0]}
+  b.last2=b.last;b.last=c.lastA=k;b.cd=2.4;b.sm=2;this.bzLater(.5,()=>{if(b.sm===2)b.sm=0});const f=this.bzAtt(k);c.cur=k;if(n>1&&FULL[k])c.hz=c.T+FULL[k];if(n>1&&JUMPS.includes(k))c.jmT=c.T+3;
+  // most of the time he aims where you will be, not where you are
+  const L2=R()<.6&&T.e?this.bzLead(T,.6):null;if(f)f.call(this,b,L2?Object.assign({},T,{x:L2[0],z:L2[1]}):T,b.ph);if(end!==2)this.bzOver(b,k);
   if(single){if(n===1)b.cd*=df.cd;b.cd+=two?.9:tri?1.5*(c.B.filter(q=>q.hp>0).length-1):0;if(other)b.cd+=1.2;b.na=(b.na||0)+1;if(!tri&&b.na>=(two?4:3+(ph>1?1:0)))end=3}
   // the goop and the plates need their time in real seconds, however fast he is
   const H=HOLD[k]*sp;if(H){b.cd=Math.max(b.cd,H);if(b.cq)b.cg=Math.max(b.cg,H)}
   // his plan is through: as soon as the last attack is over, it is your turn
-  if(end){b.na=0;b.opn=(end===2?OPENBIG:end===3?BREATH:two?OPEN.duo:tri?OPEN.tri:c.bi===8?OPEN.doom:OPEN.one)*df.open;b.opT=c.T+Math.max(.6,b.cd-.4)+(TAIL[k]||0)}},
+  if(end){b.na=0;b.opn=(end===2?OPENBIG:end===3?BREATH:two?OPEN.duo:tri?OPEN.tri:c.bi===8?OPEN.doom:OPEN.one)*df.open;b.opT=c.T+Math.max(.6,b.cd-.4)+(TAIL[k]||0);if(end===2&&n>1)for(const q of up){q.opn=b.opn;q.opT=c.T+2}}},
  // somebody who is still up, a different one each time
  bzAny(T){const L=this.list.filter(e=>this.bzUp(e)&&!(e.bz.hide>0));if(!L.length)return T;const e=L[R()*L.length|0];return{x:e.pos.x,z:e.pos.z,e,vx:e.vel.x||0,vz:e.vel.z||0}},
  // he goes to a place in one jump and stays busy there
@@ -90,7 +104,7 @@ export const plan={
 // ==================================================================== new attacks
 export const ATT3={
  // ---- Xiao Long Bao: he lifts the lid. Three wide slices of steam, one after another, all the way round him
- vents(b,T,p){b.mode='vents';const d=[1,.92,.84][p],s=R()<.5?1:-1,n=p>1?4:3;let k=0,t=0,a=ang(b.x,b.z,T.x,T.z),sh=0;b.fn=dt=>{t+=dt;b.yaw=a;if(!sh&&t>=0){sh=1;this.bzSec(b,a,14,1,d,'#ffe0b0',1)}for(const w of this.bz.C)if(w.b===b){w.x=b.x;w.z=b.z;w.w=a}if(t>=d){this.bzSwing(b,a,14,1,20+p*2,{c:'#fff0d8',big:1});k++;t=-.16;sh=0;a+=s*2.09;if(k>=n){b.mode=b.fn=null;b.cd=1.6}}}},
+ vents(b,T,p){b.mode='vents';const d0=[1,.92,.84][p],s=R()<.5?1:-1,n=p>1?4:3;let d=d0,k=0,t=0,a=ang(b.x,b.z,T.x,T.z),sh=0;b.fn=dt=>{t+=dt;b.yaw=a;if(!sh&&t>=0){sh=1;d=this.bzFit({x:b.x,z:b.z,a,hf:1,r:14,d:d0});this.bzSec(b,a,14,1,d,'#ffe0b0',1)}for(const w of this.bz.C)if(w.b===b){w.x=b.x;w.z=b.z;w.w=a}if(t>=d){this.bzSwing(b,a,14,1,20+p*2,{c:'#fff0d8',big:1});k++;t=-.16;sh=0;a+=s*2.09;if(k>=n){b.mode=b.fn=null;b.cd=1.6}}}},
  // ---- UnCoolguy16: along the wall from one end to the other, and a straight shot across the yard every few steps
  wallrun(b,T,p){const a=this.bz.arena,sz=Math.abs(b.z)>3?Math.sign(b.z):T.z>0?-1:1,sx=b.x>0?-1:1,z=sz*(a.hz-1.9),x0=-sx*(a.hx-2.5),L=a.hx*2-5,gp=[3.5,3.2,2.9][p],w=sz>0?PI:0;this.bzStage(b,x0,z,.65);this.bzW({x:x0,z,a:sx*PI/2,l:L,r:2.1,d:1.1,c:'#ff5a5a'});this.bzLater(1.1,()=>{if(b.hp<=0||b.brk>this.bz.T)return;b.gun=1;b.mode='wrun';let l=0,n=gp*.5;b.fn=dt=>{const v=17*dt;l+=v;b.x=x0+sx*Math.min(L,l);b.z=z;b.yaw=sx*PI/2;this.bzHurtIn(b.x,b.z,1.8,18);if((n-=v)<0){n+=gp;const x=b.x;this.bzW({x,z,a:w,l:a.hz*2,r:.5,d:.6,c:'#ff2a3a'},()=>this.bzP([0,1,2].map(j=>[x,z+sz*j*1.3,w,23]),{...EB,l:2}))}if(l>=L){b.mode=b.fn=null;b.gun=0;b.cd=1.5}}})},
  // ---- Evil Fung: from mushroom to mushroom. You see the whole way before he starts; every landing sends out a ring
@@ -107,7 +121,7 @@ export const ATT3={
  rushh(b,T,p){const z=this.bzDiff().big,a=this.bz.arena,Y=[-10,-5,0,5,10].map(q=>q*a.hz/12.5);let f=R()*5|0;this.bzName('Rush hour! One lane stays empty','#ffe25a');this.bzStage(b,0,-a.hz+1.6,.9);[[.3,2.7],[4.3,2.4],[8.2,2.2]].forEach(([t,d],w)=>{const free=f;f=[f-2,f-1,f+1,f+2].filter(q=>q>=0&&q<5)[R()*[f-2,f-1,f+1,f+2].filter(q=>q>=0&&q<5).length|0];this.bzLater(t*z,()=>{this.bzE({a:'snd',n:'horn'});if(w)this.bzLater(.9,()=>this.bzFan(b,5,.24,13,EB));Y.forEach((y,i)=>{if(i===free)return;const s=(i+w)%2?1:-1;this.bzW({x:-(a.hx+5)*s,z:y,a:PI/2*s,l:a.hx*2+10,r:2.1,d:d*z,c:'#ffe25a'},()=>this.bzE({a:'mv',u:'car',x:-(a.hx+12)*s,z:r1(y),w:r1(PI/2*s),v:36,r:2.1,l:a.hx*2+24,d:28}))})})});this.bzLater(10.4*z+1.9,()=>{b.mode=null});b.cd=16;void p},
  // Evil Fung calls the sea three times. Every time fewer mushrooms hold
  hightide(b,T,p){const z=this.bzDiff().big,P=this.bz.arena.pads||[],N=[[1,2],[0,3],[0,3],[1,2]],g=R()*4|0,h=N[g][R()*2|0],o=[0,1,2,3].filter(i=>i!==g),bad=[[o[R()*3|0]],[0,1,2,3].filter(i=>i!==g&&i!==h),o];this.bzName('High tide! The red mushrooms will burst','#8dff5a');this.bzStage(b,0,0,.9);this.bzLater(.9,()=>{b.y=2.6});
-  [[.4,2.9],[4.8,3],[9.2,3.3]].forEach(([t,d0],w)=>this.bzLater(t*z,()=>{const d=r1(d0*z),no=bad[w],l=1.1;this.bzE({a:'fl',w:d,l,no});for(const i of no){const q=P[i];if(q)this.bzW({x:q.x,z:q.z,r:3,d,c:'#ff3a4a'},()=>this.bzBoom(q.x,q.z,3,14,'#ff6a5a',{g:'bubble'}))}this.bzLater(1,()=>this.bzCirc(0,0,10+w*2,6.5,{...BU,l:4},undefined,rnd(-PI,PI),.7));for(let k=0;k<3;k++)this.bzLater(d+.08+k*.46,()=>{for(const e of this.list)if(this.bzUp(e)&&e.pos.y-500<.5&&!P.some((q,i)=>!no.includes(i)&&D(e.pos.x,e.pos.z,q.x,q.z)<q.r+.5))this.bzHit(e,10,{par:0})})}));this.bzLater(12.5*z+1.4,()=>{b.mode=null});b.cd=18;void p},
+  [[.4,2.9],[5.8,3],[11.2,3.3]].forEach(([t,d0],w)=>this.bzLater(t*z,()=>{const no=bad[w],l=1.1,ok=P.filter((q,i)=>!no.includes(i)),far=ok.length?this.list.filter(e=>this.bzUp(e)).reduce((m,e)=>Math.max(m,Math.min(...ok.map(q=>D(e.pos.x,e.pos.z,q.x,q.z)))),0):0,d=r1(Math.max(d0*z,Math.min(w<2?5.4*z-1.35:4,far/8+.8+this.bzDiff().rc)));this.bzE({a:'fl',w:d,l,no});for(const i of no){const q=P[i];if(q)this.bzW({x:q.x,z:q.z,r:3,d,c:'#ff3a4a'},()=>this.bzBoom(q.x,q.z,3,14,'#ff6a5a',{g:'bubble'}))}this.bzLater(1,()=>this.bzCirc(0,0,10+w*2,6.5,{...BU,l:4},undefined,rnd(-PI,PI),.7));for(let k=0;k<3;k++)this.bzLater(d+.08+k*.46,()=>{for(const e of this.list)if(this.bzUp(e)&&e.pos.y-500<.5&&!P.some((q,i)=>!no.includes(i)&&D(e.pos.x,e.pos.z,q.x,q.z)<q.r+.5))this.bzHit(e,10,{par:0})})}));this.bzLater(14.5*z+2.1,()=>{b.mode=null});b.cd=18;void p},
  // Evil Zach opens every mirror. Walls of knives with one gap, and the last thing that comes out is himself
  mhall(b,T,p){const z=this.bzDiff().big,a=this.bz.arena,o=R()*2|0;this.bzName('Every mirror is open! Run to the gap','#c8b8ff');this.bzStage(b,0,0,.8);[[.4,2.6],[3.2,2],[5.5,1.8],[7.6,1.7],[9.6,1.6]].forEach(([t,d],w)=>this.bzLater(t*z,()=>{const ver=w%2===0,s=(w>>1)+o&1?1:-1,S=ver?a.hx:a.hz,L=(ver?a.hz:a.hx)*2+3,q=ver?(s>0?PI:0):(s>0?-PI/2:PI/2),e0=s*(ver?a.hz+1.4:a.hx+1.4),U=this.list.filter(e=>this.bzUp(e)),mid=U.length?U.reduce((v,e)=>v+(ver?e.pos.x:e.pos.z),0)/U.length:0,g=clamp(mid+rnd(3,6.5)*(R()<.5?1:-1),-S+4.5,S-4.5),h=3.2;
   for(const[u0,u1]of[[-S,g-h],[g+h,S]]){const u=(u0+u1)/2,r=(u1-u0)/2;if(r<.4)continue;this.bzW({x:ver?u:e0,z:ver?e0:u,a:q,l:L,r,d:d*z,c:'#b8a0ff'},()=>{const K=[],m=Math.max(1,Math.round(r*2/1.6));for(let i=0;i<m;i++){const v=u0+(i+.5)*(u1-u0)/m;K.push([ver?v:e0,ver?e0:v,q,17])}this.bzP(K,{...EK,w:1,l:4})})}}));

@@ -430,7 +430,9 @@ const gk=(ix,iz)=>ix*8192+iz;
 function gadd(ix,iz,o){const k=gk(ix,iz);let a=grid.get(k);if(!a){a=[];grid.set(k,a)}a.push(o)}
 function insertBox(b){const x0=Math.floor(b.x0/CELL),x1=Math.floor(b.x1/CELL),z0=Math.floor(b.z0/CELL),z1=Math.floor(b.z1/CELL);for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++)gadd(i,j,b)}
 function insertCircle(c){const x0=Math.floor((c.x-c.r)/CELL),x1=Math.floor((c.x+c.r)/CELL),z0=Math.floor((c.z-c.r)/CELL),z1=Math.floor((c.z+c.r)/CELL);for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++)gadd(i,j,c)}
-export function query(x,z,r,out){out.length=0;stamp++;const x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
+// Boss Rush plays far above the island, in a closed room. While it does, only the few solids of that room are looked at, not the hundreds of houses and trees below it
+let solo=null;export const soloOn=L=>{solo=L},soloOff=L=>{if(solo===L)solo=null};
+export function query(x,z,r,out){out.length=0;if(solo){for(let i=0;i<solo.length;i++)if(!solo[i].gone)out.push(solo[i]);return out}stamp++;const x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const a=grid.get(gk(i,j));if(!a)continue;for(let k=0;k<a.length;k++){const o=a[k];if(o._q!==stamp){o._q=stamp;if(!o.gone)out.push(o)}}}return out}
 // v68: like query(), but it returns the world as it was at the start of the match: destroyed things are included, player-built pieces and rift solids are not.
 // The Time Rift layout of a zone (zone builder, chests) uses it so every machine, host or client, lays a zone out the same way at any time.

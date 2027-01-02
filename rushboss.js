@@ -2,7 +2,8 @@
 // (rings and low walls you jump over) or the arena itself (burners, a car, mushrooms, the train). All of this runs on the host only.
 import {clamp} from './data.js';
 import {ATT2,ATK2,helpers2} from './rushboss2.js';
-import {plan,ATT3} from './rushplan.js';
+import {plan,ATT3,PURE} from './rushplan.js';
+import {wild,ATT4,lastNote} from './rushwild.js';
 import {partyStep,partyBots} from './rushparty.js';
 import {TXT} from './rushtext.js';
 export const OY=500;
@@ -21,49 +22,58 @@ export const BD=[
 export const WHO={bao:['Xiao Long Bao','#ffcf5a','#ff8a1f','bao'],ucg:['UnCoolguy16','#ff6060','#7a0010','ucg'],fung:['Evil Fung','#44eaff','#bd55ff','fung0'],zach:['Evil Zach','#f9e84c','#fa3152','ezach'],fella:['Fella','#ff364e','#ffdf8b','fella'],will:['Will','#9dffb0','#2fb7ff','will'],jackson:['Jackson','#ff9a3c','#ff3d00','jackson'],mason:['Mason','#7dd3ff','#2050ff','mason'],darrel:['Darrel','#ffe94a','#2fd1ff','darrel'],doom:['Hateful Doom','#ff1c3a','#2a5bff','doom0']};
 export const DOOMT=157;
 // the Encore is as long as its song, and every wave starts on a beat of it
-export const ENC=59.4,BEAT=60/90.5,BEAT0=.36;
+export const ENC=59.4,BEAT=60/90,BEAT0=.03;
 // what each of them does in each part. A name twice comes up twice as often
 const ATK={
- bao:[['steam','chop','ladle','dbounce','sticks','lanterns','noodle','vents'],['dish','vents','noodle','lanterns','burners','piston','soup','cage','ladle','sticks','spiral'],['dish','noodle','roll','vents','pin','basket','burners','lanterns','cross','piston','sticks','cage']],
- ucg:[['pistol','cactus','pipe','charge','fan','rollers','wallrun'],['blackout','wallrun','press','rollers','sniper','mines','whip','charge','car','ricochet','cactus'],['blackout','press','wallrun','slam','pstorm','pthrow','car','rollers','sniper','whip','hell','lattice']],
- fung:[['spray','slap','spat','jelly','trapb','loom','tour'],['flood','tour','jnet','whirl','trapb','prison','tidal','geyser','slap','fog','tsunami'],['flood','whirl','tour','laser','laser','jnet','bmeteor','tornado','pop','prison','tsunami','slap']],
- duo:[['toss','twin','echo','tag','train','crossf','chop'],['toss','toss','cage','link','train','blossom','pincer','reg','press','dish'],['toss','toss','link','train','rain','barrage','blossom','rollers','basket','reg','dish']],...ATK2};
+ bao:[['steam','chop','ladle','boil','dbounce','sticks','lanterns','noodle','vents','roll'],['dish','vents','boil','boil','roll','noodle','lanterns','burners','piston','soup','cage','ladle','sticks','spiral'],['dish','boil','boil','noodle','roll','roll','vents','pin','basket','burners','lanterns','cross','piston','sticks','cage']],
+ ucg:[['pistol','cactus','pipe','hitrun','lasers','fan','rollers','wallrun'],['blackout','wallrun','press','lasers','lasers','hitrun','rollers','sniper','mines','whip','car','ricochet','cactus'],['blackout','press','wallrun','lasers','lasers','hitrun','hitrun','slam','pstorm','pthrow','car','rollers','sniper','whip','hell','lattice']],
+ fung:[['spray','slap','spat','jelly','trapb','loom','tour','current','arms'],['flood','tour','jnet','whirl','arms','arms','current','trapb','prison','tidal','geyser','slap','fog','tsunami'],['flood','whirl','tour','laser','laser','arms','arms','current','current','jnet','bmeteor','tornado','pop','prison','tsunami','slap']],
+ duo:[['toss','twin','echo','tag','train','crossf','chop','strips'],['toss','toss','cage','link','strips','strips','train','blossom','pincer','reg','press','dish'],['toss','toss','link','strips','strips','train','rain','barrage','blossom','rollers','basket','reg','dish']],...ATK2};
 export const rushBoss={
  // ------------------------------------------------------------------ what attacks are made of
- bzP(L,o){const c=this.bz,F=[];for(const q of L)F.push(r1(q[0]),r1(q[1]),r1(q[2]),r1(q[3]));const n=c.nid;c.nid+=L.length;this.bzE({a:'p',n,L:F,o})},
+ bzP(L,o){const c=this.bz,F=[],v=o.k||o.gw||c.bi===7?1:this.bzDiff().sv;for(const q of L)F.push(r1(q[0]),r1(q[1]),r1(q[2]),r1(q[3]<24?q[3]*v:q[3]));const n=c.nid;c.nid+=L.length;this.bzE({a:'p',n,L:F,o})},
  // a marked spot (or a lane, when it has a length) and what happens there
- bzW(o,f){this.bzE({a:'w',x:r1(o.x),z:r1(o.z),r:r1(o.r||1),w:o.a===undefined?undefined:r1(o.a),l:o.l,d:r1(o.d),g:o.g,c:o.c});if(f)this.bzLater(o.d,f)},
+ // h: how long it stays dangerous after that (only the host uses it). Gives back the number of the mark, for a bluff
+ bzW(o,f){const c=this.bz;if(f&&o.d>.7&&c.st==='fight'&&PURE.has(c.cur))o.d=Math.max(.6,o.d*this.bzDiff().ow);const id=c.wid=(c.wid||0)%9999+1;this.bzE({a:'w',x:r1(o.x),z:r1(o.z),r:r1(o.r||1),w:o.a===undefined?undefined:r1(o.a),l:o.l===undefined?undefined:r1(o.l),d:r1(o.d),g:o.g,c:o.c,id});if(o.h){const w=c.W[c.W.length-1];if(w)w.h=o.h}if(f)this.bzLater(o.d,f);return id},
  bzBoom(x,z,r,dmg,c,o){this.bzE(Object.assign({a:'x',x:r1(x),z:r1(z),r:r1(r),c},o));this.bzHurtIn(x,z,r,dmg)},
  bzZone(x,z,r,life,d,c,k,hi){const t=this.bz.T;this.bzE({a:'z',x:r1(x),z:r1(z),r:r1(r),l:life,d,c,g:k,hi});void t},
  bzRing(x,z,v,d,c,w=0){this.bzE({a:'s',x:r1(x),z:r1(z),v,d,c,w})},
- bzFan(b,n,gap,v,o,a0){const T=this.bzTarget(b);if(!T)return;const a=a0===undefined?ang(b.x,b.z,T.x,T.z):a0;this.bzP(Array.from({length:n},(_,k)=>[b.x+Math.sin(a)*1.6,b.z+Math.cos(a)*1.6,a+(k-(n-1)/2)*gap,v]),o)},
+ bzFan(b,n,gap,v,o,a0){const T=this.bzTarget(b);if(!T)return;let a=a0===undefined?ang(b.x,b.z,T.x,T.z):a0;if(a0===undefined&&R()<.55){const[x,z]=this.bzLead(T,Math.min(1,D(b.x,b.z,T.x,T.z)/(v*.86)),.5);a=ang(b.x,b.z,x,z)}this.bzP(Array.from({length:n},(_,k)=>[b.x+Math.sin(a)*1.6,b.z+Math.cos(a)*1.6,a+(k-(n-1)/2)*gap,v]),o)},
  bzCirc(x,z,n,v,o,off=R()*TAU,gap=-9,gw=.5){const L=[];for(let k=0;k<n;k++){const a=off+k*TAU/n;if(gap>-9&&df(a,gap)<gw)continue;L.push([x,z,a,v])}this.bzP(L,o)},
  bzIn(x,z,m=1.5){const a=this.bz.arena;if(a.round){const l=Math.hypot(x,z),k=l>a.hx-m?(a.hx-m)/l:1;return[x*k,z*k]}return[clamp(x,-a.hx+m,a.hx-m),clamp(z,-a.hz+m,a.hz-m)]},
  // jumps from spot to spot and slams down on each
- bzCombo(b,n,r,d,c,after,g){const T=this.bzTarget(b);if(!T)return;b.mode='busy';const x0=b.x,z0=b.z;let t=.62;for(let i=0;i<n;i++){const f=(i+1)/n;this.bzLater(t-.62+i*.42-(i?.0:0),()=>{if(b.hp<=0||b.brk>this.bz.T)return;const T2=this.bzTarget(b)||T,[x,z]=this.bzIn(x0+(T2.x-x0)*f,z0+(T2.z-z0)*f);b.jx=[b.x,b.z,x,z,this.bz.T,.62];this.bzW({x,z,r,d:.62,c,g},()=>{if(b.hp<=0||b.brk>this.bz.T)return;b.x=x;b.z=z;b.y=0;b.jx=null;this.bzBoom(x,z,r,d,c);if(after)after(x,z,i)})})}this.bzLater(.62+n*.42+.3,()=>{b.mode=null;b.y=0});b.cd=1.5+n*.42},
+ bzCombo(b,n,r,d,c,after,g){const T=this.bzTarget(b);if(!T)return;b.mode='busy';const x0=b.x,z0=b.z,two=.3,C=this.bz;let t=.62;for(let i=0;i<n;i++){const f=(i+1)/n;this.bzLater(t-.62+i*.42-(i?.0:0),()=>{if(b.hp<=0||b.brk>this.bz.T)return;const T2=this.bzTarget(b)||T,[x,z]=this.bzIn(x0+(T2.x-x0)*f,z0+(T2.z-z0)*f);const w=C.B.length>1||i||C.W.length||C.S.length||C.L.length?this.bzFit({x,z,r,d:.62},2):.62;b.jx=[b.x,b.z,x,z,this.bz.T,w];this.bzW({x,z,r,d:w,c,g},()=>{if(b.hp<=0||b.brk>this.bz.T)return;b.x=x;b.z=z;b.y=0;b.jx=null;this.bzBoom(x,z,r,d,c);if(after)after(x,z,i)})})}this.bzLater(.62+n*.42+.3+two,()=>{b.mode=null;b.y=0});b.cd=1.5+n*.42},
  // ------------------------------------------------------------------ the clock of a boss
- bzAtt(k){return ATT[k]||ATT2[k]||ATT3[k]},
+ bzAtt(k){return ATT4[k]||ATT[k]||ATT2[k]||ATT3[k]},
+ // a jump that is under way
+ bzJx(b){const c=this.bz,[x0,z0,x1,z1,t0,d]=b.jx,u=clamp((c.T-t0)/d,0,1);b.x=x0+(x1-x0)*u;b.z=z0+(z1-z0)*u;b.y=Math.sin(u*PI)*(b.jx[6]||b.jh||3.4);b.yaw=ang(x0,z0,x1,z1)},
  bzBosses(dt){const c=this.bz;if(c.st==='enc'){this.bzEncore(dt);return}if(c.st!=='fight')return;const n=c.B.length,two=n===2,tri=n===3;
   if(c.bi===8&&!c.fin){const L=DOOMT-c.t2;c.t2+=dt;if(L<=0){c.gen++;for(const b of c.B){b.inv=1;b.mode=b.fn=b.jx=null}this.bzE({a:'cl'});this.bzSay(TXT.late,'late');return}
-   if((c.chT=(c.chT||2)-dt)<0){c.chT=2.6*(.6+R()*.8);const a=c.arena,w=R()*TAU,x=Math.sin(w)*(a.hx-.5),z=Math.cos(w)*(a.hx-.5);this.bzW({x,z,r:1.2,d:.6,c:'#ff1c3a'},()=>{const q=this.bzTarget({x,z});if(q)this.bzP([[x,z,ang(x,z,q.x,q.z),14]],{g:'ebul',d:12,dk:1,s:1.4,r:.5})})}}
-  if(tri&&(c.mpT=(c.mpT===undefined?7:c.mpT)-dt)<0){c.mpT=9-c.B[0].ph;const T=this.bzTarget({x:0,z:0});if(T)ATT2[c.cur=R()<.5?'foodrain':'horde'].call(this,c.B[0],T,c.B[0].ph)}
+   if((c.chT=(c.chT||2)-dt)<0&&c.B[0].mode!=='song'){c.chT=2.6*(.6+R()*.8);const a=c.arena,w=R()*TAU,x=Math.sin(w)*(a.hx-.5),z=Math.cos(w)*(a.hx-.5);this.bzW({x,z,r:1.2,d:.6,c:'#ff1c3a'},()=>{const q=this.bzTarget({x,z});if(q)this.bzP([[x,z,ang(x,z,q.x,q.z),14]],{g:'ebul',d:12,dk:1,s:1.4,r:.5})})}}
+  if(tri&&(c.mpT=(c.mpT===undefined?7:c.mpT)-dt)<0&&!(c.hz>c.T)&&!c.B.some(q=>q.mode==='duo')){c.mpT=9-c.B[0].ph;const T=this.bzTarget({x:0,z:0});if(T)ATT2[c.cur=R()<.5?'foodrain':'horde'].call(this,c.B[0],T,c.B[0].ph)}
   for(let i=0;i<n;i++){const b=c.B[i];if(b.hp<=0)continue;b.t+=dt;this.bzPlan(b,i);const sp=(c.lone?1.25:1)*(this.diff==='Easy'?.85:this.diff==='Hard'?1.2:1)*(c.bi===8?1.18:this.bzDiff().ph[Math.min(2,b.ph)]),hov=tri||c.bi===8?.75+.35*Math.sin(b.t*2.1+i*2):0;const T=this.bzTarget(b);if(!T)continue;
-   if(b.jx){const[x0,z0,x1,z1,t0,d]=b.jx,u=clamp((c.T-t0)/d,0,1);b.x=x0+(x1-x0)*u;b.z=z0+(z1-z0)*u;b.y=Math.sin(u*PI)*(b.jx[6]||b.jh||3.4);b.yaw=ang(x0,z0,x1,z1);if(b.jx[7])this.bzHurtIn(b.x,b.z,2,b.jx[7],{src:b.last});continue}
+   if(b.jx){this.bzJx(b);if(b.jx[7])this.bzHurtIn(b.x,b.z,2,b.jx[7],{src:b.last});continue}
    if(b.fn){c.cur=b.last;b.fn(dt,T,b);if(b.mode)continue}
    if(b.k==='darrel'){partyStep.call(this,b,T,dt*sp,dt);continue}
    if(b.stn>c.T){b.sm=3;b.y=Math.max(0,b.y-dt*6);b.st3=1;continue}if(b.st3){b.st3=0;b.sm=0}
    b.yaw=ang(b.x,b.z,T.x,T.z);
    if(!b.mode)this.bzMove(b,T,dt,sp,i,hov);
    this.bzThink(b,T,dt,sp,(two?(R()<.6?ATK.duo:ATK[b.k]):ATK[b.k])[Math.min(2,b.ph)])}},
+ // the host's fight and the song stay together, also after a pause, a hidden tab or a song that loaded late
+ bzSongAt(c){const m=this.audio&&this.audio.musicEl,T=performance.now();if(!m||m.readyState<3||m.seeking||T<(c.saT||0)||Math.abs(m.currentTime-c.encT)<.3)return;const S=m.seekable;if(!S.length||S.end(S.length-1)<c.encT+.5)return;   // a song that cannot jump would start again
+  c.saT=T+2000;try{m.currentTime=c.encT;if(m.paused)m.play().catch(()=>{})}catch(e){}},
+ // the Encore's song waits while the host has paused. For a guest the fight goes on, so the song does too
+ bzHold(p){const c=this.bz,m=this.audio&&this.audio.musicEl;if(!c||!m||this.role==='client'||c.st!=='enc'||c.encE)return;try{if(p)m.pause();else m.play().catch(()=>{})}catch(e){}},
  // ================================================================== the Encore: both of them stand on their speakers while the song plays, and throw everything
- bzEncore(dt){const c=this.bz,a=c.arena;c.encT+=dt;if(c.encT>ENC-1.4&&!c.encE){c.encE=1;c.gen++;this.bzE({a:'cl'});for(const e of this.list)if(e.knocked){e.knocked=false;e.hp=Math.round(e.maxHp*.4);this.bzE({a:'rv',i:e.id,b:-1})}this.bzE({a:'ence'});this.bzLater(2.4,()=>this.bzSay(this.bzLines('outro'),'up'));return}
-  if(c.encE)return;const B=c.B[0],U=c.B[1],bt=(c.encT-BEAT0)/BEAT;B.x=-a.hx+3.5;B.z=U.z=-a.hz+3;U.x=a.hx-3.5;B.y=U.y=2.2+.7*Math.abs(Math.sin(bt*PI));B.yaw=.5;U.yaw=-.5;for(const b of c.B)b.t+=dt;
+ bzEncore(dt){const c=this.bz,a=c.arena;c.encT+=dt;if(!c.encE)this.bzSongAt(c);if(c.encT>ENC-1.4&&!c.encE){c.encE=1;c.gen++;this.bzE({a:'cl'});for(const e of this.list)if(e.knocked){e.knocked=false;e.hp=Math.round(e.maxHp*.4);this.bzE({a:'rv',i:e.id,b:-1})}this.bzE({a:'ence'});return}
+  if(c.encE)return;const B=c.B[0],U=c.B[1],bt=(c.encT-BEAT0)/BEAT;if(c.encF){for(const q of[B,U])if(q.jx)this.bzJx(q);else q.y=Math.max(0,q.y-dt*8)}else{B.x=-a.hx+3.5;B.z=U.z=-a.hz+3;U.x=a.hx-3.5;B.y=U.y=2.2+.7*Math.abs(Math.sin(bt*PI));B.yaw=.5;U.yaw=-.5}for(const b of c.B)b.t+=dt;
   if((c.hk=(c.hk===undefined?12:c.hk)-dt)<0){c.hk=12;for(const e of this.list){const[x,z]=this.bzIn(rnd(-14,14),rnd(-9,9),2);void e;this.bzE({a:'kk',x:r1(x),z:r1(z)})}this.bzE({a:'snd',n:'cwding'})}
-  // a wave every four beats, three when the song is at its loudest. It takes one breath in the middle
-  if(c.wn===undefined){c.wn=-1;c.nb=4}if(bt<c.nb)return;const n=++c.wn,[k,q,nm]=ENCW[n]||[];if(!k)return;c.nb+=q;const T=this.bzTarget({x:0,z:0});if(!T)return;const b=['fan','sniper','lattice','press','rollers'].includes(k)?U:B;b.sm=2;this.bzLater(.5,()=>{b.sm=0});this.bzName(nm,n%2?'#ff7a7a':'#ffd34a');
-  c.cur=k;if(k==='smash'){for(let i=0;i<6;i++){const[x,z]=this.bzIn(T.x+(i?rnd(-7,7):0),T.z+(i?rnd(-6,6):0),3);this.bzLater(i*BEAT/2,()=>this.bzW({x,z,r:4,d:BEAT*1.5,c:i%2?'#ff6060':'#ffcf5a'},()=>{this.bzBoom(x,z,4,18,i%2?'#ff6060':'#ffcf5a');if(i%2)this.bzRing(x,z,8,11,'#ffd34a')}))}}
+  // Easy keeps the old waves, one at a time. Otherwise the waves come faster, and the one who is not busy joins in on the beat
+  const df=this.bzDiff(),easy=this.diff==='Easy',hard=this.diff==='Hard',EW=easy?ENCE:ENCW;if(c.encF||c.wn!==undefined&&bt<c.nb)return;if(c.wn===undefined){c.wn=-1;c.nb=easy?4:3;return}const n=++c.wn,[k,q,nm,vo,vn]=EW[n]||['last'];if(k==='last'){lastNote(this,Math.max(5,Math.floor(86-bt)),BEAT);return}c.nb+=q;const T=this.bzTarget({x:0,z:0});if(!T)return;const b=['fan','sniper','lattice','press','rollers','lasers'].includes(k)?U:B;b.sm=2;this.bzLater(.5,()=>{b.sm=0});this.bzName(nm,n%2?'#ff7a7a':'#ffd34a');if(vo)this.bzVoice(b===B?U:B,vo,vn+(hard?1:0),BEAT,BEAT/df.wn);
+  c.cur=k;if(k==='smash'){for(let i=0;i<(hard?7:6);i++)this.bzLater(i*BEAT/2,()=>{const e=this.bzAny(T),[x,z]=i%2&&!easy?this.bzLead(e,.9,3):this.bzIn(e.x+(i?rnd(-6,6):0),e.z+(i?rnd(-5,5):0),3);this.bzMay({x,z,r:4,d:BEAT*1.5,c:i%2?'#ff6060':'#ffcf5a'},()=>{this.bzBoom(x,z,4,18,i%2?'#ff6060':'#ffcf5a');if(i%2&&this.bzHop(x,z,8))this.bzRing(x,z,8,11,'#ffd34a')})})}
+  else if(k==='rails'){const Y=a.rails,f=R()<.5?0:1;for(let i=0;i<2;i++)this.bzLater(i*2*BEAT,()=>this.bzAtt('train').call(this,b,Object.assign({},T,{z:Y[(f+i)%2]}),1))}
   else if(k==='jump'){for(let i=0;i<q-1;i++)this.bzLater(i*BEAT,()=>this.bzRing((i%2?1:-1)*(a.hx-3.5),-a.hz+3,13,13,i%2?'#ff6060':'#ffcf5a'))}
-  else{c.cur=k;this.bzAtt(k).call(this,b,T,1)}},
+  else this.bzAtt(k).call(this,b,T,hard?2:1)},
  // ================================================================== bots: keep a distance, stay out of what is marked, jump over rings, pick friends up
  bzBots(dt){const c=this.bz,T=c.T,a=c.arena;for(const e of this.list){if(!e.bot)continue;const z=e.bz,P=e.pos,inp={f:0,s:0,jump:false,jumpP:false,sprint:false,crouch:false,crouchP:false},Q=e.bzB||(e.bzB={s:R()<.5?1:-1,t:0});if(e.knocked){this.move(e,inp,dt);e.flags=this.packFlags(e);continue}
    const b=this.bzNear(e)||c.B[0];if((Q.t-=dt)<0){Q.t=1.2+R()*2.4;Q.s=R()<.5?1:-1}
@@ -97,7 +107,6 @@ const ATT={
  flower(b){for(let w=0;w<4;w++)this.bzLater(.25+w*.5,()=>this.bzCirc(b.x,b.z,22,7.5+w*.8,{...DUMP,l:6},w*.5,w*1.1));b.cd=3.2},
  ladle(b,T,p){this.bzCombo(b,3,4.6,22,'#ffcf5a',(x,z)=>{if(p>0)this.bzCirc(x,z,8,8,{...DUMP,l:3})});b.cd+=.8},
  dbounce(b){this.bzFan(b,5,.3,11.5,{...DUMP,s:1.8,r:.62,b:4,l:6});b.cd=2.3},
- roll(b,T){b.mode='roll';b.aux=1;const a0=ang(b.x,b.z,T.x,T.z);this.bzW({x:b.x,z:b.z,r:4,d:.8,c:'#ffb04a'});let t=-.8,vx=Math.sin(a0)*20,vz=Math.cos(a0)*20,n=.3;b.fn=dt=>{t+=dt;if(t<0)return;b.x+=vx*dt;b.z+=vz*dt;b.yaw=Math.atan2(vx,vz);const a=this.bz.arena;if(Math.abs(b.x)>a.hx-2){vx*=-1;b.x=Math.sign(b.x)*(a.hx-2);this.bzRing(b.x,b.z,8,12,'#ffd34a')}if(Math.abs(b.z)>a.hz-2){vz*=-1;b.z=Math.sign(b.z)*(a.hz-2);this.bzRing(b.x,b.z,8,12,'#ffd34a')}this.bzHurtIn(b.x,b.z,2.4,24);if((n-=dt)<0){n=.32;this.bzP([[b.x,b.z,R()*TAU,4]],{...DUMP,l:4})}if(t>3.6){b.mode=b.fn=null;b.aux=0;b.cd=1.8}}},
  // rolling pin: one slam, two rings to jump over
  pin(b){b.mode='busy';b.jx=[b.x,b.z,b.x,b.z,this.bz.T,.8];this.bzW({x:b.x,z:b.z,r:6.5,d:.8,c:'#ffb347'},()=>{b.jx=null;b.y=0;this.bzBoom(b.x,b.z,6.5,26,'#ffe08a');for(let i=0;i<3;i++)this.bzLater(i*.55,()=>this.bzRing(b.x,b.z,12,16,'#ffd34a'));b.mode=null});b.cd=3.4},
  cross(b){const a=this.bz.arena;for(let k=0;k<12;k++)this.bzLater(.2+k*.13,()=>{const s=k%4,x=s===0?-a.hx:s===1?a.hx:rnd(-a.hx,a.hx),z=s===2?-a.hz:s===3?a.hz:rnd(-a.hz,a.hz);this.bzW({x:x*.96,z:z*.94,r:.9,d:.45,c:'#ffe9a8'},()=>{const q=this.bzTarget({x,z});if(q)this.bzP([[x,z,ang(x,z,q.x,q.z),18]],{...CH,w:1})})});b.cd=3},
@@ -141,7 +150,7 @@ const ATT={
  bmeteor(b,T){for(let k=0;k<6;k++){const[x,z]=this.bzIn(T.x+rnd(-8,8),T.z+rnd(-7,7));this.bzW({x,z,r:2.6,d:.9+k*.16,g:'bubble',c:'#c66cff'},()=>{this.bzBoom(x,z,2.6,20,'#c66cff',{g:'bubble'});this.bzCirc(x,z,8,8,{...BU,s:1.2,r:.45,l:3})})}b.cd=2.8},
  pop(b){this.bzFan(b,6,.24,7.5,{...BU,s:2.6,r:.95,d:18,l:2.1,pop:1});b.cd=2.3},
  // a beam that sweeps round. It is low enough to jump over when it is on the floor, and he keeps it there
- laser(b,T){b.mode='beam';let t=-1.05;const a0=ang(b.x,b.z,T.x,T.z)-.9,s=R()<.5?1:-1;let a=s>0?a0:a0+1.8;b.yaw=a;this.bzW({x:b.x,z:b.z,a,l:42,r:.8,d:1.05,c:'#7af0ff'});b.fn=dt=>{t+=dt;b.yaw=a;if(t<0)return;if(!b.on){b.on=1;b.aux=1}a+=s*(1.15+.25*t)*dt;b.yaw=a;for(const e of this.list){if(!this.bzUp(e)||e.pos.y-OY>.85)continue;const dx=e.pos.x-b.x,dz=e.pos.z-b.z,al=dx*Math.sin(a)+dz*Math.cos(a),pe=Math.abs(dx*Math.cos(a)-dz*Math.sin(a));if(al>1&&pe<1)this.bzHit(e,26,{par:0,x:b.x,z:b.z})}if(t>2.8){b.mode=b.fn=null;b.on=0;b.aux=0;b.cd=1.8}}},
+ laser(b,T,p){b.mode='beam';let t=-1.05,rv=p>1&&R()<this.bzDiff().fk*1.5?1:0;const a0=ang(b.x,b.z,T.x,T.z)-.9,s=R()<.5?1:-1;let a=s>0?a0:a0+1.8;b.yaw=a;this.bzW({x:b.x,z:b.z,a,l:42,r:.8,d:1.05,c:'#7af0ff'});b.fn=dt=>{t+=dt;b.yaw=a;if(t<0)return;if(!b.on){b.on=1;b.aux=1}if(rv===1&&t>1.5){rv=2;this.bzName('He turns round!','#7af0ff')}a+=rv===2?(t<2.3?0:-s*1.5*dt):s*(1.15+.25*t)*dt;b.yaw=a;for(const e of this.list){if(!this.bzUp(e)||e.pos.y-OY>.85)continue;const dx=e.pos.x-b.x,dz=e.pos.z-b.z,al=dx*Math.sin(a)+dz*Math.cos(a),pe=Math.abs(dx*Math.cos(a)-dz*Math.sin(a));if(al>1&&pe<1)this.bzHit(e,26,{par:0,x:b.x,z:b.z})}if(t>(rv?3.8:2.8)){b.mode=b.fn=null;b.on=0;b.aux=0;b.cd=1.8}}},
  helix(b){const T=this.bzTarget(b);if(!T)return;const a=ang(b.x,b.z,T.x,T.z);for(let k=0;k<22;k++)this.bzLater(.2+k*.09,()=>{const w=Math.sin(k*.45)*.85;this.bzP([[b.x,b.z,a+w,11],[b.x,b.z,a-w,11]],BU)});b.cd=3.2},
  // ---- both of them together
  twin(b){const c=this.bz,B=c.B[0],U=c.B[1];for(let k=0;k<17;k++)this.bzLater(.3+k*.1,()=>{const f=k/16;if(B&&(B.hp>0||c.st==='enc'))this.bzP([[B.x,B.z,1.5-f*2.6,12.5]],DUMP);if(U&&(U.hp>0||c.st==='enc'))this.bzP([[U.x,U.z,-1.5+f*2.6,12.5]],EB)});b.cd=3.1},
@@ -155,11 +164,14 @@ const ATT={
  // a beam between the two. Stay off the line, or jump it
  link(b){const c=this.bz,[B,U]=c.B;if(!(B.hp>0&&U.hp>0)||B.mode||U.mode){c.cur=b.last='barrage';ATT.barrage.call(this,b);return}B.mode=U.mode='link';const a=c.arena,s=R()<.5?1:-1;let t=0;this.bzE({a:'lk',t:4.2,w:.95});B.fn=dt=>{t+=dt;const q=t*.75*s,R0=Math.min(a.hx,a.hz)*.72;const go=(o,x,z)=>{const k=Math.min(1,dt*3);o.x+=(x-o.x)*k;o.z+=(z-o.z)*k};go(B,Math.sin(q)*R0*1.15,Math.cos(q)*R0);go(U,-Math.sin(q)*R0*1.15,-Math.cos(q)*R0);if(t>.95&&t<4.2)for(const e of this.list){if(!this.bzUp(e)||e.pos.y-OY>.85)continue;const vx=U.x-B.x,vz=U.z-B.z,L=vx*vx+vz*vz||1,u=clamp(((e.pos.x-B.x)*vx+(e.pos.z-B.z)*vz)/L,0,1);if(D(e.pos.x,e.pos.z,B.x+vx*u,B.z+vz*u)<1)this.bzHit(e,20,{par:0,x:B.x+vx*u,z:B.z+vz*u})}if(t>4.3||U.hp<=0||B.hp<=0){B.mode=U.mode=B.fn=null;B.cd=1.6;U.cd=2.4}}},
  // their arena: the last train goes right across the stage
- train(b,T){const a=this.bz.arena,s=R()<.5?1:-1,L=a.rails.map(z=>[Math.abs(z-T.z),z]).sort((x,y)=>x[0]-y[0]),z=L[0][1];this.bzE({a:'snd',n:'train'});this.bzW({x:-(a.hx+4)*s,z,a:PI/2*s,l:a.hx*2+8,r:2.3,d:1.7,c:'#ffe25a'},()=>this.bzE({a:'mv',u:'train',x:-(a.hx+16)*s,z:r1(z),w:r1(PI/2*s),v:40,r:2.3,l:a.hx*2+52,d:34}));b.cd=2.6},
+ train(b,T){const a=this.bz.arena,s=R()<.5?1:-1,L=a.rails.map(z=>[Math.abs(z-T.z),z]).sort((x,y)=>x[0]-y[0]),z=L[0][1];this.bzE({a:'snd',n:'train'});const d=this.bzFit({x:-(a.hx+4)*s,z,a:PI/2*s,l:a.hx*2+8,r:2.3,h:1.4,d:1.7});this.bzW({x:-(a.hx+4)*s,z,a:PI/2*s,l:a.hx*2+8,r:2.3,d,c:'#ffe25a'},()=>this.bzE({a:'mv',u:'train',x:-(a.hx+16)*s,z:r1(z),w:r1(PI/2*s),v:40,r:2.3,l:a.hx*2+52,d:34}));b.cd=2.6},
 };
 Object.assign(rushBoss,{
  bzLane(x,z,a,l,r,dmg){for(const e of this.list){if(!this.bzUp(e))continue;const dx=e.pos.x-x,dz=e.pos.z-z,al=dx*Math.sin(a)+dz*Math.cos(a),pe=Math.abs(dx*Math.cos(a)-dz*Math.sin(a));if(al>-.5&&al<l&&pe<r+.3)this.bzHit(e,dmg,{x:e.pos.x-Math.cos(a),z:e.pos.z+Math.sin(a)})}}});
-Object.assign(rushBoss,helpers2,plan);
-// the waves of the Encore: what, how many beats until the next one, and its name
-const ENCW=[['steam',4,'Dumpling downpour'],['cage',4,'Chopstick crossing'],['jump',5,'Jump to the beat'],['fan',3,'Bullet curtain'],['lattice',4,'Pipe lattice'],['smash',5,'Ladle and pipe smash'],['train',4,'The last train'],['twin',6,'Twin sweep'],['press',4,'Everything comes down'],['jump',5,'Jump to the beat'],['blossom',4,'Steam blossom'],['sniper',4,'Sniper alley'],['echo',3,'Echo crossfire'],['smash',5,'Ladle and pipe smash'],['rollers',4,'Pipe roll'],['train',4,'The very last train'],['twin',5,'Twin sweep'],['jump',4,'Jump to the beat'],['smash',99,'Last note']];
-export const ATTN=Object.keys(ATT).concat(Object.keys(ATT2),Object.keys(ATT3));export const attOf=k=>ATT[k]||ATT2[k]||ATT3[k];
+Object.assign(rushBoss,helpers2,plan,wild);
+// the waves of the Encore: what, how many beats until the next one, its name, and what the other one adds on the beat. After the last of them comes the last note (rushwild.js)
+const ENCW=[['steam',3,'Dumpling downpour','lane',2],['cage',4,'Chopstick crossing','rain',3],['jump',4,'Jump to the beat','lane',3],['fan',2,'Bullet curtain','rain',1],['lattice',3,'Pipe lattice','rain',2],['smash',4,'Ladle and pipe smash'],['lasers',4,'Laser show','rain',2],['rails',5,'Two trains','rain',4],
+ ['twin',5,'Twin sweep','rain',5],['boil',5,'The stage boils'],['jump',4,'Jump to the beat','rain',3],['blossom',4,'Steam blossom','lane',3],['press',6,'Everything comes down'],
+ ['strips',5,'Room service'],['smash',4,'Ladle and pipe smash'],['echo',3,'Echo crossfire'],['rollers',4,'Pipe roll','rain',3],['rails',4,'The very last trains','lane',2]];
+const ENCE=[['steam',4,'Dumpling downpour'],['cage',4,'Chopstick crossing'],['jump',5,'Jump to the beat'],['fan',3,'Bullet curtain'],['lattice',4,'Pipe lattice'],['smash',5,'Ladle and pipe smash'],['train',4,'The last train'],['twin',6,'Twin sweep'],['press',6,'Everything comes down'],['jump',5,'Jump to the beat'],['blossom',4,'Steam blossom'],['sniper',4,'Sniper alley'],['echo',3,'Echo crossfire'],['smash',5,'Ladle and pipe smash'],['rollers',4,'Pipe roll'],['train',4,'The very last train'],['twin',5,'Twin sweep'],['jump',4,'Jump to the beat']];
+export const ATTN=Object.keys(ATT).concat(Object.keys(ATT2),Object.keys(ATT3),Object.keys(ATT4));export const attOf=k=>ATT4[k]||ATT[k]||ATT2[k]||ATT3[k];
