@@ -6,6 +6,10 @@ import {plan,ATT3,PURE} from './rushplan.js';
 import {wild,ATT4,lastNote} from './rushwild.js';
 import {ZATT,zachHost} from './rushzach.js';
 import {DATT,doomHost} from './rushdoom.js';
+import {CATT,cgHost,CG_ATK} from './rushcg17.js';
+import {G2ATT,cg2Host,G2_ATK} from './rushcg2.js';
+import {G3ATT,cg3Host,G3_ATK} from './rushcg3.js';
+import {rushCard} from './rushcard.js';
 import {partyStep,partyBots} from './rushparty.js';
 import {TXT} from './rushtext.js';
 export const OY=500;
@@ -19,9 +23,13 @@ export const BD=[
  {n:'Fella',ti:'The Walk-Off Menace',bs:[['fella',8800]],c:'#ff465f',c2:'#ffdf8b'},
  {n:'The Hover Trio',ti:'Will, Jackson & Mason',bs:[['will',3333],['jackson',3750],['mason',2500]],c:'#9dffb0',c2:'#2fb7ff'},
  {n:'Darrel',ti:'The Random Kid',bs:[['darrel',9000]],c:'#ffe94a',c2:'#2fd1ff'},
- {n:'Hateful Doom',ti:'The song is almost over',bs:[['doom',9999]],c:'#ff1c3a',c2:'#2a5bff'}];
+ {n:'Hateful Doom',ti:'The song is almost over',bs:[['doom',9999]],c:'#ff1c3a',c2:'#2a5bff'},
+ // Coolguy17's Rush (rushrun.js)
+ {n:'Coolguy17',ti:'The Villain',bs:[['cg17',5200]],c:'#9fe8ff',c2:'#ff8a2a'},
+ {n:'Coolguy17',ti:'The Rematch',bs:[['cg17b',7200]],c:'#ff6a80',c2:'#8a5cff'},
+ {n:'Coolguy17',ti:'Second Last Stand',bs:[['cg17c',9000]],c:'#ff9a2a',c2:'#ff3a1a'}];
 // the colours, names and pictures of everybody you fight
-export const WHO={bao:['Xiao Long Bao','#ffcf5a','#ff8a1f','bao'],ucg:['UnCoolguy16','#ff6060','#7a0010','ucg'],fung:['Evil Fung','#44eaff','#bd55ff','fung0'],zach:['Evil Zach','#f9e84c','#fa3152','ezach'],fella:['Fella','#ff364e','#ffdf8b','fella'],will:['Will','#9dffb0','#2fb7ff','will'],jackson:['Jackson','#ff9a3c','#ff3d00','jackson'],mason:['Mason','#7dd3ff','#2050ff','mason'],darrel:['Darrel','#ffe94a','#2fd1ff','darrel'],doom:['Hateful Doom','#ff1c3a','#2a5bff','doom0']};
+export const WHO={bao:['Xiao Long Bao','#ffcf5a','#ff8a1f','bao'],ucg:['UnCoolguy16','#ff6060','#7a0010','ucg'],fung:['Evil Fung','#44eaff','#bd55ff','fung0'],zach:['Evil Zach','#f9e84c','#fa3152','ezach'],fella:['Fella','#ff364e','#ffdf8b','fella'],will:['Will','#9dffb0','#2fb7ff','will'],jackson:['Jackson','#ff9a3c','#ff3d00','jackson'],mason:['Mason','#7dd3ff','#2050ff','mason'],darrel:['Darrel','#ffe94a','#2fd1ff','darrel'],doom:['Hateful Doom','#ff1c3a','#2a5bff','doom0'],cg17:['Coolguy17','#9fe8ff','#ff8a2a','cg17'],cg17b:['Coolguy17','#ff6a80','#8a5cff','cg17b'],cg17c:['Coolguy17','#ff9a2a','#ff3a1a','cg17c']};
 export const DOOMT=157;
 // the Encore is as long as its song, and every wave starts on a beat of it
 export const ENC=59.4,BEAT=60/90,BEAT0=.03;
@@ -30,13 +38,13 @@ const ATK={
  bao:[['steam','chop','ladle','boil','dbounce','sticks','lanterns','noodle','vents','roll'],['dish','vents','boil','boil','roll','noodle','lanterns','burners','piston','soup','cage','ladle','sticks','spiral'],['dish','boil','boil','noodle','roll','roll','vents','pin','basket','burners','lanterns','cross','piston','sticks','cage']],
  ucg:[['pistol','cactus','pipe','hitrun','lasers','fan','rollers','wallrun'],['blackout','wallrun','press','lasers','lasers','hitrun','rollers','sniper','mines','whip','car','ricochet','cactus'],['blackout','press','wallrun','lasers','lasers','hitrun','hitrun','slam','pstorm','pthrow','car','rollers','sniper','whip','hell','lattice']],
  fung:[['spray','slap','spat','jelly','trapb','loom','tour','current','arms'],['flood','tour','jnet','whirl','arms','arms','current','trapb','prison','tidal','geyser','slap','fog','tsunami'],['flood','whirl','tour','laser','laser','arms','arms','current','current','jnet','bmeteor','tornado','pop','prison','tsunami','slap']],
- duo:[['toss','twin','echo','tag','train','crossf','chop','strips'],['toss','toss','cage','link','strips','strips','train','blossom','pincer','reg','press','dish'],['toss','toss','link','strips','strips','train','rain','barrage','blossom','rollers','basket','reg','dish']],...ATK2};
+ duo:[['toss','twin','echo','tag','train','crossf','chop','strips'],['toss','toss','cage','link','strips','strips','train','blossom','pincer','reg','press','dish'],['toss','toss','link','strips','strips','train','rain','barrage','blossom','rollers','basket','reg','dish']],cg17:CG_ATK,cg17b:G2_ATK,cg17c:G3_ATK,...ATK2};
 export const rushBoss={
  // ------------------------------------------------------------------ what attacks are made of
  bzP(L,o){const c=this.bz,F=[],v=o.k||o.gw||c.bi===7?1:this.bzDiff().sv;for(const q of L)F.push(r1(q[0]),r1(q[1]),r1(q[2]),r1(q[3]<24?q[3]*v:q[3]));const n=c.nid;c.nid+=L.length;this.bzE({a:'p',n,L:F,o})},
  // a marked spot (or a lane, when it has a length) and what happens there
  // h: how long it stays dangerous after that (only the host uses it). Gives back the number of the mark, for a bluff
- bzW(o,f){const c=this.bz;if(f&&o.d>.7&&c.st==='fight'&&PURE.has(c.cur))o.d=Math.max(.6,o.d*this.bzDiff().ow);if(f)o.d=this.bzOn(o.d);const id=c.wid=(c.wid||0)%9999+1;this.bzE({a:'w',x:r1(o.x),z:r1(o.z),r:r1(o.r||1),w:o.a===undefined?undefined:r1(o.a),l:o.l===undefined?undefined:r1(o.l),d:r1(o.d),g:o.g,c:o.c,id});if(o.h){const w=c.W[c.W.length-1];if(w)w.h=o.h}if(f)this.bzLater(o.d,f);return id},
+ bzW(o,f){const c=this.bz;if(f&&o.d>.7&&c.st==='fight'&&PURE.has(c.cur))o.d=Math.max(.6,o.d*this.bzDiff().ow);if(f)o.d=this.bzOn(o.d);const id=c.wid=(c.wid||0)%9999+1;this.bzE({a:'w',x:r1(o.x),z:r1(o.z),r:r1(o.r||1),w:o.a===undefined?undefined:r1(o.a),l:o.l===undefined?undefined:r1(o.l),d:r1(o.d),g:o.g,c:o.c,id});if(c.rec&&(f||c.cur==='cdash')&&!c.cur.startsWith('x_'))c.rec.L.push({x:o.x,z:o.z,r:o.r||1,a:o.a,l:o.l,d:o.d,t:c.T-c.rec.t});if(o.h){const w=c.W[c.W.length-1];if(w)w.h=o.h}if(f)this.bzLater(o.d,f);return id},
  bzBoom(x,z,r,dmg,c,o){this.bzE(Object.assign({a:'x',x:r1(x),z:r1(z),r:r1(r),c},o));this.bzHurtIn(x,z,r,dmg)},
  bzZone(x,z,r,life,d,c,k,hi){const t=this.bz.T;this.bzE({a:'z',x:r1(x),z:r1(z),r:r1(r),l:life,d,c,g:k,hi});void t},
  bzRing(x,z,v,d,c,w=0){this.bzE({a:'s',x:r1(x),z:r1(z),v,d,c,w})},
@@ -46,14 +54,14 @@ export const rushBoss={
  // jumps from spot to spot and slams down on each
  bzCombo(b,n,r,d,c,after,g){const T=this.bzTarget(b);if(!T)return;b.mode='busy';const x0=b.x,z0=b.z,two=.3,C=this.bz;let t=.62;for(let i=0;i<n;i++){const f=(i+1)/n;this.bzLater(t-.62+i*.42-(i?.0:0),()=>{if(b.hp<=0||b.brk>this.bz.T)return;const T2=this.bzTarget(b)||T,[x,z]=this.bzIn(x0+(T2.x-x0)*f,z0+(T2.z-z0)*f);const w=C.B.length>1||i||C.W.length||C.S.length||C.L.length?this.bzFit({x,z,r,d:.62},2):.62;b.jx=[b.x,b.z,x,z,this.bz.T,w];this.bzW({x,z,r,d:w,c,g},()=>{if(b.hp<=0||b.brk>this.bz.T)return;b.x=x;b.z=z;b.y=0;b.jx=null;this.bzBoom(x,z,r,d,c);if(after)after(x,z,i)})})}this.bzLater(.62+n*.42+.3+two,()=>{b.mode=null;b.y=0});b.cd=1.5+n*.42},
  // ------------------------------------------------------------------ the clock of a boss
- bzAtt(k){return ZATT[k]||DATT[k]||ATT4[k]||ATT[k]||ATT2[k]||ATT3[k]},
+ bzAtt(k){return ZATT[k]||DATT[k]||CATT[k]||G2ATT[k]||G3ATT[k]||ATT4[k]||ATT[k]||ATT2[k]||ATT3[k]},
  // a jump that is under way
  bzJx(b){const c=this.bz,[x0,z0,x1,z1,t0,d]=b.jx,u=clamp((c.T-t0)/d,0,1);b.x=x0+(x1-x0)*u;b.z=z0+(z1-z0)*u;b.y=Math.sin(u*PI)*(b.jx[6]||b.jh||3.4);b.yaw=ang(x0,z0,x1,z1)},
- bzBosses(dt){const c=this.bz;if(c.st==='enc'){this.bzEncore(dt);return}if(c.st!=='fight')return;const n=c.B.length,two=n===2,tri=n===3;
+ bzBosses(dt){const c=this.bz;if(c.st==='enc'){this.bzEncore(dt);return}if(c.st!=='fight')return;const n=c.B.length,two=n===2,tri=n===3;if(c.bi===11&&this.bzCg3Tick(dt))return;
   if(c.bi===8&&!c.fin){const L=DOOMT-c.t2;c.t2+=dt;if(L<=0){c.gen++;for(const b of c.B){b.inv=1;b.mode=b.fn=b.jx=null}this.bzE({a:'cl'});this.bzSay(TXT.late,'late');return}
    if((c.chT=(c.chT||2)-dt)<0&&c.B[0].mode!=='song'&&c.B[0].ph>0&&this.diff!=='Easy'){c.chT=this.diff==='Hard'?1.44:1.92;this.bzRaySun()}else if(c.chT<0&&c.B[0].mode!=='song'){c.chT=2.6*(.6+R()*.8);const a=c.arena,w=R()*TAU,x=Math.sin(w)*(a.hx-.5),z=Math.cos(w)*(a.hx-.5);this.bzW({x,z,r:1.2,d:.6,c:'#ff1c3a'},()=>{const q=this.bzTarget({x,z});if(q)this.bzP([[x,z,ang(x,z,q.x,q.z),14]],{g:'ebul',d:12,dk:1,s:1.4,r:.5})})}}
   if(tri&&(c.mpT=(c.mpT===undefined?7:c.mpT)-dt)<0&&!(c.hz>c.T)&&!c.B.some(q=>q.mode==='duo')){c.mpT=9-c.B[0].ph;const T=this.bzTarget({x:0,z:0});if(T)ATT2[c.cur=R()<.5?'foodrain':'horde'].call(this,c.B[0],T,c.B[0].ph)}
-  for(let i=0;i<n;i++){const b=c.B[i];if(b.hp<=0)continue;b.t+=dt;this.bzPlan(b,i);const sp=(c.lone?1.25:1)*(this.diff==='Easy'?.85:this.diff==='Hard'?1.2:1)*(c.bi===8?this.bzDiff().sp||1.18:this.bzDiff().ph[Math.min(2,b.ph)]),hov=tri||c.bi===8?.75+.35*Math.sin(b.t*2.1+i*2):0;const T=this.bzTarget(b);if(!T)continue;
+  for(let i=0;i<n;i++){const b=c.B[i];if(b.hp<=0)continue;b.t+=dt;this.bzPlan(b,i);const sp=(c.lone?1.25:1)*(this.diff==='Easy'?.85:this.diff==='Hard'?1.2:1)*(c.bi===8?this.bzDiff().sp||1.18:this.bzDiff().ph[Math.min(2,b.ph)])*this.bzCardSp(b),hov=tri||c.bi===8?.75+.35*Math.sin(b.t*2.1+i*2):0;const T=this.bzTarget(b);if(!T)continue;
    if(b.jx){this.bzJx(b);if(b.jx[7])this.bzHurtIn(b.x,b.z,2,b.jx[7],{src:b.last});continue}
    if(b.fn){c.cur=b.last;b.fn(dt,T,b);if(b.mode)continue}
    if(b.k==='darrel'){partyStep.call(this,b,T,dt*sp,dt);continue}
@@ -62,10 +70,10 @@ export const rushBoss={
    if(!b.mode)this.bzMove(b,T,dt,sp,i,hov);
    this.bzThink(b,T,dt,sp,(two?(R()<.6?ATK.duo:ATK[b.k]):ATK[b.k])[Math.min(2,b.ph)])}},
  // the host's fight and the song stay together, also after a pause, a hidden tab or a song that loaded late
- bzSongAt(c){const m=this.audio&&this.audio.musicEl,T=performance.now();if(!m||m.readyState<3||m.seeking||T<(c.saT||0)||Math.abs(m.currentTime-c.encT)<.3)return;const S=m.seekable;if(!S.length||S.end(S.length-1)<c.encT+.5)return;   // a song that cannot jump would start again
-  c.saT=T+2000;try{m.currentTime=c.encT;if(m.paused)m.play().catch(()=>{})}catch(e){}},
- // the Encore's song waits while the host has paused. For a guest the fight goes on, so the song does too
- bzHold(p){const c=this.bz,m=this.audio&&this.audio.musicEl;if(!c||!m||this.role==='client'||c.st!=='enc'||c.encE)return;try{if(p)m.pause();else m.play().catch(()=>{})}catch(e){}},
+ bzSongAt(c,x=c.encT){const m=this.audio&&this.audio.musicEl,T=performance.now();if(!m||m.readyState<3||m.seeking||T<(c.saT||0)||Math.abs(m.currentTime-x)<.3)return;const S=m.seekable;if(!S.length||S.end(S.length-1)<x+.5)return;   // a song that cannot jump would start again
+  c.saT=T+2000;try{m.currentTime=x;if(m.paused)m.play().catch(()=>{})}catch(e){}},
+ // the song of the Encore and of the last stand waits while the host has paused. For a guest the fight goes on, so the song does too
+ bzHold(p){const c=this.bz,m=this.audio&&this.audio.musicEl;if(!c||!m||this.role==='client'||!(c.ls&&c.st==='fight')&&(c.st!=='enc'||c.encE))return;try{if(p)m.pause();else m.play().catch(()=>{})}catch(e){}},
  // ================================================================== the Encore: both of them stand on their speakers while the song plays, and throw everything
  bzEncore(dt){const c=this.bz,a=c.arena;c.encT+=dt;if(!c.encE)this.bzSongAt(c);if(c.encT>ENC-1.4&&!c.encE){c.encE=1;c.gen++;this.bzE({a:'cl'});for(const e of this.list)if(e.knocked){e.knocked=false;e.hp=Math.round(e.maxHp*.4);this.bzE({a:'rv',i:e.id,b:-1})}this.bzE({a:'ence'});return}
   if(c.encE)return;const B=c.B[0],U=c.B[1],bt=(c.encT-BEAT0)/BEAT;if(c.encF){for(const q of[B,U])if(q.jx)this.bzJx(q);else q.y=Math.max(0,q.y-dt*8)}else{B.x=-a.hx+3.5;B.z=U.z=-a.hz+3;U.x=a.hx-3.5;B.y=U.y=2.2+.7*Math.abs(Math.sin(bt*PI));B.yaw=.5;U.yaw=-.5}for(const b of c.B)b.t+=dt;
@@ -79,7 +87,7 @@ export const rushBoss={
  // ================================================================== bots: keep a distance, stay out of what is marked, jump over rings, pick friends up
  bzBots(dt){const c=this.bz,T=c.T,a=c.arena;for(const e of this.list){if(!e.bot)continue;const z=e.bz,P=e.pos,inp={f:0,s:0,jump:false,jumpP:false,sprint:false,crouch:false,crouchP:false},Q=e.bzB||(e.bzB={s:R()<.5?1:-1,t:0});if(e.knocked){this.move(e,inp,dt);e.flags=this.packFlags(e);continue}
    const b=this.bzNear(e)||c.B[0];if((Q.t-=dt)<0){Q.t=1.2+R()*2.4;Q.s=R()<.5?1:-1}
-   const dan=(x,z2)=>{let s=0;for(const w of c.W){if(w.l){const dx=x-w.x,dz=z2-w.z,al=dx*Math.sin(w.w)+dz*Math.cos(w.w),pe=Math.abs(dx*Math.cos(w.w)-dz*Math.sin(w.w));if(pe<w.r+.8&&al>-1&&al<w.l)s+=3+(w.r+.8-pe)*.45}else{const d=D(x,z2,w.x,w.z);if(d<w.r+.8)s+=3+(w.r+.8-d)*.45}}for(const w of c.X)if(w.k==='mv'){const o=(T-w.t)*w.v,dx=x-w.x,dz=z2-w.z,al=dx*Math.sin(w.w)+dz*Math.cos(w.w),pe=Math.abs(dx*Math.cos(w.w)-dz*Math.sin(w.w));if(pe<w.r+.8&&al>o-(w.g==='car'?6:33))s+=3+(w.r+.8-pe)*.45}for(const w of c.E)if(T<w.end){const vx=w.x1-w.x0,vz=w.z1-w.z0,u=clamp(((x-w.x0)*vx+(z2-w.z0)*vz)/(vx*vx+vz*vz||1),0,1);if(D(x,z2,w.x0+vx*u,w.z0+vz*u)<1.5)s+=1.3}for(const w of c.Z)if(T<w.end&&D(x,z2,w.x,w.z)<w.r+.8)s+=w.d?2.4:.6;for(const w of c.C){const d=D(x,z2,w.x,w.z);const q=w.hf+.25-df(ang(w.x,w.z,x,z2),w.w);if(d<w.r+.8&&q>0)s+=3+Math.min(w.r+.8-d,q*d)*.45}if(c.sf)s+=Math.min(6,Math.min(...c.sf.L.map(q=>Math.max(0,D(x,z2,q[0],q[1])-q[2]+.9)))*.9);if(c.fl)s+=Math.min(9,Math.min(...a.pads.map((q,i)=>c.fl.no&&c.fl.no.includes(i)?99:D(x,z2,q.x,q.z)))*.5);for(const w of c.U)if(T<w.end)s+=Math.max(0,2-D(x,z2,w.x,w.z)*.25);s+=partyBots.call(this,x,z2,e);const o=c.B[0];if(c.ult&&o&&Math.abs(z2-o.z)<4.6)s+=3;for(const p of c.P){const t=.32,d=D(x,z2,p.x+p.vx*t,p.z+p.vz*t),d2=D(x,z2,p.x+p.vx*.12,p.z+p.vz*.12);if(d<p.r+1.1)s+=1.6;if(d2<p.r+.9)s+=1.6}for(const q of c.B)if(q.hp>0&&c.st==='fight'&&D(x,z2,q.x,q.z)<q.R+1.4)s+=1;const[ix,iz]=this.bzIn(x,z2,1);if(ix!==x||iz!==z2)s+=1.4;return s};
+   const dan=(x,z2)=>{let s=0;for(const w of c.W){if(w.l){const dx=x-w.x,dz=z2-w.z,al=dx*Math.sin(w.w)+dz*Math.cos(w.w),pe=Math.abs(dx*Math.cos(w.w)-dz*Math.sin(w.w));if(pe<w.r+.8&&al>-1&&al<w.l)s+=3+(w.r+.8-pe)*.45}else{const d=D(x,z2,w.x,w.z);if(d<w.r+.8)s+=3+(w.r+.8-d)*.45}}for(const w of c.X)if(w.k==='mv'){const o=(T-w.t)*w.v,dx=x-w.x,dz=z2-w.z,al=dx*Math.sin(w.w)+dz*Math.cos(w.w),pe=Math.abs(dx*Math.cos(w.w)-dz*Math.sin(w.w));if(pe<w.r+.8&&al>o-(w.g==='train'?33:6))s+=3+(w.r+.8-pe)*.45}for(const w of c.E)if(T<w.end){const vx=w.x1-w.x0,vz=w.z1-w.z0,u=clamp(((x-w.x0)*vx+(z2-w.z0)*vz)/(vx*vx+vz*vz||1),0,1);if(D(x,z2,w.x0+vx*u,w.z0+vz*u)<1.5)s+=1.3}for(const w of c.Z)if(T<w.end&&D(x,z2,w.x,w.z)<w.r+.8)s+=w.d?2.4:.6;for(const w of c.C){const d=D(x,z2,w.x,w.z);const q=w.hf+.25-df(ang(w.x,w.z,x,z2),w.w);if(d<w.r+.8&&q>0)s+=3+Math.min(w.r+.8-d,q*d)*.45}if(c.sf)s+=Math.min(6,Math.min(...c.sf.L.map(q=>Math.max(0,D(x,z2,q[0],q[1])-q[2]+.9)))*.9);if(c.fl)s+=Math.min(9,Math.min(...a.pads.map((q,i)=>c.fl.no&&c.fl.no.includes(i)?99:D(x,z2,q.x,q.z)))*.5);for(const w of c.U)if(T<w.end)s+=Math.max(0,2-D(x,z2,w.x,w.z)*.25);s+=partyBots.call(this,x,z2,e);const o=c.B[0];if(c.ult&&o&&Math.abs(z2-o.z)<4.6)s+=3;for(const p of c.P){const t=.32,d=D(x,z2,p.x+p.vx*t,p.z+p.vz*t),d2=D(x,z2,p.x+p.vx*.12,p.z+p.vz*.12);if(d<p.r+1.1)s+=1.6;if(d2<p.r+.9)s+=1.6}for(const q of c.B)if(q.hp>0&&c.st==='fight'&&D(x,z2,q.x,q.z)<q.R+1.4)s+=1;const[ix,iz]=this.bzIn(x,z2,1);if(ix!==x||iz!==z2)s+=1.4;return s};
    let hurt=null;for(const f of this.list)if(f!==e&&f.knocked&&(!hurt||D(f.pos.x,f.pos.z,P.x,P.z)<D(hurt.pos.x,hurt.pos.z,P.x,P.z)))hurt=f;
    const want=z.ch==='za'?3.4:z.ch==='ad'?6.4:z.ch==='ja'?6:10,l=D(b.x,b.z,P.x,P.z)||1,nx=(b.x-P.x)/l,nz=(b.z-P.z)/l;let gx,gz;if(hurt){gx=hurt.pos.x-P.x;gz=hurt.pos.z-P.z;const q=Math.hypot(gx,gz)||1;gx/=q;gz/=q;if(q<1.8)gx=gz=0}else{const w=clamp((l-want)/3,-1,1);gx=nx*w-nz*Q.s*.75;gz=nz*w+nx*Q.s*.75}
    const gw=dan(P.x,P.z)>2.5?.3:.9;let bs=1e9,mx=0,mz=0;for(let k=0;k<9;k++){const q=k*TAU/8,x=k<8?Math.sin(q):0,z2=k<8?Math.cos(q):0,s=dan(P.x+x*2.2,P.z+z2*2.2)-(x*gx+z2*gz)*gw;if(s<bs){bs=s;mx=x;mz=z2}}
@@ -170,10 +178,10 @@ const ATT={
 };
 Object.assign(rushBoss,{
  bzLane(x,z,a,l,r,dmg){for(const e of this.list){if(!this.bzUp(e))continue;const dx=e.pos.x-x,dz=e.pos.z-z,al=dx*Math.sin(a)+dz*Math.cos(a),pe=Math.abs(dx*Math.cos(a)-dz*Math.sin(a));if(al>-.5&&al<l&&pe<r+.3)this.bzHit(e,dmg,{x:e.pos.x-Math.cos(a),z:e.pos.z+Math.sin(a)})}}});
-Object.assign(rushBoss,helpers2,plan,wild,zachHost,doomHost);
+Object.assign(rushBoss,helpers2,plan,wild,zachHost,doomHost,cgHost,cg2Host,cg3Host);
 // the waves of the Encore: what, how many beats until the next one, its name, and what the other one adds on the beat. After the last of them comes the last note (rushwild.js)
 const ENCW=[['steam',3,'Dumpling downpour','lane',2],['cage',4,'Chopstick crossing','rain',3],['jump',4,'Jump to the beat','lane',3],['fan',2,'Bullet curtain','rain',1],['lattice',3,'Pipe lattice','rain',2],['smash',4,'Ladle and pipe smash'],['lasers',4,'Laser show','rain',2],['rails',5,'Two trains','rain',4],
  ['twin',5,'Twin sweep','rain',5],['boil',5,'The stage boils'],['jump',4,'Jump to the beat','rain',3],['blossom',4,'Steam blossom','lane',3],['press',6,'Everything comes down'],
  ['strips',5,'Room service'],['smash',4,'Ladle and pipe smash'],['echo',3,'Echo crossfire'],['rollers',4,'Pipe roll','rain',3],['rails',4,'The very last trains','lane',2]];
 const ENCE=[['steam',4,'Dumpling downpour'],['cage',4,'Chopstick crossing'],['jump',5,'Jump to the beat'],['fan',3,'Bullet curtain'],['lattice',4,'Pipe lattice'],['smash',5,'Ladle and pipe smash'],['train',4,'The last train'],['twin',6,'Twin sweep'],['press',6,'Everything comes down'],['jump',5,'Jump to the beat'],['blossom',4,'Steam blossom'],['sniper',4,'Sniper alley'],['echo',3,'Echo crossfire'],['smash',5,'Ladle and pipe smash'],['rollers',4,'Pipe roll'],['train',4,'The very last train'],['twin',5,'Twin sweep'],['jump',4,'Jump to the beat']];
-export const ATTN=Object.keys(ATT).concat(Object.keys(ATT2),Object.keys(ATT3),Object.keys(ATT4),Object.keys(ZATT),Object.keys(DATT));export const attOf=k=>ZATT[k]||DATT[k]||ATT4[k]||ATT[k]||ATT2[k]||ATT3[k];
+export const ATTN=Object.keys(ATT).concat(Object.keys(ATT2),Object.keys(ATT3),Object.keys(ATT4),Object.keys(ZATT),Object.keys(DATT),Object.keys(CATT),Object.keys(G2ATT),Object.keys(G3ATT));export const attOf=k=>ZATT[k]||DATT[k]||CATT[k]||G2ATT[k]||G3ATT[k]||ATT4[k]||ATT[k]||ATT2[k]||ATT3[k];

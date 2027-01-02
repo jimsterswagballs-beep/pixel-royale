@@ -1,29 +1,38 @@
 // v137 "Boss Rush": what makes each boss a different fight. How he moves, which attacks follow each other, and his one big moment in the last part.
 // Host only, like rushboss.js. Guests get the same events as before.
 import {clamp} from './data.js';
+import {CG_CHAIN,cgMove} from './rushcg17.js';
+import {G2_CHAIN,cg2Move} from './rushcg2.js';
+import {G3_CHAIN,cg3Move} from './rushcg3.js';
 const R=Math.random,PI=Math.PI,TAU=PI*2,D=(a,b,c,d)=>Math.hypot(a-c,b-d),rnd=(a,b)=>a+R()*(b-a),r1=v=>Math.round(v*100)/100,ang=(a,b,c,d)=>Math.atan2(c-a,d-b);
 const EB={g:'ebul',d:13},DUMP={g:'dump',d:13,n:2},BU={g:'bubble',d:12,n:1},EK={g:'eknife',d:14},SA={g:'sauce',d:12,fz:1,n:4};
 // ==================================================================== difficulty. share: how often he starts a chain instead of a single attack; gap: pauses inside a chain; cd: pauses after a single attack of a boss who fights alone; open: how long he is open after it; ph: speed in each part; big: pace of the big moment; wn: length of a warning; sv: speed of what they throw; ow: length of the warnings of older attacks (PURE); xv: how many more marks the second voice sets.
 // ov: how often a second attack joins in, in each part; lead: how far he aims in front of you; wn: length of the warnings of the newer attacks; fk: how often he bluffs; rc: the time he thinks you need to react
-const HOLD={flood:5,dish:2.7,press:3.2,rulers:1.35,lattice:1.3,boil:2.3,lasers:1.5,strips:2.3,march:2.5,mirrors:2.6,echo:1.5,cage:1.8,prison:1.3,rollers:2.9,crowd:3,current:3.2,krain:2.8,vpulse:2.2,pulse:1.5,tidal:2};
+const HOLD={flood:5,dish:2.7,press:3.2,rulers:1.35,lattice:1.3,boil:2.3,lasers:1.5,strips:2.3,march:2.5,mirrors:2.6,echo:1.5,cage:1.8,prison:1.3,rollers:2.9,crowd:3,current:3.2,krain:2.8,vpulse:2.2,pulse:1.5,tidal:2,htile:3,hroll:3.4};
 // these fill the floor. With more than one boss nobody else starts anything until they are through
 const FULL={dish:2.7,press:3.5,rulers:1.4,strips:1.6,vents:3.2,tag:1.8,toss:1};
 // big attacks that move or fill a large part of the floor. They only start once the marks of the one before are through
-const CLEAR=['whirlk','batsweep','walkoff','vents','blacksun','usweep','roll','hitrun','whirl','pin','homer','starcut','boil','lasers','march','sdash','feint','slap','ladle','whip','finalcut','mdoor','bootleg','shatter','keys','halves','spearway'];
+const CLEAR=['whirlk','batsweep','walkoff','vents','blacksun','usweep','roll','hitrun','whirl','pin','homer','starcut','boil','lasers','march','sdash','feint','slap','ladle','whip','finalcut','mdoor','bootleg','shatter','keys','halves','spearway','cdash','ccross','cshadow','ccage','gcombo','gmirror','gpull','gfence','ghunt','gvault','hpan','hdash','hgong','htile','hroll','hcut','hcook','hlast','dtower','dlava','dpizza'];
 // these need the whole floor. They wait until what has broken away has come back
 const WHOLE=['keys','halves','spearway','march','lastsong'];
 // what you have to jump. Two bosses never ask for it at the same time
-const JUMPS=['pulse','ladle2','pin','link','huddle','twig','laser','rollers','cross'];
+const JUMPS=['pulse','ladle2','pin','link','huddle','twig','laser','rollers','cross','cnova','cflame','hgong'];
 // the older attacks that are nothing but marks on the floor and what comes out of them. Their warnings have a fixed length, ow in DIFF makes them shorter
 export const PURE=new Set(['steam','sticks','soup','burners','piston','cactus','mines','lattice','sniper','spat','jelly','prison','geyser','fog','bmeteor','rain','reg','lanterns','press','trail','burgers','mirrors','finalcut','krain','homer','sauce','saus','bdrop','horde','bfire','echoes','march']);
 export const DIFF={Easy:{share:.35,gap:1.25,cd:1,open:1.5,ph:[1,1,1],big:1.25,ov:[0,.12,.22],lead:.25,wn:1.3,fk:0,rc:.45,sv:1,ow:1,xv:0},Normal:{share:.7,gap:.7,cd:.6,open:.7,ph:[1.25,1.36,1.5],big:1,ov:[.85,.9,.9],lead:1,wn:.79,fk:.35,rc:.26,sv:1.45,ow:.75,xv:4},Hard:{share:.8,gap:.58,cd:.48,open:.5,ph:[1.32,1.45,1.6],big:.92,ov:[.75,.95,1],lead:1,wn:.78,fk:.5,rc:.22,sv:1.55,ow:.72,xv:5}};
 // these two bosses are harder than the others. What is not named here is as above; Easy is the same for everybody
-const DIFFB={4:{Normal:{gap:.35,cd:.22,open:.34,ph:[1.52,1.64,1.77],ov:[1,1,1],wn:.69,sv:1.75,xv:5},Hard:{gap:.32,cd:.18,open:.28,ph:[1.58,1.71,1.85],ov:[1,1,1],wn:.69,sv:1.86,xv:7}},8:{Normal:{gap:.32,cd:.15,open:.28,sp:1.61,ov:[1,1,1],wn:.69,sv:1.92,xv:7},Hard:{gap:.28,cd:.12,open:.22,sp:1.65,ov:[1,1,1],wn:.67,sv:1.98,xv:8}}};for(const i in DIFFB)for(const d in DIFFB[i])DIFFB[i][d]={...DIFF[d],...DIFFB[i][d]};
+const DIFFB={4:{Normal:{gap:.35,cd:.22,open:.34,ph:[1.52,1.64,1.77],ov:[1,1,1],wn:.69,sv:1.75,xv:5},Hard:{gap:.32,cd:.18,open:.28,ph:[1.58,1.71,1.85],ov:[1,1,1],wn:.69,sv:1.86,xv:7}},8:{Normal:{gap:.32,cd:.15,open:.28,sp:1.61,ov:[1,1,1],wn:.69,sv:1.92,xv:7},Hard:{gap:.28,cd:.12,open:.22,sp:1.65,ov:[1,1,1],wn:.67,sv:1.98,xv:8}},
+ // Coolguy17: between Evil Fung and the Alliance
+ 9:{Easy:{gap:.62,cd:.36,open:.9,lead:.8,wn:1.1,sv:1.2,ov:[.4,.55,.65]},Normal:{gap:.31,cd:.15,open:.38,ph:[1.52,1.64,1.78],ov:[1,1,1],wn:.7,sv:1.85,xv:7},Hard:{gap:.32,cd:.16,open:.34,ph:[1.58,1.71,1.86],ov:[1,1,1],wn:.69,sv:1.92,xv:8}},
+ // his second fight: a little above the Alliance
+ 10:{Easy:{gap:.5,cd:.28,open:.8,lead:.9,wn:1.05,sv:1.28,ov:[.55,.7,.8]},Normal:{gap:.3,cd:.15,open:.36,ph:[1.54,1.66,1.8],ov:[1,1,1],wn:.69,sv:1.85,xv:6},Hard:{gap:.3,cd:.15,open:.32,ph:[1.6,1.73,1.88],ov:[1,1,1],wn:.68,sv:1.92,xv:7}},
+  // his third fight: the hardest one of his rush. Hard is close to Hateful Doom
+  11:{Easy:{gap:.46,cd:.26,open:.75,lead:.95,wn:1.02,sv:1.3,ov:[.6,.75,.85]},Normal:{gap:.3,cd:.15,open:.34,ph:[1.55,1.68,1.84],ov:[1,1,1],wn:.69,sv:1.88,xv:7},Hard:{gap:.27,cd:.12,open:.24,ph:[1.61,1.75,1.92],ov:[1,1,1],wn:.675,sv:1.95,xv:8}}};for(const i in DIFFB)for(const d in DIFFB[i])DIFFB[i][d]={...DIFF[d],...DIFFB[i][d]};
 // seconds he stands open after a chain, after a few single attacks, and after the big moment
 const OPEN={one:2,duo:1.8,tri:1.6,doom:1.5},BREATH=1.8,OPENBIG=4;
 // ==================================================================== chains. A list for each part: attack, pause, attack, pause, attack. The pause counts from the start of an attack, or from its end when he has to finish it himself (jumps, spins, beams).
 // The first chain of parts two and three is how that part opens
-export const CHAIN={
+export const CHAIN={cg17:CG_CHAIN,cg17b:G2_CHAIN,cg17c:G3_CHAIN,
  bao:[[['ladle',.5,'vents'],['steam',1.7,'sticks',1.2,'chop'],['lanterns',1.7,'noodle'],['boil',2.4,'ladle']],
   [['dish',2.7,'boil',2.6,'ladle'],['piston',1.9,'vents',.4,'chop'],['soup',1.5,'noodle'],['roll',.4,'ladle',.5,'vents']],
   [['pin',1.7,'roll',.4,'basket'],['sticks',2.3,'basket',1.7,'chop'],['burners',1.5,'cross',2.3,'ladle'],['boil',2.8,'roll',.4,'chop']]],
@@ -48,14 +57,16 @@ export const CHAIN={
  doom:[[['keys',2.6,'sdash'],['bfire',1.6,'spears',2,'sdash'],['vpulse',1.3,'dspiral'],['echoes',2.1,'spokes'],['nowhere',.3,'vpulse']],
   [['halves',.3,'spokes'],['crumble',1.8,'crescent'],['crumble',2,'gaze'],['well',3.6,'usweep'],['keys',2.4,'usweep'],['sdash',.3,'crescent',.3,'sdash'],['three',.5,'halves']],
   [['spearway',4.4,'sdash',.2,'halves'],['crumble',1.6,'blacksun',.3,'sdash'],['march',3,'usweep'],['spearway',2.6,'sdash'],['usweep',.3,'crescent',.3,'sdash'],['halves',.3,'nowhere',.3,'spokes']]]};
-export const BIG={bao:'feast',ucg:'rushh',fung:'hightide',zach:'giant',fella:'grand',doom:'lastsong',duo:'allrails',tri:'project'};
+export const BIG={bao:'feast',ucg:'rushh',fung:'hightide',zach:'giant',fella:'grand',doom:'lastsong',cg17:'csol',cg17b:'gbig',cg17c:'hlast',duo:'allrails',tri:'project'};
 // after these the floor is still dangerous for a moment, so he waits before he gets tired
-const TAIL={walkoff:1,pin:1.4,slam:.6,toss:.4};
+const TAIL={hdash:1.2,walkoff:1,pin:1.4,slam:.6,toss:.4};
 // ==================================================================== how he moves while he is not attacking. m is his own memory; it starts fresh after every attack that moves him
 const go=(b,x,z,v,dt)=>{const dx=x-b.x,dz=z-b.z,l=Math.hypot(dx,dz);if(l<.02)return 0;const s=Math.min(l,Math.min(v,l*4+.6)*dt);b.x+=dx/l*s;b.z+=dz/l*s;return l-s},
  hop=(b,m,x,z,d,h)=>{m.h={x0:b.x,z0:b.z,x1:x,z1:z,t:0,d,h}},
  air=(b,m,dt)=>{const h=m.h,u=Math.min(1,(h.t+=dt)/h.d);b.x=h.x0+(h.x1-h.x0)*u;b.z=h.z0+(h.z1-h.z0)*u;b.y=Math.sin(u*PI)*h.h;if(u<1)return false;m.h=null;b.y=0;return true};
 const MOVE={
+ // Coolguy17 keeps his distance and flickers away when you come close (rushcg17.js)
+ cg17:cgMove(go,hop,air),cg17b:cg2Move(go,hop,air),cg17c:cg3Move(go,hop,air),
  // slow and heavy: one big step at a time, never far from the middle
  bao(b,T,dt,sp,m,rest){if(m.h){if(air(b,m,dt))m.w=[1.2,1,.85][b.ph]/sp;return}if((m.w-=dt)>0||rest)return;const r=3.5+b.ph*1.2,l=Math.hypot(T.x,T.z)||1,k=Math.min(1,r/l),x=T.x*k,z=T.z*k,d=D(b.x,b.z,x,z);if(d<1.3){m.w=.3;return}const s=Math.min(1,(3.6+b.ph*.5)/d);hop(b,m,b.x+(x-b.x)*s,b.z+(z-b.z)*s,.55/sp,.75)},
  // runs to a place at the wall, far away from you, and stands there for a while. That is when you catch up
@@ -89,16 +100,16 @@ export const plan={
   let k=null,end=0;const ph=Math.min(2,b.ph),other=c.B.some(q=>q!==b&&q.hp>0&&q.cq);
   const hol=c.Z.some(z=>z.g==='void'&&z.end>c.T+.4),up=c.B.filter(q=>q.hp>0),hp=c.B.reduce((s,q)=>s+q.hp,0)/c.B.reduce((s,q)=>s+q.max,0),G=n===1?BIG[b.k]:two?up.length===2&&BIG.duo:up.length>1&&BIG.tri;
   // the big moment: once per fight, and only when his friends are free as well
-  if(ph===2&&G&&!c.B[0].big&&!b.cq&&!b.op&&!hol&&(b.k==='doom'?hp<.17||due:hp<.26||c.T-b.phT>16)&&!up.some(q=>q!==b&&(q.mode||q.stn>c.T||q.mv&&q.mv.h))){c.B[0].big=1;k=G;end=2;for(const q of c.B){q.cq=null;q.opn=0}}
+  if(ph===2&&G&&!c.B[0].big&&!b.cq&&!b.op&&!hol&&(b.k==='doom'?hp<.17||due:hp<.26||c.T-b.phT>16)&&!(b.phT>c.T)&&!up.some(q=>q!==b&&(q.mode||q.stn>c.T||q.mv&&q.mv.h))){c.B[0].big=1;k=G;end=2;for(const q of c.B){q.cq=null;q.opn=0}}
   else if(due){b.cd=.12;return}
   else if(!b.cq&&!other&&(b.op||R()<df.share*(tri?.65:1))){const L=(CHAIN[two&&!c.lone?'duo':b.k]||[])[ph];if(L){const Q=L.filter(q=>q!==b.lc&&!(hol&&WHOLE.includes(q[0]))&&!(c.lone&&q.includes('burners')));b.cq={s:b.lc=b.op?L[0]:Q[R()*Q.length|0],i:0}}}b.op=0;
   const full=c.W.some(w=>w.t0+w.d>c.T+.3)||c.C.some(w=>w.t0+w.d>c.T+.1)||c.S.some(s=>c.T-s.t0<.5);if(!k&&b.cq&&(full&&n===1&&CLEAR.includes(b.cq.s[b.cq.i])||hol&&WHOLE.includes(b.cq.s[b.cq.i]))){b.cd=.12;return}
   if(b.cq){const q=b.cq;k=q.s[q.i];b.cg=(q.s[q.i+1]||0)*df.gap;q.i+=2;if(q.i>=q.s.length){b.cq=null;end=1}}
   const busy=n>1&&(c.B.some(q=>q!==b&&q.hp>0&&q.mode)||c.W.some(w=>w.t0+w.d>c.T+.25));const hop=n>1&&(c.jmT>c.T||c.S.length||c.L.length||c.E.length||c.B.some(q=>q!==b&&(q.mode==='beam'||q.mode==='link')));if(k&&(busy&&FULL[k]||hop&&JUMPS.includes(k))&&end!==2){b.cd=.3;b.cq=null;return}const single=!k;if(single){const P=pools.filter(q=>q!==b.last&&q!==b.last2&&q!==c.lastA&&!((q==='noodle'||q==='burners')&&two)&&!(c.lone&&(q==='toss'||q==='link'||q==='twin'||q==='huddle'||q==='strips'))&&!(busy&&FULL[q])&&!(hop&&JUMPS.includes(q))&&!(full&&n===1&&CLEAR.includes(q))&&!(hol&&WHOLE.includes(q)));if(!P.length){b.cd=.3;return}k=P[R()*P.length|0]}
-  b.last2=b.last;b.last=c.lastA=k;b.cd=2.4;b.sm=2;this.bzLater(.5,()=>{if(b.sm===2)b.sm=0});const f=this.bzAtt(k);c.cur=k;if(n>1&&FULL[k])c.hz=c.T+FULL[k];if(n>1&&JUMPS.includes(k))c.jmT=c.T+3;
+  b.last2=b.last;b.last=c.lastA=k;b.cd=2.4;b.sm=2;this.bzLater(.5,()=>{if(b.sm===2)b.sm=0});const f=this.bzAtt(k),cr=this.bzHas('crunch')?.8:1;c.cur=k;if(n===1)this.bzEchoRec(b,k);if(n>1&&FULL[k])c.hz=c.T+FULL[k];if(n>1&&JUMPS.includes(k))c.jmT=c.T+3;
   // most of the time he aims where you will be, not where you are
   const L2=R()<.6&&T.e?this.bzLead(T,.6):null;if(f)f.call(this,b,L2?Object.assign({},T,{x:L2[0],z:L2[1]}):T,b.ph);if(end!==2)this.bzOver(b,k);
-  if(single){if(n===1)b.cd*=df.cd;b.cd+=two?.9:tri?1.5*(c.B.filter(q=>q.hp>0).length-1):0;if(other)b.cd+=1.2;b.na=(b.na||0)+1;if(!tri&&b.na>=(two?4:3+(ph>1?1:0)))end=3}
+  if(b.cq)b.cg*=cr;if(single){if(n===1)b.cd*=df.cd*cr;b.cd+=two?.9:tri?1.5*(c.B.filter(q=>q.hp>0).length-1):0;if(other)b.cd+=1.2;b.na=(b.na||0)+1;if(!tri&&b.na>=(two?4:3+(ph>1?1:0)))end=3}
   // the goop and the plates need their time in real seconds, however fast he is
   const H=HOLD[k]*sp;if(H){b.cd=Math.max(b.cd,H);if(b.cq)b.cg=Math.max(b.cg,H)}
   // his plan is through: as soon as the last attack is over, it is your turn

@@ -60,6 +60,7 @@ import {rushIntroMethods} from './rushintro.js';
 import {rushFeel} from './rushfeel.js';
 import {bopOf} from './rushbeat.js';
 import {rushParty,partyTest} from './rushparty.js';
+import {runRow} from './rushrun.js';
 import {crewMore} from './crewmore.js';
 import {crewDeal} from './crewdeal.js';
 import {crewFx} from './crewfx.js';
@@ -69,7 +70,7 @@ import {questMethods} from './quests.js';
 import {achMethods} from './achievements.js';
 import {accountMethods} from './accounts.js';
 import {profileMethods} from './profile.js';
-const MAPVER=137; // raise this whenever the map changes: host and guests must build the same walls
+const MAPVER=138; // raise this whenever the map changes: host and guests must build the same walls
 const $=id=>document.getElementById(id);
 const BOTNAMES=['Noodle','Sir Quacks','Turbo Toast','Pixel Pete','Captain Crunch','Waffle','Sneaky Sam','Big Chungus','Lil Bandit','Dr. Pickle','Banana Joe','Zoomer','Gizmo','Cheese Wiz','Ninja Nan','Boop','Chad','Meatball','Fuzzy','Rocket Raccoon','Grumpy','Sassy','Taco Tim','Doodle','Blip','Moonpie','Toaster','Yeet','Mr. Bean','Gremlin','Skibidi','Potato','Wobbly','Kevin','Bongo','Pancake'];
 const COLORS=['#ffffff','#ffd84a','#6ec6ff','#ff7ab8','#7aff9a','#ff9a3c','#c08aff','#ff5a5a'];
@@ -285,7 +286,9 @@ buildTitle(){
   const f=m.querySelector('[data-fill]');if(f)f.onclick=()=>this.gmSet({fill:!T.fill});
  }
  // the button on the lobby screens shows what is picked
- gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${gm==='rumble'?'':md+' · '}${(GM[gm]||GM.br).name}</b><small>Change</small>`}
+ gmSummary(id,mode,gm){const b=$(id);if(!b)return;const md=(MODES[mode]||MODES.solo).name;b.innerHTML=`<span class="k">Gamemodes</span><b>${gm==='rumble'?'':md+' · '}${(GM[gm]||GM.br).name}</b><small>Change</small>`;
+  // Boss Rush has two runs to choose from (rushrun.js)
+  const pt=id==='lbGm',T=pt?this.lobby:this.profile;runRow(b,gm,T,!pt||!!T.host,r=>{T.bzRun=r;this.sfx('ui');if(pt)this.lobbyUpdate();else{this.saveProfile();this.refreshMode()}})}
  markChips(box,key){for(const c of box.children)c.classList.toggle('sel',c.dataset.k===key)}
  updateStage(){const P=this.profile,cd=CHARS.find(x=>x.id===P.char)||CHARS[0],n=$('slHero');n.textContent=P.name;n.style.color=P.nameColor||'#fff';$('slRole').textContent=cd.name+' · '+cd.role}
  exit(){try{window.close()}catch(e){}this.toast('You can now close this tab. Thanks for playing!');}
@@ -321,6 +324,7 @@ buildTitle(){
   const root=$('updates');
   root.innerHTML=`<div class="pg"><div class="pg-head"><h2>News</h2><div id="upBack"></div></div>
    <div class="update-list">
+    <section class="update-entry"><div class="date">JANUARY 2, 2027 · VERSION 9.3</div><h3>Coolguy17's Rush</h3><ul><li><b>A second way to play Boss Rush.</b> Pick it in the lobby. Seven fights, and three of them are against Coolguy17.</li><li><b>He picks upgrades too.</b> They really work, and he keeps them for the next fight.</li><li><b>The Villain.</b> Fire and ice in a snowy forest. Ice is slippery, fire melts it.</li><li><b>The Rematch.</b> A dark cave. Spears that miss stay in the floor, and then he calls them back.</li><li><b>Second Last Stand.</b> He cooks. Burn his dish before it is ready, and beat him before the song ends.</li><li>This run has its own best results, and the lobby shows its own posters.</li><li>Everyone needs version 9.3 to join each other.</li></ul></section>
     <section class="update-entry"><div class="date">JANUARY 2, 2027 · VERSION 9.2</div><h3>Evil Zach and Hateful Doom, remade</h3><ul><li><b>Evil Zach.</b> He uses his mirrors as doors, hides among copies and covers the floor in broken glass. And something big is behind the mirrors.</li><li><b>Hateful Doom.</b> The black sun plays the floor, red and blue halves burn in turn, the floor breaks away, and he has a new last song.</li><li>Both are much harder on Normal and Hard. Easy stays easy.</li><li><b>Darrel has a new song:</b> Skeletal Skirmish.</li><li>Bosses no longer get stuck when their friend is stunned, and they stand around less.</li><li>Everyone needs version 9.2 to join each other.</li></ul></section>
     <section class="update-entry"><div class="date">JANUARY 2, 2027 · VERSION 9.1</div><h3>Boss Rush: louder, wilder, harder</h3><ul><li><b>New attacks for every boss.</b> They overlap, aim ahead of you and sometimes bluff. There is always a way out.</li><li><b>Normal and Hard are harder.</b> Easy stays easy.</li><li><b>New boss intros, and every boss now goes down in a scene of its own.</b> Big new scenes for the Encore and the secret boss too.</li><li><b>The camera moves to the music</b> in the two biggest fights, with new screen effects. Settings, Gameplay, Camera bop: Full, Low or Off.</li><li><b>An opening film</b> the first time you pick Boss Rush. Watch it again in Settings, Gameplay.</li><li>Many more particles, and fewer stutters in the fights.</li></ul><h3>Lobby</h3><ul><li>Boss Rush has a stage of its own, and every other mode has a richer scene.</li></ul><h3>Playing together</h3><ul><li>Everyone needs version 9.1 to join each other.</li><li>When the host disappears in Boss Rush, you get back to a clean menu.</li></ul></section>
     <section class="update-entry"><div class="date">JANUARY 1, 2027 · VERSION 9.0</div><h3>Dead Air overhaul</h3><ul><li>Every monster has a new look and new behaviour.</li><li>New monster: the Announcer. He calls a name and then walks after that player. Light on his paper slows him down.</li><li>A new intro and new jump scares.</li><li>New way to win: near the end, find the two signal boxes, tune them, and hold out at the radio mast until the bus comes. Bots can do it too.</li><li>Insanity now has four stages. When you are Shaken, stand still indoors with your torch off to find messages on the walls.</li><li>You can peek out of wardrobes, but every monster has its own answer to hiding.</li><li>Ping the Neighbour to make him leave.</li></ul><h3>Boss Rush overhaul</h3><ul><li>Bosses move in their own way and chain attacks together. Hit them when the yellow arrow shows that they are tired.</li><li>Five new attacks and five big final moments.</li><li>New models, effects and arena details. Normal and Hard are harder, Easy stays easy.</li></ul></section>
@@ -1008,7 +1012,7 @@ buildTitle(){
   const P=this.profile;
   const ents=buildEntrants({mode:P.mode,humans:[{name:P.name,char:P.char,cos:this.cos,hostMe:true}],roster:makeBotRoster(P.gm==='rumble'||P.gm==='crew'||P.gm==='rush'?Math.max(7,P.bots):P.bots),fill:P.fill,gm:P.gm});
   const me=ents.find(e=>e.hostMe);
-  this.net=new LocalNet();const cfg=this.makeCfg('host',this.net,(Math.random()*1e9)|0,ents,me.id,P.diff);cfg.mode=P.mode;cfg.gm=P.gm||'br';
+  this.net=new LocalNet();const cfg=this.makeCfg('host',this.net,(Math.random()*1e9)|0,ents,me.id,P.diff);cfg.mode=P.mode;cfg.gm=P.gm||'br';cfg.run=P.bzRun;
   cfg.crowd=ents.filter(e=>e!==me).map(e=>({id:e.id,team:e.team,bot:!!e.bot,name:e.name,char:e.char,cos:e.cos,nameColor:e.cos&&e.cos.nameColor}));
   return cfg;
  }
@@ -1068,7 +1072,7 @@ buildTitle(){
  hostLobby(){
   this.saveOnName();this.onBusy(true,'Creating lobby…');const net=new Net();net.base=this.acctServer?this.acctServer():'';this.net=net;net.onStatus=t=>this.onBusy(true,t);
   net.host((err,code)=>{this.onBusy(false);if(err){this.onErrEl().textContent=netErr(err);this.net=null;return}
-   this.lobby={host:true,code,players:[{pid:'host',name:this.profile.name,char:this.profile.char,cos:this.cos,u:this.acct&&this.acctFire()?this.acct.user:''}],bots:0,diff:'Normal',mode:this.profile.mode,gm:this.profile.gm||'br',fill:this.profile.fill};this.lobbyActive=true;this.lobbyChat=[];this.achAdd('onlineHost');this.go('lobby')});
+   this.lobby={host:true,code,players:[{pid:'host',name:this.profile.name,char:this.profile.char,cos:this.cos,u:this.acct&&this.acctFire()?this.acct.user:''}],bots:0,diff:'Normal',mode:this.profile.mode,gm:this.profile.gm||'br',bzRun:this.profile.bzRun,fill:this.profile.fill};this.lobbyActive=true;this.lobbyChat=[];this.achAdd('onlineHost');this.go('lobby')});
   net.onMsg=(pid,m)=>this.lobbyMsgHost(pid,m);this.lobbyOnMsg=net.onMsg;
   net.onLeave=pid=>{if(!this.lobby)return;{const lp=this.lobby.players.find(p=>p.pid===pid);if(lp&&!this.playing)this.lobbyChatPost({sys:1,text:lp.name+' left the lobby'})}this.lobby.players=this.lobby.players.filter(p=>p.pid!==pid);if(this.playing)this.game.peerLeft(pid);else this.lobbyUpdate()};
  }
@@ -1091,7 +1095,7 @@ buildTitle(){
   net.onMsg=(f,m)=>{if(this.voteMsg(f,m))return;
    if(this.playing){this.game.onNetMessage(f,m);return}
    if(!this.lobby)return;   // a message that was still on its way when you left
-   if(m.t==='lobby'){if(m.ver!==MAPVER){this.toast('The host has a different game version. Everyone needs the newest one.');this.leaveLobby();return}this.lobby.players=m.players;this.lobby.bots=m.bots;this.lobby.diff=m.diff;this.lobby.mode=m.mode||'solo';this.lobby.gm=m.gm||'br';this.lobby.fill=!!m.fill;this.lobby.myPid=m.you;this.lobbyUpdate()}
+   if(m.t==='lobby'){if(m.ver!==MAPVER){this.toast('The host has a different game version. Everyone needs the newest one.');this.leaveLobby();return}this.lobby.players=m.players;this.lobby.bots=m.bots;this.lobby.diff=m.diff;this.lobby.mode=m.mode||'solo';this.lobby.gm=m.gm||'br';this.lobby.bzRun=m.run;this.lobby.fill=!!m.fill;this.lobby.myPid=m.you;this.lobbyUpdate()}
    else if(m.t==='chatm'){this.lobbyChatAdd(m)}else if(m.t==='chath'){this.lobbyChat=Array.isArray(m.log)?m.log.slice(-60):[];this.lobbyChatPaint(true)}
    else if(m.t==='iemo'){if(m.i!==this.starter.myId)this.starter.emoHeard(m)}
    else if(m.t==='hopm'){if(m.pid!==this.pdMe())this.pdHopFrom(m.pid)}
@@ -1135,12 +1139,12 @@ buildTitle(){
   const guests=ents.filter(e=>e.pid&&e.pid!=='host');
   for(const e of guests){const p=L.players.find(x=>x.pid===e.pid);if(p)Object.defineProperty(p,'iid',{value:e.id,configurable:true,enumerable:false})}
   for(const e of guests)this.net.send(e.pid,{t:'inter',ents:slim,secs:INTER_SECS,you:e.id,seed});
-  const cfg=this.makeCfg('host',this.net,seed,ents,me.id,L.diff);cfg.mode=L.mode;cfg.gm=L.gm||'br';
+  const cfg=this.makeCfg('host',this.net,seed,ents,me.id,L.diff);cfg.mode=L.mode;cfg.gm=L.gm||'br';cfg.run=L.bzRun;
   this.beginIntermission({crowd:slim.filter(e=>e.id!==me.id),me,seed,onEnd:()=>{
-   for(const e of guests){this.net.send(e.pid,{t:'start',seed,diff:L.diff,mode:L.mode,gm:L.gm||'br',ents:slim,you:e.id});const p=L.players.find(x=>x.pid===e.pid);if(p)p.eid=e.id}
+   for(const e of guests){this.net.send(e.pid,{t:'start',seed,diff:L.diff,mode:L.mode,gm:L.gm||'br',run:L.bzRun,ents:slim,you:e.id});const p=L.players.find(x=>x.pid===e.pid);if(p)p.eid=e.id}
    this.endIntermission(()=>this.beginGame(cfg))}});
  }
- startOnlineClient(m){this.audio.init();const cfg=this.makeCfg('client',this.net,m.seed,m.ents,m.you,m.diff);cfg.mode=m.mode;cfg.gm=m.gm||'br';const go=()=>this.beginGame(cfg);if(this.inter)this.endIntermission(go);else go()}
+ startOnlineClient(m){this.audio.init();const cfg=this.makeCfg('client',this.net,m.seed,m.ents,m.you,m.diff);cfg.mode=m.mode;cfg.gm=m.gm||'br';cfg.run=m.run;const go=()=>this.beginGame(cfg);if(this.inter)this.endIntermission(go);else go()}
  // ---------- intermission: everyone waits on the starter island, then the bus leaves
  buildInter(){
   const d=document.createElement('div');d.id='inter';

@@ -118,7 +118,7 @@ export const partyMethods={
  // you changed your hero or your outfit somewhere in the menus: the others see it
  pdSync(){const L=this.lobby,me=this.pdMine();if(!L||!me||!this.net)return;const s=JSON.stringify([this.profile.char,this.cos]);if(this._pdS===s&&L===this._pdL)return;const first=this._pdL!==L;this._pdS=s;this._pdL=L;if(first&&JSON.stringify([me.char,me.cos])===s)return;me.char=this.profile.char;me.cos=this.cos;if(!L.host)this.net.toHost({t:'setchar',char:me.char,cos:me.cos});this.lobbyUpdate()},
  enter_lobby(){$('lbSet').classList.remove('on');$('lbOpt').classList.remove('on');$('lobby').classList.remove('chat');this.pdUn=0;this.pdCard();this.pdSync();this.lobbyUpdate();this.lobbyChatPaint(true)},
- lobbyCast(){const L=this.lobby;if(L&&L.host&&this.net&&!this.playing)this.net.broadcast({t:'lobby',ver:this.mapVer,players:L.players,bots:L.bots,diff:L.diff,mode:L.mode,gm:L.gm,fill:L.fill})},
+ lobbyCast(){const L=this.lobby;if(L&&L.host&&this.net&&!this.playing)this.net.broadcast({t:'lobby',ver:this.mapVer,players:L.players,bots:L.bots,diff:L.diff,mode:L.mode,gm:L.gm,run:L.bzRun,fill:L.fill})},
  // quiet: only the picture changed (a friend request, say), nothing to tell the others
  lobbyUpdate(quiet){
   const L=this.lobby;if(!L)return;if(!quiet)this.lobbyCast();if(this.playing)return;const S=this.game.lobby3d;if(S&&S.party)S.party.sync();if(this.screen!=='lobby')return;

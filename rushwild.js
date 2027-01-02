@@ -4,7 +4,7 @@ import {clamp} from './data.js';
 const R=Math.random,PI=Math.PI,TAU=PI*2,D=(a,b,c,d)=>Math.hypot(a-c,b-d),rnd=(a,b)=>a+R()*(b-a),r1=v=>Math.round(v*100)/100,ang=(a,b,c,d)=>Math.atan2(c-a,d-b),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const EB={g:'ebul',d:13},DUMP={g:'dump',d:13,n:2},BU={g:'bubble',d:12,n:1},EK={g:'eknife',d:14},SA={g:'sauce',d:12,fz:1,n:4},DK={g:'ebul',d:13,dk:1,s:1.3,r:.45};
 // what the extra hits of each boss look like: colour, what falls, colour of the lines, damage
-const SKIN={bao:['#ffb04a','dump','#ffd27a',15],ucg:['#ff6060','ebul','#ff2a3a',15],fung:['#44eaff','bubble','#7af0ff',14],zach:['#f9e84c','eknife','#c8b8ff',15],fella:['#ff8a9a','minion','#ffb0b8',15],will:['#9dffb0','bubble','#9dffb0',13],jackson:['#ff9a3c','twig','#ff9a3c',13],mason:['#7dd3ff','burger','#7dd3ff',13],doom:['#ff1c3a',null,'#ff1c3a',16]};
+const SKIN={bao:['#ffb04a','dump','#ffd27a',15],ucg:['#ff6060','ebul','#ff2a3a',15],fung:['#44eaff','bubble','#7af0ff',14],zach:['#f9e84c','eknife','#c8b8ff',15],fella:['#ff8a9a','minion','#ffb0b8',15],will:['#9dffb0','bubble','#9dffb0',13],jackson:['#ff9a3c','twig','#ff9a3c',13],mason:['#7dd3ff','burger','#7dd3ff',13],doom:['#ff1c3a',null,'#ff1c3a',16],cg17:['#8fe4ff','cice','#ff7a2a',15,{g:'cice',d:11,rt:1},'#ff7a2a'],cg17b:['#ff5068','spear','#c39bff',15,{g:'spear',d:12,s:2.4,r:.42},'#c39bff'],cg17c:['#ffb347','tomato','#ff6a22',15,{g:'pancake',d:12,n:6},'#ff6a22']};
 // ==================================================================== the second voice: what can join an attack while it is still going. What, after how long, how many
 export const OVER={noodle:['rain',.9,4],piston:['rain',.6,3],cage:['rain',.9,3],sticks:['rain',.8,3],chop:['rain',.3,3],spiral:['rain',.6,4],burners:['rain',.9,2],cross:['ring',.7,1],
  pistol:['lane',.5,3],fan:['lane',.5,2],rollers:['lane',1.1,2],hell:['lane',.6,3],pstorm:['lane',.5,3],pipe:['lane',.7,2],mines:['lane',.8,2],ricochet:['lane',.5,3],whip:['lane',.7,2],car:['lane',.5,2],pthrow:['lane',.4,2],
@@ -13,7 +13,10 @@ export const OVER={noodle:['rain',.9,4],piston:['rain',.6,3],cage:['rain',.9,3],
  batsweep:['rain',.5,2],pitch:['rain',.6,4],foul:['rain',.4,3],relay:['rain',1,3],crowd:['rain',.9,4],bunt:['rain',.4,3],sauce:['ring',.8,1],
  crossf:['rain',.5,3],pincer:['rain',.4,3],barrage:['rain',.5,3],
  spirits:['rain',.7,2],reload:['lane',.5,2],pizza:['rain',.7,2],
- bfire:['lane',.5,3],dspiral:['lane',.5,3],vpulse:['lane',.5,3],usweep:['rain',.9,3],echoes:['rain',.6,4],spears:['ring',.5,1],three:['lane',.9,4],keys:['rain',1.2,1],halves:['lane',.8,1],crumble:['rain',1.2,1],blacksun:['lane',1,1],crescent:['rain',.5,2],gaze:['rain',.4,2],nowhere:['rain',1,1],sdash:['lane',.4,1],spokes:['rain',.8,1]};
+ bfire:['lane',.5,3],dspiral:['lane',.5,3],vpulse:['lane',.5,3],usweep:['rain',.9,3],echoes:['rain',.6,4],spears:['ring',.5,1],three:['lane',.9,4],keys:['rain',1.2,1],halves:['lane',.8,1],crumble:['rain',1.2,1],blacksun:['lane',1,1],crescent:['rain',.5,2],gaze:['rain',.4,2],nowhere:['rain',1,1],sdash:['lane',.4,1],spokes:['rain',.8,1],
+ cfan:['rain',.5,2],cspiral:['rain',.6,3],corbit:['lane',.9,2],ccomet:['lane',.8,2],cicicle:['lane',.8,2],cnova:['rain',.7,2],csnow:['rain',.9,2],cflame:['rain',1,2],ccross:['rain',.9,1],ccage:['lane',1.5,1],
+ grain:['lane',.8,2],gfan:['rain',.5,2],gbelow:['lane',.9,2],gpin:['lane',.6,2],gclones:['rain',.7,2],gburger:['lane',.7,2],gknife:['rain',.5,2],gstep:['rain',.5,1],gthrow:['rain',.5,1],
+ hfris:['rain',.6,2],hboom:['lane',.9,2],hmill:['lane',.7,2],hegg:['lane',.9,1],hbutter:['lane',.9,1],hrain:['lane',.8,1]};
 export const wild={
  // is this boss still the one who started the attack? Once he falls or is stunned, everything he had planned is gone for good
  bzRun(b){const n=b.brN||0,ok=()=>b.hp>0&&(b.brN||0)===n;return{ok,at:(t,f)=>this.bzLater(t,()=>{if(ok())f()}),w:(o,f)=>this.bzW(o,()=>{if(ok())f()}),may:(o,f)=>this.bzMay(o,()=>{if(ok())f()}),end:t=>this.bzLater(t,()=>{if(!ok())return;b.mode=b.fn=b.jx=null;b.y=0})}},
@@ -24,13 +27,13 @@ export const wild={
  // how far it is to the wall in this direction
  bzWall(x,z,a,m=2){const A=this.bz.arena,s=Math.sin(a),o=Math.cos(a);if(A.round){const r=A.hx-m,b=x*s+z*o,c=x*x+z*z-r*r;return Math.max(0,-b+Math.sqrt(Math.max(0,b*b-c)))}let l=99;if(Math.abs(s)>1e-4)l=Math.min(l,((A.hx-m)*Math.sign(s)-x)/s);if(Math.abs(o)>1e-4)l=Math.min(l,((A.hz-m)*Math.sign(o)-z)/o);return Math.max(0,l)},
  // can every player still get out of everything that is marked, and of this one too? The floor is a grid of one metre; step by step we colour in where he can be by then. Somebody who has to jump as well gets a little more time
- bzWay(o){const c=this.bz,T=c.T,a=c.arena,df=this.bzDiff();if(c.sf||c.fl)return false;if(c.bi===8)o={...o,d:this.bzOn(o.d)};const M=[],add=(w,t)=>M.push({x:w.x,z:w.z,r:w.r+.45,s:Math.sin(w.w||0),o:Math.cos(w.w||0),l:w.l,hf:w.hf,w:w.w||0,t0:t-.14,t1:t+.2+(w.h||0)});
+ bzWay(o){const c=this.bz,T=c.T,a=c.arena,df=this.bzDiff();if(c.sf||c.fl)return false;if(c.bi===8||c.ls)o={...o,d:this.bzOn(o.d)};const M=[],add=(w,t)=>M.push({x:w.x,z:w.z,r:w.r+.45,s:Math.sin(w.w||0),o:Math.cos(w.w||0),l:w.l,hf:w.hf,w:w.w||0,t0:t-.14,t1:t+.2+(w.h||0)});
   for(const w of c.W)add(w,w.t0+w.d);for(const w of c.C)add(w,w.t0+w.d);const tc=T+o.d;if(!M.some(m=>Math.abs(m.t0-tc)<1.3)&&!c.Z.some(z=>z.d)&&!c.X.length&&o.r<4.5)return true;add({x:o.x,z:o.z,r:o.r||1,w:o.a,l:o.l,h:o.h,hf:o.hf},tc);
   let end=0;for(const m of M)end=Math.max(end,m.t1);for(const z of c.Z)if(z.d&&z.end>T)M.push({x:z.x,z:z.z,r:z.r+.45,t0:z.t0,t1:z.end});for(const x of c.X)if(x.k==='mv')M.push({x:x.x,z:x.z,r:x.r+.5,s:Math.sin(x.w),o:Math.cos(x.w),l:99,t0:T,t1:x.t+(x.l+6)/x.v});
   const W=Math.ceil(a.hx),H=Math.ceil(a.hz),nx=W*2+1,nz=H*2+1,N=nx*nz,st=.125,n=Math.min(36,Math.ceil((end-T)/st));let P=this.list.filter(e=>!e.bot&&this.bzUp(e));
   const B=[];for(let i=0;i<=n;i++)B.push(null);for(const m of M){const i0=Math.max(0,Math.floor((m.t0-T)/st)),i1=Math.min(n,Math.ceil((m.t1-T)/st));if(i1<0||i0>n)continue;const C=[];for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const dx=i-W-m.x,dz=j-H-m.z;let h;if(m.l){const al=dx*m.s+dz*m.o;h=al>-.6&&al<m.l+.4&&Math.abs(dx*m.o-dz*m.s)<m.r}else{const q=dx*dx+dz*dz;h=q<m.r*m.r&&(!m.hf||Math.abs(wrap(Math.atan2(dx,dz)-m.w))<m.hf+.4/Math.max(1,Math.sqrt(q)))}if(h)C.push(j*nx+i)}for(let i=i0;i<=i1;i++)(B[i]=B[i]||[]).push(C)}
   const wall=(i,j)=>{const x=i-W,z=j-H;if(a.round?Math.hypot(x,z)>a.hx-.5:Math.abs(x)>a.hx-.5||Math.abs(z)>a.hz-.5)return true;for(const q of a.cover)if(x>q[0]-.4&&x<q[2]+.4&&z>q[1]-.4&&z<q[3]+.4)return true;return false};const K=new Uint8Array(N);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)K[j*nx+i]=wall(i,j)?1:0;
-  for(const e of P){let F=new Uint8Array(N),G=new Uint8Array(N);const i=clamp(Math.round(e.pos.x+e.vel.x*.1)+W,0,nx-1),j=clamp(Math.round(e.pos.z+e.vel.z*.1)+H,0,nz-1);F[j*nx+i]=1;const slow=e.bz.slowT>T?2:1,r0=Math.ceil((df.rc+(c.S.length||c.L.length?.3:0))/st);let left=1;
+  for(const e of P){let F=new Uint8Array(N),G=new Uint8Array(N);const i=clamp(Math.round(e.pos.x+e.vel.x*.1)+W,0,nx-1),j=clamp(Math.round(e.pos.z+e.vel.z*.1)+H,0,nz-1);F[j*nx+i]=1;const ice=c.bi>=9&&this.bzIce(e.pos.x,e.pos.z,.4),slow=e.bz.slowT>T?2:1,r0=Math.ceil((df.rc+(ice?.3:0)+(c.S.length||c.L.length?.3:0))/st);let left=1;
    for(let s=1;s<=n&&left;s++){left=0;G.fill(0);if(s>r0&&s%slow===0){const dg=s%(2*slow)===0;for(let q=0;q<N;q++)if(F[q]){G[q]=1;if(q%nx)G[q-1]=1;if(q%nx<nx-1)G[q+1]=1;if(q>=nx)G[q-nx]=1;if(q<N-nx)G[q+nx]=1;if(dg){if(q%nx&&q>=nx)G[q-nx-1]=1;if(q%nx<nx-1&&q>=nx)G[q-nx+1]=1;if(q%nx&&q<N-nx)G[q+nx-1]=1;if(q%nx<nx-1&&q<N-nx)G[q+nx+1]=1}}}else G.set(F);
     if(B[s])for(const C of B[s])for(const q of C)G[q]=0;for(let q=0;q<N;q++){if(K[q])G[q]=0;else if(G[q])left++}const t=F;F=G;G=t}
    if(left<5)return false}
@@ -47,8 +50,8 @@ export const wild={
  bzVoice(b,kind,n,t0=0,gp=.5,big=0){const c=this.bz,S=SKIN[b.k]||SKIN.bao,df=this.bzDiff(),run=this.bzRun(b),cur=c.cur;c.cur='x_'+kind;for(let i=0;i<n;i++)run.at(t0+i*gp*df.wn,()=>{const q=this.bzAny(this.bzTarget(b));if(!q||c.P.length>220)return;
    if(kind==='rain'){const[x,z]=i%3===1?this.bzIn(q.x,q.z):this.bzLead(q,.8);run.may({x,z,r:2.2+big,d:1*df.wn,c:S[0],g:S[1]||undefined},()=>{this.bzBoom(x,z,2.2+big,S[3],S[0],{g:S[1]||undefined,q:1});
     // on Normal each one throws a few slow shots, on Hard more of them. There is always room between them
-    if(df.ov[2]>.5&&c.P.length<90)this.bzCirc(x,z,df.fk>.4?7:5,7.5,{...EB,l:2.2})})}
-   else if(kind==='lane'){const[x,z]=i%2?this.bzIn(q.x,q.z):this.bzLead(q,.7);this.bzCut(run,x,z,R()*TAU,.85*df.wn,S[3],S[2],{may:1,r:.5})}
+    if(df.ov[2]>.5&&c.P.length<90)this.bzCirc(x,z,df.fk>.4?7:5,7.5,{...(S[4]||EB),l:2.2})})}
+   else if(kind==='lane'){const[x,z]=i%2?this.bzIn(q.x,q.z):this.bzLead(q,.7);this.bzCut(run,x,z,R()*TAU,.85*df.wn,S[3],S[2],{may:1,r:.5,cc:S[5]})}
    else if(this.bzHop(b.x,b.z,9.5))this.bzRing(b.x,b.z,9.5,S[3],S[0])});c.cur=cur},
  bzOver(b,k){const O=OVER[k],df=this.bzDiff(),c=this.bz,n=c.B.filter(q=>q.hp>0).length;if(!O||c.st!=='fight')return;if(R()>df.ov[Math.min(2,b.ph)]*(n>2?.5:n>1?.8:1))return;const m=Math.max(1,O[2]-(df.ov[2]<.5?1:0)+(O[0]!=='ring'?(k==='batsweep'?0:df.xv)+(df.ov[2]>.9&&b.ph>1?1:0):0));this.bzVoice(b,O[0],m,O[1],O[0]==='lane'?.6:.5)},
  // dash after dash, each one shown first. o: n how many, d0 and d warning, v speed, r how wide, dmg, l how far, c colour, fk may be a bluff, leg/end what happens after one/all of them

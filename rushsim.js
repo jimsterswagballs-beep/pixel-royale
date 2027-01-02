@@ -10,6 +10,8 @@ import * as W from './world.js';
 import {TXT} from './rushtext.js';
 import {buildArena} from './rushmap.js';
 import * as A from './rushart.js';
+import {LSD} from './rushcg3.js';
+import {runList,runNext,runPos,runOf,DOOM} from './rushrun.js';
 export const OY=500;
 const R=Math.random,TAU=Math.PI*2,D=(a,b,c,d)=>Math.hypot(a-c,b-d),r1=v=>Math.round(v*100)/100;
 // numbers of the old game: 22 dots there are one metre here
@@ -25,7 +27,7 @@ export const UPS=[['Sharp Edge','+20% damage',m=>{m.dmg*=1.2}],['Quick Hands','+
 export const UPC={OFFENSE:[0,1,5,6,8,9,12,17,22,25,28,29,34,37],DEFENSE:[3,4,7,11,15,26,27,35,38],CRAZY:[13,14,16,19,20,24,30,31,32,33,39,40]};
 const MODS=()=>({dmg:1,rate:1,spd:1,hp:0,regen:0,crit:.05,pierce:0,ls:0,multi:0,size:1,cdr:1,cdr3:1,orbit:0,expl:0,shield:0,shock:0,bers:0,rush:0,meteor:0,revive:0,snack:0,slow:1,exec:0,iframe:0,armor:0,od:0,cheal:0,payback:0,taken:1});
 // what each picture is as a shot: size, how close it has to come, how high it flies
-export const SH={cake:[6,1,2],happy:[1.5,.52,1.1],loli:[1.8,.5,1.1],pin:[2,.6,1.2],balloon:[1.6,.7,1.5],popper:[2.4,1,1.2],doom0:[4,1,2],ezach:[3.4,.9,1.6],bat:[3,.7,1.2],spear:[3.4,.5,1.2],ruler:[2.6,.6,1.1],twig:[2.1,.55,1.1],bug:[1.6,.5,1.0],ghost:[2.0,.6,1.2],minion:[1.9,.62,1.05],sauce:[1.7,.55,1.1],dump:[1.5,.52,1.1],chop:[2.5,.42,.95],ebul:[1.0,.42,1.15],cactus:[2.4,.75,1.0],pipe:[2.4,.75,1.1],bubble:[1.7,.62,1.1],jelly:[2.2,.75,1.4],spat:[2.4,.66,1.1],egun:[1.6,.5,1.1],bul:[.95,.3,1.1],brick:[2.7,1.2,1.2],burger:[1.6,.75,1.1],coin:[1.0,.5,1.1],money:[.95,.36,1.1],pan:[2.0,1,1.2],boom:[1.7,.95,1.1],tcase:[1.8,1.1,1.1],jf0:[1.1,.55,1.1],jf1:[1.0,.55,1.1],jf2:[1.1,.55,1.1],jf3:[1.1,.55,1.1],eknife:[2.0,.42,1.1]};
+export const SH={pancake:[2,.55,1.1],egg:[1.6,.5,1.1],tomato:[1.8,.55,1.1],cheese:[1.9,.6,1.1],mushr:[1.7,.55,1.1],pepper:[.8,.32,1.1],butter:[1.7,.55,1.1],cice:[2.3,.46,1.1],cfire:[2.2,.52,1.1],cake:[6,1,2],happy:[1.5,.52,1.1],loli:[1.8,.5,1.1],pin:[2,.6,1.2],balloon:[1.6,.7,1.5],popper:[2.4,1,1.2],doom0:[4,1,2],ezach:[3.4,.9,1.6],bat:[3,.7,1.2],spear:[3.4,.5,1.2],ruler:[2.6,.6,1.1],twig:[2.1,.55,1.1],bug:[1.6,.5,1.0],ghost:[2.0,.6,1.2],minion:[1.9,.62,1.05],sauce:[1.7,.55,1.1],dump:[1.5,.52,1.1],chop:[2.5,.42,.95],ebul:[1.0,.42,1.15],cactus:[2.4,.75,1.0],pipe:[2.4,.75,1.1],bubble:[1.7,.62,1.1],jelly:[2.2,.75,1.4],spat:[2.4,.66,1.1],egun:[1.6,.5,1.1],bul:[.95,.3,1.1],brick:[2.7,1.2,1.2],burger:[1.6,.75,1.1],coin:[1.0,.5,1.1],money:[.95,.36,1.1],pan:[2.0,1,1.2],boom:[1.7,.95,1.1],tcase:[1.8,1.1,1.1],jf0:[1.1,.55,1.1],jf1:[1.0,.55,1.1],jf2:[1.1,.55,1.1],jf3:[1.1,.55,1.1],eknife:[2.0,.42,1.1]};
 for(const k of KK)for(let i=0;i<4;i++){const f=A.ART[k+i],b=A.ART[k+i+'b'];IMG['bz'+k+i]={front:f,side:f,back:b}}
 export const rushSim={
  get bzUp(){return e=>e.alive&&!e.knocked},
@@ -39,7 +41,7 @@ export const rushSim={
   const last=this.app.profile.bzCh;this.list.forEach((e,i)=>{e.drop=null;e.sh=e.ts=0;e.inv=[null,null,null,null,null,null];e.wi=-1;e.cur=0;e.knocked=false;e.vel.set(0,0,0);e.grounded=true;e.bz={ch:null,m:MODS(),ups:[],cd:[0,0,0],atk:0,step:0,inv:0,pa:0,pac:0,dash:0,buf:0,rage:0,hide:0,cs:0,whirl:0,ls:0,sh:0,rv:0,ready:e.bot};c.sv.set(e.id,{dmg:0,par:0,rev:0,down:0,hit:0});this.bzChar(e,e===this.me&&KITS[last]?last:KK[(i*2+(this.seed|0)%5+5)%5])});
   c.L=[];c.E=[];c.U=[];c.C=[];c.F=[];c.D=[];c.N=[];this.app.pf=1;   // no big pixels here: they shimmer when the camera moves
 
-  this.state='play';this.storm.r=1e6;this.bzArena(0);this.bzPlace();this.bzHudOn();this.bzSong('title')},
+  this.state='play';this.storm.r=1e6;this.bzArena(runList(this.run)[0]);this.bzPlace();this.bzHudOn();this.bzSong('title')},
  bzClear(){const c=this.bz;document.body.classList.remove('rush');if(!c)return;this.bzCutEnd(1);this.bzHudOff();this.bz=null;for(const o of c.hid)o.visible=true;this.bzVisFree(c);this.bzAheadOff(c);if(c.arena){this.dynamic.remove(c.arena.root);c.arena.free()}[this.scene.fog.near,this.scene.fog.far,this.camera.far]=c.fog;this.sun.castShadow=c.shad;this.app.pf={Off:1,Slight:.62,Medium:.45,Chunky:.32}[this.app.settings.pix]||.62;this.cwMats=null;for(const e of this.list){e.botSpeed=0;e.knocked=false;e.bz=null}},
  bzArena(i){const c=this.bz;if(c.arena){this.dynamic.remove(c.arena.root);c.arena.free();this.bzMFree(c)}c.arena=this.bzAheadGet(i)||buildArena(i,(this.app.settings||{}).quality==='Low');c.arena.on();this.dynamic.add(c.arena.root);c.ai=i;const L=c.arena.light;this.hemi.color.set(L[0]);this.hemi.groundColor.set(L[1]);this.hemi.intensity=L[2]},
  bzPlace(){const c=this.bz,n=this.list.length;this.list.forEach((e,i)=>{e.pos.set((i-(n-1)/2)*3,OY+.02,c.arena.hz*.62);e.vel.set(0,0,0);e.yaw=0;e.pitch=-.05;e.dash=null;e.grounded=true;e.rpos.copy(e.pos);if(e.tgt){e.tgt.x=e.pos.x;e.tgt.y=e.pos.y;e.tgt.z=e.pos.z;e.tgt.yaw=0}})},
@@ -53,7 +55,7 @@ export const rushSim={
   for(const e of this.list){const z=e.bz;if(!z)continue;if(e!==me&&!(e.bot&&host))this.updateRemoteMotion(e,dt);else if(e!==me)e.rpos.copy(e.pos);for(const k of['inv','pa','pac','buf','rage','hide','cs','whirl','hitF','swT','odT'])if(z[k]>0)z[k]=Math.max(0,z[k]-dt);if(e===me||e.bot&&host){for(let k=0;k<3;k++)z.cd[k]=Math.max(0,z.cd[k]-dt);z.atk=Math.max(0,z.atk-dt);z.dash=Math.max(0,z.dash-dt)}
    if((e===me||e.bot&&host)&&this.bzFree())for(const u of c.U){const a=u.x-e.pos.x,b=u.z-e.pos.z,l=Math.hypot(a,b);if(c.T<u.end&&c.T>u.t0&&l<u.r&&l>.5&&!e.knocked){const v=u.f*(1-.45*l/u.r)*dt;e.pos.x+=a/l*v;e.pos.z+=b/l*v}}if((e===me||e.bot&&host)&&c.wind&&c.T<c.wind.end&&c.T>c.wind.t0&&this.bzFree()&&!e.knocked){const w=c.T-c.wind.t0,q=w%1.1;e.pos.x+=c.wind.s*c.wind.v*Math.min(1,w*2)*(q>.75?1.9:1)*dt}if(z.trT>c.T){e.vel.set(0,0,0);e.pos.y=lerp(e.pos.y,OY+1.3,.1);e.dash=null}
    e.botSpeed=1.6*KITS[z.ch].sp/235*z.m.spd*(z.rage>0?1+z.m.rush:1)*(z.slowT>c.T?.55:1)*(z.ch==='ad'?1+(z.mo||0)/1000+(z.adOd>0?.05:0):1)*(e.bot?.9:1);if(e===me||e.bot&&host)this.bzBound(e)}
-  this.bzShots(dt);this.updateEmotes();this.bzVis(dt);this.fx.update(dt);this.netTick(dt);this.bzHudTick(dt)},
+  for(const e of this.list)if(c.bi>=9&&e.bz&&(e===me||e.bot&&host)){this.bzSlide(e,dt);this.bzBound(e)}this.bzShots(dt);this.updateEmotes();this.bzVis(dt);this.fx.update(dt);this.netTick(dt);this.bzHudTick(dt)},
  // nobody leaves the arena
  bzBound(e){const a=this.bz.arena,p=e.pos;if(a.round){const l=Math.hypot(p.x,p.z);if(l>a.hx-.5){p.x*=(a.hx-.5)/l;p.z*=(a.hx-.5)/l}}else{p.x=clamp(p.x,-a.hx+.5,a.hx-.5);p.z=clamp(p.z,-a.hz+.5,a.hz-.5)}if(p.y<OY)p.y=OY;
   for(const q of a.pads||[])if(e.grounded&&p.y<OY+1.4&&D(p.x,p.z,q.x,q.z)<q.r+.35&&!e.knocked){e.vel.y=12.5;e.grounded=false;e.airCap=9;q.t=1;this.audio.play('bounce',e===this.me?null:e.pos,.9)}},
@@ -119,7 +121,7 @@ export const rushSim={
  bzSlash(e,yaw,r,half,dmg,pan){const c=this.bz,P=e.pos,inS=(x,z,q)=>{const d=D(x,z,P.x,P.z);if(d>r+q)return false;const a=Math.atan2(-(x-P.x),-(z-P.z)),w=Math.abs(Math.atan2(Math.sin(a-yaw),Math.cos(a-yaw)));return w<half+Math.asin(clamp(q/Math.max(q,d,.01),0,.95))};
   for(const b of c.B)if(b.hp>0&&inS(b.x,b.z,b.R)&&b.y<4)this.bzDmg(e,b,dmg,{y:b.y+1.8,k:'m'});for(const p of c.P)if(!p.dead&&inS(p.x,p.z,p.r)){p.dead=1;c.rm.push(p.id)}void pan},
  // ================================================================== damage
- bzDmg(e,b,base,o={}){const c=this.bz;if(b.inv||b.hp<=0||c.st!=='fight')return;const z=e&&e.bz,m=z?z.m:MODS();let v=base*m.dmg*(1+m.bers*(1-e.hp/e.maxHp))*(z.rage>0?1+m.rush*.5:1)*(b.brk>c.T?1.8:b.exp>c.T?1.25:1)*(m.expl&&o.k!=='x'?1.18:1)*(b.hp<b.max*.3?1+m.exec:1)*(e.bot?.55:1);const cr=R()<m.crit;if(cr){v*=2;if(m.cheal&&e)this.bzHeal(e,m.cheal,1)}v=Math.max(1,Math.round(v));b.hp-=v;const s=this.bzStat(e);s.dmg=(s.dmg||0)+v;this.bzBk(b,v/b.max*(c.B.length>1?150:250));if(m.ls)this.bzHeal(e,v*m.ls,1);
+ bzDmg(e,b,base,o={}){const c=this.bz;if(b.inv||b.hp<=0||c.st!=='fight')return;const z=e&&e.bz,m=z?z.m:MODS();let v=base*m.dmg*(1+m.bers*(1-e.hp/e.maxHp))*(z.rage>0?1+m.rush*.5:1)*(b.brk>c.T?1.8:b.exp>c.T?1.25:1)*(m.expl&&o.k!=='x'?1.18:1)*(b.hp<b.max*.3?1+m.exec:1)*(e.bot?.55:1)*(c.ls?LSD[this.diff]||1:1);const cr=R()<m.crit;if(cr){v*=2;if(m.cheal&&e)this.bzHeal(e,m.cheal,1)}v=Math.max(1,Math.round(v));if(this.bzCardHit(b,v,o.k==='m'))return;b.hp-=v;const s=this.bzStat(e);s.dmg=(s.dmg||0)+v;this.bzBk(b,v/b.max*(c.B.length>1?150:250));if(m.ls)this.bzHeal(e,v*m.ls,1);
   (c.dn=c.dn||[]).push([c.B.indexOf(b),v,cr?1:0,e.id,r1(o.x===undefined?b.x:o.x),r1(o.y||2),r1(o.z===undefined?b.z:o.z)]);this.bzCheck(b)},
  bzHeal(e,v,q){if(!this.bzUp(e)||v<=0)return;const h=e.hp;e.hp=Math.min(e.maxHp,e.hp+v);if(!q&&e.hp>h)this.bzE({a:'hl',i:e.id,v:Math.round(e.hp-h)})},
  // somebody gets hit. par: can be parried. Returns true when it landed
@@ -135,11 +137,11 @@ export const rushSim={
   const wall=(p)=>{let h=0;if(a.round){const l=Math.hypot(p.x,p.z);if(l>a.hx){const nx=p.x/l,nz=p.z/l,k=p.vx*nx+p.vz*nz;if(k>0){p.vx-=2*k*nx;p.vz-=2*k*nz}p.x=nx*a.hx;p.z=nz*a.hx;h=1}}else{if(Math.abs(p.x)>a.hx){p.x=Math.sign(p.x)*a.hx;p.vx*=-1;h=1}if(Math.abs(p.z)>a.hz){p.z=Math.sign(p.z)*a.hz;p.vz*=-1;h=1}}return h};
   const inC=(p,y)=>{for(const q of cov)if(p.x>q[0]&&p.x<q[2]&&p.z>q[1]&&p.z<q[3]&&y<q[4])return true;return false},gum=c.X.filter(q=>q.k==='gum');
   // theirs
-  const PP=c.P,QQ=c.Q;for(let i=PP.length-1;i>=0;i--){if(c.P!==PP)break;const p=PP[i];if(!p)continue;p.t+=dt;if(p.dead||p.t>p.l||stop){c.P.splice(i,1);if(!stop&&p.gw&&host&&!p.dead){this.bzBoom(p.x,p.z,6,20,'#ff7ab8');this.bzCirc(p.x,p.z,8,9,{g:'happy',d:9,l:2.4,n:4})}if(!stop&&p.sp&&host&&!p.dead){const a0=Math.atan2(p.vx,p.vz);this.bzP([-.5,0,.5].map(q=>[p.x,p.z,a0+q,13]),{g:p.g,s:p.s*.7,r:p.r*.8,d:p.d-3,l:2,n:7})}if(!stop&&p.pop&&host&&!p.dead)this.bzP(Array.from({length:8},(_,k)=>[p.x,p.z,k*TAU/8,8.5]),{g:'bubble',s:1.2,r:.45,d:11,l:2.6});continue}
+  const PP=c.P,QQ=c.Q;for(let i=PP.length-1;i>=0;i--){if(c.P!==PP)break;const p=PP[i];if(!p)continue;p.t+=dt;if(p.dead||p.t>p.l||stop){c.P.splice(i,1);if(!stop&&p.st&&host&&!p.dead)this.bzPlant([[p.x,p.z,Math.atan2(p.vx,p.vz)]]);if(!stop&&p.gw&&host&&!p.dead){this.bzBoom(p.x,p.z,6,20,'#ff7ab8');this.bzCirc(p.x,p.z,8,9,{g:'happy',d:9,l:2.4,n:4})}if(!stop&&p.sp&&host&&!p.dead){const a0=Math.atan2(p.vx,p.vz);this.bzP([-.5,0,.5].map(q=>[p.x,p.z,a0+q,13]),{g:p.g,s:p.s*.7,r:p.r*.8,d:p.d-3,l:2,n:7})}if(!stop&&p.pop&&host&&!p.dead)this.bzP(Array.from({length:8},(_,k)=>[p.x,p.z,k*TAU/8,8.5]),{g:'bubble',s:1.2,r:.45,d:11,l:2.6});continue}
    if(p.t<0)continue;if(p.lt&&c.light===3){p.t-=dt;continue}if(p.gw){const u=clamp(p.t/p.l,0,1),e=u*u*(3-2*u);p.r=.9+p.gw*e;p.s=1.6+p.gw*2.1*e;p.y=1+p.r*.8}if(p.pb)for(const m of c.bump||[]){const dx=p.x-m[0],dz=p.z-m[1],l=Math.hypot(dx,dz)||1,q=m[2]+p.r;if(l<q){const k=(p.vx*dx+p.vz*dz)/l;if(k<0){p.vx-=2*k*dx/l;p.vz-=2*k*dz/l;const v=Math.hypot(p.vx,p.vz),w=Math.min(21,v*1.08)/v;p.vx*=w;p.vz*=w;m[3]=T;this.audio.play('bounce',{x:p.x,y:OY+1,z:p.z},.6)}p.x=m[0]+dx/l*q;p.z=m[1]+dz/l*q}}if(p.c){const w=p.c*dt,s=Math.sin(w),o=Math.cos(w),x=p.vx;p.vx=x*o+p.vz*s;p.vz=p.vz*o-x*s}if(p.h){const e=this.bzTarget(p);if(e){const w=Math.atan2(e.x-p.x,e.z-p.z),v=Math.hypot(p.vx,p.vz),q=Math.atan2(p.vx,p.vz),k=clamp(Math.atan2(Math.sin(w-q),Math.cos(w-q)),-p.h*dt,p.h*dt);p.vx=Math.sin(q+k)*v;p.vz=Math.cos(q+k)*v}}
    if(p.bm&&p.t>p.bm){p.bm=0;p.vx*=-1.05;p.vz*=-1.05}if(p.wv){const v=Math.hypot(p.vx,p.vz)||1,w=Math.cos(p.t*p.wf)*p.wv*p.wf*dt;p.x+=p.vz/v*w;p.z-=p.vx/v*w}
    p.x+=p.vx*dt*c.slow;p.z+=p.vz*dt*c.slow;p.rot+=p.n*dt;if(p.b>0&&p.t>.15&&wall(p)){p.b--;if(p.w&&p.g==='twig')this.bzRico(p)}else if(!p.b&&(Math.abs(p.x)>a.hx+7||Math.abs(p.z)>a.hz+7)){p.t=99;continue}
-   if(!p.w&&cov.length&&inC(p,p.y)){p.t=99;p.dead=1;if(!p.q)this.fx.burst(p.x,OY+p.y,p.z,3,3,'#ffffff',.25,2);continue}
+   if(p.st&&Math.hypot(p.x,p.z)>a.hx-.8)p.t=p.l+1;if(!p.w&&(cov.length&&inC(p,p.y)||c.sp&&c.sp.length&&this.bzSpearStop(p))){p.t=99;p.dead=1;if(!p.q)this.fx.burst(p.x,OY+p.y,p.z,3,3,'#ffffff',.25,2);continue}
    if(!host)continue;
    for(const g of gum){const dx=p.x-g.x,dz=p.z-g.z,al=dx*Math.cos(g.a)-dz*Math.sin(g.a),pe=dx*Math.sin(g.a)+dz*Math.cos(g.a);if(Math.abs(al)<4.7&&Math.abs(pe)<.6){p.dead=1;c.rm.push(p.id);const e=this.ents.get(g.own);if(e){const b=this.bzNear(e);if(b)this.bzE({a:'rf',i:e.id,g:p.g,y:r1(Math.atan2(-(b.x-p.x),-(b.z-p.z))),d:Math.round(p.d*1.5),x:r1(p.x),z:r1(p.z)})}break}}if(p.dead)continue;
    for(const e of this.list){if(!this.bzUp(e))continue;const z=e.bz,y=e.pos.y-OY,l=D(e.pos.x,e.pos.z,p.x,p.z);
@@ -155,7 +157,7 @@ export const rushSim={
    if(!q.gv&&!q.ret&&!q.home&&cov.length&&inC(q,q.y)){if(q.bomb){q.vx*=-1;q.vz*=-1;q.x+=q.vx*dt*2;q.z+=q.vz*dt*2}else if(q.pc<9){q.t=99;q.drop=0;continue}}
    if(q.pc>0&&q.pc<9&&host)for(const p of c.P)if(!p.dead&&D(p.x,p.z,q.x,q.z)<p.r+q.r&&Math.abs(p.y-q.y)<p.r+q.r+.4){p.dead=1;c.rm.push(p.id);break}
    if(q.heal&&host&&q.t>.12)for(const f of this.list)if(f!==e&&this.bzUp(f)&&f.hp<f.maxHp&&D(f.pos.x,f.pos.z,q.x,q.z)<1){this.bzHeal(f,q.heal);q.dead=1;break}
-   if(q.drop&&q.t<q.l*.55)continue;
+   if(q.drop&&q.t<q.l*.55)continue;if(c.hc&&this.bzBrickStop(q,e))continue;
    for(const b of c.B){if(b.hp<=0||q.dead||c.Q!==QQ)continue;const l=D(b.x,b.z,q.x,q.z);if(l>b.R+q.r||q.y<b.y-.6||q.y-q.r>b.y+b.h)continue;const last=q.hit.get(b);if(last!==undefined&&!(q.re&&q.t-last>q.re)&&!(q.hits&&q.t-last>.4))continue;q.hit.set(b,q.t);if(host)this.bzDmg(e,b,q.d,{x:q.x,y:q.y,z:q.z});else b.fl=.1;if(e.bz.m.expl&&q.d>5)this.fx.explosion({x:q.x,y:OY+q.y,z:q.z},1.6,'#ffb347');else this.fx.burst(q.x,OY+q.y,q.z,q.d>15?9:3,5,KITS[e.bz.ch].c,.25,3);
     if(q.hits){if(--q.hits<=0){q.dead=1;break}const w=R()*TAU;q.vx=Math.sin(w)*24;q.vz=Math.cos(w)*24;q.cool=q.t+.24}else if(!q.pc||q.pc<9){q.dead=1;q.drop=0;q.l=q.t;q.bomb=0}}}
   if(host&&c.rm.length){this.bzE({a:'rm',l:c.rm});c.rm=[]}if(host&&c.dn&&c.dn.length){this.bzE({a:'bh',l:c.dn});c.dn=null}},
@@ -164,11 +166,11 @@ export const rushSim={
  bzTarget(f){let b=null,bs=1e9;for(const e of this.list){if(!this.bzUp(e))continue;const z=e.bz;if(z.dec&&z.dec.end>this.bz.T){const d=D(z.dec.x,z.dec.z,f.x,f.z)-14;if(d<bs){bs=d;b={x:z.dec.x,z:z.dec.z,e,vx:0,vz:0}}}if(z.hide>0)continue;const d=D(e.pos.x,e.pos.z,f.x,f.z);if(d<bs){bs=d;b={x:e.pos.x,z:e.pos.z,e,vx:e.vel.x||0,vz:e.vel.z||0}}}if(!b){const e=this.list.find(q=>this.bzUp(q));if(e)b={x:e.pos.x,z:e.pos.z,e,vx:0,vz:0}}return b},
  // ================================================================== the host's clock
  bzHost(dt){const c=this.bz,T=c.T;if(this.over)return;
-  if(c.st==='sel'){if(c.t>45||c.t>1&&this.list.every(e=>e.bz.ready)){this.bzGo(0)}return}
+  if(c.st==='sel'){if(c.t>45||c.t>1&&this.list.every(e=>e.bz.ready)){this.bzGo(runList(this.run)[0])}return}
   if(c.st==='cut'){if(c.cut&&(c.cut.t>c.cut.len||c.cutS)){this.bzCutNx(c.cut.k)}return}
   if(c.st==='wait'){if(c.t>2.3){c.nx='fight';this.bzAfter()}return}
   if(c.st==='dlg'){const d=c.dlg;if(d&&d.t>d.dur)this.bzNext();return}
-  if(c.st==='up'){for(const e of this.list)if(e.bot&&!e.bz.pk&&c.t>1.5+e.id*.4){e.bz.pk=1;this.bzE({a:'pk',i:e.id,u:this.bzOffer(e)[R()*3|0]})}if(c.t>30)for(const e of this.list)if(!e.bz.pk){e.bz.pk=1;this.bzE({a:'pk',i:e.id,u:this.bzOffer(e)[0]})}if(this.list.every(e=>e.bz.pk)&&(c.upE=(c.upE||0)+dt)>1){c.upE=0;this.bzGo(this.bzNxt())}return}
+  if(c.st==='up'){for(const e of this.list)if(e.bot&&!e.bz.pk&&c.t>1.5+e.id*.4){e.bz.pk=1;this.bzE({a:'pk',i:e.id,u:this.bzOffer(e)[R()*3|0]})}if(c.t>30)for(const e of this.list)if(!e.bz.pk){e.bz.pk=1;this.bzE({a:'pk',i:e.id,u:this.bzOffer(e)[0]})}if(this.list.every(e=>e.bz.pk)&&(c.upE=(c.upE||0)+dt)>1){c.upE=0;const n=this.bzNxt();if(n<0)this.bzE({a:'win',sv:this.bzSv()});else this.bzGo(n)}return}
   if(!this.bzFree())return;if(!(c.fin>T)){c.ft=(c.ft||0)+dt;if(c.st==='fight'&&(c.bgT=(c.bgT===undefined?13:c.bgT)-dt)<0){c.bgT=17;const n=this.list.filter(e=>this.bzUp(e)&&e.hp<e.maxHp*.85).length;for(let i=0;i<Math.min(2,n);i++){const w=R()*TAU,l=4+R()*8,[x,z]=this.bzIn(Math.sin(w)*l,Math.cos(w)*l,2);this.bzE({a:'kk',x:r1(x),z:r1(z),b:1})}}}
   for(const e of this.list){const z=e.bz,m=z.m;if(e.knocked){let h=null;for(const f of this.list)if(f!==e&&this.bzUp(f)&&D(f.pos.x,f.pos.z,e.pos.x,e.pos.z)<2.6)h=f;const w=z.rv||0;z.rv=h?Math.min(1,w+dt/2.6):Math.max(0,w-dt*.3);if(z.rv>=1){z.rv=0;e.knocked=false;e.hp=Math.round(e.maxHp*.4);z.inv=2;this.bzStat(h).rev++;this.bzE({a:'rv',i:e.id,b:h.id})}continue}
    if(z.ch==='ad'){if(z.adOd>0){z.adOd-=dt;z.mo=100;if(z.adOd<=0)z.mo=15}else if((z.mt=(z.mt||0)+dt)>1.5)z.mo=Math.max(0,(z.mo||0)-14*dt);const h=z.teth;if(h){const l=D(h.b.x,h.b.z,e.pos.x,e.pos.z);if(h.b.hp<=0||h.b.dead)z.teth=null;else if(T>h.end||l>25){this.bzDmg(e,h.b,l>25?28:18,{y:2});this.bzGain(e,12);z.teth=null}else h.b.exp=Math.max(h.b.exp||0,T+.3)}}
@@ -188,31 +190,39 @@ export const rushSim={
   for(const s of c.E)if(s.bi!==undefined){const b=c.B[s.bi],u=c.B[s.bj];if(!b||!u||b.hp<=0||u.hp<=0)s.end=0;else{s.x0=b.x;s.z0=b.z;s.x1=u.x;s.z1=u.z}}
   for(const s of c.E)if(T>s.t0&&T<s.end)for(const e of this.list){if(!this.bzUp(e)||e.pos.y-OY>(s.h||.95))continue;const vx=s.x1-s.x0,vz=s.z1-s.z0,u=clamp(((e.pos.x-s.x0)*vx+(e.pos.z-s.z0)*vz)/(vx*vx+vz*vz||1),0,1);if(D(e.pos.x,e.pos.z,s.x0+vx*u,s.z0+vz*u)<(s.r||.5)+.3)this.bzHit(e,s.d,{par:0,src:s.src,x:s.x0+vx*u,z:s.z0+vz*u})}
   for(const s of c.S){const r=(T-s.t0)*s.v;if(r<0)continue;for(const e of this.list){if(!this.bzUp(e)||s.hit&&s.hit.has(e.id))continue;const d=D(e.pos.x,e.pos.z,s.x,s.z);if(Math.abs(d-r)<.6){(s.hit=s.hit||new Set()).add(e.id);if(e.pos.y-OY<.55)this.bzHit(e,s.d,{x:s.x,z:s.z,src:s.src})}}}
-  this.bzBosses(dt);this.bzBots(dt)},
+  this.bzBosses(dt);this.bzGreed();this.bzBots(dt)},
  // ================================================================== the story of a run
  // q: 1 straight into the fight (another try), 2 the secret boss
  bzGo(i,q){const c=this.bz;c.gen++;this.bzE({a:'bo',b:i,q})},
- // after the secret boss the rush goes on with the last one
- bzNxt(){const c=this.bz;return c.bi===8?7:c.bi+1},
+ // the next one in this run (rushrun.js), or -1. bzPos: which fight of the run this is, from 0
+ bzNxt(){return runNext(this.run,this.bz.bi)},
+ bzPos(){return runPos(this.run,this.bz.bi)},
  bzBuck(){return['solo','duo','trio','squad'][clamp(this.list.length,1,4)-1]},
  // the same order as in the old game: the opening, a line for this many people, then the people themselves
- bzLines(ev,lv=0){const c=this.bz,b=c.bi,n=this.list.length,k=this.bzBuck(),L=[],has=q=>this.list.some(e=>e.bz.ch===q),add=x=>{if(!x||!x.length)return;if(Array.isArray(x[0]))L.push(...x);else L.push(x)},ppl=q=>{const M=TXT.me[q];if(!M)return;if(has('cg')&&has('za'))add(M.mix);else if(has('cg'))add(M.cg);else if(has('za'))add(M.za);if(has('ja'))add(M.ja);if(has('te'))add(M.te)};
+ bzLines(ev,lv=0){const c=this.bz,b=c.bi,n=this.list.length,k=this.bzBuck(),L=[],has=q=>this.list.some(e=>e.bz.ch===q),add=x=>{if(!x||!x.length)return;if(Array.isArray(x[0]))L.push(...x);else L.push(x)},own=b>=9&&ev!=='win',ppl=q=>{const M=TXT.me[q];if(!M)return;if(has('cg')&&has('za'))add(M.mix);else if(has('cg'))add(M.cg);else if(has('za'))add(M.za);if(has('ja'))add(M.ja);if(has('te'))add(M.te)};
+  if(own)return TXT.cg17[b-9]&&TXT.cg17[b-9][ev]||L;
   if(ev==='intro'){if(b===6)add(TXT.trio.open);else if(b===7)add(TXT.darrel.intro);else{add(TXT.open[b]);add(TXT.intro[b]&&TXT.intro[b][k]);if(b===4)add([['Evil Zach',n===1?"You'll make a nice appetizer to my FIFTY cheeseburgers.":`I see ${n} challengers. That's ${n} things to eat!`]])}ppl('intro')}
   else if(ev==='phase'){if(b===7)add(TXT.darrel.phase[lv-1]);const q=TXT.phase[b]&&TXT.phase[b][clamp(lv-1,0,1)];add(q&&q[k]);ppl('phase')}
   else if(ev==='outro'){if(b===8)add(TXT.doom);else if(b===7)add(TXT.darrel.outro);else if(b===6)add(TXT.trio.outro);else{add(TXT.outro[b]&&TXT.outro[b][k]);add(TXT.cameo[b])}ppl('outro')}
   else{add(TXT.darrel.win);ppl('win');add([['Xiao Long Bao',`The final tally: ${n} challenger${n===1?'':'s'}, 8 bosses, and one extremely confusing dinner.`],['UnCoolguy16','Can we all go home now? I need a nap and a new name.']])}return L},
  bzSay(L,next){const c=this.bz;c.nx=next;if(!L.length){this.bzAfter();return}this.bzE({a:'dlg',L})},
  bzNext(){const c=this.bz,d=c.dlg;if(c.st!=='dlg'||!d||this.role==='client')return;if(d.i+1<d.L.length)this.bzE({a:'dn2',i:d.i+1});else this.bzAfter()},
- bzAfter(){const c=this.bz,n=c.nx;c.nx=null;if(n==='fight'){for(const b of c.B){b.inv=0;b.cd=1.4+c.B.indexOf(b)*.7}this.bzE({a:'st',s:'fight'})}else if(n==='phase'){for(const b of c.B){b.ph++;b.inv=0;b.cd=1;b.mode=b.fn=b.jx=null;b.aux=0;b.bk=0;b.stn=b.brk=0}for(const e of this.list)this.bzHeal(e,e.maxHp*.2);this.bzE({a:'st',s:'fight',ph:c.B[0].ph})}else if(n==='ult'){this.bzE({a:'ult'})}else if(n==='enc')this.bzE({a:'enc'});else if(n==='up')this.bzE({a:'st',s:'up'});else if(n==='late')this.bzOv();else if(n==='win')this.bzE({a:'win',sv:this.bzSv()})},
+ bzAfter(){const c=this.bz,n=c.nx;c.nx=null;if(n==='fight'){for(const b of c.B){b.inv=0;b.cd=1.4+c.B.indexOf(b)*.7}this.bzE({a:'st',s:'fight'})}else if(n==='phase'){for(const b of c.B){b.ph++;b.inv=0;b.cd=1;b.mode=b.fn=b.jx=null;b.aux=0;b.bk=0;b.stn=b.brk=0}for(const e of this.list)this.bzHeal(e,e.maxHp*.2);this.bzE({a:'st',s:'fight',ph:c.B[0].ph})}else if(n==='ult'){this.bzE({a:'ult'})}else if(n==='enc')this.bzE({a:'enc'});else if(n==='up')this.bzE({a:'st',s:'up'});else if(n==='ls')this.bzE({a:'cts',c:'ls'});else if(n==='esc')this.bzKill();else if(n==='late')this.bzOv();else if(n==='win')this.bzE({a:'win',sv:this.bzSv()})},
  bzSv(){return[...this.bz.sv].map(([i,s])=>[i,Math.round(s.dmg),s.par,s.rev,s.down,s.hit])},
  // a boss has lost some health: next part, or the end
  bzCheck(b){const c=this.bz,two=c.B.length>1,hp=c.B.reduce((s,q)=>s+Math.max(0,q.hp),0),mx=c.B.reduce((s,q)=>s+q.max,0),ph=c.B[0].ph,L=c.B.filter(q=>q.hp>0);if(b.hp<=0)b.hp=0;
   if(b.hp<=0&&two&&!b.out&&L.length){b.out=1;b.mode=b.fn=b.jx=null;b.y=0;c.lone=1;b.brN=(b.brN||0)+1;for(const q of L)if(q.mode==='link'||q.mode==='duo'){q.mode=q.fn=q.jx=null;q.y=0;q.cd=1.5;q.brN=(q.brN||0)+1}if(c.bi===6&&L.length===1&&L[0].k==='mason'){c.gen++;for(const q of c.B)q.inv=1;this.bzE({a:'sec'});return}this.bzE({a:'fell',b:c.B.indexOf(b)})}
-  if(ph<2&&hp<=mx*(1-(ph+1)/3)&&hp>0){if(!two)b.hp=Math.round(mx*(1-(ph+1)/3));c.gen++;for(const q of c.B){q.inv=1;q.mode=q.fn=q.jx=null;q.y=0}this.bzE({a:'cl',p:1});const L2=c.bi<6||c.bi===7?this.bzLines('phase',ph+1):[];if(L2.length)this.bzSay(L2,'phase');else{c.nx='phase';this.bzLater(.7,()=>this.bzAfter())}}
+  // Coolguy17's Rush: somebody else gets Fella's last hit (rushcgend.js)
+  if(c.bi===5&&hp<=mx*.07&&runOf(this.run)==='cg17'&&this.bzNxt()===11){b.hp=Math.max(1,Math.round(hp));b.inv=1;b.mode=b.fn=b.jx=null;b.y=0;c.gen++;this.bzE({a:'cl',p:1});this.bzE({a:'cts',c:'steal'});return}
+  // where a part ends. In his third fight the last one is half of it
+  const th=c.bi===11?ph?.5:.75:1-(ph+1)/3;
+  if(ph<2&&hp<=mx*th&&hp>0){if(!two)b.hp=Math.round(mx*th);c.gen++;for(const q of c.B){q.inv=1;q.mode=q.fn=q.jx=null;q.y=0}this.bzE({a:'cl',p:1});const L2=c.bi<6||c.bi===7?this.bzLines('phase',ph+1):[];if(c.bi===11&&ph===1)this.bzSay(this.bzLines('ls'),'ls');else if(L2.length)this.bzSay(L2,'phase');else{c.nx='phase';this.bzLater(.7,()=>this.bzAfter())}}
+  // Coolguy17 is never beaten: at 10 health he stops, says so, and is gone (rushcgcut.js). The third time he has nothing left
+  else if(c.bi>=9&&hp<=(c.bi===11?0:10)){b.hp=c.bi===11?1:10;b.inv=1;b.mode=b.fn=b.jx=null;b.y=0;c.gen++;this.bzE({a:'cl',p:1});this.bzSay(this.bzLines('outro'),'esc')}
   else if(hp<=0){if(c.bi===4&&!c.ultD){c.ultD=1;b.hp=1;b.inv=1;b.mode=b.fn=b.jx=null;c.gen++;this.bzE({a:'cl',p:1});this.bzSay([['Evil Zach',"Let's larp."]],'ult');return}this.bzKill()}},
  bzKill(){const c=this.bz;c.gen++;for(const q of c.B){q.hp=0;q.y=0;q.inv=1;q.mode=q.fn=q.jx=null}this.bzE({a:'bd'})},
  // what comes after each cutscene: d and a number is a defeat, eo and ee are the beginning and the end of the Encore
- bzCutNx(k){const c=this.bz;c.cutS=0;if(k==='sec')this.bzGo(8,2);else if(k===8){c.nx='fight';this.bzAfter()}else if(k==='d3')this.bzE({a:'cts',c:'eo'});else if(k==='eo')this.bzE({a:'enc'});else if(k==='d7')this.bzSay([...this.bzLines('outro'),...this.bzLines('win')],'win');else if(typeof k==='string')this.bzSay(this.bzLines('outro'),'up');else this.bzSay(this.bzLines('intro'),'fight')},
+ bzCutNx(k){const c=this.bz;c.cutS=0;if(k==='sec')this.bzGo(DOOM,2);else if(k===DOOM){c.nx='fight';this.bzAfter()}else if(k==='d3')this.bzE({a:'cts',c:'eo'});else if(k==='steal')this.bzGo(11);else if(k==='ls'){c.nx='phase';this.bzAfter()}else if(k==='boom')this.bzOv();else if(k==='d11')this.bzE({a:'cts',c:'tbc'});else if(k==='tbc'){c.nx='win';this.bzAfter()}else if(k==='eo')this.bzE({a:'enc'});else if(k==='d7')this.bzSay([...this.bzLines('outro'),...this.bzLines('win')],'win');else if(k==='d'+c.bi&&c.bi>=9){c.nx='up';this.bzAfter()}else if(typeof k==='string')this.bzSay(this.bzLines('outro'),'up');else this.bzSay(this.bzLines('intro'),'fight')},
  bzRetry(){const c=this.bz;if(c.enc)this.bzE({a:'enc',r:1});else if(c.ultD&&c.bi===4)this.bzE({a:'ult',r:1});else this.bzGo(c.bi,1)},
  bzPrep(){for(const e of this.list){const z=e.bz;e.knocked=false;this.bzMods(e);e.hp=e.maxHp;z.rvd=z.lsU=0;z.ls=z.hide=z.cs=z.whirl=z.buf=z.rage=0;z.inv=1.5;z.dec=null;z.cd=[0,0,0];z.abT=null;z.pk=0;z.mo=z.adOd=z.odT=0;z.teth=z.hook=null;z.rv=0;z.sh=0;z.shT=0;z.skT=z.mtT=0}},
  bzOffer(e){const c=this.bz,rr=mulberry32((this.seed|0)+c.bi*7919+e.id*131+e.bz.ups.length*17+77);return UPS.map((_,i)=>[rr(),i]).filter(q=>!e.bz.ups.includes(q[1])).sort((a,b)=>a[0]-b[0]).slice(0,3).map(q=>q[1])},

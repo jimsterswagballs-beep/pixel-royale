@@ -149,7 +149,7 @@ export class Game{
   this.ents.clear();this.list=[];this.loot.clear();this.traps.clear();this.strikes=[];this.projs=[];this.pvis.clear();this.outEvents=[];
  }
  start(cfg){
-  this.mLater=[];  this.leaveReset();if(this.lobby3d)this.lobby3d.show(false);this.role=cfg.role;this.net=cfg.net;this.myId=cfg.myId;this.seed=cfg.seed;this.diff=cfg.diff||'Normal';
+  this.mLater=[];  this.leaveReset();if(this.lobby3d)this.lobby3d.show(false);this.role=cfg.role;this.net=cfg.net;this.myId=cfg.myId;this.seed=cfg.seed;this.diff=cfg.diff||'Normal';this.run=cfg.run||'normal';
   this.botDmg={Easy:.7,Normal:1,Hard:1.12}[this.diff]||1;
   this.ensureWorld();this.camera.fov=this.settings.fov;
   const rng=mulberry32(this.seed);this.rng=rng;

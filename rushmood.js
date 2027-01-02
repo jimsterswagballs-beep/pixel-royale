@@ -8,7 +8,8 @@ import {clamp,lerp} from './data.js';
 const OY=500,PI=Math.PI,TAU=PI*2,R=Math.random,C0=new THREE.Color();
 export const LOOK={
  stage:{edge:['#ff5ac8','#44d8ff','#ffcf5a','#ff4a5a'],ek:.5,dark:.12,split:0,drift:{k:0,C:['#ffcf5a','#ff5a7a','#ff5ac8','#44d8ff'],n:260},beams:['#ffcf5a','#ff5ac8','#44d8ff','#ff4a5a'],fire:['#ffe25a','#ff9a2a','#ffffff']},
- eclipse:{edge:['#ff1c3a','#2a5bff'],ek:.42,dark:.62,split:1,drift:{k:1,C:['#ff3a2a','#ff8a3a','#4a78ff','#3a2c34'],n:320},beams:null,cracks:['#ff1c3a','#2a5bff'],fire:null}};
+ eclipse:{edge:['#ff1c3a','#2a5bff'],ek:.42,dark:.62,split:1,drift:{k:1,C:['#ff3a2a','#ff8a3a','#4a78ff','#3a2c34'],n:320},beams:null,cracks:['#ff1c3a','#2a5bff'],fire:null},
+ oven:{edge:['#ff5a1a','#ff9a2a','#ff2a10','#ff7a1a'],ek:.34,dark:.3,split:0,drift:{k:1,C:['#ff5a1a','#ff9a2a','#ffd24a','#4a2a28'],n:380},beams:null,burn:1,fire:['#ffe25a','#ff8a2a','#ff4a1a']}};
 const COL='\n#include <colorspace_fragment>\n';
 // paper or embers in a box round the camera. Where each one is follows from the time alone, so there is nothing to work out per piece
 const driftO=n=>{const g=new THREE.BufferGeometry(),s=new Float32Array(n*4),p=new Float32Array(n*3);for(let i=0;i<n*4;i++)s[i]=R();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('s',new THREE.BufferAttribute(s,4));
@@ -42,14 +43,20 @@ const cracksO=(A,L)=>{const P=[],S=[],K=[],I=[],rim=Math.max(A.hx,A.hz)*(A.round
  const g=new THREE.BufferGeometry();g.setIndex(I);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('s',new THREE.Float32BufferAttribute(S,2));g.setAttribute('k',new THREE.Float32BufferAttribute(K,3));
  const o=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{g:{value:0},a:{value:0}},vertexShader:'attribute vec2 s;attribute vec3 k;varying vec2 v;varying vec3 c;void main(){v=s;c=k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`uniform float g,a;varying vec2 v;varying vec3 c;void main(){if(v.x>g)discard;float e=clamp(1.-abs(v.y),.001,1.),t=smoothstep(.0,.12,g-v.x+.02);gl_FragColor=vec4((c*pow(e,1.4)*1.3+vec3(1.,.93,.88)*smoothstep(.6,.95,e))*a*t,1.);${COL}}`}));o.frustumCulled=false;o.renderOrder=5;o.position.y=OY;o.visible=false;return o};
+// a frame of fire round the picture, and hot air that rises at its sides. One sheet in front of the camera; the middle stays clear
+const burnO=lo=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{t:{value:0},a:{value:0},r:{value:0},s:{value:1.7}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform float t,a,r,s;varying vec2 u;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+ void main(){vec2 p=vec2(u.x*s,u.y);float e=min(min(u.x,1.-u.x)*s*.9,min(u.y*.95,(1.-u.y)*1.5));if(e>.3){discard;}float f=n(vec2(p.x*7.,p.y*5.-t*1.5))*.6+n(vec2(p.x*15.,p.y*11.-t*2.7))*.${lo?'0':'4'};
+ float w=.03+.2*a*f*f*(1.25-.5*u.y),k=smoothstep(w,w*.25,e)*a,q=smoothstep(w*.55,0.,e);vec3 c=mix(vec3(1.,.16,.02),vec3(1.,.5,.08),clamp(q*f*1.8,0.,1.));
+ float g=smoothstep(.3,.0,e),b=sin(p.y*46.-t*5.+n(p*6.)*7.)*.5+.5,m=g*b*b*.1*a;vec3 o=c*k*1.05+vec3(1.,.5,.25)*m+vec3(1.,.03,.03)*g*r*.8;gl_FragColor=vec4(o,clamp(k*.9+g*r*.6,0.,1.));${COL}}`}));o.frustumCulled=false;o.renderOrder=40;o.visible=false;return o};
 export const lay=(id,css)=>{const e=document.createElement('div');e.id=id;e.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0;'+css;return e};
 export const STY_LAY={ed:'',dk:'inset:-16%;background:radial-gradient(ellipse at 50% 50%,transparent 46%,rgba(5,0,8,.72) 66%,rgba(3,0,5,.97) 84%)',sp:'background:linear-gradient(90deg,rgba(255,16,48,.62),rgba(255,16,48,0) 20%,rgba(36,96,255,0) 80%,rgba(36,96,255,.62))'};
 export const rushMood={
  // what the looks of this fight need is made, and put together by the graphics card, while its first scene begins. bi: which boss
- bzMoodWarm(bi){const k=bi===3?'stage':bi===8?'eclipse':null;if(k)this.bzMoodMake(k,1);this.bzJuiceWarm(bi)},
+ bzMoodWarm(bi){const k=bi===3?'stage':bi===8?'eclipse':bi===11?'oven':null;if(k)this.bzMoodMake(k,1);this.bzJuiceWarm(bi)},
  bzMoodMake(k,warm){const c=this.bz,L=LOOK[k],M=c.md||(c.md={});if(M.k===k)return M;this.bzMoodFree(c);const lo=this.bzLo(),A=c.arena,N=c.md={k,L,lo,o:[],a:0,x:{}},put=o=>{this.dynamic.add(o);N.o.push(o);if(warm)o.visible=true;return o};
   if(L.drift){const o=N.dr=put(driftO(Math.round(L.drift.n*(lo?.35:1)))),u=o.material.uniforms;o.position.y=OY;u.m.value=L.drift.k;L.drift.C.forEach((q,i)=>u.k.value[i].set(q))}
-  if(L.beams&&!lo)N.be=put(beamsO(A,L.beams));if(L.cracks)N.cr=put(cracksO(A,L.cracks));N.w=warm?3:0;
+  if(L.beams&&!lo)N.be=put(beamsO(A,L.beams));if(L.cracks)N.cr=put(cracksO(A,L.cracks));if(L.burn)N.bu=put(burnO(lo));N.w=warm?3:0;
   return N},
  bzMoodFree(c){const M=c.md;if(!M)return;for(const o of M.o||[]){this.dynamic.remove(o);o.geometry.dispose();o.material.dispose()}for(const k in M.x||{})M.x[k].remove();c.md=null;this.caK=0},
  // the three layers over the picture, under everything that is written on it
@@ -66,6 +73,8 @@ export const rushMood={
   if(M.dr){const o=M.dr,u=o.material.uniforms;o.visible=on;if(on){const cm=this.camera.position;u.t.value=T%4000;u.a.value=a*(.45+.35*lq+.3*fin);u.p.value=p;u.c.value.set(cm.x,cm.y-OY,cm.z);u.h.value=this.renderer.domElement.height*.5*this.camera.projectionMatrix.elements[5];o.geometry.setDrawRange(0,Math.round(o.geometry.attributes.s.count*(.45+.25*lq+.3*fin)))}}
   if(M.be){const u=M.be.material.uniforms;M.be.visible=on;u.x.value=B?calm?B.x*.25:B.x:0;u.a.value=a*(.1+.1*lq+.3*p)*(1+.4*fin)*(1-.7*(c.dkK||0))}
   if(M.cr){const u=M.cr.material.uniforms,g=M.g=clamp((M.g||0)+(go&&F.fin(c)?dt*.3:-dt*.8),0,1);M.cr.visible=on&&g>.01;u.g.value=g*(2-g);u.a.value=a*(.34+.2*lq+.7*p)}
-  // fountains at the back on the big hits
+   // burning edges and hot air. hs: the last twenty seconds, a slow red pulse. Steady when nothing may blink
+   if(M.bu){const u=M.bu.material.uniforms;M.bu.visible=on;M.hs=lerp(M.hs||0,fin,1-Math.exp(-1.5*dt));u.t.value=T%1000;u.a.value=a*(.62+.25*lq+.35*p);u.r.value=a*M.hs*(calm?.5:.5-.5*Math.cos(T*PI*1.3));u.s.value=this.camera.aspect}
+   // fountains at the back on the big hits
   if(L.fire&&on){if(B.nw&&q>.72&&!calm)M.ft=c.T+.16;if(M.ft>c.T){const A=c.arena;for(const s of[-1,1])for(const w of fin>.5?[.3,.55]:[.42])this.bzPyro(s*A.hx*w,-A.hz-.6,L.fire,dt,11+5*fin)}}},
 };

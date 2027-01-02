@@ -352,7 +352,7 @@ export class Post{
   let sunOn=0;const sunUV=this.sunUV||(this.sunUV=new THREE.Vector2()),sunCol=this.sunCol||(this.sunCol=new THREE.Vector3());
   if(sky){
    const t=this.tmp.set(cam.position.x+SUN_VEC.x*1000,cam.position.y+SUN_VEC.y*1000,cam.position.z+SUN_VEC.z*1000,1).applyMatrix4(this.vp);
-   if(t.w>.01){sunUV.set(t.x/t.w*.5+.5,t.y/t.w*.5+.5);sunOn=Math.min(1,Math.max(0,sky.uSun.value/1.5))*(SUN_VEC.y>-.02?1:0)*(1-Math.min(1,sky.uStars.value*1.5))}
+   if(t.w>.01){sunUV.set(t.x/t.w*.5+.5,t.y/t.w*.5+.5);sunOn=Math.min(1,Math.max(0,sky.uSun.value/1.5))*(SUN_VEC.y>-.02?1:0)*(1-Math.min(1,sky.uStars.value*1.5));if(game.bz&&game.bz.arena&&game.bz.arena.noSun)sunOn=0}
    const warm=sky.uWarm.value*.7,sc=sky.uSunCol.value;sunCol.set(sc.x+(1-sc.x)*warm,sc.y+(.58-sc.y)*warm,sc.z+(.24-sc.z)*warm)}
   const novaUV=this.novaUV||(this.novaUV=new THREE.Vector2()),nv=game.cosmic&&game.cosmic.nova;let novaOn=0,novaI=0;
   if(nv&&nv.on){novaI=nv.i;const t=this.tmp.set(cam.position.x+nv.dir.x*1000,cam.position.y+nv.dir.y*1000,cam.position.z+nv.dir.z*1000,1).applyMatrix4(this.vp);if(t.w>.01){novaUV.set(t.x/t.w*.5+.5,t.y/t.w*.5+.5);novaOn=1}}

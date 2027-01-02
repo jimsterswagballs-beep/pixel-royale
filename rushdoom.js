@@ -15,7 +15,7 @@ const DK={g:'ebul',d:13,dk:1,s:1.3,r:.45},HB=SONG.doom.P/2;
 const KEY=['#ff3a50','#3a6bff'],RED='#ff2038',BLUE='#2a60ff',SPR='#ff4a62',HOLE='#ff7a3a',RAY='#ffb0a0',SUN='#8a3aff';
 export const doomHost={
  // how long a mark has to be so that it goes off on the beat, or on the half one
- bzOn(d){const c=this.bz;if(c.bi!==8||d<.5)return d;const B=c.bt,t=(B&&B.F&&B.go>0?B.t-SONG.doom.t0:c.t2)+d,e=t/HB;return r1(d+(Math.ceil(e-.08)-e)*HB)},
+ bzOn(d){const c=this.bz;if(c.ls)return this.bzOn3(d);if(c.bi!==8||d<.5)return d;const B=c.bt,t=(B&&B.F&&B.go>0?B.t-SONG.doom.t0:c.t2)+d,e=t/HB;return r1(d+(Math.ceil(e-.08)-e)*HB)},
  // the sun looks for somebody. Its light comes down in a thin line from where it stands
  bzRaySun(){const c=this.bz,b=c.B[0],q=this.bzAny({x:0,z:0,vx:0,vz:0}),[x,z]=this.bzLead(q,.7),a=ang(0,-52,x,z),l0=D(0,-52,x,z),s=this.bzWall(x,z,a+PI,-1),o={x:x-Math.sin(a)*s,z:z-Math.cos(a)*s,a,l:s+this.bzWall(x,z,a,-1),r:.75,d:1.05*this.bzDiff().wn,c:RAY},cur=c.cur,run=this.bzRun(b);void l0;c.cur='sunray';run.may(o,()=>{this.bzE({a:'gz',x:r1(o.x),z:r1(o.z),w:r1(a),r:.75,l:r1(o.l),c:RAY,q:1});this.bzLane(o.x,o.z,a,o.l,.75,16)});c.cur=cur},
 };

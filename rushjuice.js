@@ -13,7 +13,10 @@ const STY={bao:{C:['#fff6ea','#ffcf5a','#ff9a3c'],m:'crumb',K:['#fff4e0','#ffe0b
  jackson:{C:['#ff9a3c','#ffd28a','#c8783a'],m:'leaf',K:['#8a9a3a','#c8783a','#e0a84a'],s:[.6,1.1],g:10},
  mason:{C:['#7dd3ff','#ffffff','#ffd34a'],m:'crumb',K:['#ffd34a','#d8452e','#7dd3ff'],s:[.5,.9],g:20},
  darrel:{C:['#ff7ab8','#ffe94a','#7dfcff','#7dff9a'],m:'paper',K:['#ff7ab8','#ffe94a','#7dfcff','#7dff9a','#b98cff'],s:[.8,1.4],g:7},
- doom:{C:['#ff1c3a','#ff5a4a','#2a5bff'],m:'flake',K:['#1a060e','#3a0c18','#ff1c3a'],s:[.6,1.2],g:12}};
+ doom:{C:['#ff1c3a','#ff5a4a','#2a5bff'],m:'flake',K:['#1a060e','#3a0c18','#ff1c3a'],s:[.6,1.2],g:12},
+ cg17:{C:['#8fe4ff','#ffffff','#ff8a2a'],m:'shard',K:['#bff0ff','#ffffff','#ff9a4a'],s:[.4,.9],g:16},
+ cg17b:{C:['#ff5068','#ffffff','#c39bff'],m:'shard',K:['#ff8a9a','#ffffff','#b98cff'],s:[.4,.9],g:16},
+ cg17c:{C:['#ffe25a','#ff9a2a','#ff4a1a'],m:'crumb',K:['#ffce7a','#c87828','#fff0a0'],s:[.5,1],g:20}};
 // a sun that is black, with a crown of light. k: how full it is, f: how much it bursts
 const sunO=()=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},k:{value:0},f:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`uniform float t,k,f;varying vec2 u;void main(){float r=length(u),a=atan(u.y,u.x),R=.36;float w=.5+.5*sin(a*9.+t*2.3)*sin(a*5.-t*1.7),s=pow(.5+.5*sin(a*23.+t*.9),3.);
@@ -25,7 +28,7 @@ float al=max(step(r,R),clamp(g,0.,1.));vec3 o=r<R?c*pow(r/R,12.)*.8:c*g;gl_FragC
 const FRY=[0,.5,-.35,.2,-.5,.4,-.1,.3];
 export const rushJuice={
  bzJ(){const c=this.bz;return c.J||(c.J={b:300,A:Array.from({length:this.bzLo()?22:70},()=>({l:0})),i:0,hT:0,pT:0,wT:0,bg:null})},
- bzJuiceWarm(bi){const L=new Set({0:['grate','jet'],4:['gknife','glass','slash','eknife'],6:['fry','star','slash'],7:['bcake'],8:['flame','spear','glass','flake']}[bi]||[]);L.add('shard');for(const b of this.bz.B)L.add((STY[b.k]||STY.bao).m);for(const n of L)this.bzM(n,0,-60,0,0,.01);if(bi===8){this.bzBlackSun(0,0,0,1);this.bzDoomWarm()}},
+ bzJuiceWarm(bi){const L=new Set({0:['grate','jet'],4:['gknife','glass','slash','eknife'],6:['fry','star','slash'],7:['bcake'],8:['flame','spear','glass','flake'],9:['glass','flame','blob','crumb'],10:['spear','blob','crumb','arrow'],11:['bpan','stove','cutter','rpin','pcake','gpizza','plate','flame','crumb']}[bi]||[]);L.add('shard');for(const b of this.bz.B)L.add((STY[b.k]||STY.bao).m);for(const n of L)this.bzM(n,0,-60,0,0,.01);if(bi===8){this.bzBlackSun(0,0,0,1);this.bzDoomWarm()}if(bi===9)this.bzIceDraw({x:0,z:0,r:.01,t0:this.bz.T-1,end:this.bz.T+9},0)},
  // how many of n sparks may start now
  bzJn(n){const J=this.bzJ(),k=Math.max(1,Math.round(n*clamp(this.fx.density,.25,1)));if(k>J.b)return Math.max(0,J.b|0);J.b-=k;return k},
  bzSty(x,z,i){const c=this.bz;let b=i!==undefined?c.B[i]:null;if(!b){let d=1e9;for(const q of c.B){if(q.hp<=0&&c.B.length>1)continue;const l=(q.x-x)**2+(q.z-z)**2;if(l<d){d=l;b=q}}}return STY[b&&(b.dm?'doom':b.k)]||STY.bao},

@@ -8,21 +8,24 @@ import {mergeModel} from './bake.js';
 import {WEAPONS} from './data.js';
 import {BD,WHO} from './rushboss.js';
 import {ART,img} from './rushart.js';
+import {runList,runOf} from './rushrun.js';
 import {beams,motes,bulbs,confetti,mist,shader,NOISE,LOW,KT} from './lobbykit.js';
 const R=Math.random,TAU=Math.PI*2,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),L=(c,e,k=1)=>new THREE.MeshLambertMaterial({color:c,emissive:e||'#000',emissiveIntensity:k}),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),C=(a,b,h,n=12)=>new THREE.CylinderGeometry(a,b,h,n),sm=t=>t*t*(3-2*t);
 // the curtain is part of a circle round (CX,CZ). An angle of 0 is straight behind the stage, more is to the right
 const CX=1,CZ=4,RAD=17,FLOOR=1.085,BEAT=60/90.5,STEP=8,DOOM=8;
+// whose posters hang here: the bosses of the chosen run, as places in BD. The normal run shows the secret one as well
+const LIST=r=>r==='cg17'?runList(r):[0,1,2,3,4,5,6,7,8],runNow=S=>{const A=S.game.app,pa=S.party&&S.party.on&&A.lobby;return runOf(pa?A.lobby.bzRun:(A.profile||{}).bzRun)};
 const arc=(a,r,y)=>[CX+Math.sin(a)*r,y,CZ-Math.cos(a)*r];
 // who casts a shadow: the picture, where his eyes are (they shine through the cloth), and what he holds [picture, x, y, height, turn], all in parts of the cell
-const SH={bao:['bao',[[.33,.38],[.67,.365]],['chop',.9,.56,.5,.3]],ucg:['ucg',[[.28,.4],[.62,.4]],['egun',1.0,.66,.24,0]],fung:['fung0',[[.39,.57],[.61,.57]],0],zach:['ezach',[[.35,.3],[.53,.29]],['eknife',1.0,.5,.44,.35]],fella:['fella',[[.31,.26],[.6,.27]],['bat',.98,.5,.5,.1]],will:['will',[[.33,.22],[.6,.22]],0],jackson:['jackson',[[.57,.2],[.82,.2]],0],mason:['mason',[[.36,.26],[.63,.26]],['spat',1.02,.38,.5,.4]],darrel:['darrel',[[.2,.24],[.83,.26]],['popper',1.02,.5,.3,0]],doom:['doom0',[[.36,.29],[.6,.29]],['spear',.99,.52,1.02,.05]]},KEYS=Object.keys(SH);
+const SH={bao:['bao',[[.33,.38],[.67,.365]],['chop',.9,.56,.5,.3]],ucg:['ucg',[[.28,.4],[.62,.4]],['egun',1.0,.66,.24,0]],fung:['fung0',[[.39,.57],[.61,.57]],0],zach:['ezach',[[.35,.3],[.53,.29]],['eknife',1.0,.5,.44,.35]],fella:['fella',[[.31,.26],[.6,.27]],['bat',.98,.5,.5,.1]],will:['will',[[.33,.22],[.6,.22]],0],jackson:['jackson',[[.57,.2],[.82,.2]],0],mason:['mason',[[.36,.26],[.63,.26]],['spat',1.02,.38,.5,.4]],darrel:['darrel',[[.2,.24],[.83,.26]],['popper',1.02,.5,.3,0]],doom:['doom0',[[.36,.29],[.6,.29]],['spear',.99,.52,1.02,.05]],cg17:['cg17',[[.39,.46],[.63,.46]],['cice',.98,.5,.3,.5]],cg17b:['cg17b',[[.61,.45],[.61,.45]],['spear',.97,.55,1.0,.08]],cg17c:['cg17c',[[.27,.42],[.54,.42]],['pan',1.0,.5,.5,.3]]},KEYS=Object.keys(SH);
 const shadowOf=k=>SH[k]?k:'bao';
 const INKF=(s,f='PixelPanic')=>`900 ${s}px ${f},"Arial Black",Impact,sans-serif`;
 // runs once all the pictures are there
 const pics=(names,fn)=>{let n=names.length;const go=()=>{if(--n<=0)fn()};for(const k of names){const i=img(k);if(i.complete&&i.naturalWidth)go();else{i.addEventListener('load',go,{once:true});i.addEventListener('error',go,{once:true})}}};
 const canvasTex=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return[c,c.getContext('2d'),t]};
 
-// ---- red: how dark the shadow is. green: his eyes. Five across, two down
-function shadowAtlas(lo){const S=lo?128:256,[c,x,t]=canvasTex(S*5,S*2);x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+// ---- red: how dark the shadow is. green: his eyes. Five across, three down
+function shadowAtlas(lo){const S=lo?128:256,[c,x,t]=canvasTex(S*5,S*3);x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
  const s=document.createElement('canvas');s.width=s.height=S;const y=s.getContext('2d'),fit=(n,h)=>{const i=img(n);return[i,h*i.naturalWidth/Math.max(1,i.naturalHeight),h]};
  pics([...new Set(KEYS.flatMap(k=>[SH[k][0],SH[k][2]&&SH[k][2][0]].filter(Boolean)))],()=>{KEYS.forEach((k,n)=>{const[p,E,W]=SH[k],cx=(n%5)*S,cy=(n/5|0)*S;let[i,w,h]=fit(p,S*.86);if(w>S*.72){h*=S*.72/w;w=S*.72}if(!i.naturalWidth)return;const X=(S-w)/2,Y=S*.985-h;
    y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='source-over';y.clearRect(0,0,S,S);y.imageSmoothingEnabled=true;y.drawImage(i,X,Y,w,h);if(W){const[j,a,b]=fit(W[0],W[3]*h);y.save();y.translate(X+W[1]*w,Y+W[2]*h);y.rotate(W[4]);y.drawImage(j,-a/2,-b/2,a,b);y.restore()}
@@ -30,10 +33,10 @@ function shadowAtlas(lo){const S=lo?128:256,[c,x,t]=canvasTex(S*5,S*2);x.fillSty
    for(const[u,v]of E){const ex=X+u*w,ey=Y+v*h,s2=u<(E[0][0]+E[1][0])/2?1:-1;y.fillStyle='#ff0';y.beginPath();y.moveTo(ex-s2*S*.034,ey-S*.030);y.lineTo(ex+s2*S*.032,ey-S*.004);y.lineTo(ex+s2*S*.020,ey+S*.020);y.lineTo(ex-s2*S*.026,ey+S*.014);y.fill()}
    x.drawImage(s,cx,cy)});t.needsUpdate=true});return t}
 
-// ---- the posters. i: which boss. The secret one is only named once you have beaten him
+// ---- the posters, two rows of five. H.L: which bosses, H.draw() after another run is chosen. i: which poster. The secret one is only named once you have beaten him
 const PW=256,PH=360;
-function posterAtlas(lo,known){const k=lo?.5:1,N=BD.length,cols=5,rows=Math.ceil(N/5),[c,x,t]=canvasTex(PW*5*k,PH*rows*k);t.colorSpace=THREE.SRGBColorSpace;
- const draw=()=>{BD.forEach((b,i)=>{const sec=i===DOOM&&!known;x.setTransform(k,0,0,k,(i%cols)*PW*k,(i/cols|0)*PH*k);x.save();x.beginPath();x.rect(0,0,PW,PH);x.clip();
+function posterAtlas(lo,known,H){const k=lo?.5:1,cols=5,rows=2,[c,x,t]=canvasTex(PW*5*k,PH*rows*k);t.colorSpace=THREE.SRGBColorSpace;
+ const draw=()=>{H.L.forEach((bi,i)=>{const b=BD[bi],sec=bi===DOOM&&!known;x.setTransform(k,0,0,k,(i%cols)*PW*k,(i/cols|0)*PH*k);x.save();x.beginPath();x.rect(0,0,PW,PH);x.clip();
    x.fillStyle=sec?'#16060c':b.c2;x.fillRect(0,0,PW,PH);x.globalAlpha=sec?.5:.9;x.fillStyle=sec?'#5a0a1a':b.c;for(let q=0;q<12;q++){const a=q/12*TAU,d=TAU/24;x.beginPath();x.moveTo(128,190);x.lineTo(128+Math.cos(a)*420,190+Math.sin(a)*420);x.lineTo(128+Math.cos(a+d)*420,190+Math.sin(a+d)*420);x.fill()}x.globalAlpha=1;
    const g=x.createRadialGradient(128,180,30,128,180,250);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(8,2,20,.72)');x.fillStyle=g;x.fillRect(0,0,PW,PH);
    x.globalAlpha=.16;x.fillStyle='#000';for(let p=0;p<20;p++)for(let q=0;q<9;q++){x.beginPath();x.arc(q*32+(p%2)*16,p*16,1+p*.24,0,TAU);x.fill()}x.globalAlpha=1;
@@ -45,7 +48,7 @@ function posterAtlas(lo,known){const k=lo?.5:1,N=BD.length,cols=5,rows=Math.ceil
    if(two){const h=Math.ceil(W2.length/2),a=W2.slice(0,h).join(' '),d=W2.slice(h).join(' ');x.fillStyle='#fff';fit(a.length>d.length?a:d,38,232);x.fillText(a,128,312);x.fillText(d,128,343)}else{x.fillStyle='#fff';fit(nm,56,232);x.fillText(nm,128,334)}
    x.save();x.translate(36,38);x.rotate(-.12);x.fillStyle='#0c0716';x.beginPath();x.arc(0,0,25,0,TAU);x.fill();x.fillStyle=sec?'#ff1c3a':b.c;x.font=INKF(34);x.fillText(sec?'?':String(i+1),0,12);x.restore();
    x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=7;x.strokeRect(3.5,3.5,PW-7,PH-7);x.restore()});t.needsUpdate=true};
- const go=()=>pics([...new Set(BD.flatMap(b=>b.bs.map(q=>(WHO[q[0]]||[])[3])).filter(n=>ART[n]))],draw);go();try{document.fonts.load('900 40px PixelPanic').then(go)}catch(e){}return[t,cols,rows]}
+ const go=H.draw=()=>pics([...new Set(H.L.flatMap(n=>BD[n].bs.map(q=>(WHO[q[0]]||[])[3])).filter(n=>ART[n]))],draw);go();try{document.fonts.load('900 40px PixelPanic').then(go)}catch(e){}return[t,cols,rows]}
 
 // ---- the sign over the stage
 function signTex(){const[c,x,t]=canvasTex(1024,300);t.colorSpace=THREE.SRGBColorSpace;const draw=()=>{x.fillStyle='#14091f';x.fillRect(0,0,1024,300);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.font=INKF(228);const w=Math.min(900,x.measureText('BOSS RUSH').width);for(const[lw,s,b]of[[34,'rgba(255,60,90,.55)',40],[22,'#ff2f52',14],[10,'#7a0620',0]]){x.shadowColor='#ff2f52';x.shadowBlur=b;x.lineWidth=lw;x.strokeStyle=s;x.strokeText('BOSS RUSH',512,162,w)}x.shadowBlur=0;const g=x.createLinearGradient(0,60,0,250);g.addColorStop(0,'#fffbe0');g.addColorStop(.45,'#ffe14a');g.addColorStop(1,'#ff9a1e');x.fillStyle=g;x.fillText('BOSS RUSH',512,162,w);t.needsUpdate=true};draw();try{document.fonts.load('900 40px PixelPanic').then(draw)}catch(e){}return t}
@@ -53,7 +56,7 @@ function signTex(){const[c,x,t]=canvasTex(1024,300);t.colorSpace=THREE.SRGBColor
 // ---- what the back of the hall looks like at angle a and height y. The wall draws it, and the floor draws it again upside down
 const WALL=`uniform sampler2D tS;uniform float uT,uBeat;uniform vec3 uKey,uKey2;uniform vec4 uA,uB,uP[3];
 ${NOISE}
-vec2 fig(float a,float y,vec4 s,float b){vec2 p=vec2((a-s.x)*16.5/s.y+.5,(y-1.15)/(s.y*(1.+.035*uBeat)));if(p.x<.01||p.x>.99||p.y<.01||p.y>.99)return vec2(0.);vec2 o=vec2(mod(s.z,5.),1.-floor(s.z/5.)),k=vec2(.2,.5);
+vec2 fig(float a,float y,vec4 s,float b){vec2 p=vec2((a-s.x)*16.5/s.y+.5,(y-1.15)/(s.y*(1.+.035*uBeat)));if(p.x<.01||p.x>.99||p.y<.01||p.y>.99)return vec2(0.);vec2 o=vec2(mod(s.z,5.),2.-floor(s.z/5.)),k=vec2(.2,1./3.);
 #ifdef SOFT
  float w=b*(.5+p.y*1.6);vec2 c=texture2D(tS,(o+p)*k).rg*2.;c+=texture2D(tS,(o+clamp(p+vec2(w,w*.4),.01,.99))*k).rg+texture2D(tS,(o+clamp(p-vec2(w,-w*.4),.01,.99))*k).rg+texture2D(tS,(o+clamp(p+vec2(w*.3,-w),.01,.99))*k).rg+texture2D(tS,(o+clamp(p+vec2(-w*.3,w),.01,.99))*k).rg;return c/6.;
 #else
@@ -116,7 +119,7 @@ export const RUSHLOBBY={in:1,h:22.5,k:'fair',c:'#ff2f52',wood:['#33263f','#2a203
   // heads of the moving lights
   q.nb=lo?5:8;q.head=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,.5,8).rotateX(Math.PI/2),L('#2c2840'),q.nb);q.head.frustumCulled=false;g.add(q.head);q.hp=[];for(let i=0;i<q.nb;i++){const a=-.72+i/(q.nb-1)*1.95;q.hp.push(new THREE.Vector3(...arc(a,TR,TY-.42)))}q.aim=q.hp.map(p=>p.clone().setY(1.2));q.bm=beams(q.nb+1,.5);g.add(q.bm);q.o=new THREE.Object3D();
   // the posters, all in one piece. map: which boss hangs where
-  const[pt,pc,pr]=posterAtlas(lo,!!P.bzDoom);q.pc=pc;q.pr=pr;const pg=q.pg=new THREE.BufferGeometry(),idx=[];for(let i=0;i<8;i++){const o=i*4;idx.push(o,o+1,o+2,o,o+2,o+3)}pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(96),3));pg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(64),2));pg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(96).fill(1),3));pg.setIndex(idx);const pm=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:pt,vertexColors:true,side:THREE.DoubleSide,fog:false}));pm.frustumCulled=false;bd.add(pm);q.map=[0,1,2,3,4,5,6,7];q.turn=new Float32Array(8);q.to=[...q.map];q.hot=new Float32Array(8);for(let i=0;i<8;i++)board(q,i);
+  q.run=runNow(S);q.L=LIST(q.run);const[pt,pc,pr]=posterAtlas(lo,!!P.bzDoom,q);q.pc=pc;q.pr=pr;const pg=q.pg=new THREE.BufferGeometry(),idx=[];for(let i=0;i<8;i++){const o=i*4;idx.push(o,o+1,o+2,o,o+2,o+3)}pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(96),3));pg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(64),2));pg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(96).fill(1),3));pg.setIndex(idx);const pm=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:pt,vertexColors:true,side:THREE.DoubleSide,fog:false}));pm.frustumCulled=false;bd.add(pm);q.map=[0,1,2,3,4,5,6,7];q.turn=new Float32Array(8);q.to=[...q.map];q.hot=new Float32Array(8);for(let i=0;i<8;i++)board(q,i);
   // bulbs round every poster
   const bl=[],gold='#ffc35a';for(let i=0;i<8;i++){const w=BW/2+.12,h=BH/2+.12,n=lo?10:18,per=(w+h)*4;for(let j=0;j<n;j++){let d=j/n*per,x,y;if(d<2*w){x=-w+d;y=h}else if((d-=2*w)<2*h){x=w;y=h-d}else if((d-=2*h)<2*w){x=w-d;y=-h}else{x=-w;y=-h+(d-2*w)}const p=on(i,x,BY+BH/2+y,.04);bl.push([...p,gold,i,j/n*TAU*3])}}q.bl=bulbs(bl,.30);bd.add(q.bl);
   // the sign
@@ -136,6 +139,8 @@ export const RUSHLOBBY={in:1,h:22.5,k:'fair',c:'#ff2f52',wood:['#33263f','#2a203
   q.i=-1;q.n=0;q.sp=0;q.g=g},
  tick(t,dt,S,q){
   const u=q.u,pa=!!(S.party&&S.party.on),bt=t/BEAT,b=Math.pow(1-bt%1,2.2);u.uBeat.value+=(b-u.uBeat.value)*Math.min(1,dt*22);S.lampK=0;S.boat.visible=false;q.bd.position.y=pa?LIFT:0;
+  // another run is chosen: its posters, and its first boss steps up
+  {const r=runNow(S);if(r!==q.run){q.run=r;q.L=LIST(r);q.draw();q.i=-1;q.n=0;for(let i=0;i<8;i++){q.map[i]=q.to[i]=i%q.L.length;q.turn[i]=.5;q.hot[i]=.4}}}
   if((q.n-=dt)<0){q.n=STEP;step(q,pa,S)}
   const k=Math.min(1,dt*2.6);q.key.lerp(q.k1,k);q.key2.lerp(q.k2,k);for(let i=0;i<3;i++)q.lit[i]=.90+.10*[q.key.r,q.key.g,q.key.b][i]+.02*b;
   // the shadows. The one who steps up comes from close to the lamp, where he is huge, and the one before him walks off
@@ -159,13 +164,13 @@ export const RUSHLOBBY={in:1,h:22.5,k:'fair',c:'#ff2f52',wood:['#33263f','#2a203
   q.cases.visible=!pa;q.cr.visible=!pa;q.cr.position.set(-1.68,FLOOR+1.5+.05*Math.sin(t*1.7),1.72);q.cr.rotation.set(.12,t*.7,0);
   q.li.color.copy(q.key).lerp(WHITE,.55);q.li.intensity=34+5*b;for(const m of q.ms)m.userData.u.uC.value.copy(q.key);q.em.userData.u.uC.value.copy(q.key);
   // two fountains of sparks beside his poster
-  if(q.sp>0){q.sp-=dt;const fx=S.game.fx,n=Math.min(4,dt*90*fx.density+R());for(const s of[-1,1])for(let i=0;i<n;i++){const p=on(q.b,s*(BW/2+.5),FLOOR+.1,.35),w=S.at(...p);fx.emit(w.x,w.y,w.z,(R()-.5)*1.3,5+R()*3.2,(R()-.5)*1.3,R()<.6?'#ffe08a':BD[q.i].c,.75+R()*.5,9,.13+R()*.1,-.5,.3)}}
+  if(q.sp>0){q.sp-=dt;const fx=S.game.fx,n=Math.min(4,dt*90*fx.density+R());for(const s of[-1,1])for(let i=0;i<n;i++){const p=on(q.b,s*(BW/2+.5),FLOOR+.1,.35),w=S.at(...p);fx.emit(w.x,w.y,w.z,(R()-.5)*1.3,5+R()*3.2,(R()-.5)*1.3,R()<.6?'#ffe08a':BD[q.L[q.i]].c,.75+R()*.5,9,.13+R()*.1,-.5,.3)}}
   u.uCam.value.copy(S.game.camera.position);S.g.worldToLocal(u.uCam.value)},
  // no sun in here. A little light from everywhere, in the colours of the boss
  late(S,g,q){if(g.sun)g.sun.intensity=.0;if(g.hemi){g.hemi.intensity=.95;g.hemi.color.copy(q.key).lerp(WHITE,.6);g.hemi.groundColor.copy(q.key2).lerp(DARK,.55)}g.scene.fog.color.copy(DARK)}};
 const WHITE=new THREE.Color('#ffffff'),DARK=new THREE.Color('#0a0614');
 // the corners, picture and brightness of one poster
 function board(q,i){const w=BW/2*Math.max(.02,Math.abs(Math.cos(q.turn[i]*Math.PI))),p=q.pg.attributes.position,v=q.pg.attributes.uv,c=q.pg.attributes.color,k=q.map[i],x=k%q.pc,y=q.pr-1-(k/q.pc|0);[[-1,0],[1,0],[1,1],[-1,1]].forEach(([a,b],j)=>{p.setXYZ(i*4+j,...on(i,a*w,BY+b*BH,0));v.setXY(i*4+j,(x+(a+1)/2)/q.pc,(y+b)/q.pr);const h=q.hot[i];c.setXYZ(i*4+j,h,h,h)});p.needsUpdate=v.needsUpdate=c.needsUpdate=true}
-function step(q,pa,S){const N=BD.length;q.i=(q.i+1)%N;const B0=BD[q.i],W=B0.bs.map(w=>shadowOf(w[0]));q.k1.set(B0.c);q.k2.set(B0.c2);q.sa=KEYS.indexOf(W[0]);q.tall=W[0]!=='will';const o=W[1]||shadowOf(BD[(q.i+3)%8].bs[0][0]);q.sb=KEYS.indexOf(o);
+function step(q,pa,S){const N=q.L.length;q.i=(q.i+1)%N;const B0=BD[q.L[q.i]],W=B0.bs.map(w=>shadowOf(w[0]));q.k1.set(B0.c);q.k2.set(B0.c2);q.sa=KEYS.indexOf(W[0]);q.tall=W[0]!=='will';const o=W[1]||shadowOf(BD[q.L[(q.i+3)%Math.min(8,N)]].bs[0][0]);q.sb=KEYS.indexOf(o);
  // alone you only see the four boards on the right, so the next boss always gets one of those
  const at=q.map.indexOf(q.i);q.b=at>=0&&(pa||at<4)?at:pa?q.i%8:(q.b===undefined?0:q.b+1)%4;if(q.map[q.b]!==q.i){const o=q.to.indexOf(q.i);if(o>=0&&o!==q.b){q.to[o]=q.to[q.b];q.turn[o]=1}q.to[q.b]=q.i;q.turn[q.b]=1}if(q.i||q.st0)q.sp=1.3;q.st0=1;void S;void KT}

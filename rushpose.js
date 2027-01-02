@@ -8,18 +8,19 @@ import {WHO} from './rushboss.js';
 import {bo} from './rushstage.js';
 const OY=500,R=Math.random,PI=Math.PI,TAU=PI*2,V=(x,y,z)=>new THREE.Vector3(x,y,z),Mx=new THREE.Matrix4(),Q=new THREE.Quaternion(),E0=new THREE.Euler(),P0=new THREE.Vector3(),S0=new THREE.Vector3(),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ezq=k=>{k=clamp(k/.45,0,1);return k*k};
 // what each of them holds: the thing, how big, and the colour of the hand. two: his drawing has no arms, so he gets a second hand
-const HOLD={bao:['chop',1,'#ffffff',1],ucg:['egun',1.25,'#ffffff',1],fung:['spat',1,'#f6e6c8'],zach:['eknife',1,'#ffee00'],fella:['bat',1.1,'#ffffff'],jackson:['twig',1,'#ffd0b4'],mason:['ruler',1,'#f0c8b0'],doom:['spear',1.1,'#241a24'],darrel:[null,1,'#ff8a22',1]};
+const HOLD={bao:['chop',1,'#ffffff',1],ucg:['egun',1.25,'#ffffff',1],fung:['spat',1,'#f6e6c8'],zach:['eknife',1,'#ffee00'],fella:['bat',1.1,'#ffffff'],jackson:['twig',1,'#ffd0b4'],mason:['ruler',1,'#f0c8b0'],doom:['spear',1.1,'#241a24'],darrel:[null,1,'#ff8a22',1],cg17:[null,1,'#8f95a6',1],cg17b:['spear',1.05,'#5c5a6c',1],cg17c:['bpan',1,'#e8e4ea',1]};
 // where the hand with the weapon is (sideways in half widths, up in parts of his height), how the weapon is turned, and where the other hand is. Plus to the front means a turn below zero
 const POSE={idle:[.95,.42,-.5,-.9,.36],run:[.8,.44,-1.05,-.8,.46],wind:[.7,.66,.55,-.75,.6],air:[.95,.82,-.2,-.95,.86],open:[1.02,.07,-1.66,-.72,.1],stun:[1,.16,-1.9,-1,.2],slide:[-.55,.74,.95,.7,.86],raise:[.82,1.02,-.06,-.82,1.0],point:[1,.66,-1.35,-.8,.34],shoot:[1,.52,-1.5,-.5,.5],call:[.95,.9,-.3,-.9,.3],cheer:[.92,1.0,.1,-.92,.98],stab:[1.25,.5,-1.5,-.8,.5],slash:[1.1,.6,-1.25,-.7,.6],drag:[1.05,.14,-2.0,-.8,.34],bow:[.55,.34,-1.3,-.5,.36],land:[1.0,.2,-1.45,-.95,.22],lean:[.9,.55,-.9,-.9,.55],dash:[-.75,.5,-1.5,.85,.5]};
 // how thick he is when he lies on his side: half of it, without hat and arms, in parts of the width of his picture
-const LF={bao:.35,ucg:.44,fung:.38,zach:.37,will:.36,jackson:.34,mason:.38,doom:.38,darrel:.43};
+const LF={bao:.35,ucg:.44,fung:.38,zach:.37,will:.36,jackson:.34,mason:.38,doom:.38,darrel:.43,cg17:.42,cg17b:.42,cg17c:.42};
 const GUN={idle:.02,run:.5,wind:.7,air:.5,open:-1.05,stun:-.9,raise:1.35,point:0,shoot:0,slide:.4,call:1.25,cheer:1.3,stab:0,slash:.5,drag:-1,bow:-.9,land:-.5,lean:.3,dash:-.35};
 // the big moments: who, how he stands, how long it lasts (without the pace of the difficulty)
-const BIGP=[['Every burner','feast','raise',10.9],['Rush hour','rushh','call',11.4],['High tide','hightide','raise',13.2],['Things in the mirror','giant','call',12.6],['Bases loaded','grand','call',11.4],['Last train, all','allrails','call',13],['Final version','project','raise',14],['The last song','lastsong','raise',40],['Make a wish','wish','raise',12],['Stealing','steal','run',1],['The last note!','lastnote','raise',14]];
+const BIGP=[['Every burner','feast','raise',10.9],['Rush hour','rushh','call',11.4],['High tide','hightide','raise',13.2],['Things in the mirror','giant','call',12.6],['Bases loaded','grand','call',11.4],['Last train, all','allrails','call',13],['Final version','project','raise',14],['The last song','lastsong','raise',40],['Make a wish','wish','raise',12],['Stealing','steal','run',1],['The last note!','lastnote','raise',14],['Solstice.','csol','call',17],['Perfect Villain','gbig','cheer',13.5],['Last Call','hlast','raise',8.6]];
 // the verses of the last song, by the names the host tells
 const VERSE=['Everything burns','Red, then blue','Jump to the beat','The floor is going','The last note. ','...'];
 // moves with a pose of their own: the name, who, which, how long (p: the phase he is in)
-const MVP=[['One of these is real','zach','feint',p=>(1+p)*1.2+1.1],['The knives jump','zach','mbounce',p=>1.5+p*.2],['The whole club','zach','parade',p=>3+p*1.3],['Everything must go!','zach','shatter',()=>2.2],['Change-up. Two','fella','changeup',p=>(1+p)*1.25+1.5],['Bubble mill. Walk','fung','arms',p=>(7+p)*.44+1.2],['The sun plays','doom','keys',p=>5+p*1.3],['Red burns, then','doom','halves',p=>4+p*1.6],['The floor breaks','doom','crumble',()=>1.6],['The spears are','doom','spearway',p=>4.5+(p>1?1.5:0)],['Black sun. Get into','doom','blacksun',p=>3.4+(p>1?1.3:0)]];
+const MVP=[['One of these is real','zach','feint',p=>(1+p)*1.2+1.1],['The knives jump','zach','mbounce',p=>1.5+p*.2],['The whole club','zach','parade',p=>3+p*1.3],['Everything must go!','zach','shatter',()=>2.2],['Change-up. Two','fella','changeup',p=>(1+p)*1.25+1.5],['Bubble mill. Walk','fung','arms',p=>(7+p)*.44+1.2],['The sun plays','doom','keys',p=>5+p*1.3],['Red burns, then','doom','halves',p=>4+p*1.6],['The floor breaks','doom','crumble',()=>1.6],['The spears are','doom','spearway',p=>4.5+(p>1?1.5:0)],['Black sun. Get into','doom','blacksun',p=>3.4+(p>1?1.3:0)],['Blizzard.','cg17','cwind',()=>4.6],['Fire, then ice','cg17','ccross',p=>1.6+p],['Copied from Evil Fung','cg17','cspiral',p=>3+p*.3],['They circle, then','cg17','corbit',p=>2.6+p*.4],['Closing circle.','cg17','ccage',()=>1.8],['Snowball.','cg17','csnow',()=>1.6],
+ ['They come back.','cg17b','gpull',p=>1.3+(p?.8:0)],['Spear rain.','cg17b','grain',p=>1.9+p*.3],['From below.','cg17b','gbelow',p=>2.4+p*.3],['Pin cushion.','cg17b','gpin',p=>1.7+p*.3],['Two more of him.','cg17b','gclones',()=>3],['Copied from Evil Zach','cg17b','gzach',p=>1.9+p*.3],['The big throw.','cg17b','gthrow',p=>1.2+p*.7],['In the dark','cg17b','ghunt',()=>6],['He cooks','cg17c','hcook',()=>9],['Hot tiles','cg17c','htile',p=>2.6+p*.6],['Rolling pins','cg17c','hroll',()=>3.6],['Dinner bell','cg17c','hgong',p=>3.4+(p?1:0)],['Pepper mill','cg17c','hmill',()=>3.6],['Ingredients','cg17c','hrain',p=>1.6+p*.3],['Eggs','cg17c','hegg',p=>1.6+p*.2],['Order up','cg17c','serve',()=>1.6]];
 // what he does in them. t: since it began, z: the pace of the difficulty, i: which of them he is, fly: he is in the air, ms: to which side he moves. Only looks; the host decides where and when it hurts
 const M={p:null,r:0,bd:0,sx:1,sy:1,w:0},sqz=v=>{M.sy*=1-v;M.sx*=1+v*.75},pul=(t,T,f=16,d=6)=>t>T?bo(t-T,f,d):0;
 const act=(k,t,z,i,b,T,fly,ms,G)=>{M.p=null;M.r=M.bd=M.w=0;M.sx=M.sy=1;
@@ -52,6 +53,30 @@ const act=(k,t,z,i,b,T,fly,ms,G)=>{M.p=null;M.r=M.bd=M.w=0;M.sx=M.sy=1;
   else if(v===4){const d=s<2.7*z?1:-1;M.p='slash';M.r=.16*d*Math.sin(s*2);M.bd=.2*d*Math.sin(s*2+.5);M.w=.9*Math.sin(s*4)}
   else if(v===5){const q=clamp(s/(2.1*z),0,1);if(q<1){M.p='raise';M.sy=1+.07*q;M.sx=1-.03*q;M.r=.035*Math.sin(s*34)*q;M.bd=-.1*q}else{const e=s-2.1*z;M.p=e<1.6?'land':'cheer';sqz(.26*bo(e,13,4.5));M.r=.04*Math.sin(e*5)}}
   else{M.p='bow';M.bd=.2;sqz(.1+.02*Math.sin(s*3))}}
+ else if(k==='csol'){ // one hand up for the fire, the other one for the ice; then he changes them
+   const e=Math.sin(t*2.1);M.p=t<1.2?'bow':e>0?'call':'cheer';M.r=.13*e;M.bd=.1*Math.sin(t*2.1+.7);sqz(-.05*Math.abs(e)+(t<1.2?.12:0))}
+  // Coolguy17's kitchen: he shakes the pan, turns up the heat, beats the gong, grinds, throws up what he needs, and serves
+  else if(k==='hcook'){const q=(t*1.25)%1;M.p='point';M.bd=.09*Math.sin(q*TAU);M.w=.35*Math.sin(q*TAU+1);sqz(.05*Math.sin(t*8))}
+  else if(k==='htile'||k==='hroll'){const q=(t*1.05)%1;M.p=q<.6?'raise':'land';M.bd=q<.6?-.1*ezq(q):.12*(1-q);sqz(q<.6?-.04*q:.2*Math.exp(-(q-.6)*14))}
+  else if(k==='hgong'){const q=(t*.9)%1;M.p='cheer';M.w=.7*Math.exp(-q*6)*Math.sin(q*40);M.r=.09*Math.exp(-q*5);sqz(.12*Math.exp(-q*7))}
+  else if(k==='hmill'){M.p='raise';M.r=.07*Math.sin(t*15);M.w=.5*Math.sin(t*15);sqz(.05*Math.sin(t*15+1))}
+  else if(k==='hrain'||k==='hegg'){const q=(t*2.3)%1;M.p=q<.5?'raise':'call';M.bd=q<.5?-.13*ezq(q):.1*(1-q);M.w=-.5*(1-q);sqz(.05*Math.sin(q*TAU))}
+  else if(k==='serve'){M.p=t<.5?'wind':'cheer';M.bd=t<.5?.16*ezq(t):-.14*Math.exp(-(t-.5)*3);sqz(t<.5?.14*ezq(t):-.14*pul(t,.5,12,4))}
+  else if(k==='cwind'){M.p='cheer';M.r=.16*Math.sin(t*3.4);M.bd=.14*Math.sin(t*3.4+.8);sqz(.05*Math.sin(t*12))}
+ else if(k==='ccross'){const q=(t/(.78*z))%1,e=Math.exp(-q*4);M.p=Math.floor(t/(.78*z))%2?'raise':'cheer';sqz(.16*e-.05);M.r=.06*Math.sin(t*14)*e}
+ else if(k==='cspiral'){M.p='cheer';M.r=.22*Math.sin(t*9);M.bd=.12*Math.cos(t*9)}
+ else if(k==='corbit'){const u=clamp(t/1.05,0,1);M.p=t<1.05?'raise':'point';M.bd=t<1.05?-.12*ezq(u):.1*Math.exp(-((t*5)%1)*3);sqz(t<1.05?-.06*u:0)}
+ else if(k==='ccage'){const q=ezq(t);M.p=t<1.05?'call':'stab';sqz(t<1.05?-.08*q:.14*pul(t,1.05,14,6));M.r=.03*Math.sin(t*30)*(t<1.05?1:0)}
+ else if(k==='csnow'){const q=ezq(t);M.p=t<.9?'raise':'slash';M.bd=t<.9?-.2*q:.24*Math.exp(-(t-.9)*3);sqz(t<.9?.08*q:-.06)}
+ else if(k==='gbig'){ // he floats with his arms wide, and lets them fall
+  const e=Math.sin(t*1.9);M.p=t<1.1?'bow':fly?e>.35?'raise':'cheer':'land';M.r=fly?.05*Math.sin(t*1.3):0;M.bd=.05*e;sqz(t<1.1?.14:-.04*Math.abs(e));M.w=.2*e}
+ else if(k==='gpull'){const q=t%.9;M.p='call';M.bd=-.1-.06*Math.sin(t*20);M.r=.03*Math.sin(t*26);sqz(.05*Math.sin(t*18));M.w=.3*q}
+ else if(k==='grain'||k==='gzach'){const q=(t*2.4)%1;M.p=q<.55?'raise':'slash';M.bd=q<.55?-.14*ezq(q):.14*(1-q);sqz(q<.55?.05*q:-.05)}
+ else if(k==='gbelow'){const q=(t*1.7)%1;M.p='land';sqz(.2*Math.exp(-q*5));M.bd=.16;M.w=-.3}
+ else if(k==='gpin'){const u=t<.7?ezq(t):0;M.p=t<.7?'wind':'point';M.bd=t<.7?-.2*u:.2*Math.exp(-(t-.7)*3);M.r=-.1*u}
+ else if(k==='gclones'){const q=(t%.72)/.72;M.p=t<.6?'cheer':q<.5?'raise':'slash';M.bd=t<.6?0:q<.5?-.12:.16*(1-q);sqz(t<.6?-.06*Math.sin(t*9):0)}
+ else if(k==='gthrow'){const u=(t/(1.05*z))%1,q=ezq(u);M.p=u<.9?'raise':'stab';M.bd=u<.9?-.26*q:.3;M.r=u<.9?-.12*q:.1;M.w=-.4*q;sqz(.08*q)}
+ else if(k==='ghunt'){M.p=b.jx?'stab':'wind';M.bd=b.jx?.24:.16+.03*Math.sin(t*16);sqz(b.jx?-.1:.14)}
  else if(k==='lastnote'){if(fly){const on=Math.abs(b.y-2.2)<.72&&Math.abs(ms)<.05;M.p=on?'raise':'air';M.r=on?.06*Math.sin(t*9+i):-ms*.3}else{M.p='land';M.bd=.04*Math.sin(t*5+i)}}
  return M},TR=[.9,3.5,6.1,8.3];
 export const rushPose={

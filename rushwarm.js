@@ -5,6 +5,7 @@
 import {STY_LAY,lay} from './rushmood.js';
 import {arenaSteps} from './rushmap.js';
 import {tuneScene} from './perf.js';
+import {BD} from './rushboss.js';
 const $=i=>document.getElementById(i),BAR=`<div class="rzbar"><div><u style="width:60%"></u><i style="width:45%"></i><s style="left:33.3%"></s></div></div><div class="rzbk"><i></i></div><div class="rzbk br"><i></i></div><div class="rzsub"><span>120 / 300</span><span>PHASE I</span></div>`;
 const V=['radial-gradient(ellipse,rgba(30,4,10,.25) 25%,rgba(20,0,6,.92))','radial-gradient(ellipse,rgba(255,23,56,.25) 18%,#050004 70%)','rgba(255,250,230,.8)','rgba(255,20,40,.5)','radial-gradient(ellipse,transparent 45%,rgba(255,20,50,.8))'];
 // the small ones count too: a part whose edge lies between two dots is painted by another program than one that fills the screen.
@@ -28,7 +29,7 @@ const STEPS=[
 export const rushWarm={
  // while you choose an upgrade (or while Mason changes) the next arena is built: a few milliseconds per frame, then one picture per frame goes to the graphics card, then its programs.
  // It used to be made in one go in the first frames of the next boss. Nothing in it can be seen or touched until bzArena takes it
- bzAhead(i){const c=this.bz,lo=(this.app.settings||{}).quality==='Low',r=this.app.renderer;let p=c.pre;if(i>8||i===c.ai)return;
+ bzAhead(i){const c=this.bz,lo=(this.app.settings||{}).quality==='Low',r=this.app.renderer;let p=c.pre;if(i<0||!BD[i]||i===c.ai)return;
   if(!p||p.i!==i||p.lo!==lo){this.bzAheadOff(c);c.pre={i,lo,it:arenaSteps(i,lo),n:0,a:null,tx:null};return}
   if(p.n++<12||p.ok)return;
   if(!p.a){const t=performance.now();do{const s=p.it.next();if(s.done){p.a=s.value;break}}while(performance.now()-t<4);return}
