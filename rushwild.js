@@ -9,11 +9,11 @@ const SKIN={bao:['#ffb04a','dump','#ffd27a',15],ucg:['#ff6060','ebul','#ff2a3a',
 export const OVER={noodle:['rain',.9,4],piston:['rain',.6,3],cage:['rain',.9,3],sticks:['rain',.8,3],chop:['rain',.3,3],spiral:['rain',.6,4],burners:['rain',.9,2],cross:['ring',.7,1],
  pistol:['lane',.5,3],fan:['lane',.5,2],rollers:['lane',1.1,2],hell:['lane',.6,3],pstorm:['lane',.5,3],pipe:['lane',.7,2],mines:['lane',.8,2],ricochet:['lane',.5,3],whip:['lane',.7,2],car:['lane',.5,2],pthrow:['lane',.4,2],
  spray:['rain',.4,3],loom:['rain',.6,4],tornado:['rain',.6,4],jnet:['rain',1,3],trapb:['rain',.5,3],tidal:['rain',.5,3],pop:['rain',.4,3],laser:['rain',1.1,3],current:['rain',1.2,3],bmeteor:['ring',.6,1],
- juggle:['lane',.5,3],krain:['lane',.5,3],burgers:['lane',.6,2],trail:['lane',.6,2],
+ juggle:['lane',.5,3],mdoor:['rain',.8,1],mbounce:['rain',.7,1],parade:['lane',1.2,1],shatter:['lane',1.2,1],krain:['lane',.5,3],burgers:['lane',.6,2],trail:['lane',.6,2],
  batsweep:['rain',.5,2],pitch:['rain',.6,4],foul:['rain',.4,3],relay:['rain',1,3],crowd:['rain',.9,4],bunt:['rain',.4,3],sauce:['ring',.8,1],
  crossf:['rain',.5,3],pincer:['rain',.4,3],barrage:['rain',.5,3],
  spirits:['rain',.7,2],reload:['lane',.5,2],pizza:['rain',.7,2],
- bfire:['lane',.5,3],dspiral:['lane',.5,3],vpulse:['lane',.5,3],usweep:['rain',.9,3],echoes:['rain',.6,4],spears:['ring',.5,1],three:['lane',.9,4]};
+ bfire:['lane',.5,3],dspiral:['lane',.5,3],vpulse:['lane',.5,3],usweep:['rain',.9,3],echoes:['rain',.6,4],spears:['ring',.5,1],three:['lane',.9,4],keys:['rain',1.2,1],halves:['lane',.8,1],crumble:['rain',1.2,1],blacksun:['lane',1,1],crescent:['rain',.5,2],gaze:['rain',.4,2],nowhere:['rain',1,1],sdash:['lane',.4,1],spokes:['rain',.8,1]};
 export const wild={
  // is this boss still the one who started the attack? Once he falls or is stunned, everything he had planned is gone for good
  bzRun(b){const n=b.brN||0,ok=()=>b.hp>0&&(b.brN||0)===n;return{ok,at:(t,f)=>this.bzLater(t,()=>{if(ok())f()}),w:(o,f)=>this.bzW(o,()=>{if(ok())f()}),may:(o,f)=>this.bzMay(o,()=>{if(ok())f()}),end:t=>this.bzLater(t,()=>{if(!ok())return;b.mode=b.fn=b.jx=null;b.y=0})}},
@@ -24,7 +24,7 @@ export const wild={
  // how far it is to the wall in this direction
  bzWall(x,z,a,m=2){const A=this.bz.arena,s=Math.sin(a),o=Math.cos(a);if(A.round){const r=A.hx-m,b=x*s+z*o,c=x*x+z*z-r*r;return Math.max(0,-b+Math.sqrt(Math.max(0,b*b-c)))}let l=99;if(Math.abs(s)>1e-4)l=Math.min(l,((A.hx-m)*Math.sign(s)-x)/s);if(Math.abs(o)>1e-4)l=Math.min(l,((A.hz-m)*Math.sign(o)-z)/o);return Math.max(0,l)},
  // can every player still get out of everything that is marked, and of this one too? The floor is a grid of one metre; step by step we colour in where he can be by then. Somebody who has to jump as well gets a little more time
- bzWay(o){const c=this.bz,T=c.T,a=c.arena,df=this.bzDiff();if(c.sf||c.fl)return false;const M=[],add=(w,t)=>M.push({x:w.x,z:w.z,r:w.r+.45,s:Math.sin(w.w||0),o:Math.cos(w.w||0),l:w.l,hf:w.hf,w:w.w||0,t0:t-.14,t1:t+.2+(w.h||0)});
+ bzWay(o){const c=this.bz,T=c.T,a=c.arena,df=this.bzDiff();if(c.sf||c.fl)return false;if(c.bi===8)o={...o,d:this.bzOn(o.d)};const M=[],add=(w,t)=>M.push({x:w.x,z:w.z,r:w.r+.45,s:Math.sin(w.w||0),o:Math.cos(w.w||0),l:w.l,hf:w.hf,w:w.w||0,t0:t-.14,t1:t+.2+(w.h||0)});
   for(const w of c.W)add(w,w.t0+w.d);for(const w of c.C)add(w,w.t0+w.d);const tc=T+o.d;if(!M.some(m=>Math.abs(m.t0-tc)<1.3)&&!c.Z.some(z=>z.d)&&!c.X.length&&o.r<4.5)return true;add({x:o.x,z:o.z,r:o.r||1,w:o.a,l:o.l,h:o.h,hf:o.hf},tc);
   let end=0;for(const m of M)end=Math.max(end,m.t1);for(const z of c.Z)if(z.d&&z.end>T)M.push({x:z.x,z:z.z,r:z.r+.45,t0:z.t0,t1:z.end});for(const x of c.X)if(x.k==='mv')M.push({x:x.x,z:x.z,r:x.r+.5,s:Math.sin(x.w),o:Math.cos(x.w),l:99,t0:T,t1:x.t+(x.l+6)/x.v});
   const W=Math.ceil(a.hx),H=Math.ceil(a.hz),nx=W*2+1,nz=H*2+1,N=nx*nz,st=.125,n=Math.min(36,Math.ceil((end-T)/st));let P=this.list.filter(e=>!e.bot&&this.bzUp(e));
@@ -58,12 +58,12 @@ export const wild={
   b.fn=dt=>{if(w>0){w-=dt;return}if(!S){if(!aim()){fin();return}S=1}t+=dt;b.yaw=a;if(t<0){if(fk===k&&t>-d*.5){fk=-1;this.bzUnmark(id);S=0;w=.12}return}const s=Math.min(o.v*dt,l-g);g+=s;b.x+=Math.sin(a)*s;b.z+=Math.cos(a)*s;this.bzHurtIn(b.x,b.z,o.r,o.dmg);if(g<l-.01)return;if(o.leg)o.leg(b.x,b.z,k,a);S=0;w=o.gap||.1;if(++k>=o.n)fin()}},
 };
 // ==================================================================== the black sun: everything burns except one slice. then: what comes after the last one
-function sun(g,b,run,n,half,then){const df=g.bzDiff();let s=null;const go=k=>{const P=g.list.filter(e=>g.bzUp(e));if(!P.length)return;if(s===null){const e=P[R()*P.length|0];s=ang(b.x,b.z,e.pos.x,e.pos.z)+(R()<.5?1:-1)*rnd(.6,1.3)}else s+=(R()<.5?1:-1)*rnd(1,1.5);
+export function sun(g,b,run,n,half,then){const df=g.bzDiff();let s=null;const go=k=>{const P=g.list.filter(e=>g.bzUp(e));if(!P.length)return;if(s===null){const e=P[R()*P.length|0];s=ang(b.x,b.z,e.pos.x,e.pos.z)+(R()<.5?1:-1)*rnd(.6,1.3)}else s+=(R()<.5?1:-1)*rnd(1,1.5);
   // everybody gets the time he needs to walk there
-  let need=0;for(const e of P){const l=D(e.pos.x,e.pos.z,b.x,b.z),w=Math.max(0,Math.abs(wrap(ang(b.x,b.z,e.pos.x,e.pos.z)-s))-half*.55);need=Math.max(need,w>PI/2?l+1.5:l*Math.sin(w)+(w>0?.8:0))}const d=clamp(need/8+.3+df.rc+(g.bz.S.length||g.bz.L.length?.45:0),1.15*df.wn,3.4),r=Math.hypot(b.x,b.z)+g.bz.arena.hx+1;b.yaw=s;g.bzSec(b,s+PI,r,PI-half,d,'#ff1c3a',1);
+  let need=0;for(const e of P){const l=D(e.pos.x,e.pos.z,b.x,b.z),w=Math.max(0,Math.abs(wrap(ang(b.x,b.z,e.pos.x,e.pos.z)-s))-half*.55);need=Math.max(need,w>PI/2?l+1.5:l*Math.sin(w)+(w>0?.8:0))}const d=g.bzOn(clamp(need/8+.3+df.rc+(g.bz.S.length||g.bz.L.length?.45:0),1.15*df.wn,3.4)),r=Math.hypot(b.x,b.z)+g.bz.arena.hx+1;b.yaw=s;g.bzSec(b,s+PI,r,PI-half,d,'#ff1c3a',1);
   run.at(d,()=>{g.bzSwing(b,s+PI,r,PI-half,24,{c:'#8a0a1e',big:1});g.bzE({a:'snd',n:'expl'});if(k+1<n)run.at(.28,()=>go(k+1));else if(then)run.at(.3,then)})};go(0)}
 // lines in all directions from him. off: how far they are turned. lie: some are blue, and blue ones never burn
-const spokes=(g,b,run,n,off,d,dmg,lie)=>{const L=[];for(let k=0;k<n;k++){const a=off+k*TAU/n,f=lie&&R()<.34;if(f)L.push([g.bzW({x:b.x,z:b.z,a,l:42,r:.7,d,c:'#2a5bff'}),a]);else g.bzCut(run,b.x,b.z,a,d,dmg,'#ff1c3a',{b:0,l:42,r:.7})}return L};
+export const spokes=(g,b,run,n,off,d,dmg,lie)=>{const L=[];for(let k=0;k<n;k++){const a=off+k*TAU/n,f=lie&&R()<.34;if(f)L.push([g.bzW({x:b.x,z:b.z,a,l:42,r:.7,d,c:'#2a5bff'}),a]);else g.bzCut(run,b.x,b.z,a,d,dmg,'#ff1c3a',{b:0,l:42,r:.7})}return L};
 export const ATT4={
  // ---- Xiao Long Bao: the whole floor is a steamer. Half of the spots blow, then the other half
  boil(b,T,p){const a=this.bz.arena,w=this.bzDiff().wn,run=this.bzRun(b),s=5,ox=rnd(-1.5,1.5),oz=rnd(-1.2,1.2),L=[[],[]],nx=Math.floor((a.hx-1)/s),nz=Math.floor((a.hz-1)/s);for(let i=-nx;i<=nx;i++)for(let j=-nz;j<=nz;j++)L[(i+j)&1].push([i*s+ox,j*s+oz]);this.bzName('The floor boils! Step where it has just blown','#ffcf5a');const n=p?3:2,gp=(.95-p*.07)*w,d=1.3*w;
@@ -121,16 +121,6 @@ export const ATT4={
   at(7.3*z,()=>{c.cur='rulers';this.bzAtt('rulers').call(this,b,T,0);c.cur='project'});for(let i=0;i<3;i++)at((9.2+i*.95)*z,()=>this.bzRing(0,0,12,14,['#9dffb0','#ff9a3c','#7dd3ff'][i]));
   at(11.9*z,()=>{for(let i=0;i<L.length;i++){const q=L[i],e=this.bzAny(T),[x,y]=i?this.bzIn(e.x+(i>1?1:-1)*rnd(5,8),e.z+rnd(-5,5),3):this.bzLead(e,.7,3),o={x,z:y,r:3.8,d:(1.25+i*.3)*z,c:['#9dffb0','#ff9a3c','#7dd3ff'][i]};if(!this.bzWay(o))continue;this.bzLater(i*.3*z,()=>{if(ok()){q.fn=null;q.jx=[q.x,q.z,x,y,c.T,1.25*z]}});this.bzW(o,()=>{if(!ok())return;q.jx=null;q.x=x;q.z=y;q.y=0;this.bzBoom(x,y,3.8,24,o.c)})}});
   this.bzLater(14.3*z,()=>{for(const q of L)if(q.mode==='duo'){q.mode=q.fn=q.jx=null}});b.cd=18;void p},
- // Hateful Doom: the last song. Everything he has, one verse after the other, and then it is quiet
- lastsong(b,T,p){const df=this.bzDiff(),w=df.wn,z=df.big,run=this.bzRun(b),c=this.bz;b.mode='song';b.cd=30;this.bzName('The last song','#ff1c3a');this.bzBlink(b,0,0,'#ff1c3a');
-  const verse1=()=>{this.bzName('Everything burns. Get into the gap','#ff1c3a');sun(this,b,run,3,.58,verse2)},
-   verse2=()=>{this.bzName('Between the lines','#ff1c3a');const o=R()*TAU,n=8,gp=.68*w,d=.98*w;for(let k=0;k<4;k++)run.at(k*gp,()=>spokes(this,b,run,n,o+k*PI/n,d,20,0));for(let k=0;k<2;k++)run.at(.9+k*1.3,()=>this.bzCirc(0,0,12,7.5,{...DK,l:3.4},undefined,rnd(-PI,PI),.5));run.at(3*gp+d+.35,verse3)},
-   verse3=()=>{this.bzName('Jump to the beat of it','#2a5bff');for(let k=0;k<4;k++)run.at(k*.92*z,()=>this.bzRing(0,0,12,16,k%2?'#2a5bff':'#ff1c3a'));this.bzVoice(b,'rain',df.ov[2]<.5?3:6,.3,.55);run.at(4.1*z+.3,verse4)},
-   // the floor marches, then the other way
-   verse4=()=>{this.bzName('Nowhere to stand still','#ff1c3a');const a0=R()*PI;for(let s=0;s<2;s++){const a=a0+s*PI/2;for(let i=0;i<7;i++){const o=(i-3)*5.6,x=Math.cos(a)*o-Math.sin(a)*24,y=-Math.sin(a)*o-Math.cos(a)*24;run.at((s*2.7+i*.3)*z,()=>run.w({x,z:y,a,l:48,r:2.3,d:.95*w,c:'#ff1c3a'},()=>{this.bzE({a:'gz',x:r1(x),z:r1(y),w:r1(a),r:2.2});this.bzLane(x,y,a,48,2.3,22)}))}}run.at(5.4*z+.6*w,verse5)},
-   // the last note: away from him as far as you can, three rings, one last gap
-   verse5=()=>{this.bzName('The last note. Get away from him!','#ffffff');run.w({x:0,z:0,r:13.5,d:2.1*z,c:'#8a3aff'},()=>{this.bzBoom(0,0,13.5,34,'#8a3aff');for(let k=0;k<3;k++)run.at(.1+k*.9,()=>this.bzRing(0,0,13,15,k%2?'#2a5bff':'#ff1c3a'));run.at(3.5,()=>sun(this,b,run,1,.42,()=>{this.bzName('...','#ffffff');b.mode=null}))})};
-  run.at(.6,verse1);void T;void p;void c},
 };
 // ==================================================================== the end of the Encore: they come down from the speakers. One slam on every beat, and then both at once. n: beats until the last one
 export function lastNote(g,n,beat){const c=g.bz,[B,U]=c.B,a=c.arena,hard=g.bzDiff().ov[2]>.5;c.encF=1;c.cur='lastnote';g.bzName('The last note!','#ffffff');const jump=(q,x,z,d)=>{q.jx=[q.x,q.z,x,z,c.T,d,4.5]},m=Math.max(0,n-4);

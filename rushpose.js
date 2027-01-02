@@ -15,22 +15,33 @@ const POSE={idle:[.95,.42,-.5,-.9,.36],run:[.8,.44,-1.05,-.8,.46],wind:[.7,.66,.
 const LF={bao:.35,ucg:.44,fung:.38,zach:.37,will:.36,jackson:.34,mason:.38,doom:.38,darrel:.43};
 const GUN={idle:.02,run:.5,wind:.7,air:.5,open:-1.05,stun:-.9,raise:1.35,point:0,shoot:0,slide:.4,call:1.25,cheer:1.3,stab:0,slash:.5,drag:-1,bow:-.9,land:-.5,lean:.3,dash:-.35};
 // the big moments: who, how he stands, how long it lasts (without the pace of the difficulty)
-const BIGP=[['Every burner','feast','raise',10.9],['Rush hour','rushh','call',11.4],['High tide','hightide','raise',13.2],['Every mirror','mhall','raise',11.6],['Bases loaded','grand','call',11.4],['Last train, all','allrails','call',13],['Final version','project','raise',14],['The last song','lastsong','raise',30],['Make a wish','wish','raise',12],['Stealing','steal','run',1],['The last note!','lastnote','raise',14]];
+const BIGP=[['Every burner','feast','raise',10.9],['Rush hour','rushh','call',11.4],['High tide','hightide','raise',13.2],['Things in the mirror','giant','call',12.6],['Bases loaded','grand','call',11.4],['Last train, all','allrails','call',13],['Final version','project','raise',14],['The last song','lastsong','raise',40],['Make a wish','wish','raise',12],['Stealing','steal','run',1],['The last note!','lastnote','raise',14]];
 // the verses of the last song, by the names the host tells
-const VERSE=['Everything burns','Between the lines','Jump to the beat','Nowhere to stand','The last note. ','...'];
+const VERSE=['Everything burns','Red, then blue','Jump to the beat','The floor is going','The last note. ','...'];
 // moves with a pose of their own: the name, who, which, how long (p: the phase he is in)
-const MVP=[['One of these is real','zach','feint',p=>(1+p)*1.2+1.1],['Change-up. Two','fella','changeup',p=>(1+p)*1.25+1.5],['Bubble mill. Walk','fung','arms',p=>(7+p)*.44+1.2],['Black sun. Get into','doom','blacksun',p=>3.4+(p>1?1.3:0)]];
+const MVP=[['One of these is real','zach','feint',p=>(1+p)*1.2+1.1],['The knives jump','zach','mbounce',p=>1.5+p*.2],['The whole club','zach','parade',p=>3+p*1.3],['Everything must go!','zach','shatter',()=>2.2],['Change-up. Two','fella','changeup',p=>(1+p)*1.25+1.5],['Bubble mill. Walk','fung','arms',p=>(7+p)*.44+1.2],['The sun plays','doom','keys',p=>5+p*1.3],['Red burns, then','doom','halves',p=>4+p*1.6],['The floor breaks','doom','crumble',()=>1.6],['The spears are','doom','spearway',p=>4.5+(p>1?1.5:0)],['Black sun. Get into','doom','blacksun',p=>3.4+(p>1?1.3:0)]];
 // what he does in them. t: since it began, z: the pace of the difficulty, i: which of them he is, fly: he is in the air, ms: to which side he moves. Only looks; the host decides where and when it hurts
 const M={p:null,r:0,bd:0,sx:1,sy:1,w:0},sqz=v=>{M.sy*=1-v;M.sx*=1+v*.75},pul=(t,T,f=16,d=6)=>t>T?bo(t-T,f,d):0;
 const act=(k,t,z,i,b,T,fly,ms,G)=>{M.p=null;M.r=M.bd=M.w=0;M.sx=M.sy=1;
  if(k==='feint'){ // three ways to go: he sways between them, low, and then he is gone
   const u=(t/(1.2*z))%1;if(u<.7){M.p='wind';M.r=.24*Math.sin(u/.7*TAU*1.5)*(1-u*.6);M.bd=.14*Math.sin(u/.7*TAU*1.5+.7);M.w=.5*Math.sin(u*40);sqz(.1+.08*u)}else{M.p='stab';M.bd=.3*(1-(u-.7)/.3);sqz(-.1*(1-(u-.7)/.3))}}
+ else if(k==='mbounce'){ // far back, and then a throw right out of the hip
+  const u=t/(.9*z);if(u<1){const q=ezq(u);M.p='raise';M.bd=-.22*q;M.r=-.16*q;M.w=-.5*q;sqz(.1*q)}else{const q=Math.exp(-(t-.9*z)*3.2);M.p='slash';M.bd=.36*q;M.r=.2*q;M.w=.9*q;sqz(-.1*q)}}
+ else if(k==='parade'){ // he shows them the way, like somebody in front of a band
+  const w=t*7;M.p=Math.sin(w*.5)>0?'call':'point';M.r=.08*Math.sin(w);M.bd=.06*Math.cos(w*.5);sqz(.06*Math.abs(Math.sin(w)))}
+ else if(k==='shatter'){if(fly){M.p='raise';M.w=-.7;sqz(-.12)}else{M.p='stab';M.bd=.3*Math.exp(-Math.max(0,t-1)*2.5);sqz(.24*pul(t,.95*z,14,6))}}
  else if(k==='changeup'){ // a long look over the shoulder, and a throw from the hip
   const u=t<.3*z?0:((t/z-.3)/1.25)%1;if(u<.68){const q=ezq(u);M.p='raise';M.bd=-.24*q;M.r=-.1*q;M.w=.3*Math.sin(t*9);sqz(.07*q)}else{const q=1-(u-.68)/.32;M.p='slash';M.bd=.34*q;M.r=.12*q;sqz(-.08*q)}}
  else if(k==='arms'){ // he turns the mill: round and round with his whole hat
   const w=t*TAU/(.88*z);M.p='call';M.bd=.2*Math.sin(w);M.r=.1*Math.cos(w);M.w=.5*Math.sin(w);sqz(.06*Math.cos(w*2))}
  else if(k==='blacksun'){ // he pulls everything in, and lets it go
   const u=clamp(t/.9,0,1),l=.5+.5*Math.sin(t*6.5);M.p=t<.9?'bow':'cheer';sqz(t<.9?.16*u:-.05-.05*l+.16*pul(t,.9));M.r=.05*Math.sin(t*5);M.bd=t<.9?.14*u:0}
+ else if(k==='keys'){ // he plays: one hand, then the other one, on the same beats as the floor
+  const q=(t/.96)%1,h=Math.floor(t/.96)%2?1:-1,e=Math.exp(-q*4);M.p=h>0?'call':'point';M.r=.14*h*e;M.bd=.1*h*e;M.w=.5*e;sqz(.1*e)}
+ else if(k==='halves'){ // his arms are the line between the two
+  const e=.5+.5*Math.sin(t*3.2);M.p='cheer';M.r=.07*Math.sin(t*3.2);sqz(-.04-.05*e);M.w=.2*Math.sin(t*9)}
+ else if(k==='crumble'){const u=clamp(t/.9,0,1);M.p=t<.9?'raise':'land';if(t<.9)sqz(-.12*ezq(u));else sqz(.26*pul(t,.9,13,5))}
+ else if(k==='spearway'){const q=ezq(t*.6);M.p=Math.sin(t*6.5)>.2?'raise':'wind';M.bd=-.08*q;M.r=.05*Math.sin(t*6.5);M.w=.3*Math.sin(t*13);sqz(.06*Math.sin(t*13))}
  else if(k==='allrails'){const e=t>10.9*z;if(fly){M.p='air';M.r=-ms*.24;M.bd=.1*ms}else if(e)M.p=t>12.5*z?'land':'raise';else if(i){ // one sends the trains, the other one jumps
    let on=0;for(const x of TR)if(t>x*z-.3&&t<x*z+1.3)on=t-x*z+.3;M.p=on?'point':'call';M.bd=on?.16*Math.exp(-on*2.4):-.06;M.r=on?0:.05*Math.sin(t*6);if(!on)sqz(.05*Math.abs(Math.sin(t*6)))}else{M.p='cheer';sqz(.08*Math.abs(Math.sin(t*7)));M.r=.06*Math.sin(t*7)}}
  else if(k==='project'){const w=t*3.1+i*TAU/3,up=Math.sin(w)>0;if(t<.9)M.p='bow';else if(t<7.3*z){M.p=up?'cheer':'wind';M.r=.13*Math.sin(w);M.bd=.12*Math.cos(w);sqz(.06*Math.cos(w*2))}else if(t<9.1*z){M.p='point';M.bd=.1;M.r=.04*Math.sin(t*8)}else if(t<11.9*z){M.p='raise';for(let n=0;n<3;n++)sqz(.2*pul(t,(9.2+n*.95)*z))}else{M.p=t>(13.1+i*.3)*z?'land':'air';M.r=t>(13.1+i*.3)*z?0:-ms*.2}}
@@ -76,7 +87,7 @@ export const rushPose={
    else for(let i=0;i<4;i++){const w=T*4+i*PI/2;this.bzM('star',x+Math.sin(w)*W*.55,y+H*sy+.25+.12*Math.sin(w*2),z+Math.cos(w)*W*.55,a+T*3,1)}}
   if(talk){const k=Math.abs(Math.sin(T*13));sy*=1+.07*k;sx*=1-.04*k}
   // ---- the big moments
-  if(big){const t=T-big.t,k=big.k;if(k==='feast'){sx*=1+.03*Math.sin(T*22);sy*=1+.06*Math.abs(Math.sin(T*4));if(R()<dt*14)fx.puff(x+(R()-.5)*W*.5,OY+y+H,z,(R()-.5)*2,3+R()*2,(R()-.5)*2,'#fff4e4',1.1,1.1,1.6,.5,0,.6)}else if(k==='hightide'){bend=.16*Math.sin(t*2.1);rot+=.08*Math.sin(t*2.1);this.bzPut('bubble',x,OY+Math.max(1,y-.2),z,3.6+.15*Math.sin(t*3),0)}else if(k==='mhall'){rot+=.06*Math.sin(t*5);bend=.1*Math.sin(t*5)}else if(k==='rushh'){bend=-.08;rot+=.03*Math.sin(t*8)}else if(k==='grand')bend=-.1+.05*Math.sin(t*4)}
+  if(big){const t=T-big.t,k=big.k;if(k==='feast'){sx*=1+.03*Math.sin(T*22);sy*=1+.06*Math.abs(Math.sin(T*4));if(R()<dt*14)fx.puff(x+(R()-.5)*W*.5,OY+y+H,z,(R()-.5)*2,3+R()*2,(R()-.5)*2,'#fff4e4',1.1,1.1,1.6,.5,0,.6)}else if(k==='hightide'){bend=.16*Math.sin(t*2.1);rot+=.08*Math.sin(t*2.1);this.bzPut('bubble',x,OY+Math.max(1,y-.2),z,3.6+.15*Math.sin(t*3),0)}else if(k==='giant'){rot+=.05*Math.sin(t*3);bend=.08*Math.sin(t*3)}else if(k==='rushh'){bend=-.08;rot+=.03*Math.sin(t*8)}else if(k==='grand')bend=-.1+.05*Math.sin(t*4)}
   if(mo){bend+=mo.bd;rot+=mo.r*(big&&big.k!=='lastsong'||hov?1:fc);sx*=mo.sx;sy*=mo.sy}
   // UnCoolguy16 runs at you: nose down, long, the gun behind him, and the floor smokes
   if(dash){lean=-ms*.52;const m=Math.abs(ms);sx*=1+.13*m-.05*(1-m);sy*=1-.1*m-.14*(1-m);bend=.24*ms*fc;if(R()<dt*40)fx.puff(x-v.vx*.05,OY+.35,z-v.vz*.05,(R()-.5)*3,1.2+R()*1.4,(R()-.5)*3,'#a86a68',.7,1.1,1.6,.45,0,1)}
@@ -100,7 +111,7 @@ export const rushPose={
   const pipe=kk==='ucg'&&b.aux,bat=kk==='fella'&&b.aux>0;
   if(pipe||bat){const q=pipe?b.yaw:b.yaw+1.25-2.5*b.aux,l=pipe?3.95:1,yy=pipe?1.7:2.05,X=Math.sin(q),Z=Math.cos(q);if(pipe){this.bzMdir('pipe',x+X*l,yy,z+Z*l,X,.02,Z,1);this.bzMdir('fist',x+X*1.5,yy,z+Z*1.5,0,1,0,1.3,0,Ho[2]);this.bzMdir('fist',x+X*2.2,yy,z+Z*2.2,0,1,0,1.3,0,Ho[2])}else{this.bzMdir('bat',x+X*l,yy,z+Z*l,X,.06,Z,1.4,T*3);this.bzMdir('fist',x+X*1.1,yy,z+Z*1.1,0,1,0,1.25,0,Ho[2])}return true}
   if(Ho[0]){const p=at(h[0],h[1]+sw+(hov?.02*Math.sin(b.t*2.6):0)),X=p.x,Y=p.y,Z=p.z,flip=fc<0?PI:0;let th=a+flip-.3*fc,rz2=h[2]+shk+(b.wsp||0)+(mo?mo.w:0)+(ac?ac.w+rot:0)+sw*1.5;
-   if(kk==='ucg'){const w=wrun?(z>0?PI:0):b.yaw;th=a+flip+clamp(wrap(w-PI/2-a-flip),-.95,.95);rz2+=v.kick*.5}else if(big&&big.k==='mhall')rz2+=Math.sin((T-big.t)*2.2)*.5;else if(big&&big.k==='feast')rz2+=Math.sin(T*9)*.35;
+   if(kk==='ucg'){const w=wrun?(z>0?PI:0):b.yaw;th=a+flip+clamp(wrap(w-PI/2-a-flip),-.95,.95);rz2+=v.kick*.5}else if(big&&big.k==='giant')rz2+=Math.sin((T-big.t)*2.2)*.5;else if(big&&big.k==='feast')rz2+=Math.sin(T*9)*.35;
    if(!run&&ps==='idle'&&!mo)rz2+=Math.sin(b.t*2)*.08;
    Mx.compose(P0.set(X,Y,Z),Q.setFromEuler(E0.set(0,th,rz2,'YXZ')),S0.setScalar(Ho[1]*sc));this.bzMx(Ho[0],Mx);this.bzM('fist',X+Math.sin(a)*.12,Y-OY,Z+Math.cos(a)*.12,a+flip,hs,undefined,undefined,0,h[2]*.5,Ho[2])}
   if(Ho[3]){const p=at(h[3],h[4]-sw+.02*br);this.bzM('fist',p.x,p.y-OY,p.z,a+(fc<0?0:PI),hs,undefined,undefined,0,.3,Ho[2]);if(!Ho[0]){const q=at(-h[3],h[4]+sw+.02*br);this.bzM('fist',q.x,q.y-OY,q.z,a,hs,undefined,undefined,0,.3,Ho[2])}}

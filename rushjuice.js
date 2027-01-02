@@ -25,7 +25,7 @@ float al=max(step(r,R),clamp(g,0.,1.));vec3 o=r<R?c*pow(r/R,12.)*.8:c*g;gl_FragC
 const FRY=[0,.5,-.35,.2,-.5,.4,-.1,.3];
 export const rushJuice={
  bzJ(){const c=this.bz;return c.J||(c.J={b:300,A:Array.from({length:this.bzLo()?22:70},()=>({l:0})),i:0,hT:0,pT:0,wT:0,bg:null})},
- bzJuiceWarm(bi){const L=new Set({0:['grate','jet'],6:['fry','star','slash'],7:['bcake'],8:['flame']}[bi]||[]);L.add('shard');for(const b of this.bz.B)L.add((STY[b.k]||STY.bao).m);for(const n of L)this.bzM(n,0,-60,0,0,.01);if(bi===8)this.bzBlackSun(0,0,0,1)},
+ bzJuiceWarm(bi){const L=new Set({0:['grate','jet'],4:['gknife','glass','slash','eknife'],6:['fry','star','slash'],7:['bcake'],8:['flame','spear','glass','flake']}[bi]||[]);L.add('shard');for(const b of this.bz.B)L.add((STY[b.k]||STY.bao).m);for(const n of L)this.bzM(n,0,-60,0,0,.01);if(bi===8){this.bzBlackSun(0,0,0,1);this.bzDoomWarm()}},
  // how many of n sparks may start now
  bzJn(n){const J=this.bzJ(),k=Math.max(1,Math.round(n*clamp(this.fx.density,.25,1)));if(k>J.b)return Math.max(0,J.b|0);J.b-=k;return k},
  bzSty(x,z,i){const c=this.bz;let b=i!==undefined?c.B[i]:null;if(!b){let d=1e9;for(const q of c.B){if(q.hp<=0&&c.B.length>1)continue;const l=(q.x-x)**2+(q.z-z)**2;if(l<d){d=l;b=q}}}return STY[b&&(b.dm?'doom':b.k)]||STY.bao},
@@ -61,7 +61,7 @@ export const rushJuice={
   else if(w.g==='cake'&&w.r>9){const y=40*Math.pow(1-k,1.3),j=.035*Math.sin(t*7);this.bzM('bcake',w.x,y,w.z,t*.5,1.55*(1-j),1.55*(1+j),1.55*(1-j));this.bzShad(w.x,w.z,3+4.6*k,.055)}},
  // one line of fries. y: how high, q: how much is left of them
  bzFries(w,y,q){const A=this.bz.arena,p=this.camera.position,s=Math.sin(w.w),o=Math.cos(w.w),st=this.bzLo()?4.2:2.3;for(let i=0,u=.6;u<w.l;u+=st,i++){const e=FRY[i&7],x=w.x+s*u+o*e*.3,z=w.z+o*u-s*e*.3;if(Math.abs(x)>A.hx-.3||Math.abs(z)>A.hz-.3||Math.hypot(p.x-x,p.z-z)<3.4)continue;this.bzM('fry',x,y*(1+.12*e),z,w.w+e*.5,q,q,1,y>.4?e*2+y*.14:e*.1)}},
- bzBlackSun(x,z,k,f){const m=this.bzPool('bsun',sunO),u=m.material.uniforms;u.t.value=this.bzCalm()?1:this.t;u.k.value=k;u.f.value=f;{const p=this.camera.position,dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz)||1;m.position.set(x+dx/l*1.6,OY+6.2,z+dz/l*1.6)}m.quaternion.copy(this.camera.quaternion);m.scale.setScalar((4+6.5*k)*(1+f*.9))},
+ bzBlackSun(x,z,k,f,y=6.2,s=1){const m=this.bzPool('bsun',sunO),u=m.material.uniforms;u.t.value=this.bzCalm()?1:this.t;u.k.value=k;u.f.value=f;{const p=this.camera.position,dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz)||1;m.position.set(x+dx/l*1.6,OY+y,z+dz/l*1.6)}m.quaternion.copy(this.camera.quaternion);m.scale.setScalar((4+6.5*k)*(1+f*.9)*s)},
  // one short effect. u: how old it is, 0 to 1. False: not one of ours
  bzJuiceF(f,dt){const u=(this.bz.T-f.t)/f.lf,p=this.camera.position;switch(f.k){
   case'jet':{if(Math.hypot(p.x-f.x,p.z-f.z)<4.5)return true;const g=clamp(u*7,0,1),e=clamp((u-.45)*1.9,0,1),w=(.55+.45*g)*(1-e);if(w>.03)this.bzM('jet',f.x,e*1.6,f.z,f.o+u*3,w,g*(1.05+.3*u),w);this.bzM('grate',f.x,.05+.9*Math.sin(Math.min(1,u*1.6)*PI),f.z,f.o+u*7,1,1,1,.35*Math.sin(u*19)*(1-u));return true}

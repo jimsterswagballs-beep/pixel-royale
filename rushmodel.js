@@ -75,6 +75,9 @@ const MK={
  ball(){const k=new Kit(.03).add(Sp(1,16,11),'#fffdf4',0,0,0,{sm:1});for(const s of[-1,1])for(let i=0;i<16;i++){const a=i*TAU/16,x=s*(.62+.14*Math.cos(a*2)),r=Math.sqrt(Math.max(0,1-x*x))*1.01;k.add(B(.17,.05,.05),'#e0323c',x*1.01,Math.sin(a)*r,Math.cos(a)*r,{rx:-a,ry:0,ol:0})}return k.done()},
  // ---- the dojo: a cut of light, and bits of mirror
  slash(){return new Kit(0).add(new THREE.OctahedronGeometry(1),'#fff6b0',0,0,0,{e:1.3,s:[1,.3,.5]}).add(new THREE.OctahedronGeometry(1),'#ffffff',0,.1,0,{e:1.5,s:[.45,.4,.46]}).done()},
+ // a knife as long as the room, flat side down, and a splinter of glass that stands on the floor
+ gknife(){const S=(L,d)=>{const s=new THREE.Shape();L.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));return new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}).rotateX(PI/2)},k=new Kit(.12);k.add(S([[-4.2,-13],[-4.2,12.4],[-2.6,15.4],[.6,16.5],[3.4,15],[4.2,12],[4.2,-13]],.6),'#cfc8ea',0,.3,0);k.add(S([[2.5,-12.9],[2.5,13.6],[3.3,14.6],[4.1,11.9],[4.1,-12.9]],.66),'#ffffff',0,.33,0,{ol:0,e:1});k.add(S([[-3.5,-12],[-3.5,11.6],[-2.9,12.4],[-2.9,-12]],.66),'#9a8cc8',0,.33,0,{ol:0});for(let i=0;i<5;i++)k.add(Cy(.42,.42,.68,12),'#4a3a66',-1.6,0,-9+i*4.6,{ol:0});k.add(B(9.4,1,1.1),'#f9e84c',0,0,-13.4);k.add(B(3,.95,8),'#2a1c34',0,0,-17.8);for(let i=0;i<4;i++)k.add(B(3.1,1,.4),'#fa3152',0,0,-15.4-i*1.6,{ol:0});return k.done()},
+ glass(){return new Kit(.03).add(new THREE.ConeGeometry(.36,1,4),'#d8ccff',0,.5,0,{e:1,s:[1,1,.5]}).add(new THREE.ConeGeometry(.24,.62,3),'#ffffff',.3,.3,.06,{e:1,rz:-.35,s:[1,1,.55]}).add(new THREE.ConeGeometry(.2,.5,3),'#b8a4ff',-.28,.24,-.05,{e:1,rz:.4,s:[1,1,.55]}).done()},
  // ---- for the cutscenes: a steamer without its lid, crumbs, paper, leaves, black flakes and drops, notes, a birthday cake
  steamer:()=>MK.basket(0),
  crumb(){return new Kit(.025).add(B(.3,.3,.3),'#ffffff').done()},
@@ -90,7 +93,7 @@ const MK={
  jet(){const k=new Kit(.05);for(const[x,y,z,r]of[[0,.2,0,.3],[.1,.62,.05,.36],[-.12,1.1,0,.42],[.16,1.65,-.08,.52],[-.2,2.25,.1,.62],[.3,2.85,.05,.66],[-.34,3.2,-.15,.6],[.02,3.65,.1,.72],[.5,3.5,-.3,.42],[-.05,4.3,0,.44]])k.add(Sp(r,9,7),'#fffaf2',x,y,z,{sm:1});return k.done()},
  shard(){return new Kit(.03).add(new THREE.TetrahedronGeometry(.34),'#d8ccff',0,0,0,{s:[1,1.3,.35],e:1}).done()},
 };
-const CAP={fry:150,grate:48,jet:40,fist:12,flame:190,lid:24,shard:96,slash:10,star:44,drop:16,crumb:220,paper:160,leaf:60,flake:220,blob:44,note:40,steamer:1,bcake:1,basket:8,eknife:72,shad:48,car0:8,car1:8,car2:8,stick:12,train:3};
+const CAP={spear:150,glass:220,gknife:3,fry:150,grate:48,jet:40,fist:12,flame:190,lid:24,shard:96,slash:10,star:44,drop:16,crumb:220,paper:160,leaf:60,flake:220,blob:44,note:40,steamer:1,bcake:1,basket:8,eknife:72,shad:48,car0:8,car1:8,car2:8,stick:12,train:3};
 const colour=new Map(),col=c=>{let q=colour.get(c);if(!q)colour.set(c,q=new THREE.Color(c));return q};
 const shadT=()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,32);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(.62,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)};
 export const rushModel={

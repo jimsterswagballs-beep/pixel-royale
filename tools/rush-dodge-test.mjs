@@ -4,7 +4,7 @@
 // Also: every new attack runs, also in the Encore, without errors. usage: PR_DEV=1 PR_NOMIN=1 node build.mjs, then: node tools/rush-dodge-test.mjs [folder] [bosses like 1,9] [Easy,Normal,Hard]
 import {play,report} from './play.mjs';
 const only=(process.argv[3]||'').split(',').map(Number).filter(Boolean),DIFFS=(process.argv[4]||'Easy,Normal,Hard').split(',');
-const NEW={0:['boil','roll','feast'],1:['lasers','hitrun','rushh'],2:['arms','current','hightide'],3:['strips','allrails'],4:['feint','starcut','mhall'],5:['fungo','changeup','grand'],6:['haunt','trick','fries','project'],7:['wish'],8:['blacksun','spokes','nowhere','lastsong']};
+const NEW={0:['boil','roll','feast'],1:['lasers','hitrun','rushh'],2:['arms','current','hightide'],3:['strips','allrails'],4:['feint','starcut','mdoor','mbounce','bootleg','parade','shatter','giant'],5:['fungo','changeup','grand'],6:['haunt','trick','fries','project'],7:['wish'],8:['blacksun','spokes','nowhere','lastsong','keys','halves','crumble','spearway']};
 // close swings are meant for the dash or the parry. The party games of Darrel have rules of their own that this player does not know
 const SWING=['combo','backstab','batsweep','sdash','bflash','crescent'],GAMES=['p_chairs','p_lava','p_simon','p_rope','p_surprise','p_parcel','p_red'];
 // ---------------------------------------------------------------- runs in the page
